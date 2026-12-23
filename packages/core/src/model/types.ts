@@ -24,8 +24,8 @@ export interface FieldModel {
   label: string;
   isLabelHidden: boolean;
   description?: string;
-  /** Shown while the field is empty; null when there is nothing to say. */
-  placeholder: string | null;
+  /** Height of a multiline field. */
+  rows: number;
   required: boolean;
   readOnly: boolean;
   options: ChoiceOption[];
@@ -68,10 +68,13 @@ export interface TabModel {
 }
 
 export interface FormModel {
-  name: string;
+  /** Null when the entity has no form and gets a default one. */
+  name: string | null;
   tabs: TabModel[];
-  /** Manifest features this form uses that the core does not implement yet. */
-  unsupported: string[];
+  /** The manifest's settings for the standard commands. */
+  ribbon: unknown;
+  /** Words for the buttons when the form is shown in a dialog. */
+  buttons: { save: string | null; cancel: string | null };
 }
 
 export interface ListColumnModel {

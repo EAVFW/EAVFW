@@ -47,7 +47,7 @@ export function useLookup(
   const remembered = selectedId ? names[selectedId] : undefined;
   const single = useSWR<{ value: IRecord }>(
     selectedId && !known && !remembered
-      ? `${url}/records/${selectedId}?$select=id,${primary}`
+      ? `${url}/records/${encodeURIComponent(selectedId)}?${toQueryString({ $select: `id,${primary}` })}`
       : null,
     { fetcher, revalidateOnFocus: false },
   );
@@ -59,7 +59,11 @@ export function useLookup(
     search,
     setSearch,
     isOpen,
-    setIsOpen,
+    /** Closing forgets the search, so the next time starts with everything. */
+    setIsOpen: (next: boolean) => {
+      setIsOpen(next);
+      if (!next) setSearch('');
+    },
     /** Remember a picked name, so it survives the next search. */
     remember: (option: LookupOption) => setNames((old) => ({ ...old, [option.id]: option.label })),
     selectedLabel: selectedId

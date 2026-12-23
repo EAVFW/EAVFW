@@ -56,6 +56,7 @@ export interface Texts {
   view: string;
   search: (entities: string) => string;
   noRecords: string;
+  noAccess: string;
   unnamed: string;
   selectAll: string;
   selectRecord: (record: string) => string;
@@ -65,7 +66,6 @@ export interface Texts {
   notDeleted: (count: number) => string;
 
   newRecord: (entity: string) => string;
-  saving: string;
   saved: string;
   notSaved: string;
   required: string;
@@ -188,6 +188,7 @@ const english: Texts = {
   view: 'View',
   search: (entities) => `Search ${entities.toLowerCase()}`,
   noRecords: 'Nothing here yet',
+  noAccess: 'You do not have access to this list',
   unnamed: '<no name>',
   selectAll: 'Select all',
   selectRecord: (record) => `Select ${record}`,
@@ -198,7 +199,6 @@ const english: Texts = {
     count === 1 ? '1 record was not deleted' : `${count} records were not deleted`,
 
   newRecord: (entity) => `New ${entity.toLowerCase()}`,
-  saving: 'Saving…',
   saved: 'Saved',
   notSaved: 'The record was not saved',
   required: 'Fill in this field',
@@ -255,6 +255,7 @@ const danish: Texts = {
   view: 'Visning',
   search: (entities) => `Søg i ${entities.toLowerCase()}`,
   noRecords: 'Her er ikke noget endnu',
+  noAccess: 'Du har ikke adgang til denne liste',
   unnamed: '<ingen navn>',
   selectAll: 'Vælg alle',
   selectRecord: (record) => `Vælg ${record}`,
@@ -265,7 +266,6 @@ const danish: Texts = {
     count === 1 ? '1 post blev ikke slettet' : `${count} poster blev ikke slettet`,
 
   newRecord: (entity) => `Opret ${entity.toLowerCase()}`,
-  saving: 'Gemmer…',
   saved: 'Gemt',
   notSaved: 'Posten blev ikke gemt',
   required: 'Udfyld feltet',

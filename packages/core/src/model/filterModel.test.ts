@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildColumnFilter, getOperators } from './filterModel';
+import type { FilterOperator } from './filterModel';
+import { danishModel, permission, rolePermission } from './testManifest';
+import type { FieldKind, FieldModel } from './types';
+
+const name = danishModel.field('Name', permission.attributes.Name);
+const lookup = danishModel.field('Permission', rolePermission.attributes.Permission);
+const ofKind = (kind: FieldKind): FieldModel => ({ ...name, logicalName: 'x', kind });
+const build = (field: FieldModel, operator: FilterOperator, value: string | number | null) =>
+  buildColumnFilter(danishModel, field, { operator, value });
+const filter = (text: string | null) => ({ ok: true, filter: text });
+
+describe('buildColumnFilter', () => {
+  it('compares text, and quotes it', () => {
+    expect(build(name, 'contains', "O'Hara")).toEqual(filter("contains(name,'O''Hara')"));
+    expect(build(name, 'equals', 'a')).toEqual(filter("name eq 'a'"));
+  });
+
+  it('looks for the name behind a lookup, but for an empty lookup in the id', () => {
+    expect(build(lookup, 'contains', 'a')).toEqual(filter("contains(permission/name,'a')"));
+    expect(build(lookup, 'isEmpty', null)).toEqual(filter('permissionid eq null'));
+    expect(build(lookup, 'isNotEmpty', null)).toEqual(filter('permissionid ne null'));
+  });
+
+  it('compares numbers, choices and yes/no as what they are', () => {
+    expect(build(ofKind('decimal'), 'equals', '1,5')).toEqual(filter('x eq 1.5'));
+    expect(build(ofKind('decimal'), 'equals', '1 or 1')).toEqual({
+      ok: false,
+      reason: 'notANumber',
+    });
+    expect(build(ofKind('choice'), 'equals', 0)).toEqual(filter('x eq 0'));
+    expect(build(ofKind('boolean'), 'equals', 0)).toEqual(filter('x eq false'));
+  });
+
+  it('covers the whole day', () => {
+    expect(build(ofKind('date'), 'onDay', '2026-02-28')).toEqual(
+      filter('x ge 2026-02-28T00:00:00.000Z and x lt 2026-03-01T00:00:00.000Z'),
+    );
+    const [from, to] = [new Date(2026, 1, 28), new Date(2026, 2, 1)].map((d) => d.toISOString());
+    expect(build(ofKind('datetime'), 'onDay', '2026-02-28')).toEqual(
+      filter(`x ge ${from} and x lt ${to}`),
+    );
+    expect(build(ofKind('date'), 'onDay', 'soon')).toEqual(filter(null));
+  });
+
+  it('filters nothing without a value', () => {
+    expect(build(name, 'contains', null)).toEqual(filter(null));
+    expect(build(name, 'equals', '')).toEqual(filter(null));
+  });
+});
+
+it('offers what makes sense for the kind', () => {
+  expect(getOperators('multiline')[0]).toBe('contains');
+  expect(getOperators('choice')[0]).toBe('equals');
+  expect(getOperators('date')).toEqual(['onDay', 'isEmpty', 'isNotEmpty']);
+  expect(getOperators('unsupported')).toEqual(['isEmpty', 'isNotEmpty']);
+});

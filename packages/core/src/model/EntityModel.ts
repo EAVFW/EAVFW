@@ -3,6 +3,16 @@ import type { AttributeDefinition, EntityDefinition, ManifestDefinition } from '
 import type { ChoiceOption } from '../kit';
 import type { FieldKind, FieldModel } from './types';
 
+/** One entry in the manifest, before anyone has looked at what is in it. */
+export type Settings = Record<string, unknown>;
+
+/** The named entries of a part of the manifest. Empty when the part is missing. */
+export const entriesOf = (part: unknown): Array<[string, Settings]> =>
+  Object.entries((part ?? {}) as Record<string, Settings | null>).map(([key, entry]) => [
+    key,
+    entry ?? {},
+  ]);
+
 interface TypeInfo {
   name: string;
   props: Record<string, unknown>;
@@ -42,6 +52,8 @@ export function getFieldKind(attribute: AttributeDefinition): FieldKind {
       return 'unsupported';
   }
 }
+
+const DEFAULT_ROWS = 2;
 
 type Localized = Record<string, Record<string, unknown> | undefined> | undefined;
 
@@ -124,6 +136,12 @@ export class EntityModel {
     return localize(entity, property, this.locale) ?? entity.logicalName;
   }
 
+  /** Logical name of the entity a lookup attribute points at. */
+  private target(attribute: AttributeDefinition): string | undefined {
+    const reference = getTypeInfo(attribute).props.referenceType;
+    return reference ? this.get(String(reference)).logicalName : undefined;
+  }
+
   /** @param overrides - Settings from the form or view that win over the attribute. */
   field(
     key: string,
@@ -133,7 +151,6 @@ export class EntityModel {
     const { props } = getTypeInfo(attribute);
     const kind = getFieldKind(attribute);
     const control = overrides.control as string | { type?: string } | undefined;
-    const reference = props.referenceType as string | undefined;
     return {
       key,
       logicalName: attribute.logicalName,
@@ -142,12 +159,14 @@ export class EntityModel {
         localize(overrides, 'displayName', this.locale) ??
         localize(attribute, 'displayName', this.locale) ??
         attribute.logicalName,
+      isLabelHidden: overrides.label === false,
       description: localize(attribute, 'description', this.locale),
       required: overrides.required === true || props.required === true,
       readOnly:
         attribute.readonly === true || overrides.readonly === true || overrides.disabled === true,
+      rows: Number(overrides.rows ?? DEFAULT_ROWS),
       options: kind === 'choice' ? getOptions(attribute, this.locale) : [],
-      lookupEntity: kind === 'lookup' && reference ? this.get(reference).logicalName : undefined,
+      lookupEntity: kind === 'lookup' ? this.target(attribute) : undefined,
       control: typeof control === 'object' ? control?.type : control,
       attribute,
     };

@@ -1,0 +1,76 @@
+import { useState } from 'react';
+import type { IRecord } from '@eavfw/manifest';
+
+import { getLookupDraft } from '../data/formEdits';
+import { useLookup } from '../data/useLookup';
+import type { RecordFormState } from '../data/useRecordForm';
+import { useEav } from '../EavProvider';
+import type { FieldProps } from '../kit';
+import { getNavigationName } from '../model/EntityModel';
+import type { FieldModel } from '../model/types';
+import { RecordDialog } from './RecordDialog';
+
+/** Stands in for the id of a record that is saved together with this one. */
+const DRAFT_ID = 'new';
+
+export interface LookupControlProps extends FieldProps<string> {
+  field: FieldModel;
+  entityName: string;
+  state: RecordFormState;
+}
+
+/** Search, choose or clear a record, or make a new one that is saved together with this one. */
+export function LookupControl({ field, entityName, state, ...props }: LookupControlProps) {
+  const { kit, model, texts } = useEav();
+  const entity = model.get(entityName);
+  const [isCreating, setIsCreating] = useState(false);
+  const draft = getLookupDraft(state.values, field);
+  const lookup = useLookup(
+    entityName,
+    draft ? undefined : (props.value ?? undefined),
+    state.values[getNavigationName(field.logicalName)] as IRecord | null | undefined,
+  );
+  const draftLabel = draft && String(draft[model.primaryField(entity)] || texts.unnamed);
+  return (
+    <>
+      <kit.LookupField
+        {...props}
+        value={draft ? DRAFT_ID : props.value}
+        selectedLabel={draftLabel ?? lookup.selectedLabel}
+        options={lookup.options}
+        isLoading={lookup.isLoading}
+        isOpen={lookup.isOpen}
+        onOpenChange={lookup.setIsOpen}
+        search={lookup.search}
+        onSearch={lookup.setSearch}
+        onSelect={(option) => {
+          if (option) lookup.remember(option);
+          lookup.setIsOpen(false);
+          props.onChange(option?.id ?? null);
+        }}
+        onCreate={() => {
+          lookup.setIsOpen(false);
+          setIsCreating(true);
+        }}
+        texts={{
+          search: texts.search(model.title(entity, true)),
+          clear: texts.clear,
+          empty: lookup.error ? texts.notLoaded : texts.noMatches,
+          loading: texts.loading,
+          choose: texts.choose,
+          create: texts.createRecord,
+        }}
+      />
+      {isCreating && (
+        <RecordDialog
+          entityName={entityName}
+          onClose={() => setIsCreating(false)}
+          onDone={(values) => {
+            state.setDraft(field, values);
+            setIsCreating(false);
+          }}
+        />
+      )}
+    </>
+  );
+}

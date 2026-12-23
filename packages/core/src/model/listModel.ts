@@ -1,34 +1,77 @@
 import type { EntityDefinition } from '@eavfw/manifest';
 
 import { EntityModel, getNavigationName } from './EntityModel';
+import { isAllowed } from './roles';
 import type { ListColumnModel } from './types';
 
+export interface ListSort {
+  logicalName: string;
+  descending: boolean;
+}
+
 export interface ListQueryOptions {
-  viewName?: string;
+  viewName?: string | null;
   filter?: string;
+  /** One for each filtered column. */
+  columnFilters?: string[];
   search?: string;
-  sort?: { logicalName: string; descending: boolean };
+  sort?: ListSort;
   page: number;
   pageSize: number;
 }
 
+type User = { roles: string[] } | null;
+
+/** The views a user may see. The first is the default. */
+export function getViews(
+  entity: EntityDefinition,
+  user: User,
+): Array<{ key: string; title: string }> {
+  return Object.entries(entity.views ?? {})
+    .filter(([, view]) => isAllowed(view.roles, user))
+    .map(([key, view]) => ({ key, title: view.title ?? key }));
+}
+
+/** True when the entity has views and the user may see none of them. */
+export const isListHidden = (entity: EntityDefinition, user: User): boolean =>
+  Object.keys(entity.views ?? {}).length > 0 && getViews(entity, user).length === 0;
+
+/** The wanted view, or the default one when the user may not see it. Null without views. */
+export function pickView(entity: EntityDefinition, user: User, wanted?: string): string | null {
+  const keys = getViews(entity, user).map((view) => view.key);
+  return keys.find((key) => key === wanted) ?? keys[0] ?? null;
+}
+
+const SORT_DIRECTIONS = ['ascending', 'descending'] as const;
+
 /**
- * Columns of a view, or every attribute except the key and row version when the
- * entity has no view. That default matches `ModelDrivenGridViewer`.
+ * Columns of a view, or every attribute except the key and row version when the entity has no
+ * view. Columns the user has no role for are left out, so their values are never asked for.
  */
 export function buildListColumns(
   model: EntityModel,
   entity: EntityDefinition,
-  viewName = Object.keys(entity.views ?? {})[0],
+  viewName: string | null = Object.keys(entity.views ?? {})[0] ?? null,
+  user: User = null,
 ): ListColumnModel[] {
   const attributes = model.attributes(entity);
-  const view = entity.views?.[viewName]?.columns as Record<string, unknown> | undefined;
+  const view = viewName === null ? undefined : entity.views?.[viewName]?.columns;
   return Object.keys(view ?? attributes)
     .filter((key) => attributes[key] && !attributes[key].isPrimaryKey)
+    .filter((key) => view || !attributes[key].isRowVersion)
+    .filter((key) => view?.[key]?.visible !== false && isAllowed(view?.[key]?.roles, user))
     .map((key) => {
-      const overrides = (view?.[key] ?? {}) as Record<string, unknown>;
-      const field = model.field(key, attributes[key], overrides);
-      return { key, field, label: field.label, isPrimary: attributes[key].isPrimaryField === true };
+      const attribute = attributes[key];
+      const overrides: Record<string, unknown> = view?.[key] ?? {};
+      const field = model.field(key, attribute, overrides);
+      return {
+        key,
+        field,
+        label: field.label,
+        isPrimary: attribute.isPrimaryField === true,
+        icon: ((overrides.iconName ?? attribute.iconName) as string | undefined) ?? null,
+        defaultSort: SORT_DIRECTIONS.find((direction) => direction === overrides.sorted) ?? null,
+      };
     })
     .filter((column) => column.field.kind !== 'unsupported');
 }
@@ -39,7 +82,8 @@ export const quote = (value: string): string => `'${value.replace(/'/g, "''")}'`
 export const buildSearchFilter = (field: string, text: string): string =>
   `contains(${field},${quote(text)})`;
 
-const joinFilters = (filters: Array<string | undefined>): string | undefined => {
+/** All of them must hold. Leaves out what is empty. */
+export const joinFilters = (filters: Array<string | undefined>): string | undefined => {
   const parts = filters.filter((f): f is string => !!f).map((f) => f.replace(/^\$filter=/, ''));
   return parts.length > 1 ? parts.map((f) => `(${f})`).join(' and ') : parts[0];
 };
@@ -60,18 +104,18 @@ export function buildListQuery(
 ): { rows: string; count: string } {
   const primary = model.primaryField(entity);
   const search = options.search?.trim();
-  const viewName = options.viewName ?? Object.keys(entity.views ?? {})[0];
+  const { viewName = Object.keys(entity.views ?? {})[0] } = options;
   const filter = joinFilters([
-    entity.views?.[viewName]?.filter,
+    viewName ? entity.views?.[viewName]?.filter : undefined,
     options.filter,
+    ...(options.columnFilters ?? []),
     search ? buildSearchFilter(primary, search) : undefined,
   ]);
-  const expand = columns
-    .filter((c) => c.field.lookupEntity)
-    .map((c) => {
-      const target = model.primaryField(model.get(c.field.lookupEntity!));
-      return `${getNavigationName(c.field.logicalName)}($select=${target})`;
-    });
+  const expand = columns.flatMap(({ field }) => {
+    if (!field.lookupEntity) return [];
+    const target = model.primaryField(model.get(field.lookupEntity));
+    return [`${getNavigationName(field.logicalName)}($select=${target})`];
+  });
   const select = new Set(['id', ...columns.map((c) => c.field.logicalName)]);
   return {
     rows: toQueryString({

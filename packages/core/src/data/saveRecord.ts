@@ -22,7 +22,8 @@ interface ServerError {
   EntityCollectionSchemaName?: string;
 }
 
-const isEmpty = (value: unknown): boolean => value === undefined || value === null || value === '';
+export const isEmpty = (value: unknown): boolean =>
+  value === undefined || value === null || value === '';
 
 /** Same value for the user, so editing back to the original is not a change. */
 export const isSameValue = (a: unknown, b: unknown): boolean => (isEmpty(a) ? isEmpty(b) : a === b);
@@ -74,7 +75,7 @@ export interface SaveRequest {
 export async function saveRecord(request: SaveRequest): Promise<SaveResult> {
   const { model, entityName, recordId, values, baseUrl, onRequestInit } = request;
   const entity = model.get(entityName);
-  const url = `${baseUrl}/entities/${entity.collectionSchemaName}/records${recordId ? `/${recordId}` : ''}`;
+  const url = `${baseUrl}/entities/${entity.collectionSchemaName}/records${recordId ? `/${encodeURIComponent(recordId)}` : ''}`;
   const init: RequestInit = {
     method: recordId ? 'PATCH' : 'POST',
     body: JSON.stringify(values),

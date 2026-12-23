@@ -3,6 +3,7 @@ import type { ComponentType, PropsWithChildren } from 'react';
 import type { ManifestDefinition } from '@eavfw/manifest';
 
 import type { FieldProps, UiKit } from './kit';
+import { withManifestWords } from './model/commands';
 import { EntityModel } from './model/EntityModel';
 import type { FieldModel } from './model/types';
 import type { Navigation } from './navigation';
@@ -61,7 +62,10 @@ export function EavProvider(props: PropsWithChildren<EavProviderProps>) {
   const { area = null, locale = '1033', controls = NO_CONTROLS } = props;
   const [session] = useState(createSession);
   const model = useMemo(() => new EntityModel(manifest, locale), [manifest, locale]);
-  const texts = useMemo(() => getTexts(locale, preset.commandWords), [locale, preset]);
+  const texts = useMemo(
+    () => withManifestWords(getTexts(locale, preset.commandWords), model),
+    [locale, preset, model],
+  );
   const value = useMemo(
     () => ({
       model,

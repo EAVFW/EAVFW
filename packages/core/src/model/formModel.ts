@@ -1,9 +1,12 @@
-import type { EntityDefinition } from '@eavfw/manifest';
+import type { AttributeDefinition, EntityDefinition } from '@eavfw/manifest';
 
-import { EntityModel, getTypeInfo, localize } from './EntityModel';
-import type { ColumnModel, FieldModel, FormModel, RelatedModel, SectionModel } from './types';
+import type { Preset } from '../preset';
+import { entriesOf, EntityModel, getTypeInfo, localize } from './EntityModel';
+import { isAllowed } from './roles';
+import type { RoleRule } from './roles';
+import type { ColumnModel, FieldModel, FormModel, RelatedModel, TabModel } from './types';
 
-interface Placement {
+export interface Placement {
   tab?: string;
   column?: string;
   section?: string;
@@ -11,12 +14,16 @@ interface Placement {
 
 type Dictionary = Record<string, Record<string, unknown>>;
 
-const isExpression = (value: unknown): boolean => typeof value === 'string' && value.includes('@');
-
 const sameKey = (a: unknown, b: unknown): boolean =>
   String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 
-const matches = (placement: Placement, tab: string, column: string, section: string): boolean =>
+/** Where a field or related list is placed in the layout. */
+export const matches = (
+  placement: Placement,
+  tab: string,
+  column: string,
+  section: string,
+): boolean =>
   sameKey(placement.tab, tab) &&
   sameKey(placement.column, column) &&
   sameKey(placement.section, section);
@@ -53,19 +60,41 @@ function getRelated(
   return related;
 }
 
-/** Entities without a form still get one: every editable attribute in one section. */
-function buildDefaultForm(model: EntityModel, entity: EntityDefinition): FormModel {
-  const fields = Object.entries(model.attributes(entity))
-    .filter(([, a]) => !isSystemAttribute(a.logicalName) && !a.isPrimaryKey && !a.isRowVersion)
+type Attributes = Array<[key: string, attribute: AttributeDefinition]>;
+
+const oneTab = (title: string, columns: ColumnModel[]): FormModel => ({
+  name: null,
+  tabs: [{ key: 'default', title, visibleOnCreate: true, columns }],
+  ribbon: undefined,
+  buttons: { save: null, cancel: null },
+});
+
+const oneSection = (key: string, fields: FieldModel[]): ColumnModel => ({
+  key,
+  sections: [{ key: 'default', fields, related: [] }],
+});
+
+/** Entities without a form still get one. */
+function buildDefaultForm(
+  model: EntityModel,
+  entity: EntityDefinition,
+  content: Preset['defaultForm'],
+): FormModel {
+  const attributes: Attributes = Object.entries(model.attributes(entity)).filter(
+    ([, a]) => !a.isPrimaryKey,
+  );
+  if (content === 'allAttributes') {
+    const fields = attributes.map(([key, a]): FieldModel => {
+      const field = model.field(key, a);
+      return a.isRowVersion ? { ...field, kind: 'text', readOnly: true } : field;
+    });
+    return oneTab('General Information', [oneSection('first', fields), oneSection('second', [])]);
+  }
+  const editable = attributes
+    .filter(([, a]) => !isSystemAttribute(a.logicalName) && !a.isRowVersion)
     .filter(([, a]) => getTypeInfo(a).name !== 'binary')
     .map(([key, a]) => model.field(key, a));
-  const section: SectionModel = { key: 'default', fields, related: [] };
-  const column: ColumnModel = { key: 'default', sections: [section] };
-  return {
-    name: 'default',
-    tabs: [{ key: 'default', title: model.title(entity), columns: [column] }],
-    unsupported: [],
-  };
+  return oneTab(model.title(entity), [oneSection('first', editable)]);
 }
 
 const SYSTEM_ATTRIBUTES = ['modifiedon', 'createdon', 'modifiedbyid', 'createdbyid', 'ownerid'];
@@ -74,71 +103,64 @@ const SYSTEM_ATTRIBUTES = ['modifiedon', 'createdon', 'modifiedbyid', 'createdby
 export const isSystemAttribute = (logicalName: string): boolean =>
   SYSTEM_ATTRIBUTES.includes(logicalName);
 
+export interface FormOptions {
+  /** Leave out to use the first form. */
+  formName?: string;
+  user?: { roles: string[] } | null;
+  defaultForm?: Preset['defaultForm'];
+}
+
+/** The form to use when a record is made in a dialog. */
+export const getDialogFormName = (entity: EntityDefinition): string | undefined =>
+  Object.entries(entity.forms ?? {}).find(([, form]) => form.type === 'Modal')?.[0];
+
 /** Resolve a manifest form to tabs, columns, sections, fields and related lists. */
 export function buildFormModel(
   model: EntityModel,
   entity: EntityDefinition,
-  formName = Object.keys(entity.forms ?? {})[0],
+  options: FormOptions = {},
 ): FormModel {
+  const { formName = Object.keys(entity.forms ?? {})[0] } = options;
+  const { user = null, defaultForm = 'editableAttributes' } = options;
   const form = entity.forms?.[formName];
-  if (!form) return buildDefaultForm(model, entity);
+  if (!form) return buildDefaultForm(model, entity, defaultForm);
 
   const attributes = model.attributes(entity);
-  const unsupported = new Set<string>();
-  const placed: Array<{ placement: Placement; field: FieldModel }> = [];
-
-  for (const [key, raw] of Object.entries((form.columns ?? {}) as unknown as Dictionary)) {
-    const attribute = attributes[key];
-    if (!attribute) {
-      unsupported.add(`${key}: no such attribute`);
-      continue;
-    }
-    if (raw.visible === false) continue;
-    for (const property of ['visible', 'readonly', 'disabled', 'required', 'schema']) {
-      if (isExpression(raw[property]) || (property === 'schema' && raw.schema)) {
-        unsupported.add(`${key}: ${property}`);
-      }
-    }
-    placed.push({ placement: raw as Placement, field: model.field(key, attribute, raw) });
-  }
-
+  const placed = Object.entries((form.columns ?? {}) as unknown as Dictionary)
+    .filter(([key, column]) => attributes[key] && column.visible !== false)
+    .filter(([, column]) => isAllowed(column.roles as RoleRule | undefined, user))
+    .map(([key, column]) => ({
+      placement: column as Placement,
+      field: model.field(key, attributes[key], column),
+    }));
   const related = getRelated(model, entity, formName);
-  const used = new Set<FieldModel>();
 
-  const tabs = Object.entries((form.layout?.tabs ?? {}) as unknown as Dictionary)
+  const tabs = entriesOf(form.layout?.tabs)
     .filter(([, tab]) => tab.visible !== false)
-    .map(([tabKey, tab]) => {
-      if (isExpression(tab.visible)) unsupported.add(`${tabKey}: visible`);
-      const columns = Object.entries((tab.columns ?? {}) as Dictionary).map(
-        ([columnKey, column]) => ({
-          key: columnKey,
-          sections: Object.entries((column.sections ?? {}) as Dictionary)
-            .map(([sectionKey, section]) => {
-              if (section.control) unsupported.add(`${sectionKey}: control ${section.control}`);
-              const fields = placed
-                .filter((f) => matches(f.placement, tabKey, columnKey, sectionKey))
-                .map((f) => f.field);
-              fields.forEach((f) => used.add(f));
-              return {
-                key: sectionKey,
-                title: localize(section, 'title', model.locale),
-                fields,
-                related: related.filter((r) => matches(r, tabKey, columnKey, sectionKey)),
-              };
-            })
-            .filter((s) => s.fields.length + s.related.length > 0),
-        }),
-      );
-      return {
-        key: tabKey,
-        title: localize(tab, 'title', model.locale) ?? tabKey,
-        columns: columns.filter((c) => c.sections.length > 0),
-      };
-    })
-    .filter((tab) => tab.columns.length > 0);
-
-  for (const { field } of placed) {
-    if (!used.has(field)) unsupported.add(`${field.key}: not placed in the layout`);
-  }
-  return { name: formName, tabs, unsupported: [...unsupported] };
+    .map(([tabKey, tab]) => ({
+      key: tabKey,
+      title: localize(tab, 'title', model.locale) ?? tabKey,
+      visibleOnCreate: tab.visibleOnCreate !== false,
+      columns: entriesOf(tab.columns).map(([columnKey, column]) => ({
+        key: columnKey,
+        sections: entriesOf(column.sections).map(([sectionKey, section]) => ({
+          key: sectionKey,
+          title: localize(section, 'title', model.locale),
+          fields: placed
+            .filter((f) => matches(f.placement, tabKey, columnKey, sectionKey))
+            .map((f) => f.field),
+          related: related.filter((r) => matches(r, tabKey, columnKey, sectionKey)),
+        })),
+      })),
+    }));
+  return {
+    name: formName,
+    tabs,
+    ribbon: form.ribbon,
+    buttons: { save: form.buttons?.save?.text ?? null, cancel: form.buttons?.cancel?.text ?? null },
+  };
 }
+
+/** Every field in some tabs. */
+export const getFields = (tabs: TabModel[]): FieldModel[] =>
+  tabs.flatMap((tab) => tab.columns.flatMap((c) => c.sections.flatMap((s) => s.fields)));

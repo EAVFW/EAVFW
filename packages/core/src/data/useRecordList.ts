@@ -4,13 +4,21 @@ import { useJsonFetcher } from '@eavfw/manifest';
 import type { IRecord } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
-import { buildListColumns, buildListQuery } from '../model/listModel';
+import type { SelectionGesture } from '../kit';
+import { buildColumnFilter } from '../model/filterModel';
+import type { ColumnFilter } from '../model/filterModel';
+import { buildListColumns, buildListQuery, isListHidden, pickView } from '../model/listModel';
+import type { ListSort } from '../model/listModel';
+import { applyGesture, NO_SELECTION } from '../model/selection';
+import type { ListColumnModel } from '../model/types';
+import { omit } from './omit';
 import { useDebounced } from './useDebounced';
 
 export interface RecordListOptions {
   entityName: string;
   viewName?: string;
   filter?: string;
+  /** Leave out to use the preset's. */
   pageSize?: number;
   /** Attribute to leave out, e.g. the parent in a related list. */
   hideColumn?: string;
@@ -22,57 +30,122 @@ const SWR_OPTIONS = {
   keepPreviousData: true,
 };
 
-/** Fetch, sort, search and page the records of an entity. */
+function getDefaultSort(columns: ListColumnModel[]): ListSort | undefined {
+  const column = columns.find((c) => c.defaultSort);
+  if (!column) return undefined;
+  return {
+    logicalName: column.field.logicalName,
+    descending: column.defaultSort === 'descending',
+  };
+}
+
+const NO_RECORDS: IRecord[] = [];
+
+/** Fetch, sort, filter, search, page and select the records of an entity. */
 export function useRecordList(options: RecordListOptions) {
-  const { entityName, viewName, filter, pageSize = 25, hideColumn } = options;
-  const { model } = useEav();
+  const { model, preset, user } = useEav();
+  const { entityName, filter, pageSize = preset.rowsPerPage, hideColumn } = options;
   const entity = model.get(entityName);
+  const viewName = pickView(entity, user, options.viewName);
+  const isHidden = isListHidden(entity, user);
   const columns = useMemo(
     () =>
-      buildListColumns(model, entity, viewName).filter((c) => c.field.logicalName !== hideColumn),
-    [model, entity, viewName, hideColumn],
+      buildListColumns(model, entity, viewName, user).filter(
+        (c) => c.field.logicalName !== hideColumn,
+      ),
+    [model, entity, viewName, user, hideColumn],
   );
 
-  const [page, setPage] = useState(0);
+  const [wantedPage, setWantedPage] = useState(0);
   const [search, setSearchText] = useState('');
-  const [sort, setSort] = useState<{ logicalName: string; descending: boolean }>();
+  const [chosenSort, setChosenSort] = useState<ListSort>();
+  const [filters, setFilters] = useState<Record<string, ColumnFilter>>({});
+  const [selection, setSelection] = useState(NO_SELECTION);
   const debouncedSearch = useDebounced(search, 250);
+  const sort = chosenSort ?? getDefaultSort(columns);
 
-  const [baseUrl, fetcher] = useJsonFetcher();
-  const query = buildListQuery(model, entity, columns, {
-    viewName,
-    filter,
-    search: debouncedSearch,
-    sort,
-    page,
-    pageSize,
+  const goToPage = (page: number) => {
+    setWantedPage(page);
+    setSelection(NO_SELECTION);
+  };
+
+  const columnFilters = columns.flatMap(({ key, field }) => {
+    const built = filters[key] && buildColumnFilter(model, field, filters[key]);
+    return built?.ok && built.filter ? [built.filter] : [];
   });
+  const buildQuery = (page: number) =>
+    buildListQuery(model, entity, columns, {
+      viewName,
+      filter,
+      columnFilters,
+      search: debouncedSearch,
+      sort,
+      page,
+      pageSize,
+    });
+  const [baseUrl, fetcher] = useJsonFetcher();
   const url = `${baseUrl}/entities/${entity.collectionSchemaName}`;
-  const rows = useSWR<{ items: IRecord[] }>(`${url}?${query.rows}`, { ...SWR_OPTIONS, fetcher });
-  const count = useSWR<{ count?: number }>(`${url}?${query.count}`, { ...SWR_OPTIONS, fetcher });
+  const swr = { ...SWR_OPTIONS, fetcher };
+  const count = useSWR<{ count?: number }>(isHidden ? null : `${url}?${buildQuery(0).count}`, swr);
+  const total = count.data?.count;
+  // Deleting the last rows can leave us on a page that no longer exists.
+  const lastPage = total === undefined ? Infinity : Math.max(0, Math.ceil(total / pageSize) - 1);
+  const page = Math.min(wantedPage, lastPage);
+  const rows = useSWR<{ items: IRecord[] }>(
+    isHidden ? null : `${url}?${buildQuery(page).rows}`,
+    swr,
+  );
+  const records = rows.data?.items ?? NO_RECORDS;
 
   return {
     entity,
+    viewName,
+    /** The user may see none of the entity's views. */
+    isHidden,
     columns,
-    records: rows.data?.items ?? [],
-    total: count.data?.count,
-    error: rows.error as Error | undefined,
+    records,
+    total,
+    error: (rows.error ?? count.error) as Error | undefined,
     isLoading: rows.isLoading,
+    isBusy: rows.isValidating || count.isValidating,
     page,
     pageSize,
-    setPage,
+    setPage: goToPage,
     search,
     setSearch: (text: string) => {
       setSearchText(text);
-      setPage(0);
+      goToPage(0);
     },
     sort,
-    toggleSort: (logicalName: string) => {
-      setSort((old) => ({
-        logicalName,
-        descending: old?.logicalName === logicalName && !old.descending,
-      }));
-      setPage(0);
+    setSort: (next: ListSort) => {
+      setChosenSort(next);
+      goToPage(0);
     },
+    toggleSort: (logicalName: string) => {
+      setChosenSort({
+        logicalName,
+        descending: sort?.logicalName === logicalName && !sort.descending,
+      });
+      goToPage(0);
+    },
+    /** By column key. */
+    filters,
+    /** Null removes the filter. */
+    setFilter: (columnKey: string, next: ColumnFilter | null) => {
+      setFilters((old) => (next ? { ...old, [columnKey]: next } : omit(old, columnKey)));
+      goToPage(0);
+    },
+    /** Only rows that are still there. */
+    selectedIds: selection.ids.filter((id) => records.some((record) => record.id === id)),
+    select: (gesture: SelectionGesture) =>
+      setSelection((old) =>
+        applyGesture(
+          old,
+          gesture,
+          records.map((record) => record.id),
+        ),
+      ),
   };
 }
+
+export type RecordListState = ReturnType<typeof useRecordList>;

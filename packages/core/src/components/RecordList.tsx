@@ -1,13 +1,95 @@
+import { useRecordList } from '../data/useRecordList';
+import type { RecordListOptions } from '../data/useRecordList';
 import { useEav } from '../EavProvider';
+import { buildCommands, buildSaveCommand } from '../model/commands';
+import type { SaveState } from '../model/commands';
+import { getViews } from '../model/listModel';
+import { readAddressValues } from '../model/startValues';
+import { usePendingMessage } from '../usePendingMessage';
+import { usePageContent } from '../useSession';
+import { GapMessage } from './GapMessage';
 import { RecordTable } from './RecordTable';
-import type { RecordTableProps } from './RecordTable';
+import { useListActions } from './useListActions';
+import { ViewPicker } from './ViewPicker';
 
-/** The list page of an entity. */
-export function RecordList(props: RecordTableProps) {
-  const { kit, model } = useEav();
+/** The list page of an entity. Another view is another page, so nothing is carried over. */
+export function RecordList(props: RecordListOptions) {
+  return <ListPage key={`${props.entityName}/${props.viewName ?? ''}`} {...props} />;
+}
+
+function ListPage(props: RecordListOptions) {
+  const { kit, model, user, preset, texts, navigation } = useEav();
+  const list = useRecordList(props);
+  const { entity, viewName, isHidden } = list;
+  const name = entity.logicalName;
+  const title = model.title(entity, true);
+  const [pending, dismissPending] = usePendingMessage();
+  const actions = useListActions(
+    list,
+    texts.commands.create,
+    readAddressValues(model, entity, navigation.getParam),
+  );
+  const hasPicker = getViews(entity, user).length > 1;
+
+  usePageContent({
+    entityName: name,
+    viewName: props.viewName ?? null,
+    commands: buildCommands(
+      [actions.create, buildSaveCommand(texts.commands, NOTHING_TO_SAVE), actions.remove],
+      viewName && entity.views?.[viewName]?.ribbon,
+    ),
+    header: <kit.PageHeader title={title} subtitle={null} isTitleHidden={!preset.showListTitle} />,
+    messages: (
+      <>
+        {pending && (
+          <kit.Message
+            intent={pending.intent}
+            title={pending.title}
+            close={{ label: texts.close, onClose: dismissPending }}
+          />
+        )}
+        {isHidden && <kit.Message intent="warning" title={texts.noAccess} close={null} />}
+        {actions.messages}
+        <GapMessage entityName={name} part="views" name={viewName} />
+      </>
+    ),
+    contentFillsHeight: true,
+    isBusy: actions.isBusy,
+    unsaved: null,
+  });
+
+  if (isHidden) return null;
   return (
-    <kit.Page title={model.title(model.get(props.entityName), true)}>
-      <RecordTable {...props} />
-    </kit.Page>
+    <kit.Section
+      title={null}
+      fillsHeight
+      toolbar={
+        (hasPicker || preset.showListSearch) && (
+          <kit.Stack direction="row" align="between">
+            {hasPicker && <ViewPicker entityName={name} viewName={viewName} />}
+            {preset.showListSearch && (
+              <kit.Search
+                label={texts.search(title)}
+                value={list.search}
+                onChange={list.setSearch}
+              />
+            )}
+          </kit.Stack>
+        )
+      }
+    >
+      <RecordTable list={list} fillsHeight />
+      {actions.dialog}
+    </kit.Section>
   );
 }
+
+const doNothing = () => undefined;
+
+/** Shown so the commands keep their places from list to record. There is nothing to save here. */
+const NOTHING_TO_SAVE: SaveState = {
+  isDisabled: true,
+  isBusy: false,
+  onSave: doNothing,
+  onSaveAndClose: doNothing,
+};

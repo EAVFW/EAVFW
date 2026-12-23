@@ -1,7 +1,8 @@
+import type { EntityDefinition } from '@eavfw/manifest';
 import { describe, expect, it } from 'vitest';
 
-import { buildListColumns, buildListQuery } from './listModel';
-import { danishModel, rolePermission } from './testManifest';
+import { buildListColumns, buildListQuery, isListHidden, pickView } from './listModel';
+import { danishModel, permission, rolePermission } from './testManifest';
 
 describe('buildListQuery', () => {
   it('expands lookups, escapes search text and combines filters', () => {
@@ -17,5 +18,38 @@ describe('buildListQuery', () => {
     expect(query.get('$filter')).toBe("(a eq 1 or b eq 2) and (contains(name,'O''Hara & co'))");
     expect(query.get('$skip')).toBe('20');
     expect(new URLSearchParams(count).get('$top')).toBe('0');
+  });
+});
+
+describe('roles', () => {
+  const roles = { allowed: ['Admin'] };
+  const entity = {
+    ...permission,
+    views: {
+      Closed: { roles, columns: { Name: {} } },
+      Open: { columns: { Name: {}, Level: { roles }, Description: { visible: false } } },
+    },
+  } as unknown as EntityDefinition;
+  const [reader, admin] = [{ roles: ['Reader'] }, { roles: ['Admin'] }];
+
+  it('picks a view the user may see', () => {
+    expect(pickView(entity, admin)).toBe('Closed');
+    expect(pickView(entity, reader)).toBe('Open');
+    expect(pickView(entity, reader, 'Closed')).toBe('Open');
+    expect(pickView(permission, reader)).toBeNull();
+  });
+
+  it('hides the list when every view is closed', () => {
+    const closed = { ...entity, views: { Closed: entity.views?.Closed } } as EntityDefinition;
+    expect(isListHidden(closed, reader)).toBe(true);
+    expect(isListHidden(closed, admin)).toBe(false);
+    expect(isListHidden(permission, reader)).toBe(false);
+  });
+
+  it('never asks the server for a column the user may not see', () => {
+    const columns = buildListColumns(danishModel, entity, 'Open', reader);
+    const { rows } = buildListQuery(danishModel, entity, columns, { page: 0, pageSize: 10 });
+    expect(new URLSearchParams(rows).get('$select')).toBe('id,name');
+    expect(buildListColumns(danishModel, entity, 'Open', admin)).toHaveLength(2);
   });
 });

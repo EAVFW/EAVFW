@@ -1,32 +1,39 @@
-import type { IRecord } from '@eavfw/manifest';
-
-import { useLookup } from '../data/useLookup';
+import type { RecordFormState } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
 import type { FieldProps } from '../kit';
-import { getNavigationName } from '../model/EntityModel';
+import { toCulture } from '../model/formatValue';
+import { toNumberText } from '../model/numberText';
 import type { FieldModel } from '../model/types';
+import { getDateTexts } from './dateTexts';
+import { LookupControl } from './LookupControl';
 
 export interface RecordFieldProps {
-  entityName: string;
+  /** Makes the field's id unique on the page. */
+  idBase: string;
   field: FieldModel;
-  values: Record<string, unknown>;
-  errors: string[];
-  onChange: (logicalName: string, value: unknown) => void;
+  state: RecordFormState;
 }
 
 /** Pick the kit's control for a field. */
-export function RecordField({ entityName, field, values, errors, onChange }: RecordFieldProps) {
-  const { kit, controls, texts } = useEav();
-  const value = values[field.logicalName] ?? null;
+export function RecordField({ idBase, field, state }: RecordFieldProps) {
+  const { kit, model, controls, texts } = useEav();
+  const { values, errors, typed } = state;
+  const name = field.logicalName;
+  const value = values[name] ?? null;
+  const calculated = field.attribute.readonly ? texts.calculatedOnSave : null;
   const props = <T,>(): FieldProps<T> => ({
-    id: `${entityName}_${field.logicalName}`,
+    id: `${idBase}-${name}`,
     label: field.label,
-    description: field.description,
+    isLabelHidden: field.isLabelHidden,
+    description: field.description
+      ? { text: field.description, buttonLabel: texts.about(field.label) }
+      : null,
+    placeholder: calculated,
     required: field.required,
     readOnly: field.readOnly,
-    errors,
+    errors: errors.fields[name] ?? [],
     value: value as T | null,
-    onChange: (next) => onChange(field.logicalName, next),
+    onChange: (next) => state.setValue(field, next),
   });
 
   if (field.control) {
@@ -39,29 +46,50 @@ export function RecordField({ entityName, field, values, errors, onChange }: Rec
     case 'text':
       return <kit.TextField {...props<string>()} />;
     case 'multiline':
-      return <kit.MultilineField {...props<string>()} />;
+      return <kit.MultilineField {...props<string>()} rows={field.rows} />;
     case 'integer':
-    case 'decimal':
-      return <kit.NumberField {...props<number>()} integer={field.kind === 'integer'} />;
+    case 'decimal': {
+      const stored = typeof value === 'number' ? toNumberText(value, model.locale) : null;
+      return (
+        <kit.NumberField
+          {...props<string>()}
+          value={typed[name] ?? stored}
+          integer={field.kind === 'integer'}
+        />
+      );
+    }
     case 'boolean':
       return <kit.BooleanField {...props<boolean>()} />;
     case 'choice':
       return (
-        <kit.ChoiceField {...props<number>()} options={field.options} placeholder={texts.choose} />
+        <kit.ChoiceField
+          {...props<number>()}
+          options={field.options}
+          placeholder={calculated ?? texts.choose}
+        />
       );
     case 'date':
     case 'datetime':
-      return <kit.DateField {...props<string>()} withTime={field.kind === 'datetime'} />;
+      return (
+        <kit.DateField
+          {...props<string>()}
+          withTime={field.kind === 'datetime'}
+          culture={toCulture(model.locale)}
+          texts={getDateTexts(texts)}
+        />
+      );
     case 'lookup':
+      if (!field.lookupEntity) return <Missing name={name} label={field.label} />;
       return (
         <LookupControl
           {...props<string>()}
-          entityName={field.lookupEntity!}
-          selected={values[getNavigationName(field.logicalName)] as IRecord | null | undefined}
+          field={field}
+          entityName={field.lookupEntity}
+          state={state}
         />
       );
     case 'unsupported':
-      return <Missing name={field.logicalName} label={field.label} />;
+      return <Missing name={name} label={field.label} />;
     default: {
       const unhandled: never = field.kind;
       throw new Error(`Unhandled field kind ${String(unhandled)}`);
@@ -73,42 +101,8 @@ export function RecordField({ entityName, field, values, errors, onChange }: Rec
 function Missing({ name, label }: { name: string; label: string }) {
   const { kit, texts } = useEav();
   return (
-    <kit.Message intent="warning" title={label}>
-      {texts.missingControl} {name}
+    <kit.Message intent="warning" title={label} close={null}>
+      {texts.missingControl(name)}
     </kit.Message>
-  );
-}
-
-function LookupControl({
-  entityName,
-  selected,
-  ...props
-}: FieldProps<string> & { entityName: string; selected?: IRecord | null }) {
-  const { kit, model, texts } = useEav();
-  const lookup = useLookup(entityName, props.value ?? undefined, selected);
-  return (
-    <kit.LookupField
-      {...props}
-      selectedLabel={lookup.selectedLabel}
-      options={lookup.options}
-      isLoading={lookup.isLoading}
-      isOpen={lookup.isOpen}
-      onOpenChange={lookup.setIsOpen}
-      search={lookup.search}
-      onSearch={lookup.setSearch}
-      onSelect={(option) => {
-        if (option) lookup.remember(option);
-        lookup.setSearch('');
-        lookup.setIsOpen(false);
-        props.onChange(option?.id ?? null);
-      }}
-      texts={{
-        search: texts.search(model.title(model.get(entityName), true)),
-        clear: texts.clear,
-        empty: lookup.error ? texts.notLoaded : texts.empty,
-        loading: texts.loading,
-        choose: texts.choose,
-      }}
-    />
   );
 }

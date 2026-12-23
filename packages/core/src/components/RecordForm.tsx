@@ -1,136 +1,161 @@
+import { useEffect, useState } from 'react';
+
 import { useRecordForm } from '../data/useRecordForm';
 import type { RecordFormOptions, RecordFormState } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
-import type { SectionModel, TabModel } from '../model/types';
-import { RecordField } from './RecordField';
-import { RecordTable } from './RecordTable';
+import { buildCommands, buildSaveCommand } from '../model/commands';
+import { getFields } from '../model/formModel';
+import { readAddressValues } from '../model/startValues';
+import type { PendingMessage } from '../session';
+import { usePendingMessage } from '../usePendingMessage';
+import { usePageContent } from '../useSession';
+import { FormContent } from './FormContent';
+import { FormTabs } from './FormTabs';
+import { GapMessage } from './GapMessage';
+import { useFormTabs } from './useFormTabs';
 
-export type RecordFormProps = RecordFormOptions;
+export type RecordFormProps = Omit<RecordFormOptions, 'isDraft'>;
 
-/** A manifest form, drawn with the active UI kit. */
+/** The page of one record. Another record is another page, so nothing is carried over. */
 export function RecordForm(props: RecordFormProps) {
+  const { entityName, recordId = 'new', formName = '' } = props;
+  return <RecordPage key={`${entityName}/${recordId}/${formName}`} {...props} />;
+}
+
+const TAB_PARAM = 'tabName';
+
+function RecordPage(props: RecordFormProps) {
   const { kit, model, texts, navigation } = useEav();
   const state = useRecordForm(props);
-  const { entity, form, errors } = state;
+  const tabs = useFormTabs(state, navigation.getParam(TAB_PARAM));
+  const [pending, dismissPending] = usePendingMessage();
+  const saveAndGo = useSaveAndGo(state, !props.recordId);
+  const { entity, record, form, isLoading, isSaving, isDirty } = state;
+  const name = entity.logicalName;
   const entityTitle = model.title(entity);
+  const recordTitle = record && String(record[model.primaryField(entity)] || texts.unnamed);
 
-  if (state.isLoading) return <kit.Loading label={texts.loading} />;
-  if (state.loadError) {
-    return (
-      <kit.Message intent="error" title={texts.notLoaded}>
-        {state.loadError.message}
-      </kit.Message>
-    );
-  }
-
-  const name = state.record?.[model.primaryField(entity)] as string | undefined;
-  const onSave = async () => {
-    const result = await state.save();
-    if (result.ok && !props.recordId) {
-      navigation.navigate(navigation.recordUrl(entity.logicalName, result.id), { replace: true });
-    }
-  };
-  const failed = Object.keys(errors.fields).length + errors.general.length > 0;
-
-  return (
-    <kit.Page
-      title={props.recordId ? name || entityTitle : texts.newRecord(entityTitle)}
-      eyebrow={model.title(entity, true)}
-      actions={
-        <kit.Button
-          intent="primary"
-          onClick={onSave}
-          busy={state.isSaving}
-          disabled={state.isSaving || (!state.isDirty && !!props.recordId)}
-        >
-          {state.isSaving ? texts.saving : texts.save}
-        </kit.Button>
-      }
-    >
-      {failed && (
-        <kit.Message intent="error" title={texts.notSaved}>
-          {errors.general.join(' ')}
-        </kit.Message>
-      )}
-      {state.isSaved && !state.isDirty && <kit.Message intent="success" title={texts.saved} />}
-      {form.unsupported.length > 0 && (
-        <kit.Message intent="warning" title={texts.unsupported}>
-          {form.unsupported.join(', ')}
-        </kit.Message>
-      )}
-      {form.tabs.length === 1 ? (
-        <TabContent tab={form.tabs[0]} state={state} recordId={props.recordId} />
-      ) : (
-        <kit.Tabs
+  usePageContent({
+    entityName: name,
+    viewName: null,
+    commands: buildCommands(
+      [
+        {
+          key: 'new',
+          label: texts.commands.create,
+          icon: 'add',
+          isDisabled: false,
+          isBusy: false,
+          onRun: () =>
+            navigation.navigate(
+              navigation.createUrl(name, readAddressValues(model, entity, navigation.getParam)),
+            ),
+          more: null,
+        },
+        buildSaveCommand(texts.commands, {
+          isDisabled: !isDirty || isSaving,
+          isBusy: isSaving,
+          onSave: () => void saveAndGo(false),
+          onSaveAndClose: () => void saveAndGo(true),
+        }),
+      ],
+      form.ribbon,
+    ),
+    header: (
+      <kit.PageHeader
+        title={recordTitle ?? entityTitle}
+        subtitle={recordTitle ? entityTitle : null}
+        isTitleHidden={false}
+      >
+        <FormTabs
           label={entityTitle}
-          items={form.tabs.map((tab) => ({
-            key: tab.key,
-            title: tab.title,
-            hasErrors: tabFields(tab).some((field) => errors.fields[field.logicalName]),
-            content: <TabContent tab={tab} state={state} recordId={props.recordId} />,
-          }))}
+          state={tabs}
+          onSelect={(key) => navigation.setParam(TAB_PARAM, key)}
         />
-      )}
-    </kit.Page>
-  );
+      </kit.PageHeader>
+    ),
+    messages: (
+      <>
+        <SaveMessages state={state} pending={pending} onDismissPending={dismissPending} />
+        <GapMessage entityName={name} part="forms" name={form.name} />
+      </>
+    ),
+    contentFillsHeight: false,
+    isBusy: isLoading || isSaving,
+    unsaved: isDirty ? { save: async () => (await state.save()).ok } : null,
+  });
+
+  if (isLoading) return <kit.Loading label={texts.loading} shape="form" />;
+  if (props.recordId && !record) return null;
+  return <FormContent state={state} tabs={tabs} recordId={record?.id ?? null} />;
 }
 
-const tabFields = (tab: TabModel) =>
-  tab.columns.flatMap((column) => column.sections.flatMap((section) => section.fields));
+/**
+ * Save, then go to the new record or back. The move waits until the page has told the frame that
+ * nothing is unsaved, so the user is not asked about changes that are already saved.
+ */
+function useSaveAndGo(state: RecordFormState, isNew: boolean) {
+  const { navigation, session, texts } = useEav();
+  const { createdId, entity, save } = state;
+  const [next, setNext] = useState<'back' | 'record' | null>(null);
+  useEffect(() => {
+    if (!next) return;
+    setNext(null);
+    if (next === 'back') {
+      navigation.back();
+    } else if (createdId) {
+      session.setPendingMessage({ intent: 'success', title: texts.saved });
+      navigation.navigate(navigation.recordUrl(entity.logicalName, createdId), { replace: true });
+    }
+  }, [next, createdId, entity, navigation, session, texts]);
 
-interface ContentProps {
+  return async (andClose: boolean) => {
+    const { ok } = await save();
+    if (ok && andClose) setNext('back');
+    else if (ok && isNew) setNext('record');
+  };
+}
+
+interface SaveMessagesProps {
   state: RecordFormState;
-  recordId?: string;
+  pending: PendingMessage | null;
+  onDismissPending: () => void;
 }
 
-function TabContent({ tab, ...props }: ContentProps & { tab: TabModel }) {
-  const { kit } = useEav();
-  const columns = tab.columns.map((column) => (
-    <div key={column.key}>
-      {column.sections.map((section) => (
-        <Section key={section.key} section={section} {...props} />
-      ))}
-    </div>
-  ));
-  return columns.length > 1 ? <kit.Columns>{columns}</kit.Columns> : <>{columns}</>;
-}
-
-function Section({ section, state, recordId }: ContentProps & { section: SectionModel }) {
+function SaveMessages({ state, pending, onDismissPending }: SaveMessagesProps) {
   const { kit, texts } = useEav();
+  const { errors, outcome, isDirty, loadError, record } = state;
+  const closeOutcome = { label: texts.close, onClose: state.dismissOutcome };
   return (
     <>
-      {section.fields.length > 0 && (
-        <kit.Section title={section.title}>
-          {section.fields.map((field) => (
-            <RecordField
-              key={field.key}
-              entityName={state.entity.logicalName}
-              field={field}
-              values={state.values}
-              errors={state.errors.fields[field.logicalName] ?? []}
-              onChange={state.setValue}
-            />
-          ))}
-        </kit.Section>
+      {loadError && !record && (
+        <kit.Message intent="error" title={texts.notLoaded} close={null}>
+          {loadError.message}
+        </kit.Message>
       )}
-      {section.related.map((related) =>
-        recordId ? (
-          <RecordTable
-            key={related.key}
-            entityName={related.entityName}
-            viewName={related.viewName}
-            hideColumn={related.lookupName}
-            filter={[`${related.lookupName} eq ${recordId}`, related.filter]
-              .filter(Boolean)
-              .join(' and ')}
-            createDefaults={{ [related.lookupName]: recordId }}
-          />
-        ) : (
-          <kit.Message key={related.key} intent="info" title={related.title}>
-            {texts.saveFirst}
-          </kit.Message>
-        ),
+      {outcome === 'failed' && (
+        <kit.Message intent="error" title={texts.notSaved} close={closeOutcome}>
+          {[...errors.general, ...getHiddenErrors(state)].join(' ')}
+        </kit.Message>
+      )}
+      {outcome === 'saved' && (
+        <kit.Message intent="success" title={texts.saved} close={closeOutcome} />
+      )}
+      {pending && !outcome && !isDirty && (
+        <kit.Message
+          intent={pending.intent}
+          title={pending.title}
+          close={{ label: texts.close, onClose: onDismissPending }}
+        />
       )}
     </>
   );
+}
+
+/** The server may complain about a field that is not on the form. */
+function getHiddenErrors({ errors, openTabs }: RecordFormState): string[] {
+  const shown = getFields(openTabs).map((field) => field.logicalName);
+  return Object.entries(errors.fields)
+    .filter(([name]) => !shown.includes(name))
+    .flatMap(([name, texts]) => texts.map((text) => `${name}: ${text}`));
 }

@@ -1,12 +1,115 @@
+import type { ManifestDefinition } from '@eavfw/manifest';
 import { describe, expect, it } from 'vitest';
 
+import { EntityModel } from './EntityModel';
 import { buildNavigation } from './navigationModel';
 import { danishModel } from './testManifest';
 
+const entity = (name: string, sitemap: object) => ({
+  logicalName: name.toLowerCase(),
+  displayName: name,
+  pluralName: `${name}s`,
+  attributes: {},
+  sitemap,
+});
+
+const at = (area: string, group: string, order: number, rest: object = {}) => ({
+  app: 'Main',
+  area,
+  group,
+  order,
+  ...rest,
+});
+
+const modelOf = (...entities: Array<ReturnType<typeof entity>>) =>
+  new EntityModel(
+    {
+      apps: { Main: { sitemap: { groups: { Daily: { title: 'Every day' } } } } },
+      entities: Object.fromEntries(entities.map((e) => [e.displayName, e])),
+    } as unknown as ManifestDefinition,
+    '1033',
+  );
+
+const nobody = { roles: [] };
+
 describe('buildNavigation', () => {
-  it('builds navigation from the sitemap', () => {
-    expect(buildNavigation(danishModel, 'DefaultApp')).toEqual([
-      { title: 'Security', items: [{ entityName: 'permission', title: 'Rettigheder' }] },
+  it('uses the localized plural name', () => {
+    expect(buildNavigation(danishModel, { user: nobody })).toEqual({
+      areas: ['Administration'],
+      area: 'Administration',
+      groups: [
+        {
+          key: 'Security',
+          title: 'Security',
+          items: [
+            {
+              key: 'permission.main',
+              entityName: 'permission',
+              viewName: null,
+              title: 'Rettigheder',
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('sorts items and takes the title of the group', () => {
+    const model = modelOf(
+      entity('Boat', at('Work', 'Daily', 2)),
+      entity('Car', at('Work', 'Daily', 1)),
+    );
+    const [group] = buildNavigation(model, { user: nobody }).groups;
+    expect(group.title).toBe('Every day');
+    expect(group.items.map((item) => item.title)).toEqual(['Cars', 'Boats']);
+  });
+
+  it('keeps items of another app', () => {
+    const model = modelOf(entity('Boat', at('Work', 'Rare', 1, { app: 'Other' })));
+    expect(buildNavigation(model, { user: nobody }).groups).toMatchObject([
+      { title: 'Rare', items: [{ title: 'Boats' }] },
+    ]);
+  });
+
+  it('lets an entity be in several places, also with a view', () => {
+    const places = {
+      all: at('Work', 'Daily', 1),
+      late: at('Work', 'Daily', 2, { title: 'Late cars', viewName: 'Late' }),
+    };
+    const [group] = buildNavigation(modelOf(entity('Car', places)), { user: nobody }).groups;
+    expect(group.items).toEqual([
+      { key: 'car.all', entityName: 'car', viewName: null, title: 'Cars' },
+      { key: 'car.late', entityName: 'car', viewName: 'Late', title: 'Late cars' },
+    ]);
+  });
+
+  it('shows the groups of one area at a time', () => {
+    const model = modelOf(entity('Car', at('Work', 'A', 1)), entity('Boat', at('Play', 'B', 2)));
+    expect(buildNavigation(model, { user: nobody })).toMatchObject({
+      areas: ['Work', 'Play'],
+      area: 'Work',
+      groups: [{ title: 'A' }],
+    });
+    expect(buildNavigation(model, { area: 'Play', user: nobody }).groups).toMatchObject([
+      { title: 'B' },
+    ]);
+  });
+
+  it('hides items, and areas with nothing but closed items, from users without the role', () => {
+    const roles = { allowed: ['Admin'] };
+    const model = modelOf(
+      entity('Car', { a: at('Work', 'A', 1), b: at('Work', 'A', 2, { roles, title: 'All cars' }) }),
+      entity('Road', at('Work', 'A', 3, { roles: { allowed: ['Driver'] } })),
+      entity('Key', at('Closed', 'B', 4, { roles })),
+    );
+    const titles = (...userRoles: string[]) => {
+      const { areas, groups } = buildNavigation(model, { user: { roles: userRoles } });
+      return [areas, groups.flatMap((group) => group.items.map((item) => item.title))];
+    };
+    expect(titles('Driver')).toEqual([['Work'], ['Cars', 'Roads']]);
+    expect(titles('Driver', 'Admin')).toEqual([
+      ['Work', 'Closed'],
+      ['Cars', 'All cars', 'Roads'],
     ]);
   });
 });

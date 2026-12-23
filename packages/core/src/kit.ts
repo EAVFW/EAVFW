@@ -399,6 +399,10 @@ export interface LookupOption {
   label: string;
 }
 
+/**
+ * `value` is only an id to compare with. It may stand for a record that is not saved yet and is not
+ * among the options, so show `selectedLabel` and never look the name up. Offer to clear it when not null.
+ */
 export interface LookupFieldProps extends FieldProps<string> {
   selectedLabel: string;
   options: LookupOption[];

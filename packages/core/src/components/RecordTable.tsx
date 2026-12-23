@@ -1,82 +1,137 @@
-import { useRecordList } from '../data/useRecordList';
-import type { RecordListOptions } from '../data/useRecordList';
-import { useEav } from '../EavProvider';
-import { formatValue } from '../model/formatValue';
+import { useState } from 'react';
+import type { IRecord } from '@eavfw/manifest';
 
-export interface RecordTableProps extends RecordListOptions {
-  /** Values a record created from this list starts with. */
-  createDefaults?: Record<string, string>;
+import type { RecordListState } from '../data/useRecordList';
+import { useEav } from '../EavProvider';
+import type { TableRow } from '../kit';
+import { formatValue } from '../model/formatValue';
+import type { ListColumnModel } from '../model/types';
+import { ColumnPanel } from './ColumnPanel';
+
+export interface RecordTableProps {
+  list: RecordListState;
+  /** See `TableProps`. */
+  fillsHeight: boolean;
 }
 
-/** Search, table and paging for one entity, without a page around it. */
-export function RecordTable({ createDefaults, ...options }: RecordTableProps) {
-  const { kit, model, texts, navigation } = useEav();
-  const list = useRecordList(options);
-  const { entity, columns, sort } = list;
+/** The records of a list with sorting, filters, selection and paging. */
+export function RecordTable({ list, fillsHeight }: RecordTableProps) {
+  const { kit, model, texts, preset, navigation } = useEav();
+  const { entity, columns, sort, filters } = list;
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const openColumn = columns.find((column) => column.key === openKey);
+  const words = texts.commands;
   const name = entity.logicalName;
-  const title = model.title(entity, true);
-  const linkColumn = columns.find((c) => c.isPrimary) ?? columns[0];
-  const open = (id: string) => navigation.navigate(navigation.recordUrl(name, id));
+  const canSelect = !list.viewName || entity.views?.[list.viewName]?.selection !== false;
+  const toRow = useRowBuilder(list);
 
+  const sortBy = (key: string) => {
+    const column = columns.find((c) => c.key === key);
+    if (column) list.toggleSort(column.field.logicalName);
+  };
   return (
-    <>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
-        <div style={{ flex: '1 1 auto', maxWidth: 360 }}>
-          <kit.Search label={texts.search(title)} value={list.search} onChange={list.setSearch} />
-        </div>
-        <div style={{ marginLeft: 'auto' }}>
-          <kit.Button
-            intent={createDefaults ? 'secondary' : 'primary'}
-            onClick={() => navigation.navigate(navigation.createUrl(name, createDefaults))}
-          >
-            {texts.create}
-          </kit.Button>
-        </div>
-      </div>
-      {list.error && (
-        <kit.Message intent="error" title={texts.notLoaded}>
-          {list.error.message}
-        </kit.Message>
-      )}
-      <kit.Table
-        label={title}
-        columns={columns.map(({ key, label, field }) => ({
+    <kit.Table
+      label={model.title(entity, true)}
+      columns={columns.map(({ key, label, field, icon }) => ({
+        key,
+        label,
+        isNumeric: field.kind === 'integer' || field.kind === 'decimal',
+        icon,
+        sort:
+          sort?.logicalName === field.logicalName
+            ? sort.descending
+              ? 'descending'
+              : 'ascending'
+            : null,
+        filterHint: filters[key] ? texts.filtered : null,
+      }))}
+      rows={list.records.map(toRow)}
+      onSort={preset.headerClickSorts ? sortBy : null}
+      columnPanel={{
+        openKey,
+        onOpenChange: setOpenKey,
+        buttonLabel: words.filterColumn,
+        title: openColumn ? words.filterColumn(openColumn.label) : words.filter,
+        closeLabel: texts.close,
+        content: openColumn && (
+          <ColumnPanel
+            key={openColumn.key}
+            column={openColumn}
+            list={list}
+            onClose={() => setOpenKey(null)}
+          />
+        ),
+      }}
+      selection={
+        canSelect
+          ? {
+              selectedIds: list.selectedIds,
+              onGesture: list.select,
+              texts: { selectAll: texts.selectAll, selectRow: texts.selectRecord },
+            }
+          : null
+      }
+      openOn={preset.openRowOn}
+      onOpen={(id) => navigation.navigate(navigation.recordUrl(name, id))}
+      onNavigate={navigation.navigate}
+      isLoading={list.isLoading}
+      loadingLabel={texts.loading}
+      emptyText={list.error ? texts.notLoaded : texts.noRecords}
+      fillsHeight={fillsHeight}
+      pager={<ListPager list={list} />}
+    />
+  );
+}
+
+/** The primary cell opens the record, a lookup cell the record it points at. */
+function useRowBuilder({ entity, columns }: RecordListState): (record: IRecord) => TableRow {
+  const { model, texts, preset, navigation } = useEav();
+  const toText = (column: ListColumnModel, record: IRecord) =>
+    formatValue(model, column.field, record, texts, preset.cellFormat);
+
+  return (record) => {
+    const href = navigation.recordUrl(entity.logicalName, record.id);
+    const named = columns.find((column) => column.isPrimary) ?? columns[0];
+    return {
+      id: record.id,
+      label: (named && toText(named, record)) || texts.unnamed,
+      href,
+      cells: columns.map((column) => {
+        const { key, field, isPrimary } = column;
+        const text = toText(column, record);
+        if (isPrimary) return { key, content: text || texts.unnamed, href };
+        const targetId = record[field.logicalName];
+        const isLink = field.lookupEntity && targetId && text;
+        return {
           key,
-          label,
-          isNumeric: field.kind === 'integer' || field.kind === 'decimal',
-        }))}
-        rows={list.records.map((record) => ({
-          id: record.id,
-          href: navigation.recordUrl(name, record.id),
-          cells: columns.map((column) => {
-            const text = formatValue(model, column.field, record, texts);
-            const isLink = column === linkColumn;
-            return { key: column.key, isLink, content: text || (isLink ? record.id : '') };
-          }),
-        }))}
-        sort={
-          sort && {
-            key: columns.find((c) => c.field.logicalName === sort.logicalName)?.key ?? '',
-            descending: sort.descending,
-          }
-        }
-        onSort={(key) => {
-          const column = columns.find((c) => c.key === key);
-          if (column) list.toggleSort(column.field.logicalName);
-        }}
-        onOpen={open}
-        isLoading={list.isLoading}
-        emptyText={texts.empty}
-      />
-      {list.total !== undefined && list.total > list.pageSize && (
-        <kit.Pager
-          page={list.page}
-          pageSize={list.pageSize}
-          total={list.total}
-          onPage={list.setPage}
-          texts={texts}
-        />
-      )}
-    </>
+          content: text,
+          href: isLink ? navigation.recordUrl(field.lookupEntity ?? '', String(targetId)) : null,
+        };
+      }),
+    };
+  };
+}
+
+function ListPager({ list }: { list: RecordListState }) {
+  const { kit, texts } = useEav();
+  const { page, pageSize, total, records, setPage } = list;
+  if (total === undefined) return null;
+  const words = texts.commands;
+  const first = page * pageSize;
+  const summary = words.pageSummary(
+    total === 0 ? 0 : first + 1,
+    Math.min(first + records.length, total),
+    total,
+    list.selectedIds.length,
+  );
+  return (
+    <kit.Pager
+      summary={summary}
+      current={words.page(page + 1)}
+      onFirst={page > 0 ? () => setPage(0) : null}
+      onPrevious={page > 0 ? () => setPage(page - 1) : null}
+      onNext={first + pageSize < total ? () => setPage(page + 1) : null}
+      texts={{ first: words.firstPage, previous: words.previousPage, next: words.nextPage }}
+    />
   );
 }

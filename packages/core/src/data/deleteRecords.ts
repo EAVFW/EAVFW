@@ -1,0 +1,35 @@
+import type { EntityModel } from '../model/EntityModel';
+
+export interface DeleteRequest {
+  model: EntityModel;
+  entityName: string;
+  ids: string[];
+  baseUrl: string;
+  onRequestInit?: (init: RequestInit) => RequestInit;
+}
+
+export interface DeleteFailure {
+  id: string;
+  message: string;
+}
+
+/** Deletes each record on its own, so one failure does not stop the rest. Returns the failures. */
+export async function deleteRecords(request: DeleteRequest): Promise<DeleteFailure[]> {
+  const { model, entityName, ids, baseUrl, onRequestInit } = request;
+  const records = `${baseUrl}/entities/${model.get(entityName).collectionSchemaName}/records`;
+  const init: RequestInit = { method: 'DELETE', credentials: 'include' };
+  const results = await Promise.all(
+    ids.map(async (id): Promise<DeleteFailure | null> => {
+      try {
+        const response = await fetch(
+          `${records}/${encodeURIComponent(id)}`,
+          onRequestInit ? onRequestInit(init) : init,
+        );
+        return response.ok ? null : { id, message: `HTTP ${response.status}` };
+      } catch (error) {
+        return { id, message: error instanceof Error ? error.message : String(error) };
+      }
+    }),
+  );
+  return results.filter((result): result is DeleteFailure => result !== null);
+}

@@ -1,16 +1,23 @@
-import { useCallback, useMemo, useState } from 'react';
-import useSWR, { useSWRConfig } from 'swr';
-import { useClientContext, useJsonFetcher } from '@eavfw/manifest';
-import type { IRecord } from '@eavfw/manifest';
+import { useMemo, useState } from 'react';
+import { useSWRConfig } from 'swr';
+import { useClientContext } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
-import { getNavigationName } from '../model/EntityModel';
-import { buildFormModel } from '../model/formModel';
-import { isSameValue, saveRecord } from './saveRecord';
+import { buildFormModel, getFields } from '../model/formModel';
+import { getStartValues, readAddressValues } from '../model/startValues';
+import type { FieldModel } from '../model/types';
+import {
+  checkFields,
+  dropSaved,
+  editField,
+  editLookupDraft,
+  NO_EDITS,
+  toNewRecord,
+} from './formEdits';
+import { omit } from './omit';
+import { saveRecord } from './saveRecord';
 import type { SaveErrors, SaveResult, Values } from './saveRecord';
-
-const omit = <T>(record: Record<string, T>, key: string): Record<string, T> =>
-  Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
+import { useRecord } from './useRecord';
 
 const NO_ERRORS: SaveErrors = { fields: {}, general: [] };
 
@@ -19,129 +26,122 @@ export interface RecordFormOptions {
   /** Leave out to create a new record. */
   recordId?: string;
   formName?: string;
-  /** Initial values for a new record, e.g. the parent it is created from. */
+  /** Initial values for a new record. They win over the attributes' defaults and the address. */
   defaults?: Values;
+  /** The record is saved together with another one, so every tab is open from the start. */
+  isDraft?: boolean;
 }
 
 /** Load, edit and save one record. Knows nothing about how the form looks. */
-export function useRecordForm({ entityName, recordId, formName, defaults }: RecordFormOptions) {
-  const { model, texts } = useEav();
+export function useRecordForm(options: RecordFormOptions) {
+  const { entityName, recordId, formName, defaults, isDraft = false } = options;
+  const { model, texts, user, preset, navigation } = useEav();
   const entity = model.get(entityName);
-  const form = useMemo(() => buildFormModel(model, entity, formName), [model, entity, formName]);
-  const { onRequestInit } = useClientContext();
-  const [baseUrl, fetcher] = useJsonFetcher();
-  const { mutate: mutateCache } = useSWRConfig();
-
-  const expand = useMemo(
-    () =>
-      Object.entries(model.attributes(entity))
-        .map(([key, attribute]) => model.field(key, attribute))
-        .filter((field) => field.lookupEntity)
-        .map((field) => getNavigationName(field.logicalName))
-        .join(','),
-    [model, entity],
+  const form = useMemo(
+    () => buildFormModel(model, entity, { formName, user, defaultForm: preset.defaultForm }),
+    [model, entity, formName, user, preset],
   );
-  const records = `${baseUrl}/entities/${entity.collectionSchemaName}`;
-  const key = recordId
-    ? `${records}/records/${recordId}${expand ? `?$expand=${expand}` : ''}`
-    : null;
-  const { data, error, mutate } = useSWR<{ value: IRecord }>(key, {
-    fetcher,
-    revalidateOnFocus: false,
-    revalidateOnReconnect: false,
-  });
-  const record = recordId ? data?.value : undefined;
+  const { onRequestInit } = useClientContext();
+  const { mutate: mutateCache } = useSWRConfig();
+  const { record, error, reload, list, baseUrl } = useRecord(entity, recordId);
 
+  /** Set when a new record is saved, so saving once more does not make another one. */
+  const [created, setCreated] = useState<{ id: string; values: Values } | null>(null);
+  const isNew = !recordId && !created;
+  const address = JSON.stringify(
+    recordId || isDraft ? {} : readAddressValues(model, entity, navigation.getParam),
+  );
   const initial = useMemo<Values>(() => {
     if (recordId) return record ?? {};
-    const values: Values = {};
-    for (const attribute of Object.values(model.attributes(entity))) {
-      if (attribute.default !== undefined) values[attribute.logicalName] = attribute.default;
-    }
-    return { ...values, ...defaults };
-  }, [model, entity, recordId, record, defaults]);
+    if (created) return created.values;
+    return { ...getStartValues(model, entity, JSON.parse(address)), ...defaults };
+  }, [model, entity, recordId, record, created, address, defaults]);
 
-  const [changes, setChanges] = useState<Values>({});
+  const [edits, setEdits] = useState(NO_EDITS);
   const [errors, setErrors] = useState<SaveErrors>(NO_ERRORS);
   const [isSaving, setIsSaving] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
-
-  const setValue = useCallback(
-    (logicalName: string, value: unknown) => {
-      setIsSaved(false);
-      setErrors((old) => ({ ...old, fields: omit(old.fields, logicalName) }));
-      setChanges((old) => {
-        const rest = omit(old, logicalName);
-        return isSameValue(value, initial[logicalName]) ? rest : { ...rest, [logicalName]: value };
-      });
-    },
-    [initial],
+  /** How the last save went, until the user has read it or, when it went well, moved on. */
+  const [outcome, setOutcome] = useState<'saved' | 'failed' | null>(null);
+  const values = useMemo<Values>(
+    () => ({ ...initial, ...edits.changes }),
+    [initial, edits.changes],
   );
 
-  const save = useCallback(async (): Promise<SaveResult> => {
-    const values = recordId ? changes : { ...initial, ...changes };
-    const missing = form.tabs
-      .flatMap((tab) => tab.columns.flatMap((c) => c.sections.flatMap((s) => s.fields)))
-      .filter((field) => field.required && !field.readOnly && field.kind !== 'boolean')
-      .filter((field) => isSameValue({ ...initial, ...changes }[field.logicalName], undefined));
-    if (missing.length > 0) {
-      const fields = Object.fromEntries(missing.map((f) => [f.logicalName, [texts.required]]));
-      const invalid = { fields, general: [] };
-      setErrors(invalid);
-      return { ok: false, errors: invalid };
-    }
+  const tabs = form.tabs.filter((tab) => !isNew || tab.visibleOnCreate);
+  /** The other tabs open when the record is saved the first time. */
+  const openTabs = isNew && !isDraft ? tabs.slice(0, 1) : tabs;
 
+  const forgetError = ({ logicalName }: FieldModel) => {
+    setOutcome((old) => (old === 'saved' ? null : old));
+    setErrors((old) => ({ ...old, fields: omit(old.fields, logicalName) }));
+  };
+  const check = (): SaveErrors | null => {
+    const fields = checkFields(getFields(openTabs), values, texts, model.locale);
+    const found = { fields, general: [] };
+    setErrors(found);
+    return Object.keys(fields).length > 0 ? found : null;
+  };
+
+  const save = async (): Promise<SaveResult> => {
+    const invalid = check();
+    setOutcome(invalid ? 'failed' : null);
+    if (invalid) return { ok: false, errors: invalid };
+    const id = recordId ?? created?.id;
+    const saved = edits;
     setIsSaving(true);
     try {
       const result = await saveRecord({
         model,
         entityName,
-        recordId,
-        values,
+        recordId: id,
+        values: id ? saved.changes : toNewRecord(getFields(form.tabs), values),
         baseUrl,
         onRequestInit,
       });
       setErrors(result.ok ? NO_ERRORS : result.errors);
+      setOutcome(result.ok ? 'saved' : 'failed');
       if (!result.ok) return result;
-      if (recordId) await mutate();
-      // Keep what the user typed while the request was running.
-      setChanges((now) =>
-        Object.fromEntries(Object.entries(now).filter(([name, value]) => value !== changes[name])),
-      );
-      setIsSaved(true);
-      await mutateCache((other) => typeof other === 'string' && other.startsWith(`${records}?`));
+      if (recordId) await reload();
+      else setCreated({ id: result.id, values });
+      setEdits((now) => dropSaved(now, saved));
+      await mutateCache((key) => typeof key === 'string' && key.startsWith(`${list}?`));
       return result;
     } finally {
       setIsSaving(false);
     }
-  }, [
-    recordId,
-    changes,
-    initial,
-    form,
-    texts,
-    model,
-    entityName,
-    baseUrl,
-    onRequestInit,
-    mutate,
-    mutateCache,
-    records,
-  ]);
+  };
 
   return {
     entity,
     form,
+    tabs,
+    openTabs,
     record,
-    values: useMemo<Values>(() => ({ ...initial, ...changes }), [initial, changes]),
-    setValue,
+    values,
+    /** Numbers as typed. */
+    typed: edits.typed,
+    setValue: (field: FieldModel, value: unknown) => {
+      forgetError(field);
+      setEdits((old) => editField(old, initial, field, value, model.locale));
+    },
+    /** Point a lookup at a new record that is saved together with this one. */
+    setDraft: (field: FieldModel, draft: Values) => {
+      forgetError(field);
+      setEdits((old) => editLookupDraft(old, field, draft));
+    },
+    /** Marks what is missing or wrong, and returns it. Null when nothing is. */
+    check,
+    /** What a new record would be saved with. */
+    getNewRecord: () => toNewRecord(getFields(form.tabs), values),
     save,
+    createdId: created?.id ?? null,
     errors,
-    loadError: error as Error | undefined,
+    loadError: error,
     isLoading: !!recordId && !record && !error,
-    isDirty: Object.keys(changes).length > 0,
+    isDirty: Object.keys(edits.changes).length > 0,
     isSaving,
-    isSaved,
+    outcome,
+    dismissOutcome: () => setOutcome(null),
   };
 }
 

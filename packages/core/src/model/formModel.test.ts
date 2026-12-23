@@ -1,14 +1,15 @@
+import type { EntityDefinition } from '@eavfw/manifest';
 import { describe, expect, it } from 'vitest';
 
-import { buildFormModel } from './formModel';
+import { buildFormModel, getDialogFormName, getFields } from './formModel';
 import { danishModel, permission, rolePermission } from './testManifest';
 
 describe('buildFormModel', () => {
   const form = buildFormModel(danishModel, permission);
 
-  it('keeps only tabs, columns and sections with content', () => {
-    expect(form.tabs.map((t) => t.key)).toEqual(['GENERAL', 'ROLES']);
-    expect(form.tabs[0].columns.map((c) => c.key)).toEqual(['FIRST']);
+  it('keeps every visible tab and column, so the layout is as the manifest says', () => {
+    expect(form.tabs.map((t) => t.key)).toEqual(['GENERAL', 'ROLES', 'UNUSED']);
+    expect(form.tabs[0].columns.map((c) => c.key)).toEqual(['FIRST', 'SECOND']);
   });
 
   it('localizes and hides fields with visible: false', () => {
@@ -18,18 +19,52 @@ describe('buildFormModel', () => {
     expect(fields[1].kind).toBe('multiline');
   });
 
-  it('reports expressions instead of ignoring them', () => {
-    expect(form.unsupported).toEqual(['Description: visible']);
-  });
-
   it('places related lists where the lookup asks for them', () => {
     const [related] = form.tabs[1].columns[0].sections[0].related;
     expect(related).toMatchObject({ entityName: 'rolepermission', lookupName: 'permissionid' });
+  });
+
+  it('hides fields from users without an allowed role', () => {
+    const place = { tab: 'A', column: 'B', section: 'C' };
+    const entity = {
+      ...permission,
+      forms: {
+        Main: {
+          type: 'Main',
+          layout: { tabs: { A: { columns: { B: { sections: { C: {} } } } } } },
+          columns: { Name: place, Level: { ...place, roles: { allowed: ['Admin'] } } },
+        },
+      },
+    } as unknown as EntityDefinition;
+    const names = (roles: string[]) =>
+      getFields(buildFormModel(danishModel, entity, { user: { roles } }).tabs).map((f) => f.key);
+    expect(names(['Reader'])).toEqual(['Name']);
+    expect(names(['Admin'])).toEqual(['Name', 'Level']);
   });
 
   it('builds a form for entities without one', () => {
     const { fields } = buildFormModel(danishModel, rolePermission).tabs[0].columns[0].sections[0];
     expect(fields.map((f) => f.logicalName)).toEqual(['name', 'permissionid']);
     expect(fields[1]).toMatchObject({ lookupEntity: 'permission', required: true });
+  });
+
+  it('shows the row version as well when the default form has every attribute', () => {
+    const entity = { ...permission, forms: undefined } as unknown as EntityDefinition;
+    const { name, tabs } = buildFormModel(danishModel, entity, { defaultForm: 'allAttributes' });
+    expect(name).toBeNull();
+    expect(getFields(tabs).map((f) => f.key)).toEqual([
+      'Name',
+      'Description',
+      'Level',
+      'Row Version',
+    ]);
+    expect(getFields(tabs)[3]).toMatchObject({ kind: 'text', readOnly: true });
+  });
+
+  it('uses the form made for dialogs when there is one', () => {
+    const forms = { Main: { type: 'Main' }, Quick: { type: 'Modal' } };
+    const entity = { ...permission, forms } as unknown as EntityDefinition;
+    expect(getDialogFormName(entity)).toBe('Quick');
+    expect(getDialogFormName(permission)).toBeUndefined();
   });
 });
