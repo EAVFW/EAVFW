@@ -19,6 +19,7 @@
     "@rjsf/core": "^5.18.4",
     "@rjsf/utils": "^5.18.4",
     "@rjsf/validator-ajv8": "^5.18.4",
+    "@fluentui/react-combobox": "^9.13.7",
     "@fluentui/react-components": "^9.54.0",
     "@fluentui/react-portal-compat": "^9.0.148",
     "@fluentui/react-message-bar-preview": "^0.2.1",

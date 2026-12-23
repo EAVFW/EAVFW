@@ -1,13 +1,12 @@
 import React, { createContext, PropsWithChildren, useContext } from 'react';
 
+import { DefaultPrimaryFieldRender } from './defaultPrimaryFieldRender';
 import { ModelDrivenGridViewerContextProps } from './gridViewerTypes';
 
-// Use a no-op placeholder instead of importing DefaultPrimaryFieldRender from
-// ./gridViewerRenderers to break a circular dependency (renderers imports from
-// this file via useModelDrivenGridViewerContext). The real renderer is always
-// provided through the context provider at runtime.
+// The default must be the real renderer: nothing in the packages mounts the
+// provider, so a placeholder here leaves the primary column blank in every grid.
 const ModelDrivenGridViewerContext = createContext<ModelDrivenGridViewerContextProps>({
-  onRenderPrimaryField: (() => null) as ModelDrivenGridViewerContextProps['onRenderPrimaryField'],
+  onRenderPrimaryField: DefaultPrimaryFieldRender,
 });
 
 /**
