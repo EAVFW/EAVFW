@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ManifestDefinition } from '@eavfw/manifest';
 
 import { EntityModel } from '../model/EntityModel';
-import { isSameValue, saveRecord } from './saveRecord';
+import { danishModel } from '../model/testManifest';
+import { isSameValue, mapServerErrors, saveRecord } from './saveRecord';
 
 const manifest = {
   entities: {
@@ -70,5 +71,15 @@ describe('isSameValue', () => {
     expect(isSameValue('', null)).toBe(true);
     expect(isSameValue(false, null)).toBe(false);
     expect(isSameValue(0, undefined)).toBe(false);
+  });
+});
+
+describe('mapServerErrors', () => {
+  it('translates and attaches errors to their field', () => {
+    const errors = mapServerErrors(danishModel, 'permission', [
+      { Code: 'err-max', ErrorArgs: [5], AttributeSchemaName: 'Name' },
+      { Error: 'No access' },
+    ]);
+    expect(errors).toEqual({ fields: { name: ['Højst 5 tegn'] }, general: ['No access'] });
   });
 });

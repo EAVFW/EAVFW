@@ -10,8 +10,8 @@ import type {
   FieldProps,
   LookupFieldProps,
   NumberFieldProps,
-} from '@eavfw/core';
-import { fromDateInput, toDateInput, useNumberText } from '@eavfw/core';
+} from '@eavfw/core/kit';
+import { fromDateInput, toDateInput } from '@eavfw/core/kit';
 
 import { cn, control, focusRing } from './cn';
 import { useKitContainer } from './KitRoot';
@@ -100,17 +100,15 @@ export function MultilineField(props: FieldProps<string>) {
 }
 
 export function NumberField(props: NumberFieldProps) {
-  const [text, setText] = useNumberText(props);
   return (
     <Wrapper field={props}>
       <input
         id={props.id}
-        type="number"
-        step={props.integer ? 1 : 'any'}
+        inputMode={props.integer ? 'numeric' : 'decimal'}
         className={cn(control, 'h-9 max-w-48 tabular-nums')}
-        value={text}
+        value={props.value ?? ''}
         readOnly={props.readOnly}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => props.onChange(event.target.value || null)}
         {...describe(props)}
       />
     </Wrapper>

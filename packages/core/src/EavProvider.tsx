@@ -1,20 +1,16 @@
-import { createContext, useContext, useMemo } from 'react';
+import { createContext, useContext, useMemo, useState } from 'react';
 import type { ComponentType, PropsWithChildren } from 'react';
 import type { ManifestDefinition } from '@eavfw/manifest';
 
 import type { FieldProps, UiKit } from './kit';
 import { EntityModel } from './model/EntityModel';
 import type { FieldModel } from './model/types';
+import type { Navigation } from './navigation';
+import type { Preset } from './preset';
+import { createSession } from './session';
+import type { Session } from './session';
 import { getTexts } from './texts';
 import type { Texts } from './texts';
-
-/** How records map to addresses. Keeps the router out of the core. */
-export interface Navigation {
-  listUrl: (entityName: string) => string;
-  recordUrl: (entityName: string, recordId: string) => string;
-  createUrl: (entityName: string, defaults?: Record<string, string>) => string;
-  navigate: (url: string, options?: { replace?: boolean }) => void;
-}
 
 export interface CustomControlProps extends FieldProps<unknown> {
   field: FieldModel;
@@ -24,39 +20,63 @@ export interface CustomControlProps extends FieldProps<unknown> {
 /** Controls named in the manifest, by name. */
 export type ControlRegistry = Record<string, ComponentType<CustomControlProps>>;
 
-interface EavContextValue {
-  model: EntityModel;
-  kit: UiKit;
-  navigation: Navigation;
-  controls: ControlRegistry;
-  texts: Texts;
+export interface EavUser {
+  name: string;
+  email: string | null;
+  roles: string[];
 }
-
-const EavContext = createContext<EavContextValue | null>(null);
 
 export interface EavProviderProps {
   manifest: ManifestDefinition;
   kit: UiKit;
+  preset: Preset;
   navigation: Navigation;
+  /** Key of the app in the manifest. */
+  appName: string;
+  /** Leave out to use the first area. */
+  area?: string;
+  /** Null when nobody is signed in. */
+  user: EavUser | null;
+  logo: { src: string; alt: string } | null;
   /** Windows LCID as used in the manifest, e.g. `1030`. */
   locale?: string;
   controls?: ControlRegistry;
 }
 
+interface EavContextValue extends Required<Omit<EavProviderProps, 'manifest' | 'locale' | 'area'>> {
+  model: EntityModel;
+  area: string | null;
+  texts: Texts;
+  /** Stays the same object, so using it does not render a component again. */
+  session: Session;
+}
+
+const EavContext = createContext<EavContextValue | null>(null);
+
 const NO_CONTROLS: ControlRegistry = {};
 
-export function EavProvider({
-  manifest,
-  kit,
-  navigation,
-  locale = '1033',
-  controls = NO_CONTROLS,
-  children,
-}: PropsWithChildren<EavProviderProps>) {
+/** Mount once, above the frame and the pages, so the session survives navigation. */
+export function EavProvider(props: PropsWithChildren<EavProviderProps>) {
+  const { manifest, kit, preset, navigation, appName, user, logo, children } = props;
+  const { area = null, locale = '1033', controls = NO_CONTROLS } = props;
+  const [session] = useState(createSession);
   const model = useMemo(() => new EntityModel(manifest, locale), [manifest, locale]);
+  const texts = useMemo(() => getTexts(locale, preset.commandWords), [locale, preset]);
   const value = useMemo(
-    () => ({ model, kit, navigation, controls, texts: getTexts(locale) }),
-    [model, kit, navigation, controls, locale],
+    () => ({
+      model,
+      kit,
+      preset,
+      navigation,
+      appName,
+      area,
+      user,
+      logo,
+      controls,
+      texts,
+      session,
+    }),
+    [model, kit, preset, navigation, appName, area, user, logo, controls, texts, session],
   );
   return <EavContext.Provider value={value}>{children}</EavContext.Provider>;
 }

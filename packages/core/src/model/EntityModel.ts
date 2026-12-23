@@ -1,6 +1,7 @@
 import type { AttributeDefinition, EntityDefinition, ManifestDefinition } from '@eavfw/manifest';
 
-import type { ChoiceOption, FieldKind, FieldModel } from './types';
+import type { ChoiceOption } from '../kit';
+import type { FieldKind, FieldModel } from './types';
 
 interface TypeInfo {
   name: string;

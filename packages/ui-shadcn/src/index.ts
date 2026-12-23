@@ -1,4 +1,4 @@
-import type { UiKit } from '@eavfw/core';
+import type { UiKit } from '@eavfw/core/kit';
 
 import * as fields from './fields';
 import * as layout from './layout';

@@ -1,10 +1,7 @@
 import { useMemo } from 'react';
 import useSWR from 'swr';
-import { getNavigationProperty } from '../Entities/Attributes/getNavigationProperty';
-import { isLookup } from '../Entities/Attributes/Types/Lookup/isLookup';
 import { EntityDefinition } from '../Entities/EntityDefinition';
 import { IRecord } from '../Types/IRecord';
-import { useClientContext } from './clientContext';
 import { useJsonFetcher } from './jsonFetcher';
 
 function isDefined(x: unknown) {

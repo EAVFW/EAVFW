@@ -1,5 +1,4 @@
 import useSWR, { mutate } from 'swr';
-import { useClientContext } from './clientContext';
 import { useJsonFetcher } from './jsonFetcher';
 
 /**

@@ -1,5 +1,4 @@
 import { AttributeDefinition, NestedType } from '@eavfw/manifest';
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 /**
  * Creates an attribute definition with auto-derived `schemaName` and

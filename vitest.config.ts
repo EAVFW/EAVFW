@@ -1,8 +1,41 @@
+import { fileURLToPath } from 'node:url';
+import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+
+/** Path of a Chromium to use instead of the one Playwright installs. */
+const executablePath = process.env.EAVFW_CHROMIUM || undefined;
 
 export default defineConfig({
   test: {
-    include: ['packages/*/src/**/*.test.ts'],
-    globals: true,
+    projects: [
+      {
+        esbuild: { jsx: 'automatic' },
+        test: {
+          name: 'node',
+          include: ['packages/*/src/**/*.test.{ts,tsx}', 'eslint.config.test.ts'],
+          exclude: ['**/node_modules/**', '**/*.browser.test.tsx'],
+          globals: true,
+        },
+      },
+      {
+        esbuild: { jsx: 'automatic' },
+        // Not found by the scan; found late, it reloads the page in the middle of a test.
+        optimizeDeps: { include: ['react/jsx-dev-runtime'] },
+        // Tailwind for the shadcn kit's styles.
+        css: { postcss: fileURLToPath(new URL('packages/showcase', import.meta.url)) },
+        test: {
+          name: 'browser',
+          include: ['packages/*/src/**/*.browser.test.tsx'],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({ launchOptions: { executablePath } }),
+            instances: [{ browser: 'chromium' }],
+            viewport: { width: 1280, height: 800 },
+            screenshotFailures: false,
+          },
+        },
+      },
+    ],
   },
 });

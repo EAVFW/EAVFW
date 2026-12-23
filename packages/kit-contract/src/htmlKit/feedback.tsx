@@ -1,0 +1,99 @@
+import { useId, useLayoutEffect, useRef } from 'react';
+import type {
+  ButtonProps,
+  DialogProps,
+  LoadingProps,
+  MessageProps,
+  ProgressProps,
+} from '@eavfw/core/kit';
+
+export function Message({ intent, title, close, children }: MessageProps) {
+  const isUrgent = intent === 'error' || intent === 'warning';
+  return (
+    <div role={isUrgent ? 'alert' : 'status'} data-intent={intent}>
+      <strong>{title}</strong>
+      {children && <div>{children}</div>}
+      {close && (
+        <button type="button" onClick={close.onClose}>
+          {close.label}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function Progress({ label, isActive }: ProgressProps) {
+  if (!isActive) return null;
+  return <div data-region="progress" role="progressbar" aria-label={label} style={{ height: 4 }} />;
+}
+
+export function Loading({ label, shape }: LoadingProps) {
+  return (
+    <div role="status" data-shape={shape}>
+      {label}
+    </div>
+  );
+}
+
+export function Button({ children, onClick, intent = 'secondary', disabled, busy }: ButtonProps) {
+  return (
+    <button
+      type="button"
+      data-intent={intent}
+      disabled={disabled || busy}
+      aria-busy={busy}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Dialog({ isOpen, ...props }: DialogProps) {
+  return isOpen ? <OpenDialog {...props} /> : null;
+}
+
+/** The browser's own modal: it traps focus and gives it back on `close()`. */
+function OpenDialog({
+  onClose,
+  title,
+  size,
+  isAlert,
+  footer,
+  texts,
+  children,
+}: Omit<DialogProps, 'isOpen'>) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      role={isAlert ? 'alertdialog' : 'dialog'}
+      aria-labelledby={titleId}
+      style={{ width: size === 'large' ? 800 : 400, padding: 0 }}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (!isAlert && event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div style={{ padding: 16 }}>
+        <h2 id={titleId}>{title}</h2>
+        {children}
+        <div>{footer}</div>
+        <button type="button" onClick={onClose}>
+          {texts.close}
+        </button>
+      </div>
+    </dialog>
+  );
+}

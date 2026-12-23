@@ -30,8 +30,8 @@ import type {
   ShellProps,
   TableProps,
   TabsProps,
-} from '@eavfw/core';
-import { isPlainClick } from '@eavfw/core';
+} from '@eavfw/core/kit';
+import { isPlainClick } from '@eavfw/core/kit';
 
 const useStyles = makeStyles({
   shell: {

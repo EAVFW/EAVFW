@@ -10,8 +10,8 @@ import {
   Search as SearchIcon,
   TriangleAlert,
 } from 'lucide-react';
-import { isPlainClick } from '@eavfw/core';
-import type { ButtonProps, MessageProps, PagerProps, ShellProps, TabsProps } from '@eavfw/core';
+import { isPlainClick } from '@eavfw/core/kit';
+import type { ButtonProps, MessageProps, PagerProps, ShellProps, TabsProps } from '@eavfw/core/kit';
 
 import { cn, control, focusRing } from './cn';
 import { UiButton } from './ui/button';

@@ -1,5 +1,7 @@
 import type { AttributeDefinition } from '@eavfw/manifest';
 
+import type { ChoiceOption, IconName } from '../kit';
+
 /** What a value is, independent of how a UI kit shows it. */
 export type FieldKind =
   | 'text'
@@ -13,11 +15,6 @@ export type FieldKind =
   | 'lookup'
   | 'unsupported';
 
-export interface ChoiceOption {
-  value: number;
-  label: string;
-}
-
 /** One attribute, resolved for a locale. */
 export interface FieldModel {
   /** Key in the manifest, e.g. `Security Role`. */
@@ -25,7 +22,10 @@ export interface FieldModel {
   logicalName: string;
   kind: FieldKind;
   label: string;
+  isLabelHidden: boolean;
   description?: string;
+  /** Shown while the field is empty; null when there is nothing to say. */
+  placeholder: string | null;
   required: boolean;
   readOnly: boolean;
   options: ChoiceOption[];
@@ -62,6 +62,8 @@ export interface ColumnModel {
 export interface TabModel {
   key: string;
   title: string;
+  /** False: left out until the record is saved the first time. */
+  visibleOnCreate: boolean;
   columns: ColumnModel[];
 }
 
@@ -77,14 +79,7 @@ export interface ListColumnModel {
   field: FieldModel;
   label: string;
   isPrimary: boolean;
-}
-
-export interface NavigationItem {
-  entityName: string;
-  title: string;
-}
-
-export interface NavigationGroup {
-  title: string;
-  items: NavigationItem[];
+  icon: IconName | null;
+  /** From the view; null when it does not sort by this column. */
+  defaultSort: 'ascending' | 'descending' | null;
 }

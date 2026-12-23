@@ -2,9 +2,9 @@ name: Code Quality
 
 on:
   pull_request:
-    branches: [main, dev, vnext]
+    branches: [main, dev, vnext, pks/ai-refactor]
   push:
-    branches: [main, dev, vnext]
+    branches: [main, dev, vnext, pks/ai-refactor]
 
 jobs:
   quality:
@@ -23,8 +23,17 @@ jobs:
       - name: Format check
         run: npm run format:check
 
-      - name: Lint (warn-only, non-blocking)
+      - name: Lint the older packages (warn-only, non-blocking)
         run: npm run lint || true
+
+      - name: Lint the new packages
+        run: npm run lint:next
+
+      - name: Type check the new packages
+        run: npm run typecheck
+
+      - name: Install Chromium for the browser tests
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: Test
         run: npm run test

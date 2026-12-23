@@ -3,10 +3,12 @@
   "description": "Fluent UI v9 kit for @eavfw/core",
   "version": "0.1.0",
   "dependencies": {
-    "@eavfw/core": "*"
+    "@eavfw/core": "*",
+    "@fluentui/react-icons": "^2.0.239"
   },
   "peerDependencies": {
     "@fluentui/react-components": "^9.54.0",
+    "@fluentui/react-datepicker-compat": ">=0.4.40 <1",
     "react": "^18.2.0"
   },
   "license": "MIT",
@@ -18,5 +20,8 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/EAVFW/EAVFW.git"
+  },
+  "devDependencies": {
+    "@eavfw/kit-contract": "*"
   }
 }

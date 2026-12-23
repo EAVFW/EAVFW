@@ -4,13 +4,9 @@ import { useJsonFetcher } from '@eavfw/manifest';
 import type { IRecord } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
+import type { LookupOption } from '../kit';
 import { buildSearchFilter, toQueryString } from '../model/listModel';
 import { useDebounced } from './useDebounced';
-
-export interface LookupOption {
-  id: string;
-  label: string;
-}
 
 const PAGE = 20;
 

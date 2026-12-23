@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import { isPlainClick } from '@eavfw/core';
-import type { TableProps } from '@eavfw/core';
+import { isPlainClick } from '@eavfw/core/kit';
+import type { TableProps } from '@eavfw/core/kit';
 
 import { cn, focusRing } from './cn';
 

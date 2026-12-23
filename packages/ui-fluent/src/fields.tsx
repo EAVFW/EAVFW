@@ -16,8 +16,8 @@ import type {
   FieldProps,
   LookupFieldProps,
   NumberFieldProps,
-} from '@eavfw/core';
-import { fromDateInput, toDateInput, useNumberText } from '@eavfw/core';
+} from '@eavfw/core/kit';
+import { fromDateInput, toDateInput } from '@eavfw/core/kit';
 
 function Wrapper({
   field,
@@ -68,16 +68,14 @@ export function MultilineField(props: FieldProps<string>) {
 }
 
 export function NumberField(props: NumberFieldProps) {
-  const [text, setText] = useNumberText(props);
   return (
     <Wrapper field={props}>
       <Input
         id={props.id}
-        type="number"
-        step={props.integer ? 1 : 'any'}
-        value={text}
+        inputMode={props.integer ? 'numeric' : 'decimal'}
+        value={props.value ?? ''}
         readOnly={props.readOnly}
-        onChange={(_, data) => setText(data.value)}
+        onChange={(_, data) => props.onChange(data.value || null)}
       />
     </Wrapper>
   );
