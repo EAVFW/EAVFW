@@ -9,7 +9,7 @@ export const focusRing =
 
 export const control = cn(
   'block w-full rounded-md border border-solid border-input bg-background px-3 text-sm',
-  'placeholder:text-muted-foreground read-only:bg-muted disabled:opacity-60',
+  'placeholder:text-muted-foreground [&[readonly]]:bg-muted disabled:opacity-60',
   'aria-[invalid=true]:border-destructive',
   focusRing,
 );

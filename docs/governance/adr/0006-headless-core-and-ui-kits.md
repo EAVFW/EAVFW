@@ -36,5 +36,7 @@ uses 5.x, and its shadcn theme needs 6.x.
 
 ### Neutral
 
+- The API address and request setup still come from `@eavfw/manifest`, configured by `EAVApp`.
+- The new packages have no release script yet, so nothing is published.
 - Not covered yet: expressions, polymorphic lookups, files, inline editing in grids, dashboards,
   ribbon actions, workflows and business rules.

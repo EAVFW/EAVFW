@@ -22,3 +22,6 @@ To build your own look, implement `UiKit` from `src/kit.ts`. To change one compo
 `@eavfw/ui-shadcn` needs Tailwind 3 with `@eavfw/ui-shadcn/tailwind-preset.cjs`, the kit's
 `src/**/*.{ts,tsx}` in `content`, and `@eavfw/ui-shadcn/styles.css` imported once. Its styles only apply
 inside `KitRoot`, so it can share an app with Fluent pages.
+
+The API address and request setup come from `@eavfw/manifest`, which `EAVApp` configures today.
+A complete setup is in `examples/ui-kits`.
