@@ -1,0 +1,40 @@
+# ADR-0006: Headless core with replaceable UI kits
+
+## Status
+
+Proposed
+
+## Context
+
+Lists, forms, saving and lookups are tied to Fluent UI inside `@eavfw/apps`, which mixes Fluent v8
+and v9. Building another look means rewriting the logic as well. RJSF does not solve it: this repo
+uses 5.x, and its shadcn theme needs 6.x.
+
+## Decision
+
+- `@eavfw/core` turns the manifest into models for navigation, lists and forms, and owns loading,
+  dirty tracking, required checks, saving and errors. It imports only React, SWR and
+  `@eavfw/manifest`.
+- A UI kit implements the `UiKit` interface in `packages/core/src/kit.ts` and contains appearance
+  only. `@eavfw/ui-fluent` (v9 only) and `@eavfw/ui-shadcn` are the first two.
+- Kits receive finished texts, values and errors. They never read the manifest or fetch data.
+- What the core cannot draw yet is shown on the page as a warning, never dropped silently.
+- `@eavfw/apps` is unchanged. Existing apps move page by page.
+- `packages/core/src/independence.test.ts` enforces the boundaries.
+
+## Consequences
+
+### Positive
+
+- A new look is one package of components, and fixes in the core reach every look.
+- The core can be tested without a browser.
+
+### Negative
+
+- Two form engines exist until apps have moved off `@eavfw/apps`.
+- Custom controls registered for `@eavfw/apps` need a small adapter or a rewrite.
+
+### Neutral
+
+- Not covered yet: expressions, polymorphic lookups, files, inline editing in grids, dashboards,
+  ribbon actions, workflows and business rules.

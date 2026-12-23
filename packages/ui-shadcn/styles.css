@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme tokens: override these to re-brand the kit. */
+.eavfw-shadcn {
+  --background: 0 0% 100%;
+  --foreground: 200 25% 11%;
+  --card: 0 0% 100%;
+  --border: 200 14% 89%;
+  --input: 200 12% 80%;
+  --ring: 174 72% 28%;
+  --sidebar: 190 20% 97%;
+  --primary: 176 76% 22%;
+  --primary-foreground: 0 0% 100%;
+  --muted: 190 18% 95%;
+  --muted-foreground: 200 10% 39%;
+  --accent: 176 34% 92%;
+  --accent-foreground: 176 76% 17%;
+  --destructive: 0 70% 42%;
+  --success: 152 65% 27%;
+  --warning: 32 90% 34%;
+  --radius: 0.5rem;
+
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  .eavfw-shadcn[data-theme='system'] {
+    --background: 200 22% 8%;
+    --foreground: 190 15% 93%;
+    --card: 200 20% 10%;
+    --border: 200 14% 19%;
+    --input: 200 12% 28%;
+    --ring: 172 55% 52%;
+    --sidebar: 200 24% 6%;
+    --primary: 172 52% 55%;
+    --primary-foreground: 190 60% 8%;
+    --muted: 200 16% 14%;
+    --muted-foreground: 200 10% 64%;
+    --accent: 178 30% 16%;
+    --accent-foreground: 172 50% 74%;
+    --destructive: 2 80% 70%;
+    --success: 150 50% 58%;
+    --warning: 38 85% 62%;
+    color-scheme: dark;
+  }
+}
+
+/* The part of Tailwind's reset the components rely on, kept inside the kit.
+   :where() has no specificity, so every utility wins over it. */
+:where(.eavfw-shadcn) :where(*, *::before, *::after) {
+  box-sizing: border-box;
+  border: 0 solid hsl(var(--border));
+}
+:where(.eavfw-shadcn) :where(h1, h2, p) {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+:where(.eavfw-shadcn) :where(button, input, select, textarea) {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+:where(.eavfw-shadcn) :where(table) {
+  border-collapse: collapse;
+}

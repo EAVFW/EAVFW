@@ -1,0 +1,22 @@
+{
+  "name": "@eavfw/ui-fluent",
+  "description": "Fluent UI v9 kit for @eavfw/core",
+  "version": "0.1.0",
+  "dependencies": {
+    "@eavfw/core": "*"
+  },
+  "peerDependencies": {
+    "@fluentui/react-components": "^9.54.0",
+    "react": "^18.2.0"
+  },
+  "license": "MIT",
+  "files": [
+    "src"
+  ],
+  "type": "module",
+  "main": "./src/index.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EAVFW/EAVFW.git"
+  }
+}
