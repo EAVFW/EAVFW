@@ -19,6 +19,8 @@ export default defineConfig({
       },
       {
         esbuild: { jsx: 'automatic' },
+        // `@eavfw/manifest` reads it where a browser has no `process`.
+        define: { 'process.env.NEXT_PUBLIC_API_BASE_URL': JSON.stringify('/api') },
         // Not found by the scan; found late, it reloads the page in the middle of a test.
         optimizeDeps: { include: ['react/jsx-dev-runtime'] },
         // Tailwind for the shadcn kit's styles.

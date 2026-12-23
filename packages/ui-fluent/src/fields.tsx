@@ -1,169 +1,139 @@
-import type { ReactElement } from 'react';
 import {
-  Button,
-  Combobox,
+  Checkbox,
   Dropdown,
-  Field,
   Input,
+  makeStyles,
+  mergeClasses,
   Option,
-  Spinner,
-  Switch,
   Textarea,
 } from '@fluentui/react-components';
 import type {
   ChoiceFieldProps,
-  DateFieldProps,
   FieldProps,
-  LookupFieldProps,
+  MultilineFieldProps,
   NumberFieldProps,
 } from '@eavfw/core/kit';
-import { fromDateInput, toDateInput } from '@eavfw/core/kit';
 
-function Wrapper({
-  field,
-  children,
-}: {
-  field: Omit<FieldProps<unknown>, 'onChange'>;
-  children: ReactElement;
-}) {
-  return (
-    <Field
-      label={{ children: field.label, htmlFor: field.id }}
-      hint={field.description}
-      required={field.required}
-      validationState={field.errors.length ? 'error' : 'none'}
-      validationMessage={field.errors.join(' ') || undefined}
-    >
-      {children}
-    </Field>
-  );
-}
+import { controlProps, FieldShell, labelledBy, RequiredMark, useReadOnlyClass } from './FieldShell';
+import { multilineMetrics } from './metrics';
+import { useSharedStyles } from './shared';
+
+const useStyles = makeStyles({
+  input: { width: '100%', minWidth: 0 },
+  checkbox: { marginLeft: '-8px', overflowWrap: 'anywhere' },
+});
 
 export function TextField(props: FieldProps<string>) {
-  return (
-    <Wrapper field={props}>
-      <Input
-        id={props.id}
-        value={props.value ?? ''}
-        readOnly={props.readOnly}
-        onChange={(_, data) => props.onChange(data.value || null)}
-      />
-    </Wrapper>
-  );
-}
-
-export function MultilineField(props: FieldProps<string>) {
-  return (
-    <Wrapper field={props}>
-      <Textarea
-        id={props.id}
-        rows={4}
-        resize="vertical"
-        value={props.value ?? ''}
-        readOnly={props.readOnly}
-        onChange={(_, data) => props.onChange(data.value || null)}
-      />
-    </Wrapper>
-  );
+  return <TextInput field={props} />;
 }
 
 export function NumberField(props: NumberFieldProps) {
+  return <TextInput field={props} inputMode={props.integer ? 'numeric' : 'decimal'} />;
+}
+
+interface TextInputProps {
+  field: FieldProps<string>;
+  inputMode?: 'numeric' | 'decimal';
+}
+
+function TextInput({ field, inputMode }: TextInputProps) {
+  const styles = useStyles();
+  const readOnly = useReadOnlyClass(field);
   return (
-    <Wrapper field={props}>
+    <FieldShell field={field}>
       <Input
-        id={props.id}
-        inputMode={props.integer ? 'numeric' : 'decimal'}
+        {...controlProps(field)}
+        className={mergeClasses(styles.input, readOnly)}
+        inputMode={inputMode}
+        value={field.value ?? ''}
+        placeholder={field.placeholder ?? undefined}
+        readOnly={field.readOnly}
+        onChange={(_, data) => field.onChange(data.value || null)}
+      />
+    </FieldShell>
+  );
+}
+
+export function MultilineField(props: MultilineFieldProps) {
+  const styles = useStyles();
+  const readOnly = useReadOnlyClass(props);
+  const height = props.rows * multilineMetrics.line + multilineMetrics.padding;
+  return (
+    <FieldShell field={props}>
+      <Textarea
+        {...controlProps(props)}
+        className={mergeClasses(styles.input, readOnly)}
+        style={{ height }}
+        textarea={{ style: { height: '100%', maxHeight: 'none' } }}
+        rows={props.rows}
+        resize="none"
         value={props.value ?? ''}
+        placeholder={props.placeholder ?? undefined}
         readOnly={props.readOnly}
         onChange={(_, data) => props.onChange(data.value || null)}
       />
-    </Wrapper>
+    </FieldShell>
   );
 }
 
 export function BooleanField(props: FieldProps<boolean>) {
+  const styles = useStyles();
+  const label = (
+    <>
+      {props.label}
+      {props.required && <RequiredMark />}
+    </>
+  );
   return (
-    <Wrapper field={props}>
-      <Switch
-        id={props.id}
-        checked={props.value === true}
+    <FieldShell field={props} hasOwnLabel>
+      <Checkbox
+        {...controlProps(props)}
+        className={styles.checkbox}
+        label={props.isLabelHidden ? undefined : label}
+        aria-label={props.isLabelHidden ? props.label : undefined}
+        checked={props.value ?? false}
         disabled={props.readOnly}
-        onChange={(_, data) => props.onChange(data.checked)}
+        onChange={(_, data) => props.onChange(data.checked === true)}
       />
-    </Wrapper>
+    </FieldShell>
   );
 }
 
+const NONE = '';
+
 export function ChoiceField(props: ChoiceFieldProps) {
-  const selected = props.options.find((o) => o.value === props.value);
+  const { value, options, placeholder, required, readOnly, onChange } = props;
+  const styles = useStyles();
+  const shared = useSharedStyles();
+  const selected = options.find((option) => option.value === value);
   return (
-    <Wrapper field={props}>
+    <FieldShell field={props}>
       <Dropdown
-        id={props.id}
-        placeholder={props.placeholder}
-        disabled={props.readOnly}
+        clearButton={null}
+        {...labelledBy(props)}
+        className={styles.input}
+        button={{
+          children: <span className={shared.cutText}>{selected?.label ?? placeholder}</span>,
+        }}
+        placeholder={placeholder ?? undefined}
+        disabled={readOnly}
         value={selected?.label ?? ''}
         selectedOptions={selected ? [String(selected.value)] : []}
-        onOptionSelect={(_, data) =>
-          props.onChange(data.optionValue ? Number(data.optionValue) : null)
+        onOptionSelect={(_, { optionValue }) =>
+          onChange(optionValue === NONE || optionValue === undefined ? null : Number(optionValue))
         }
       >
-        {!props.required && <Option value="">{props.placeholder}</Option>}
-        {props.options.map((option) => (
+        {!required && selected && (
+          <Option value={NONE} text={placeholder ?? NONE}>
+            {placeholder ?? NONE}
+          </Option>
+        )}
+        {options.map((option) => (
           <Option key={option.value} value={String(option.value)}>
             {option.label}
           </Option>
         ))}
       </Dropdown>
-    </Wrapper>
-  );
-}
-
-export function DateField(props: DateFieldProps) {
-  return (
-    <Wrapper field={props}>
-      <Input
-        id={props.id}
-        type={props.withTime ? 'datetime-local' : 'date'}
-        value={toDateInput(props.value, props.withTime)}
-        readOnly={props.readOnly}
-        onChange={(_, data) => props.onChange(fromDateInput(data.value, props.withTime))}
-      />
-    </Wrapper>
-  );
-}
-
-export function LookupField(props: LookupFieldProps) {
-  const { texts } = props;
-  return (
-    <Wrapper field={props}>
-      <Combobox
-        id={props.id}
-        freeform
-        placeholder={texts.choose}
-        disabled={props.readOnly}
-        open={props.isOpen}
-        onOpenChange={(_, data) => props.onOpenChange(data.open)}
-        value={props.isOpen ? props.search : props.selectedLabel}
-        selectedOptions={props.value ? [props.value] : []}
-        onChange={(event) => props.onSearch(event.target.value)}
-        onOptionSelect={(_, data) =>
-          props.onSelect(props.options.find((o) => o.id === data.optionValue) ?? null)
-        }
-        clearable={!props.required}
-      >
-        {props.isLoading && <Spinner size="tiny" label={texts.loading} />}
-        {!props.isLoading && props.options.length === 0 && (
-          <Button appearance="transparent" disabled>
-            {texts.empty}
-          </Button>
-        )}
-        {props.options.map((option) => (
-          <Option key={option.id} value={option.id}>
-            {option.label}
-          </Option>
-        ))}
-      </Combobox>
-    </Wrapper>
+    </FieldShell>
   );
 }

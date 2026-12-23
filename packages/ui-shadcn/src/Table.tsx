@@ -1,102 +1,184 @@
-import { ArrowDown, ArrowUp } from 'lucide-react';
-import { isPlainClick } from '@eavfw/core/kit';
-import type { TableProps } from '@eavfw/core/kit';
+import type { KeyboardEvent, MouseEvent } from 'react';
+import { clickGesture, keyGesture } from '@eavfw/core/kit';
+import type { TableProps, TableRow } from '@eavfw/core/kit';
 
 import { cn, focusRing } from './cn';
+import { ColumnHeader } from './ColumnHeader';
+import { Bone } from './feedback';
+import { followLink } from './followLink';
+import { Checkbox } from './ui/checkbox';
+
+/** The first column stays when the table scrolls sideways, beside the checkboxes. */
+const stickyColumn = (index: number, table: TableProps): string | false =>
+  index === 0 && cn('sticky', table.selection ? 'left-12' : 'left-0');
 
 export function Table(props: TableProps) {
-  const { columns, rows, sort, onSort, onOpen, isLoading, emptyText, label } = props;
+  const { columns, rows, selection, isLoading, fillsHeight } = props;
   return (
     <div
-      aria-busy={isLoading}
-      className="overflow-x-auto rounded-lg border border-solid border-border"
+      className={cn(
+        'mx-[calc(var(--card-inset,0px)*-1)] mb-[calc(var(--card-inset,0px)*-1)] min-w-0 border-t border-border first:mt-[calc(var(--card-inset,0px)*-1)] first:border-t-0',
+        fillsHeight && 'flex min-h-0 flex-1 flex-col',
+      )}
     >
-      <table aria-label={label} className="w-full text-sm">
-        <thead className="bg-muted">
-          <tr>
-            {columns.map((column) => {
-              const isSorted = sort?.key === column.key;
-              const Arrow = sort?.descending ? ArrowDown : ArrowUp;
-              return (
-                <th
-                  key={column.key}
-                  scope="col"
-                  aria-sort={isSorted ? (sort.descending ? 'descending' : 'ascending') : undefined}
-                  className={cn('h-10 px-4 text-left', column.isNumeric && 'text-right')}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onSort(column.key)}
-                    className={cn(
-                      'inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-sm font-medium text-muted-foreground hover:text-foreground',
-                      isSorted && 'text-foreground',
-                      focusRing,
-                    )}
-                  >
-                    {column.label}
-                    <Arrow aria-hidden className={cn('h-3.5 w-3.5', !isSorted && 'opacity-0')} />
-                  </button>
+      <div
+        className={cn(
+          'relative [container-type:inline-size]',
+          fillsHeight ? 'min-h-0 overflow-auto' : 'overflow-x-auto',
+        )}
+      >
+        <table
+          aria-label={props.label}
+          aria-busy={isLoading}
+          className="w-full border-separate border-spacing-0 text-sm"
+        >
+          <thead>
+            <tr>
+              {selection && (
+                <th className="sticky left-0 top-0 z-20 w-12 border-b border-border bg-muted p-0">
+                  <SelectAll rows={rows} selection={selection} />
                 </th>
-              );
-            })}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr
-              key={row.id}
-              onClick={() => onOpen(row.id)}
-              className="cursor-pointer border-t border-solid border-border hover:bg-accent/60"
-            >
-              {row.cells.map((cell, index) => (
-                <td
-                  key={cell.key}
-                  title={cell.content}
+              )}
+              {columns.map((column, index) => (
+                <ColumnHeader
+                  key={column.key}
+                  column={column}
+                  table={props}
                   className={cn(
-                    'max-w-72 truncate px-4 py-2.5',
-                    columns[index].isNumeric && 'text-right tabular-nums',
-                    !cell.isLink && 'text-muted-foreground',
+                    'sticky top-0 z-10',
+                    stickyColumn(index, props),
+                    index === 0 && 'z-20',
                   )}
-                >
-                  {cell.isLink ? (
-                    <a
-                      href={row.href}
-                      className={cn(
-                        'rounded-sm font-medium text-foreground no-underline hover:underline',
-                        focusRing,
-                      )}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        if (!isPlainClick(event)) return;
-                        event.preventDefault();
-                        onOpen(row.id);
-                      }}
-                    >
-                      {cell.content}
-                    </a>
-                  ) : (
-                    cell.content
-                  )}
-                </td>
+                />
               ))}
             </tr>
-          ))}
-          {isLoading &&
-            rows.length === 0 &&
-            [0, 1, 2].map((row) => (
-              <tr key={row} className="border-t border-solid border-border">
-                <td colSpan={columns.length} className="px-4 py-3">
-                  <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
-                </td>
-              </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <Row key={row.id} row={row} table={props} />
             ))}
-        </tbody>
-      </table>
-      {!isLoading && rows.length === 0 && (
-        <p className="border-t border-solid border-border px-4 py-10 text-center text-sm text-muted-foreground">
-          {emptyText}
-        </p>
-      )}
+          </tbody>
+        </table>
+        {isLoading && (
+          <p role="status" className="sr-only">
+            {props.loadingLabel}
+          </p>
+        )}
+        {isLoading && rows.length === 0 && (
+          <div className="space-y-4 px-5 py-4">
+            <Bone className="h-4 w-2/3" />
+            <Bone className="h-4 w-1/2" />
+            <Bone className="h-4 w-3/5" />
+          </div>
+        )}
+        {!isLoading && rows.length === 0 && (
+          <p className="sticky left-0 m-0 px-5 py-12 text-center text-muted-foreground">
+            {props.emptyText}
+          </p>
+        )}
+      </div>
+      {props.pager}
     </div>
   );
 }
+
+interface SelectAllProps {
+  rows: TableRow[];
+  selection: NonNullable<TableProps['selection']>;
+}
+
+function SelectAll({ rows, selection }: SelectAllProps) {
+  const chosen = rows.filter((row) => selection.selectedIds.includes(row.id)).length;
+  const isAll = rows.length > 0 && chosen === rows.length;
+  return (
+    <Checkbox
+      label={selection.texts.selectAll}
+      checked={isAll || (chosen > 0 && 'indeterminate')}
+      onChange={() => selection.onGesture({ kind: isAll ? 'clear' : 'all' })}
+    />
+  );
+}
+
+function Row({ row, table }: { row: TableRow; table: TableProps }) {
+  const { columns, selection, openOn, onOpen, onNavigate } = table;
+  const isSelected = selection?.selectedIds.includes(row.id) ?? false;
+  const cellColor = isSelected ? 'bg-accent' : 'bg-card group-hover:bg-muted';
+
+  const onClick = (event: MouseEvent<HTMLElement>) => {
+    if (isOnControl(event)) return;
+    const gesture = clickGesture(event, row.id);
+    if (openOn === 'click' && gesture.kind === 'only') onOpen(row.id);
+    else selection?.onGesture(gesture);
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === 'Enter') onOpen(row.id);
+    const gesture = keyGesture(event, row.id);
+    if (!gesture || !selection) return;
+    event.preventDefault();
+    selection.onGesture(gesture);
+  };
+  return (
+    <tr
+      tabIndex={0}
+      aria-selected={selection ? isSelected : undefined}
+      // Shift+click selects rows, not text.
+      onMouseDown={(event) => event.shiftKey && event.preventDefault()}
+      onClick={onClick}
+      onDoubleClick={(event) => {
+        if (openOn === 'doubleClick' && !isOnControl(event)) onOpen(row.id);
+      }}
+      onKeyDown={onKeyDown}
+      className="group cursor-pointer outline-none"
+    >
+      {selection && (
+        <td className={cn(CELL, 'sticky left-0 z-[1] w-12 p-0', cellColor)}>
+          <Checkbox
+            label={selection.texts.selectRow(row.label)}
+            checked={isSelected}
+            onChange={() => selection.onGesture({ kind: 'toggle', id: row.id })}
+          />
+        </td>
+      )}
+      {row.cells.map(({ key, content, href }, index) => (
+        <td
+          key={key}
+          title={content}
+          className={cn(
+            CELL,
+            'max-w-[min(20rem,45cqw)] truncate px-3 py-2.5',
+            index === 0 && 'z-[1]',
+            index === 0 && !selection && 'pl-5',
+            stickyColumn(index, table),
+            columns.find((column) => column.key === key)?.isNumeric && 'text-right tabular-nums',
+            cellColor,
+          )}
+        >
+          {href ? (
+            <a
+              href={href}
+              onClick={followLink(() => (href === row.href ? onOpen(row.id) : onNavigate(href)))}
+              className={cn(
+                'rounded-sm text-primary no-underline hover:underline',
+                index === 0 && 'font-medium',
+                focusRing,
+                'focus-visible:ring-offset-0',
+              )}
+            >
+              {content}
+            </a>
+          ) : (
+            content
+          )}
+        </td>
+      ))}
+    </tr>
+  );
+}
+
+/** The focus mark of a row is drawn by its cells, as they cover the row itself. */
+const CELL =
+  'border-b border-border group-focus-visible:border-b-2 group-focus-visible:border-ring group-focus-visible:bg-accent';
+
+const isOnControl = (event: MouseEvent): boolean =>
+  event.target instanceof Element && event.target.closest('a, button, input') !== null;

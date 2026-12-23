@@ -1,14 +1,9 @@
-import { FluentProvider, webLightTheme } from '@fluentui/react-components';
-import type { ReactNode } from 'react';
-import { referencePageTheme } from '@eavfw/kit-contract';
+import { referencePageTheme, referenceTopBarTheme } from '@eavfw/kit-contract';
 import { describeKit } from '@eavfw/kit-contract/describeKit';
 
 import { fluentKit } from '.';
+import { makeTestRoot } from './testRoot';
 
-const theme = { ...webLightTheme, ...referencePageTheme };
+const TestRoot = makeTestRoot(referencePageTheme, referenceTopBarTheme);
 
-function Root({ children }: { children: ReactNode }) {
-  return <FluentProvider theme={theme}>{children}</FluentProvider>;
-}
-
-describeKit({ kit: fluentKit, Root });
+describeKit({ kit: fluentKit, Root: TestRoot });

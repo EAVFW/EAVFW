@@ -36,6 +36,12 @@ describe('dates', () => {
     expect(fromDateInput(toDateInput(stored, true), true)).toBe(stored);
   });
 
+  it('writes a year with four digits, also while it is typed', () => {
+    const typed = new Date('2026-01-02T10:30');
+    typed.setFullYear(2);
+    expect(toDateInput(typed.toISOString(), true)).toMatch(/^0002-01-02T/);
+  });
+
   it('shows nothing for an empty or broken value', () => {
     expect(toDateInput(null, true)).toBe('');
     expect(toDateInput('soon', true)).toBe('');

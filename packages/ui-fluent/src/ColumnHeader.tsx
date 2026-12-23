@@ -1,0 +1,201 @@
+import { useState } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
+import {
+  Button,
+  makeStyles,
+  mergeClasses,
+  Popover,
+  PopoverSurface,
+  Subtitle2,
+  tokens,
+  typographyStyles,
+} from '@fluentui/react-components';
+import {
+  ArrowDown16Regular,
+  ArrowUp16Regular,
+  ChevronDown16Regular,
+  Dismiss20Regular,
+  Filter16Regular,
+} from '@fluentui/react-icons';
+import type { ColumnPanel, TableColumn, TableProps } from '@eavfw/core/kit';
+
+import { limitWidth } from './columnWidths';
+import { Icon } from './icons';
+import { metrics } from './metrics';
+import { FocusReturn, useSharedStyles } from './shared';
+
+const useStyles = makeStyles({
+  header: {
+    ...typographyStyles.body1Strong,
+    position: 'relative',
+    height: metrics.rowHeight,
+    padding: 0,
+    textAlign: 'start',
+  },
+  inside: { display: 'flex', alignItems: 'center', height: '100%' },
+  label: {
+    flex: '1 1 0',
+    minWidth: 0,
+    height: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+    padding: '0 8px 0 12px',
+    '& svg': { flex: 'none' },
+  },
+  clickable: {
+    ':hover': { backgroundColor: tokens.colorNeutralBackground1Hover },
+    ':hover:active': { backgroundColor: tokens.colorNeutralBackground1Pressed },
+  },
+  numeric: { justifyContent: 'flex-end' },
+  hint: { display: 'flex', marginRight: '4px' },
+  resizer: {
+    position: 'absolute',
+    insetBlock: 0,
+    right: 0,
+    width: '8px',
+    cursor: 'col-resize',
+    touchAction: 'none',
+  },
+  panel: { boxSizing: 'border-box', width: metrics.panelWidth, padding: '8px' },
+  panelTop: {
+    display: 'flex',
+    alignItems: 'start',
+    justifyContent: 'space-between',
+    minHeight: '48px',
+  },
+  panelTitle: { margin: '2px 0 0' },
+  panelClose: { color: tokens.colorBrandForeground1 },
+});
+
+export interface ColumnHeaderProps {
+  column: TableColumn;
+  width: number;
+  onResize: (width: number) => void;
+  onSort: TableProps['onSort'];
+  panel: ColumnPanel | null;
+}
+
+export function ColumnHeader({ column, width, onResize, onSort, panel }: ColumnHeaderProps) {
+  const styles = useStyles();
+  const [cell, setCell] = useState<HTMLTableCellElement | null>(null);
+  const isPanelOpen = panel?.openKey === column.key;
+  return (
+    <th
+      ref={setCell}
+      scope="col"
+      aria-sort={column.sort ?? undefined}
+      title={column.label}
+      className={styles.header}
+    >
+      <div className={styles.inside}>
+        <Label column={column} onSort={onSort} panel={panel} />
+        {column.filterHint && (
+          <span
+            role="img"
+            aria-label={column.filterHint}
+            title={column.filterHint}
+            className={styles.hint}
+          >
+            <Filter16Regular />
+          </span>
+        )}
+        {onSort && panel && (
+          <Button
+            appearance="subtle"
+            size="small"
+            icon={<ChevronDown16Regular />}
+            aria-label={panel.buttonLabel(column.label)}
+            title={panel.buttonLabel(column.label)}
+            aria-haspopup="dialog"
+            aria-expanded={isPanelOpen}
+            onClick={() => panel.onOpenChange(column.key)}
+          />
+        )}
+      </div>
+      <Resizer width={width} onResize={onResize} />
+      {panel && isPanelOpen && cell && <Panel panel={panel} target={cell} />}
+    </th>
+  );
+}
+
+const SORT_ICONS = { ascending: ArrowUp16Regular, descending: ArrowDown16Regular };
+
+function Label({ column, onSort, panel }: Pick<ColumnHeaderProps, 'column' | 'onSort' | 'panel'>) {
+  const styles = useStyles();
+  const shared = useSharedStyles();
+  const SortIcon = column.sort && SORT_ICONS[column.sort];
+  const openPanel = panel && (() => panel.onOpenChange(column.key));
+  const onClick = onSort ? () => onSort(column.key) : openPanel;
+  const className = mergeClasses(styles.label, column.isNumeric && styles.numeric);
+  const content: ReactNode = (
+    <>
+      <Icon name={column.icon} />
+      <span className={shared.cutText}>{column.label}</span>
+      {SortIcon && <SortIcon aria-hidden />}
+    </>
+  );
+  if (!onClick) return <div className={className}>{content}</div>;
+  return (
+    <button
+      type="button"
+      className={mergeClasses(shared.plainButton, className, styles.clickable)}
+      aria-haspopup={onSort ? undefined : 'dialog'}
+      aria-expanded={onSort ? undefined : panel?.openKey === column.key}
+      onClick={onClick}
+    >
+      {content}
+    </button>
+  );
+}
+
+function Resizer({ width, onResize }: Pick<ColumnHeaderProps, 'width' | 'onResize'>) {
+  const styles = useStyles();
+  const [start, setStart] = useState<{ x: number; width: number } | null>(null);
+  const begin = (event: PointerEvent<HTMLElement>) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setStart({ x: event.clientX, width });
+  };
+  return (
+    <span
+      className={styles.resizer}
+      onPointerDown={begin}
+      onPointerMove={(event) =>
+        start && onResize(limitWidth(start.width + event.clientX - start.x))
+      }
+      onPointerUp={() => setStart(null)}
+      onPointerCancel={() => setStart(null)}
+    />
+  );
+}
+
+function Panel({ panel, target }: { panel: ColumnPanel; target: HTMLElement }) {
+  const styles = useStyles();
+  const close = () => panel.onOpenChange(null);
+  return (
+    <Popover
+      open
+      trapFocus
+      withArrow
+      positioning={{ target, position: 'below', align: 'start', offset: 3 }}
+      onOpenChange={(_, data) => !data.open && close()}
+    >
+      <PopoverSurface aria-label={panel.title} className={styles.panel}>
+        <FocusReturn />
+        <div className={styles.panelTop}>
+          <Subtitle2 as="h2" className={styles.panelTitle}>
+            {panel.title}
+          </Subtitle2>
+          <Button
+            appearance="subtle"
+            icon={<Dismiss20Regular className={styles.panelClose} />}
+            aria-label={panel.closeLabel}
+            onClick={close}
+          />
+        </div>
+        {panel.content}
+      </PopoverSurface>
+    </Popover>
+  );
+}

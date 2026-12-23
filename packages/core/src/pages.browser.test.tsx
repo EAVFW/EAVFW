@@ -10,9 +10,6 @@ import { TestApp, TestServer } from './testApp';
 import type { TestAppProps } from './testApp';
 import { testAppManifest, testRecords } from './testAppManifest';
 
-// `@eavfw/manifest` reads its base address from `process.env` when it loads.
-vi.hoisted(() => Object.assign(globalThis, { process: { env: {} } }));
-
 const server = new TestServer();
 
 beforeEach(() => {

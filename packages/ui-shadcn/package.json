@@ -10,10 +10,8 @@
     "@radix-ui/react-popover": "^1.1.0",
     "@radix-ui/react-switch": "^1.1.0",
     "@radix-ui/react-tabs": "^1.1.0",
-    "@radix-ui/react-tooltip": "^1.1.0",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
-    "cmdk": "^1.1.1",
     "lucide-react": "^1.0.0",
     "tailwind-merge": "^2.5.0"
   },
@@ -34,6 +32,7 @@
     "url": "git+https://github.com/EAVFW/EAVFW.git"
   },
   "devDependencies": {
-    "@eavfw/kit-contract": "*"
+    "@eavfw/kit-contract": "*",
+    "axe-core": "^4.11.0"
   }
 }

@@ -58,11 +58,18 @@ export function Tabs({ idBase, label, items, selectedKey, onSelect }: TabsProps)
   );
 }
 
+/** The last card fills the column. */
+const columnStyle = `
+  .eavfw-html-column { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column }
+  .eavfw-html-column > :last-child { flex: 1 }
+`;
+
 export function Columns({ columns }: ColumnsProps) {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+      <style>{columnStyle}</style>
       {columns.map((column) => (
-        <div key={column.key} style={{ flex: '1 1 300px', minWidth: 0 }}>
+        <div key={column.key} className="eavfw-html-column">
           {column.content}
         </div>
       ))}

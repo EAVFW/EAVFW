@@ -1,0 +1,222 @@
+import { describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import type { FrameProps, KitRegion } from '@eavfw/core/kit';
+import { getFixture, referencePageTheme, referenceTopBarTheme } from '@eavfw/kit-contract';
+
+import { fluentKit } from '.';
+import { makeTestRoot } from './testRoot';
+
+const TestRoot = makeTestRoot(referencePageTheme, referenceTopBarTheme);
+
+/** How far a part may be from where it is in the demo app at 1280x800. */
+const TOLERANCE = 4;
+
+const show = (part: 'Frame' | 'Button', name: string) =>
+  render(<TestRoot>{getFixture(part, name).render(fluentKit, () => vi.fn())}</TestRoot>);
+
+function find(selector: string): Element {
+  const element = document.querySelector(selector);
+  if (!element) throw new Error(`Nothing matches ${selector}`);
+  return element;
+}
+
+const region = (name: KitRegion, inside = '') => find(`[data-region="${name}"]${inside}`);
+
+type Edges = Partial<Record<'left' | 'right' | 'top' | 'bottom', number>>;
+
+function expectEdges(element: Element, edges: Edges) {
+  const box = element.getBoundingClientRect();
+  for (const [edge, expected] of Object.entries(edges) as Array<[keyof Edges, number]>) {
+    expect(Math.abs(box[edge] - expected), `${edge} is ${box[edge]}`).toBeLessThanOrEqual(
+      TOLERANCE,
+    );
+  }
+}
+
+function hex(colour: string): string {
+  const parts = colour.match(/\d+/g)?.slice(0, 3) ?? [];
+  return `#${parts.map((part) => Number(part).toString(16).padStart(2, '0')).join('')}`;
+}
+
+const background = (element: Element) => hex(getComputedStyle(element).backgroundColor);
+
+const kit = fluentKit;
+
+const command = (label: string) => ({
+  key: label,
+  label,
+  icon: 'add',
+  isDisabled: false,
+  isBusy: false,
+  onRun: vi.fn(),
+  more: null,
+});
+
+const relatedList: FrameProps = {
+  size: 'wide',
+  topBar: <div style={{ height: 47 }} />,
+  navigation: <div style={{ width: 331, flex: 'none' }} />,
+  commands: (
+    <kit.CommandBar
+      label="Side"
+      back={command('Tilbage')}
+      commands={[]}
+      texts={{ overflow: 'Flere' }}
+    />
+  ),
+  messages: null,
+  progress: null,
+  contentFillsHeight: false,
+  header: (
+    <kit.PageHeader title="Havets stemmer" subtitle="Bøger" isTitleHidden={false}>
+      <kit.Tabs
+        idBase="post"
+        label="Bog"
+        items={[{ key: 'loans', title: 'Udlån', errorHint: null, disabledHint: null }]}
+        selectedKey="loans"
+        onSelect={vi.fn()}
+      />
+    </kit.PageHeader>
+  ),
+  children: (
+    <kit.Section
+      title={null}
+      fillsHeight={false}
+      toolbar={
+        <kit.CommandBar
+          label="Udlån"
+          back={null}
+          commands={[command('Opret')]}
+          texts={{ overflow: 'Flere' }}
+        />
+      }
+    >
+      <kit.Table
+        label="Udlån"
+        columns={[
+          {
+            key: 'name',
+            label: 'Navn',
+            isNumeric: false,
+            icon: null,
+            sort: null,
+            filterHint: null,
+          },
+        ]}
+        rows={[{ id: '1', label: 'Et', href: '#1', cells: [] }]}
+        selection={null}
+        onSort={null}
+        onOpen={vi.fn()}
+        onNavigate={vi.fn()}
+        columnPanel={null}
+        openOn="doubleClick"
+        isLoading={false}
+        loadingLabel="Henter"
+        emptyText="Ingen"
+        fillsHeight={false}
+        pager={
+          <kit.Pager
+            summary="1 - 1 af 1 (0 valgt)"
+            current="Side 1"
+            onFirst={vi.fn()}
+            onPrevious={vi.fn()}
+            onNext={vi.fn()}
+            texts={{ first: 'Første', previous: 'Forrige', next: 'Næste' }}
+          />
+        }
+      />
+    </kit.Section>
+  ),
+};
+
+const NAVIGATION = ' > div:first-child';
+const NAVIGATION_FOOTER = ' > div:last-child';
+
+describe('places', () => {
+  it.each(['Liste', 'Post'])('are as before with navigation open: %s', async (name) => {
+    await show('Frame', name);
+    expectEdges(region('topbar'), { left: 5, right: 1275, top: 5, bottom: 47 });
+    expectEdges(region('navigation', NAVIGATION), { left: 5, right: 327, top: 51, bottom: 765 });
+    expectEdges(region('navigation', NAVIGATION_FOOTER), { left: 5, right: 327, top: 769 });
+    expectEdges(region('navigation', NAVIGATION_FOOTER), { bottom: 795 });
+    expectEdges(region('commands'), { left: 336, right: 1275, top: 51, bottom: 106 });
+    const first = name === 'Post' ? region('header') : region('section');
+    expectEdges(first, { left: 336, right: 1275, top: 115 });
+  });
+
+  it('are as before with navigation folded', async () => {
+    await show('Frame', 'Liste, navigation foldet sammen');
+    expectEdges(region('navigation', NAVIGATION), { left: 5, right: 31, top: 51, bottom: 765 });
+    expectEdges(region('commands'), { left: 40, right: 1275, top: 51, bottom: 106 });
+    expectEdges(region('section'), { left: 40, right: 1275, top: 115 });
+  });
+
+  it('are as before in a record', async () => {
+    await show('Frame', 'Post');
+    expectEdges(region('header'), { bottom: 227 });
+    expectEdges(region('section'), { left: 336, top: 236, bottom: 795 });
+    expectEdges(page.getByRole('textbox', { name: 'Titel' }).element(), { top: 265, bottom: 297 });
+  });
+
+  it('are as before in a list', async () => {
+    await show('Frame', 'Liste');
+    expectEdges(find('thead'), { left: 355, right: 1256, top: 121, bottom: 165 });
+    expectEdges(find('tbody tr'), { top: 165, bottom: 208 });
+    expectEdges(find('thead th:nth-child(2)'), { left: 403, right: 573 });
+  });
+});
+
+describe('pager', () => {
+  it('is where it was below a related list', async () => {
+    const frame = <kit.Frame {...relatedList} />;
+    await render(<TestRoot>{frame}</TestRoot>);
+    expectEdges(find('thead'), { left: 355, right: 1256, top: 286, bottom: 330 });
+    const middle = (element: Element) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      return { x: (left + right) / 2, y: (top + bottom) / 2 };
+    };
+    const places = ['Første', 'Forrige', 'Næste'].map((name) =>
+      middle(page.getByRole('button', { name }).element()),
+    );
+    for (const { y } of places) expect(Math.abs(y - 390)).toBeLessThanOrEqual(TOLERANCE);
+    [1134, 1166, 1240].forEach((x, index) =>
+      expect(Math.abs(places[index].x - x), `${places[index].x}`).toBeLessThanOrEqual(TOLERANCE),
+    );
+    expectEdges(page.getByText('1 - 1 af 1 (0 valgt)').element(), { left: 355 });
+  });
+});
+
+describe('colours', () => {
+  it('are exactly as before', async () => {
+    await show('Frame', 'Liste');
+    expect(background(region('topbar'))).toBe('#094080');
+    expect(background(region('navigation', NAVIGATION))).toBe('#094080');
+    expect(background(region('navigation', NAVIGATION_FOOTER))).toBe('#094080');
+    expect(background(region('commands'))).toBe('#f8f3f0');
+    expect(background(region('section'))).toBe('#f8f3f0');
+    expect(background(region('commands').closest('.fui-FluentProvider > div') as Element)).toBe(
+      '#f8f3f0',
+    );
+    expect(background(find('tbody tr:nth-child(1)'))).toBe('#f1ece9');
+    expect(hex(getComputedStyle(find('tbody a')).color)).toBe('#0078d4');
+  });
+
+  it('show a selected row under the pointer', async () => {
+    await show('Frame', 'Liste');
+    await userEvent.click(find('tbody tr td:last-child'));
+    expect(find('tbody tr').getAttribute('aria-selected')).toBe('true');
+    expect(background(find('tbody tr'))).toBe('#d3d0cd');
+  });
+
+  it('show the primary action', async () => {
+    await render(
+      <TestRoot>
+        <fluentKit.Button intent="primary" onClick={vi.fn()}>
+          Gem
+        </fluentKit.Button>
+      </TestRoot>,
+    );
+    expect(background(page.getByRole('button', { name: 'Gem' }).element())).toBe('#4a9c35');
+  });
+});

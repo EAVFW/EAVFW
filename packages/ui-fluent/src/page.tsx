@@ -1,0 +1,192 @@
+import { useId } from 'react';
+import {
+  makeStyles,
+  mergeClasses,
+  Tab,
+  TabList,
+  tokens,
+  typographyStyles,
+} from '@fluentui/react-components';
+import { ErrorCircle20Filled } from '@fluentui/react-icons';
+import type {
+  ColumnsProps,
+  PageHeaderProps,
+  SectionProps,
+  StackProps,
+  TabItem,
+  TabsProps,
+} from '@eavfw/core/kit';
+
+import { metrics } from './metrics';
+import { IsInToolbarContext, useSharedStyles } from './shared';
+
+const useStyles = makeStyles({
+  header: { flex: 'none', margin: metrics.cardMargin },
+  title: {
+    margin: 0,
+    fontSize: metrics.titleSize,
+    lineHeight: metrics.headerLineHeight,
+    fontWeight: tokens.fontWeightBold,
+    overflowWrap: 'anywhere',
+  },
+  subtitle: {
+    margin: 0,
+    fontSize: metrics.subtitleSize,
+    lineHeight: metrics.headerLineHeight,
+    fontWeight: tokens.fontWeightBold,
+    overflowWrap: 'anywhere',
+  },
+  tabs: { flexWrap: 'wrap' },
+  tab: { maxWidth: '100%', overflowWrap: 'anywhere' },
+  errorIcon: { color: tokens.colorPaletteRedForeground3 },
+
+  columnsRoom: {
+    flexGrow: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    containerType: 'inline-size',
+  },
+  columns: {
+    flexGrow: 1,
+    display: 'grid',
+    gridAutoFlow: 'column',
+    gridAutoColumns: 'minmax(0, 1fr)',
+    columnGap: metrics.columnGap,
+    [`@container (max-width: ${metrics.stackColumnsBelow})`]: { gridAutoFlow: 'row' },
+  },
+  column: {
+    display: 'flex',
+    flexDirection: 'column',
+    '& > :last-child': { flexGrow: 1 },
+  },
+
+  section: { margin: metrics.cardMargin, minWidth: 0 },
+  fills: { flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' },
+  sectionTitle: {
+    ...typographyStyles.subtitle2,
+    margin: '4px 0 12px',
+    overflowWrap: 'anywhere',
+  },
+
+  stack: { display: 'flex', gap: metrics.stackGap },
+  stackRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  stackColumn: { flexDirection: 'column' },
+});
+
+const useAlignStyles = makeStyles({
+  rowstart: { justifyContent: 'flex-start' },
+  rowend: { justifyContent: 'flex-end' },
+  rowbetween: { justifyContent: 'space-between' },
+  columnstart: { alignItems: 'flex-start' },
+  columnend: { alignItems: 'flex-end' },
+  columnbetween: { alignItems: 'stretch' },
+});
+
+export function PageHeader({ title, subtitle, isTitleHidden, children }: PageHeaderProps) {
+  const styles = useStyles();
+  const shared = useSharedStyles();
+  const isEmpty = isTitleHidden && !subtitle && !children;
+  // A new record has no name yet; its entity is then the title and keeps the size it has below one.
+  const titleClass = subtitle ? styles.title : styles.subtitle;
+  return (
+    <header
+      data-region="header"
+      className={isEmpty ? shared.hidden : mergeClasses(shared.card, styles.header)}
+    >
+      <h1 className={isTitleHidden ? shared.hidden : titleClass}>{title}</h1>
+      {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+      {children}
+    </header>
+  );
+}
+
+export function Tabs({ idBase, label, items, selectedKey, onSelect }: TabsProps) {
+  const styles = useStyles();
+  return (
+    <TabList
+      aria-label={label}
+      selectedValue={selectedKey}
+      selectTabOnFocus
+      className={styles.tabs}
+      onTabSelect={(_, data) => data.value !== selectedKey && onSelect(String(data.value))}
+    >
+      {items.map((tab) => (
+        <Tab
+          key={tab.key}
+          id={`${idBase}-tab-${tab.key}`}
+          value={tab.key}
+          disabled={tab.disabledHint !== null}
+          title={tab.disabledHint ?? undefined}
+          aria-controls={tab.key === selectedKey ? `${idBase}-panel` : undefined}
+          className={styles.tab}
+          icon={tab.errorHint ? <TabError hint={tab.errorHint} /> : undefined}
+        >
+          {tab.title}
+        </Tab>
+      ))}
+    </TabList>
+  );
+}
+
+function TabError({ hint }: { hint: NonNullable<TabItem['errorHint']> }) {
+  const styles = useStyles();
+  const shared = useSharedStyles();
+  return (
+    <span title={hint}>
+      <ErrorCircle20Filled className={styles.errorIcon} aria-hidden />
+      <span className={shared.hidden}>{hint}</span>
+    </span>
+  );
+}
+
+export function Columns({ columns }: ColumnsProps) {
+  const styles = useStyles();
+  return (
+    <div className={styles.columnsRoom}>
+      <div className={styles.columns}>
+        {columns.map((column) => (
+          <div key={column.key} className={styles.column}>
+            {column.content}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Section({ title, toolbar, fillsHeight, children }: SectionProps) {
+  const styles = useStyles();
+  const shared = useSharedStyles();
+  const titleId = useId();
+  return (
+    <section
+      data-region="section"
+      aria-labelledby={title ? titleId : undefined}
+      className={mergeClasses(shared.card, styles.section, fillsHeight && styles.fills)}
+    >
+      {title && (
+        <h2 id={titleId} className={styles.sectionTitle}>
+          {title}
+        </h2>
+      )}
+      <IsInToolbarContext.Provider value>{toolbar}</IsInToolbarContext.Provider>
+      {children}
+    </section>
+  );
+}
+
+export function Stack({ direction, align, children }: StackProps) {
+  const styles = useStyles();
+  const alignStyles = useAlignStyles();
+  return (
+    <div
+      className={mergeClasses(
+        styles.stack,
+        direction === 'row' ? styles.stackRow : styles.stackColumn,
+        alignStyles[`${direction}${align}`],
+      )}
+    >
+      {children}
+    </div>
+  );
+}

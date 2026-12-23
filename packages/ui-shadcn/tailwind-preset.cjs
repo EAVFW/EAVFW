@@ -17,10 +17,11 @@ module.exports = {
         input: color('input'),
         ring: color('ring'),
         sidebar: color('sidebar'),
+        overlay: color('overlay'),
         primary: { DEFAULT: color('primary'), foreground: color('primary-foreground') },
         muted: { DEFAULT: color('muted'), foreground: color('muted-foreground') },
         accent: { DEFAULT: color('accent'), foreground: color('accent-foreground') },
-        destructive: color('destructive'),
+        destructive: { DEFAULT: color('destructive'), foreground: color('destructive-foreground') },
         success: color('success'),
         warning: color('warning'),
       },
@@ -29,6 +30,13 @@ module.exports = {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
+      keyframes: {
+        'kit-progress': {
+          from: { transform: 'translateX(-100%)' },
+          to: { transform: 'translateX(300%)' },
+        },
+      },
+      animation: { progress: 'kit-progress 1.4s ease-in-out infinite' },
     },
   },
 };

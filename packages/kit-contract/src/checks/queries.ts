@@ -1,0 +1,92 @@
+import { expect } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import type { Locator } from 'vitest/browser';
+import type { KitRegion } from '@eavfw/core/kit';
+
+const PATIENCE = { timeout: 2000 };
+
+export const button = (name: string) => page.getByRole('button', { name, exact: true });
+
+export async function click(
+  target: Locator,
+  options: { modifiers?: Array<'Shift' | 'Control'> } = {},
+) {
+  await expect.element(target).toBeInTheDocument();
+  await target.click({ ...PATIENCE, ...options });
+}
+
+export function region(name: KitRegion): HTMLElement {
+  const found = document.querySelector<HTMLElement>(`[data-region="${name}"]`);
+  if (!found) throw new Error(`Nothing has data-region="${name}"`);
+  return found;
+}
+
+/** Whether a sighted user can see it; a label kept for screen readers is not drawn. */
+export function isDrawn(element: Element): boolean {
+  const { width, height } = element.getBoundingClientRect();
+  return width > 1 && height > 1 && getComputedStyle(element).visibility === 'visible';
+}
+
+/** Whether a disabled control says so, in either of the two ways. */
+export const isDisabled = (element: Element): boolean =>
+  element.matches(':disabled, [aria-disabled="true"]');
+
+/** Clicks also when the control is disabled, where a locator would wait for it to change. */
+export const press = (target: Locator): void => {
+  target.element().dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+};
+
+/** All that is said about an element, wherever the kit put it. */
+export function said(element: Element): string {
+  const byId = ['aria-labelledby', 'aria-describedby'].flatMap((name) =>
+    (element.getAttribute(name) ?? '').split(' ').map((id) => document.getElementById(id)),
+  );
+  const inside = [element, ...element.querySelectorAll('*')];
+  return [
+    element.textContent,
+    ...byId.map((other) => other?.textContent),
+    ...inside.flatMap((other) =>
+      ['aria-label', 'aria-description', 'title'].map((name) => other.getAttribute(name)),
+    ),
+  ].join(' ');
+}
+
+/** A click with Ctrl must reach the browser, so that the link opens in a new tab. */
+export function isLeftToBrowser(link: Element, init: MouseEventInit = { ctrlKey: true }): boolean {
+  const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+  const outcome = { isLeft: false };
+  const stop = (reached: Event) => {
+    outcome.isLeft = !reached.defaultPrevented;
+    reached.preventDefault();
+  };
+  window.addEventListener('click', stop, { once: true });
+  link.dispatchEvent(event);
+  window.removeEventListener('click', stop);
+  return outcome.isLeft;
+}
+
+/** Chooses in a `<select>` or in a list that opens. */
+export async function choose(control: Locator, option: string): Promise<void> {
+  await expect.element(control).toBeInTheDocument();
+  if (control.element() instanceof HTMLSelectElement) {
+    await userEvent.selectOptions(control, option);
+    return;
+  }
+  await click(control);
+  const name = { name: option, exact: true };
+  await click(page.getByRole('option', name).or(page.getByRole('menuitemradio', name)));
+}
+
+/** The element that scrolls the given one. */
+export function scrollerOf(element: Element): HTMLElement {
+  const parent = element.parentElement;
+  if (!parent) throw new Error('Nothing scrolls here');
+  const scrolls = ['auto', 'scroll'].includes(getComputedStyle(parent).overflowY);
+  return scrolls && parent.scrollHeight > parent.clientHeight ? parent : scrollerOf(parent);
+}
+
+export const top = (element: Element): number => element.getBoundingClientRect().top;
+
+/** A `Picker` is a `<select>`, a combobox or a button with a menu. */
+export const picker = (name: string): Locator =>
+  page.getByRole('combobox', { name }).or(page.getByRole('button', { name }));

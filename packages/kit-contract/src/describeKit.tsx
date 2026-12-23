@@ -1,9 +1,13 @@
 import { describe, it } from 'vitest';
 
+import { checksOf, parts } from './checks';
+import { runCheck } from './checks/stage';
 import type { DescribeKit } from './types';
 
-export const describeKit: DescribeKit = ({ kit }) => {
-  describe(`contract: ${kit.name}`, () => {
-    it.todo('draws every fixture and does what the contract says');
+export const describeKit: DescribeKit = (subject) => {
+  describe(`contract: ${subject.kit.name}`, () => {
+    describe.each(parts)('%s', (part) => {
+      it.each(checksOf(part))('$name', (check) => runCheck(subject, part, check));
+    });
   });
 };

@@ -81,7 +81,7 @@ export interface TopBarProps extends NavigateProps {
   size: LayoutSize;
   title: string;
   titleHref: string;
-  /** Null when there is no navigation to toggle. */
+  /** Null when there is no navigation to toggle. The button has `aria-expanded`. */
   navigationToggle: { label: string; isOpen: boolean; onToggle: () => void } | null;
   /** Null when nobody is signed in. */
   user: UserInfo | null;
@@ -130,6 +130,7 @@ export interface Command {
   label: string;
   icon: IconName | null;
   isDisabled: boolean;
+  /** Does not run while busy, and says so with `aria-busy`. */
   isBusy: boolean;
   onRun: () => void;
   /** Extra choices. The command itself still runs `onRun` (a split button). */
@@ -201,6 +202,7 @@ export interface StackProps {
 
 // ---------------------------------------------------------------- feedback
 
+/** In a live region, so it is read out when it appears. */
 export interface MessageProps {
   intent: 'info' | 'success' | 'warning' | 'error';
   title: string;
@@ -215,6 +217,7 @@ export interface ProgressProps {
   isActive: boolean;
 }
 
+/** Has the role `status` or `progressbar`. */
 export interface LoadingProps {
   label: string;
   /** A Table shows its own loading. */
@@ -240,6 +243,7 @@ export interface ButtonProps {
   onClick: () => void;
   intent?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
+  /** Does not run while busy, and says so with `aria-busy`. */
   busy?: boolean;
 }
 
@@ -322,7 +326,10 @@ export interface TableProps extends NavigateProps {
   isLoading: boolean;
   loadingLabel: string;
   emptyText: string;
-  /** Scrolls both ways inside the height it is given, under a header that stays. False: grows. */
+  /**
+   * Scrolls inside the height it is given, under a header that stays. False: grows.
+   * Without room for every column a kit scrolls sideways or leaves out columns from the end.
+   */
   fillsHeight: boolean;
   /** Follows the last row. The kit decides whether it scrolls with the rows. */
   pager: ReactNode;

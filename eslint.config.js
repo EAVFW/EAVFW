@@ -124,6 +124,7 @@ export default tseslint.config(
       'bin/**',
       'obj/**',
       'spikes/**',
+      '**/dist/**',
       '**/*.d.ts',
     ],
   },

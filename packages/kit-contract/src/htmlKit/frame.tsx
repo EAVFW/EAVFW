@@ -74,7 +74,7 @@ function Profile({ user, texts }: { user: UserInfo; texts: TopBarProps['texts'] 
       <button
         ref={badge}
         type="button"
-        aria-label={texts.openProfile}
+        aria-label={[texts.openProfile, user.name, user.detail].filter(Boolean).join(', ')}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}

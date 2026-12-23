@@ -1,0 +1,337 @@
+import type { ComponentType } from 'react';
+import { describe, expect, it } from 'vitest';
+import type {
+  ButtonProps,
+  Command,
+  CommandBarProps,
+  DialogProps,
+  FieldProps,
+  FrameProps,
+  KitPart,
+  LookupFieldProps,
+  MessageProps,
+  PagerProps,
+  TableProps,
+  TabsProps,
+  TopBarProps,
+} from '@eavfw/core/kit';
+
+import { htmlKit, HtmlRoot } from '.';
+import { checksOf } from './checks';
+import { runCheck } from './checks/stage';
+
+interface Fault {
+  fault: string;
+  part: KitPart;
+  Broken: ComponentType<never>;
+  /** The check that must see it, and what it must say. */
+  check: string;
+  complaint: RegExp;
+}
+
+const sound = htmlKit;
+
+function SilentPager({ summary, current, onNext }: PagerProps) {
+  return (
+    <div>
+      {summary} {current}
+      <button type="button" onClick={onNext ?? undefined} />
+    </div>
+  );
+}
+
+/** Cuts off what has no room, without a menu. */
+function ClippedCommandBar({ label, commands }: CommandBarProps) {
+  return (
+    <div
+      role="toolbar"
+      aria-label={label}
+      data-region="commands"
+      style={{ display: 'flex', overflow: 'hidden' }}
+    >
+      {commands.map((command) => (
+        <button key={command.key} type="button" style={{ flex: 'none' }} onClick={command.onRun}>
+          {command.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function EagerCommandBar(props: CommandBarProps) {
+  const isReady = (command: Command) => ({ ...command, isDisabled: false, isBusy: false });
+  return <sound.CommandBar {...props} commands={props.commands.map(isReady)} />;
+}
+
+function StubbornDialog(props: DialogProps) {
+  return (
+    <div onKeyDownCapture={(event) => event.key === 'Escape' && event.stopPropagation()}>
+      <sound.Dialog {...props} />
+    </div>
+  );
+}
+
+function LooseDialog({ isOpen, title, footer, children }: DialogProps) {
+  return isOpen ? (
+    <div role="alertdialog" aria-label={title}>
+      {children}
+      {footer}
+    </div>
+  ) : null;
+}
+
+function ChattyMessage(props: MessageProps) {
+  return (
+    <sound.Message {...props}>
+      {props.children} <span>Read more</span>
+    </sound.Message>
+  );
+}
+
+function EnglishSearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <input
+      type="search"
+      aria-label="Search"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  );
+}
+
+function KeylessButton({ children, onClick }: ButtonProps) {
+  return (
+    <button type="button" onClick={onClick}>
+      {[children].map((child) => (
+        <span>{child}</span>
+      ))}
+    </button>
+  );
+}
+
+function ButtonLinks(props: TableProps) {
+  const rows = props.rows.map((row) => ({
+    ...row,
+    cells: row.cells.map((cell) => ({ ...cell, href: null })),
+  }));
+  return <sound.Table {...props} rows={rows} />;
+}
+
+function OwnSelectionTable(props: TableProps) {
+  const selection = props.selection && { ...props.selection, selectedIds: [] };
+  return <sound.Table {...props} selection={selection} />;
+}
+
+/** Columns past the edge are drawn where nobody can get to them. */
+function ClippedTable(props: TableProps) {
+  return (
+    <div style={{ overflow: 'clip' }}>
+      <div style={{ width: 1200 }}>
+        <sound.Table {...props} />
+      </div>
+    </div>
+  );
+}
+
+function MouseTable(props: TableProps) {
+  return (
+    <div onKeyDownCapture={(event) => event.stopPropagation()}>
+      <sound.Table {...props} />
+    </div>
+  );
+}
+
+function OpenTabs(props: TabsProps) {
+  return (
+    <sound.Tabs {...props} items={props.items.map((tab) => ({ ...tab, disabledHint: null }))} />
+  );
+}
+
+function LooseErrorField({ errors, ...props }: FieldProps<string>) {
+  return (
+    <>
+      <sound.TextField {...props} errors={[]} />
+      <p>{errors.join(' ')}</p>
+    </>
+  );
+}
+
+function ForgetfulLookup(props: LookupFieldProps) {
+  const chosen = props.options.find((option) => option.id === props.value);
+  return <sound.LookupField {...props} selectedLabel={chosen?.label ?? ''} />;
+}
+
+function StickyHeaderFrame({ header, commands, ...props }: FrameProps) {
+  return (
+    <sound.Frame
+      {...props}
+      header={null}
+      commands={
+        <>
+          {commands}
+          {header}
+        </>
+      }
+    />
+  );
+}
+
+function PushingFrame({ progress, children, ...props }: FrameProps) {
+  return (
+    <sound.Frame {...props} progress={null}>
+      {progress}
+      {children}
+    </sound.Frame>
+  );
+}
+
+function AppLinkTopBar(props: TopBarProps) {
+  return (
+    <div
+      onClickCapture={(event) => {
+        if (event.target instanceof HTMLAnchorElement) event.preventDefault();
+      }}
+    >
+      <sound.TopBar {...props} />
+    </div>
+  );
+}
+
+const FAULTS: Fault[] = [
+  {
+    fault: 'a button without a name',
+    part: 'Pager',
+    Broken: SilentPager,
+    check: 'draws "Midt i listen"',
+    complaint: /button-name/,
+  },
+  {
+    fault: 'a command that has no room is lost',
+    part: 'CommandBar',
+    Broken: ClippedCommandBar,
+    check: 'loses no command when there is no room',
+    complaint: /Flere kommandoer/,
+  },
+  {
+    fault: 'a disabled command runs',
+    part: 'CommandBar',
+    Broken: EagerCommandBar,
+    check: 'runs nothing that is disabled or busy, and says so',
+    complaint: /expected false to be true/,
+  },
+  {
+    fault: 'a dialog that ignores Escape',
+    part: 'Dialog',
+    Broken: StubbornDialog,
+    check: 'takes focus, closes on Escape and gives focus back',
+    complaint: /length of 1 but got \+?0/,
+  },
+  {
+    fault: 'a dialog that lets focus out',
+    part: 'Dialog',
+    Broken: LooseDialog,
+    check: 'keeps focus inside',
+    complaint: /expected true to be false/,
+  },
+  {
+    fault: 'a word that is not in the props',
+    part: 'Message',
+    Broken: ChattyMessage,
+    check: 'draws "Lykkedes"',
+    complaint: /words that are not in the props/,
+  },
+  {
+    fault: 'a word only a screen reader says',
+    part: 'Search',
+    Broken: EnglishSearch,
+    check: 'draws "Tom"',
+    complaint: /words that are not in the props/,
+  },
+  {
+    fault: 'a console error',
+    part: 'Button',
+    Broken: KeylessButton,
+    check: 'draws "Lang tekst"',
+    complaint: /console errors/,
+  },
+  {
+    fault: 'cells that are not links',
+    part: 'Table',
+    Broken: ButtonLinks,
+    check: 'is a named table with real links',
+    complaint: /Havets stemmer 1/,
+  },
+  {
+    fault: 'a table that does not show the selection it is given',
+    part: 'Table',
+    Broken: OwnSelectionTable,
+    check: 'selects with checkboxes and shows what is selected',
+    complaint: /toBeChecked/,
+  },
+  {
+    fault: 'columns that are cut off',
+    part: 'Table',
+    Broken: ClippedTable,
+    check: 'shows or leaves out whole columns when there is no room',
+    complaint: /is cut off/,
+  },
+  {
+    fault: 'a table that needs a mouse',
+    part: 'Table',
+    Broken: MouseTable,
+    check: 'works from the keyboard',
+    complaint: /to deeply equal/,
+  },
+  {
+    fault: 'a locked tab that opens',
+    part: 'Tabs',
+    Broken: OpenTabs,
+    check: 'tells of errors and does not open a locked tab',
+    complaint: /expected false to be true/,
+  },
+  {
+    fault: 'an error that does not belong to its field',
+    part: 'TextField',
+    Broken: LooseErrorField,
+    check: 'shows every error and ties it to the control',
+    complaint: /aria-invalid/,
+  },
+  {
+    fault: 'a lookup that finds the name among its options',
+    part: 'LookupField',
+    Broken: ForgetfulLookup,
+    check: 'clears a choice, also of a record that is not saved',
+    complaint: /Erik Juhl/,
+  },
+  {
+    fault: 'a header that does not scroll',
+    part: 'Frame',
+    Broken: StickyHeaderFrame,
+    check: 'scrolls the header with the content and keeps the rest',
+    complaint: /Nothing scrolls here/,
+  },
+  {
+    fault: 'progress that pushes the page down',
+    part: 'Frame',
+    Broken: PushingFrame,
+    check: 'gives progress no space',
+    complaint: /to be/,
+  },
+  {
+    fault: 'links that cannot open in a new tab',
+    part: 'TopBar',
+    Broken: AppLinkTopBar,
+    check: 'links to the start page and explains the link',
+    complaint: /expected false to be true/,
+  },
+];
+
+/** The suite is worth something only if it says no. The same checks pass for the sound kit. */
+describe('a kit that is wrong on purpose', () => {
+  it.each(FAULTS)('is caught: $fault', async ({ part, Broken, check: name, complaint }) => {
+    const check = checksOf(part).find((candidate) => candidate.name === name);
+    if (!check) throw new Error(`${part} has no check named "${name}"`);
+    const kit = { ...sound, [part]: Broken };
+    await expect(runCheck({ kit, Root: HtmlRoot }, part, check)).rejects.toThrow(complaint);
+  });
+});

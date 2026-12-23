@@ -54,7 +54,7 @@ export function ColumnPanel({ column, list, onClose }: ColumnPanelProps) {
       </kit.Stack>
       <kit.Picker
         label={words.operator}
-        isLabelHidden={false}
+        isLabelHidden
         options={operators.map((key) => ({ key, label: words[key] }))}
         selectedKey={filter.operator}
         onSelect={(key) => change({ operator: key as FilterOperator })}
@@ -91,7 +91,7 @@ function FilterValue({ column, value, errors, onChange }: FilterValueProps) {
   const props = <T extends string | number>(): FieldProps<T> => ({
     id,
     label: texts.commands.value,
-    isLabelHidden: false,
+    isLabelHidden: true,
     description: null,
     placeholder: null,
     required: false,
