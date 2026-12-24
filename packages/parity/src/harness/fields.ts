@@ -99,6 +99,12 @@ export function makeFields(
     return widths.filter(({ width }) => width < widest * 0.8).map(({ label }) => label);
   };
 
+  /** Higher than any control is by itself. */
+  const readTall = (): string[] =>
+    getFields()
+      .filter(({ control }) => control.offsetHeight > 200)
+      .map(({ label }) => label);
+
   const openChoices = async (label: string) => {
     const control = await need(`field ${label}`, find(label));
     if (!(control instanceof HTMLSelectElement)) await click(label, () => control);
@@ -109,6 +115,7 @@ export function makeFields(
       fields: readFields,
       fieldLines: readLines,
       narrowFields: readNarrow,
+      tallFields: readTall,
       errors: readErrors,
       options: () => getOptions().map(nameOf),
     },

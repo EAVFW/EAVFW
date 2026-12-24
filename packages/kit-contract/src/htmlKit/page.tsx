@@ -71,7 +71,7 @@ export function Columns({ columns }: ColumnsProps) {
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
       <style>{columnStyle}</style>
       {columns.map((column) => (
-        <div key={column.key} className="eavfw-html-column" style={column.css}>
+        <div key={column.key} className="eavfw-html-column">
           {column.content}
         </div>
       ))}

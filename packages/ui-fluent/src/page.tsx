@@ -169,7 +169,7 @@ export function Columns({ columns }: ColumnsProps) {
   return (
     <div className={styles.columns}>
       {columns.map((column) => (
-        <div key={column.key} className={styles.column} style={column.css}>
+        <div key={column.key} className={styles.column}>
           {column.content}
         </div>
       ))}

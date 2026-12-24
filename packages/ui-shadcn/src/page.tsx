@@ -78,11 +78,7 @@ export function Columns({ columns }: ColumnsProps) {
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-5">
       {columns.map((column) => (
-        <div
-          key={column.key}
-          className="flex min-w-0 flex-col gap-5 [&>*:last-child]:grow"
-          style={column.css}
-        >
+        <div key={column.key} className="flex min-w-0 flex-col gap-5 [&>*:last-child]:grow">
           {column.content}
         </div>
       ))}
@@ -96,6 +92,7 @@ export function Section({ title, toolbar, fillsHeight, css, children }: SectionP
   return (
     <section
       data-region="section"
+      data-sized={css ? '' : undefined}
       aria-labelledby={title ? id : undefined}
       className={cn(
         'flex min-w-0 flex-col gap-4 overflow-clip rounded-lg border border-border bg-card p-5 [--card-inset:1.25rem] [&_[role=toolbar]]:-mx-3',

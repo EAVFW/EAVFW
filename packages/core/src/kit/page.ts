@@ -34,7 +34,7 @@ export interface TabsProps {
  * Stacked when there is no room. The last card of a column fills it.
  */
 export interface ColumnsProps {
-  columns: Array<{ key: string; content: ReactNode; css?: ManifestCss }>;
+  columns: Array<{ key: string; content: ReactNode }>;
 }
 
 /** A card. */

@@ -23,6 +23,8 @@ const useStyles = makeStyles({
   field: { display: 'flex', flexDirection: 'column', marginBottom: metrics.fieldGap, minWidth: 0 },
   withoutLabel: { marginBottom: 0 },
   body: { display: 'flex', flexDirection: 'column', minWidth: 0 },
+  /** The control takes the room there is. */
+  sized: { '& > :last-child': { flexGrow: 1 } },
   top: { display: 'flex', alignItems: 'center', marginBottom: metrics.labelGap },
   label: { minWidth: 0, lineHeight: metrics.labelLineHeight, overflowWrap: 'anywhere' },
   required: {
@@ -107,7 +109,10 @@ export function FieldShell({ field, hasOwnLabel, children }: FieldShellProps) {
           {info}
         </div>
       ) : (
-        <div className={styles.body} style={field.bodyCss}>
+        <div
+          className={mergeClasses(styles.body, field.bodyCss && styles.sized)}
+          style={field.bodyCss}
+        >
           <div className={isTopHidden ? shared.hidden : styles.top}>
             <Label
               id={`${field.id}-label`}

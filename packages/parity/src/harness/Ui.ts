@@ -50,6 +50,8 @@ export interface Screen {
   fieldLines: string[];
   /** Fields that are clearly narrower than the widest one. */
   narrowFields: string[];
+  /** Fields whose control takes the room there is on the page. */
+  tallFields: string[];
   /** Whether the open choices of a lookup end with `New`. */
   canCreate: boolean;
   /** The name of what has the focus. */

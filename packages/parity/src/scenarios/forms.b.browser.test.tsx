@@ -1,7 +1,16 @@
 import { changeEntity, withFields } from '../app/changeEntity';
-import { attribute } from '../app/defineEntity';
+import { attribute, tab } from '../app/defineEntity';
 import { savingControl } from '../extensions/savingControl';
 import { describeParity } from '../harness/describeParity';
+
+const height = '100%';
+const whole = { container: { flexGrow: 1, height }, field: { height } };
+const wholeTab = {
+  title: 'General',
+  columns: {
+    LEFT: { sections: { MAIN: { styles: { container: { height }, field: { height } } } } },
+  },
+};
 
 describeParity([
   {
@@ -38,6 +47,22 @@ describeParity([
       await user.fill('Greeting', 'Enjoy');
       await user.toggle('Gift');
       await user.sees('fields', { Name: 'New chain', Gift: false });
+    },
+  },
+  {
+    name: 'a field can be as high as the page',
+    setup: {
+      manifest: changeEntity(
+        'Order',
+        withFields([[attribute('Memo', { type: 'multilinetext' }), { styles: whole }]], {
+          layout: { tabs: { GENERAL: wholeTab, MONEY: tab('Money', 'LEFT') } },
+        }),
+      ),
+    },
+    run: async (user) => {
+      await user.open('order/o1');
+      await user.sees('fields', { Name: 'New chain', Memo: '' });
+      await user.sees('tallFields', ['Memo']);
     },
   },
 ]);
