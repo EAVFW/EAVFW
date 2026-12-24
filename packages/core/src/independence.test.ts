@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const packages = join(__dirname, '../..');
 const kits = readdirSync(packages).filter((name) => name.startsWith('ui-'));
-const newPackages = ['core', ...kits, 'kit-contract', 'showcase', 'parity'];
+const newPackages = ['core', 'apps-adapter', ...kits, 'kit-contract', 'showcase', 'parity'];
 
 function filesIn(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true })
@@ -35,6 +35,11 @@ const packageOf = (imported: string): string =>
 describe('package boundaries', () => {
   it('core depends on no UI library, router or form library', () => {
     expect(importsOf('core')).toEqual(['@eavfw/manifest', 'dompurify', 'react', 'swr']);
+  });
+
+  it('the adapter for old registrations knows no router and no kit', () => {
+    const names = importsOf('apps-adapter');
+    expect(names.filter((n) => /^next|@eavfw\/ui-/.test(n))).toEqual([]);
   });
 
   it('manifest stays free of UI libraries', () => {
