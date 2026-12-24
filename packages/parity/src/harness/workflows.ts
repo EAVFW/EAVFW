@@ -34,6 +34,8 @@ export function getPayload(pathname: string, body: string): unknown {
 export class WorkflowServer {
   private readonly answers: WorkflowAnswer[] = [];
   private readonly askedFor = new Set<string>();
+  /** Whether the page has fetched how the last one went. */
+  hasToldResult = false;
 
   constructor(
     private readonly workflows: Workflows,
@@ -54,6 +56,7 @@ export class WorkflowServer {
     }
     if (init?.method === 'POST') return reply({ id: this.start(workflow, String(init.body)) });
     if (status) return reply({ completed: this.isDone(workflow, String(run)) });
+    this.hasToldResult = true;
     return reply(this.answers[Number(run?.slice(1)) - 1]);
   };
 
@@ -65,6 +68,7 @@ export class WorkflowServer {
 
   /** @returns The id of the run: `r1`, `r2` and so on. */
   private start({ run }: Workflow, input: string): string {
+    this.hasToldResult = false;
     const done: WorkflowAnswer = { status: 'Succeded' };
     const answer = { body: {}, actions: {}, ...(run?.(JSON.parse(input), this.tables) ?? done) };
     return `r${this.answers.push(answer)}`;

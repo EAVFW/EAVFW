@@ -31,6 +31,10 @@ export class RecordingServer {
     this.workflows = new WorkflowServer(setup.workflows, setup.tables);
   }
 
+  get hasToldWorkflowResult(): boolean {
+    return this.workflows.hasToldResult;
+  }
+
   get isBusy(): boolean {
     return this.pending > 0;
   }

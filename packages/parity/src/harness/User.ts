@@ -41,6 +41,8 @@ export interface User extends Omit<Steps, 'answer' | 'fill' | 'press'> {
   sends: (expected: SentRequest[], difference?: Difference<SentRequest[]>) => Promise<void>;
   /** What the last workflow that was started got as its payload. */
   workflowGets: (payload: object) => Promise<void>;
+  /** Waits until the page knows how the last workflow went. `@eavfw/apps` asks every 5 seconds. */
+  workflowEnds: () => Promise<void>;
   /** Whether the last save sent values along that nobody had changed. */
   sendsUnchanged: (expected: boolean, difference?: Difference<boolean>) => Promise<void>;
   /** Filter, order and page of the rows last asked for. */
@@ -101,6 +103,8 @@ export function makeUser(key: UiKey, ui: RunningUi, server: RecordingServer): Us
     },
     workflowGets: (payload) =>
       expectToStay('payload of the workflow', () => server.workflowPayload, payload, undefined),
+    workflowEnds: () =>
+      expectToStay('end of the workflow', () => server.hasToldWorkflowResult, true, undefined),
     sendsUnchanged: (expected, difference) =>
       expectToStay('unchanged values', () => server.sentUnchanged, expected, difference),
     reads: (collection, expected, difference) =>

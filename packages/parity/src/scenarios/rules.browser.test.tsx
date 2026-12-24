@@ -66,12 +66,14 @@ describeParity([
         body: { trigger: 'Manual', payload: { copies: '2', selection: [] } },
       };
       await user.sends([run]);
+      await user.workflowEnds();
       const open = { title: 'Print the order', buttons: ['Start', 'Annuller'] };
       await user.sees('dialog', { ...open, buttons: [] }, differs('failureIsTold', open));
       await user.shows('The printer is out of paper', false, differs('failureIsTold', true));
       await user.inNewUi('failureIsTold', async () => {
         await user.answer('Start');
         await user.sends([run]);
+        await user.workflowEnds();
       });
     },
   },
