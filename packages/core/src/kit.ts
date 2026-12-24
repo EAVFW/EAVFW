@@ -178,7 +178,10 @@ export interface TabsProps {
   onSelect: (key: string) => void;
 }
 
-/** Side by side at equal width; stacked when there is no room. The last card of a column fills it. */
+/**
+ * Side by side, sharing the room equally; the space between them may come out of the later ones.
+ * Stacked when there is no room. The last card of a column fills it.
+ */
 export interface ColumnsProps {
   columns: Array<{ key: string; content: ReactNode }>;
 }

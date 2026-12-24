@@ -31,8 +31,11 @@ export function isDrawn(element: Element): boolean {
 export const expectFound = (target: Locator, message: string) =>
   expect.poll(() => target.elements().length, { ...PATIENCE, message }).toBeGreaterThan(0);
 
+const isSeen = (element: Element): boolean =>
+  isDrawn(element) && element.checkVisibility({ checkOpacity: true });
+
 export const expectVisible = (target: Locator, message: string) =>
-  expect.poll(() => target.elements().some(isDrawn), { ...PATIENCE, message }).toBe(true);
+  expect.poll(() => target.elements().some(isSeen), { ...PATIENCE, message }).toBe(true);
 
 /** Whether a disabled control says so, in either of the two ways. */
 export const isDisabled = (element: Element): boolean =>
