@@ -17,6 +17,9 @@ import type { Check, Stage } from './stage';
 const DOUBLE_CLICK = 'Dobbeltklik åbner, overskriften åbner panelet';
 const CLICK = 'Klik åbner, overskriften sorterer';
 const SHELVES = ['Reol 1', 'Reol 2', 'Reol 3', 'Reol 4', 'Reol 5'];
+const CHECKS = ['Havets stemmer 1', 'Det stille fyr 2', 'Vinterhaven 3', 'Nattens kort 4'].map(
+  (title) => `Vælg ${title}`,
+);
 const header = (name: string) => page.getByRole('columnheader', { name });
 const headerText = (name: string) => header(name).getByText(name, { exact: true }).first();
 const cell = (text: string) => page.getByText(text, { exact: true }).first();
@@ -128,6 +131,29 @@ const gestureChecks: Check[] = [
         [{ kind: 'all' }],
         [{ kind: 'clear' }],
       ]);
+    },
+  },
+  {
+    name: 'selects a range with Shift, also on the checkboxes',
+    run: async ({ show }) => {
+      await show(DOUBLE_CLICK);
+      const check = (shelf: number, modifiers: ('Control' | 'Shift')[]) =>
+        click(checkbox(CHECKS[shelf - 1]), { modifiers });
+      await check(2, []);
+      await check(4, ['Shift']);
+      await expectSelected(SHELVES.slice(1, 4), 'Shift on a checkbox does not select a range');
+      await expect
+        .element(checkbox(CHECKS[3]), { message: 'the clicked checkbox does not take the focus' })
+        .toHaveFocus();
+      await check(1, ['Shift']);
+      await expectSelected(SHELVES.slice(0, 2), 'a second Shift does not replace the range');
+      await check(4, []);
+      await click(cell('Reol 5'), { modifiers: ['Control', 'Shift'] });
+      await expectSelected(
+        SHELVES.filter((shelf) => shelf !== 'Reol 3'),
+        'Ctrl+Shift does not add a range to the selection',
+      );
+      expect(getSelection()?.toString(), 'Shift marks the text between two clicks').toBe('');
     },
   },
   {

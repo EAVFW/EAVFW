@@ -1,3 +1,4 @@
+import type { MouseEventHandler } from 'react';
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
 import { Check, Minus } from 'lucide-react';
 
@@ -7,17 +8,17 @@ export interface CheckboxProps {
   label: string;
   checked: boolean | 'indeterminate';
   tabIndex?: number;
-  onChange: () => void;
+  onClick: MouseEventHandler<HTMLButtonElement>;
 }
 
 /** The button is as wide as its column, so it is easy to hit. The box is drawn inside. */
-export function Checkbox({ label, checked, tabIndex, onChange }: CheckboxProps) {
+export function Checkbox({ label, checked, tabIndex, onClick }: CheckboxProps) {
   return (
     <CheckboxPrimitive.Root
       aria-label={label}
       checked={checked}
       tabIndex={tabIndex}
-      onCheckedChange={onChange}
+      onClick={onClick}
       className={cn(
         'group/box flex h-10 w-12 cursor-pointer items-center justify-center rounded-sm',
         insetFocusRing,

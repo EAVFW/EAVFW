@@ -289,10 +289,11 @@ export interface TableRow {
 export type SelectionGesture =
   /**
    * `only`: click on the row. `toggle`: checkbox, Ctrl+click. `range`: Shift with a click or a key
-   * that moves, from the anchor to here. `anchor`: a move that leaves the selection alone; the
-   * next range starts here. What Space and a plain move mean is the kit's choice (`RowKeyboard`).
+   * that moves, from the anchor to here. `addRange`: Ctrl+Shift+click, a range beside what is
+   * selected. `anchor`: a move that leaves the selection alone; the next range starts here. What
+   * Space and a plain move mean is the kit's choice (`RowKeyboard`).
    */
-  | { kind: 'only' | 'toggle' | 'range' | 'anchor'; id: string }
+  | { kind: 'only' | 'toggle' | 'range' | 'addRange' | 'anchor'; id: string }
   /** `all`: the header's checkbox, Ctrl+A. `clear`: that checkbox when all are chosen, Escape. */
   | { kind: 'all' | 'clear' };
 

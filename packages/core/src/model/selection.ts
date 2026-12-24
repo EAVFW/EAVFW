@@ -28,11 +28,18 @@ export function applyGesture(
       const others = selection.ids.filter((id) => id !== gesture.id);
       return { ids: isSelected ? others : [...others, gesture.id], anchorId: gesture.id };
     }
-    case 'range': {
-      const anchorId = selection.anchorId ?? rowIds[0];
-      const ends = [rowIds.indexOf(anchorId), rowIds.indexOf(gesture.id)];
-      if (ends.includes(-1)) return { ids: [gesture.id], anchorId: gesture.id };
-      return { ids: rowIds.slice(Math.min(...ends), Math.max(...ends) + 1), anchorId };
+    case 'range':
+      return rangeTo(gesture.id, selection.anchorId, rowIds);
+    case 'addRange': {
+      const range = rangeTo(gesture.id, selection.anchorId, rowIds);
+      return { ...range, ids: [...new Set([...selection.ids, ...range.ids])] };
     }
   }
+}
+
+function rangeTo(id: string, from: string | null, rowIds: string[]): Selection {
+  const anchorId = from ?? rowIds[0];
+  const ends = [rowIds.indexOf(anchorId), rowIds.indexOf(id)];
+  if (ends.includes(-1)) return { ids: [id], anchorId: id };
+  return { ids: rowIds.slice(Math.min(...ends), Math.max(...ends) + 1), anchorId };
 }

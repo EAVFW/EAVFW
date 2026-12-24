@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest';
 
-import { clickGesture, listGesture, moveGesture, rowAfterKey, spaceGesture } from './rowGestures';
+import {
+  checkGesture,
+  clickGesture,
+  listGesture,
+  moveGesture,
+  rowAfterKey,
+  spaceGesture,
+} from './rowGestures';
 
 const none = { metaKey: false, ctrlKey: false, shiftKey: false };
 const ctrl = { ...none, ctrlKey: true };
@@ -11,6 +18,13 @@ it('reads a click on a row', () => {
   expect(clickGesture(none, 'a')).toEqual({ kind: 'only', id: 'a' });
   expect(clickGesture({ ...none, metaKey: true }, 'a')).toEqual({ kind: 'toggle', id: 'a' });
   expect(clickGesture(shift, 'a')).toEqual({ kind: 'range', id: 'a' });
+  expect(clickGesture({ ...ctrl, shiftKey: true }, 'a')).toEqual({ kind: 'addRange', id: 'a' });
+});
+
+it('reads a click on a checkbox: with Shift as on the row, otherwise on and off', () => {
+  expect(checkGesture(none, 'a')).toEqual({ kind: 'toggle', id: 'a' });
+  expect(checkGesture(ctrl, 'a')).toEqual({ kind: 'toggle', id: 'a' });
+  expect(checkGesture(shift, 'a')).toEqual({ kind: 'range', id: 'a' });
 });
 
 it('moves between the rows and stops at the ends', () => {

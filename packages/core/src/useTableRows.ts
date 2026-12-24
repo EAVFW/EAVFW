@@ -3,7 +3,14 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 
 import type { TableProps, TableRow } from './kit';
 import { followLink } from './links';
-import { clickGesture, listGesture, moveGesture, rowAfterKey, spaceGesture } from './rowGestures';
+import {
+  checkGesture,
+  clickGesture,
+  listGesture,
+  moveGesture,
+  rowAfterKey,
+  spaceGesture,
+} from './rowGestures';
 import type { RowKeyboard } from './rowGestures';
 
 /** Whether an event belongs to a control inside the row and not to the row. */
@@ -20,7 +27,7 @@ export function useTableRows(table: TableProps, keyboard: RowKeyboard) {
   const rowIds = rows.map((row) => row.id);
   const tabStop = activeId !== null && rowIds.includes(activeId) ? activeId : rowIds[0];
 
-  /** For the row and every control in it. */
+  /** For the row and every control in it: the row in use is one part of the tab order. */
   const tabIndexOf = (row: TableRow) => (row.id === tabStop ? 0 : -1);
 
   const onClick = (event: MouseEvent<HTMLElement>, row: TableRow) => {
@@ -55,7 +62,6 @@ export function useTableRows(table: TableProps, keyboard: RowKeyboard) {
   };
 
   return {
-    tabIndexOf,
     /** For the element of a row. The elements of the rows are the only children of their parent. */
     rowProps: (row: TableRow) => ({
       tabIndex: tabIndexOf(row),
@@ -68,6 +74,15 @@ export function useTableRows(table: TableProps, keyboard: RowKeyboard) {
         if (openOn === 'doubleClick' && !isOnControl(event)) onOpen(row.id);
       },
       onKeyDown: (event: KeyboardEvent<HTMLElement>) => onKeyDown(event, row),
+    }),
+    /** For the checkbox of a row. */
+    checkProps: (row: TableRow) => ({
+      tabIndex: tabIndexOf(row),
+      onClick: (event: MouseEvent<HTMLElement>) => {
+        // A click with Shift does not move the focus by itself, see `onMouseDown`.
+        event.currentTarget.focus({ preventScroll: true });
+        selection?.onGesture(checkGesture(event, row.id));
+      },
     }),
     /** For a link in a cell: to the row's own record or to another. */
     linkProps: (row: TableRow, href: string) => ({

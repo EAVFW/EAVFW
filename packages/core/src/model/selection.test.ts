@@ -22,6 +22,16 @@ it('keeps the start of a range, in both directions', () => {
   ).toEqual(['a', 'b']);
 });
 
+it('adds a range to what is selected, and starts the next one at the same row', () => {
+  const added = [
+    { kind: 'only', id: 'a' } as const,
+    { kind: 'toggle', id: 'c' } as const,
+    { kind: 'addRange', id: 'd' } as const,
+  ];
+  expect(after(...added)).toEqual(['a', 'c', 'd']);
+  expect(after(...added, { kind: 'range', id: 'b' })).toEqual(['b', 'c']);
+});
+
 it('starts a range at the first row when nothing has been chosen', () => {
   expect(after({ kind: 'range', id: 'c' })).toEqual(['a', 'b', 'c']);
 });

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { RefObject } from 'react';
+import type { MouseEventHandler, RefObject } from 'react';
 import { Checkbox, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { useTableRows } from '@eavfw/core/kit';
 import type { TableColumn, TableProps, TableRow, TableRows, TableSelection } from '@eavfw/core/kit';
@@ -160,7 +160,7 @@ function SelectAll({ rows, selection }: { rows: TableRow[]; selection: TableSele
     <Check
       label={selection.texts.selectAll}
       isChecked={isAll}
-      onToggle={() => selection.onGesture({ kind: isAll ? 'clear' : 'all' })}
+      onClick={() => selection.onGesture({ kind: isAll ? 'clear' : 'all' })}
     />
   );
 }
@@ -169,10 +169,10 @@ interface CheckProps {
   label: string;
   isChecked: boolean;
   tabIndex?: number;
-  onToggle: () => void;
+  onClick: MouseEventHandler<HTMLInputElement>;
 }
 
-function Check({ label, isChecked, tabIndex, onToggle }: CheckProps) {
+function Check({ label, isChecked, ...props }: CheckProps) {
   const styles = useStyles();
   return (
     <Checkbox
@@ -181,8 +181,7 @@ function Check({ label, isChecked, tabIndex, onToggle }: CheckProps) {
       indicator={{ className: styles.checkMark }}
       aria-label={label}
       checked={isChecked}
-      tabIndex={tabIndex}
-      onChange={onToggle}
+      {...props}
     />
   );
 }
@@ -213,8 +212,7 @@ function Row({ row, columns, table, behaviour }: RowProps) {
           <Check
             label={selection.texts.selectRow(row.label)}
             isChecked={isSelected ?? false}
-            tabIndex={behaviour.tabIndexOf(row)}
-            onToggle={() => selection.onGesture({ kind: 'toggle', id: row.id })}
+            {...behaviour.checkProps(row)}
           />
         </td>
       )}

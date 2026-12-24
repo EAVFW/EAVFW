@@ -131,8 +131,8 @@ function Row({ row, table, behaviour }: RowProps) {
             type="checkbox"
             aria-label={selection.texts.selectRow(row.label)}
             checked={selection.selectedIds.includes(row.id)}
-            tabIndex={behaviour.tabIndexOf(row)}
-            onChange={() => selection.onGesture({ kind: 'toggle', id: row.id })}
+            readOnly
+            {...behaviour.checkProps(row)}
           />
         </td>
       )}

@@ -19,9 +19,13 @@ const isCommand = (event: ModifierKeys): boolean => event.ctrlKey || event.metaK
 
 /** What a click on a row means for the selection. */
 export function clickGesture(event: ModifierKeys, rowId: string): SelectionGesture {
-  if (event.shiftKey) return { kind: 'range', id: rowId };
+  if (event.shiftKey) return { kind: isCommand(event) ? 'addRange' : 'range', id: rowId };
   return { kind: isCommand(event) ? 'toggle' : 'only', id: rowId };
 }
+
+/** What a click on the checkbox of a row means: with Shift the same as on the row. */
+export const checkGesture = (event: ModifierKeys, rowId: string): SelectionGesture =>
+  event.shiftKey ? clickGesture(event, rowId) : { kind: 'toggle', id: rowId };
 
 /** The row a key moves to: the same row at either end, null when the key does not move. */
 export function rowAfterKey(key: string, rowId: string, rowIds: string[]): string | null {

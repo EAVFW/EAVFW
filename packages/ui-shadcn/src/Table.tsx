@@ -94,7 +94,7 @@ function SelectAll({ rows, selection }: SelectAllProps) {
     <Checkbox
       label={selection.texts.selectAll}
       checked={isAll || (chosen > 0 && 'indeterminate')}
-      onChange={() => selection.onGesture({ kind: isAll ? 'clear' : 'all' })}
+      onClick={() => selection.onGesture({ kind: isAll ? 'clear' : 'all' })}
     />
   );
 }
@@ -117,8 +117,7 @@ function Row({ row, table, behaviour }: RowProps) {
           <Checkbox
             label={selection.texts.selectRow(row.label)}
             checked={isSelected}
-            tabIndex={behaviour.tabIndexOf(row)}
-            onChange={() => selection.onGesture({ kind: 'toggle', id: row.id })}
+            {...behaviour.checkProps(row)}
           />
         </td>
       )}
