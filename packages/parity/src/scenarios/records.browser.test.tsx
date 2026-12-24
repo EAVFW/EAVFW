@@ -44,11 +44,22 @@ describeParity([
       await user.sees('commands', ['New', 'Save']);
       await user.command('Save');
       await user.sees('messages', [SAVED], differs('appLanguage', ['Gemt']));
-      await user.sees('commands', ['New', 'Save (off)']);
       await user.sends([{ to: 'PATCH Orders/o1', body: { name: 'Chain and ring' } }]);
       await user.sendsUnchanged(true, differs('savesOnlyChanges', false));
-      await user.open('order/o1');
       await user.sees('fields', { ...GENERAL, Name: 'Chain and ring' });
+      await user.sees('commands', ['New', 'Save (off)']);
+      await user.fill('Name', 'Chain, ring and pedals');
+      await user.sees('commands', ['New', 'Save']);
+      await user.command('Save');
+      const name = 'Chain, ring and pedals';
+      const asFirstRead = { modifiedon: '2026-03-04T09:30:00Z', rowversion: 'AAAAAAAAB4=' };
+      await user.sends(
+        [{ to: 'PATCH Orders/o1', body: { name, ...asFirstRead } }],
+        differs('savesOnlyChanges', [{ to: 'PATCH Orders/o1', body: { name } }]),
+      );
+      await user.sees('commands', ['New', 'Save (off)']);
+      await user.open('order/o1');
+      await user.sees('fields', { ...GENERAL, Name: 'Chain, ring and pedals' });
     },
   },
   {

@@ -45,6 +45,8 @@ export class MemoryServer {
       Object.assign(row, this.withRelated(collection, own), {
         modifiedon: new Date().toISOString(),
       });
+      // A database gives a row a new version each time it is saved, whatever was sent.
+      if ('rowversion' in row) row.rowversion = crypto.randomUUID();
       this.saveLists(collection, id, lists);
     }
     return reply(200, { value: this.expand(collection, row) });

@@ -13,7 +13,7 @@ import { RouterBasedAppContextProvider } from '@eavfw/next';
 import { RouterContext } from 'next/dist/shared/lib/router-context.shared-runtime';
 import Router, { makePublicRouterInstance, useRouter } from 'next/router';
 import type { NextRouter } from 'next/router';
-import { SWRConfig } from 'swr';
+import { mutate } from 'swr';
 
 import { ignoreHeldNavigation, onPageLoad } from './onPageLoad';
 import { ListPage, NewRecordPage, RecordPage } from './pages';
@@ -40,20 +40,31 @@ function Layout() {
   );
 }
 
+/**
+ * A browser that loads a page has fetched nothing. The app keeps what it fetches outside React, and
+ * fetches again through the same place, so that is emptied and not replaced.
+ */
+function useEmptyCache(): boolean {
+  const [isEmpty, setIsEmpty] = useState(false);
+  useEffect(() => {
+    void mutate(() => true, undefined).then(() => setIsEmpty(true));
+  }, []);
+  return isEmpty;
+}
+
 /** What `_app.tsx` of an app made from the template puts around its pages. */
 function App({ manifest }: { manifest: ManifestDefinition }) {
   const [model] = useState(() => new ModelDrivenApp(structuredClone(manifest)));
-  const [cache] = useState(() => new Map());
+  const isEmpty = useEmptyCache();
+  if (!isEmpty) return null;
   return (
-    <SWRConfig value={{ provider: () => cache }}>
-      <EAVApp model={model} baseUrl="/api">
-        <RouterBasedAppContextProvider>
-          <UserProvider authorize>
-            <Layout />
-          </UserProvider>
-        </RouterBasedAppContextProvider>
-      </EAVApp>
-    </SWRConfig>
+    <EAVApp model={model} baseUrl="/api">
+      <RouterBasedAppContextProvider>
+        <UserProvider authorize>
+          <Layout />
+        </UserProvider>
+      </RouterBasedAppContextProvider>
+    </EAVApp>
   );
 }
 
