@@ -9,7 +9,7 @@ import { TaskList } from './TaskList';
 
 /** The menu, the messages, and the page the address asks for. */
 export function TaskApp({ navigation }: { navigation: BrowserNavigation }) {
-  const [place, id] = usePath(navigation);
+  const [place = 'task', id] = usePath(navigation);
   return (
     <>
       <Menu />

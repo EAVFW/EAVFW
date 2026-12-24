@@ -50,6 +50,11 @@ it('asks nobody who is not signed in to look at an empty page', async () => {
 });
 
 describe('the list', () => {
+  it('is what the app begins with', async () => {
+    await open('');
+    await expect.element(row('Task 10')).toBeVisible();
+  });
+
   it('has the names, the columns and the order of the manifest', async () => {
     await open('/task');
     await expect.element(page.getByRole('heading', { name: 'To do' })).toBeVisible();
