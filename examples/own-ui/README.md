@@ -181,7 +181,7 @@ the manifest; the hooks take the logical name, e.g. `task`.
 
 ### Expressions
 
-`visible`, `readonly` and `required` on a field, `visible` and `disabled` on a command, and many texts can
+`visible`, `readonly` and `required` on a field, `visible` on a command, and many texts can
 be an expression: `"@equals(formvalue('status'), 1)"`, or `"Hello @{formvalue('name')}"` in a text.
 `formvalue` takes the logical name. These functions are there:
 
