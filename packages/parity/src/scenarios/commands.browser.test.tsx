@@ -108,7 +108,6 @@ describeParity([
   {
     name: 'a command of the manifest alone fills in values and saves',
     setup: onForm(acceptInTwoSteps),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       await user.command('Accept');

@@ -5,8 +5,9 @@ import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
 import { useExpressionScope } from '../hooks/useExpressionScope';
 import type { Command } from '../kit';
-import { buildCommands, getShownEntries } from '../model/commands';
+import { buildCommands, getShownEntries, isTurnedOff } from '../model/commands';
 import type { StandardCommand } from '../model/commands';
+import { ManifestCommand } from './ManifestCommand';
 import { CommandNameContext, CommandTargetContext } from './scope';
 import type { CommandTarget } from './scope';
 
@@ -63,7 +64,12 @@ export function useCommandScope(options: CommandScopeOptions): CommandScopeState
   );
   const names = getShownEntries(ribbon, scope).map(([name]) => name);
   const order = ({ name }: PlacedCommand) => (name === null ? names.length : names.indexOf(name));
-  const added = [...placed].sort((a, b) => order(a) - order(b)).map(({ command }) => command);
+  const added = [...placed]
+    .sort((a, b) => order(a) - order(b))
+    .map(({ name, command }) => ({
+      ...command,
+      isDisabled: command.isDisabled || (name !== null && isTurnedOff(ribbon, name, scope)),
+    }));
   return { commands: [...buildCommands(standard, ribbon, scope), ...added], target, names, ribbon };
 }
 
@@ -72,22 +78,20 @@ export interface CommandScopeProps {
   children: ReactNode;
 }
 
-/** Around the content of a page: runs what the app registered for the ribbon. */
+/** Around the content of a page: runs what the ribbon names, from the app or the manifest alone. */
 export function CommandScope({ scope, children }: CommandScopeProps) {
   const { extensions } = useEav();
   const settings = (scope.ribbon ?? {}) as Record<string, Record<string, unknown> | null>;
   return (
     <CommandTargetContext.Provider value={scope.target}>
       {scope.names.map((name) => {
-        const Registration = extensions.commands?.[name];
+        const Registration = extensions.commands?.[name] ?? ManifestCommand;
         return (
-          Registration && (
-            <CommandNameContext.Provider key={name} value={name}>
-              <Suspense fallback={null}>
-                <Registration name={name} settings={settings[name] ?? {}} />
-              </Suspense>
-            </CommandNameContext.Provider>
-          )
+          <CommandNameContext.Provider key={name} value={name}>
+            <Suspense fallback={null}>
+              <Registration name={name} settings={settings[name] ?? {}} />
+            </Suspense>
+          </CommandNameContext.Provider>
         );
       })}
       {children}

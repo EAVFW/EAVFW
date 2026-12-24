@@ -24,6 +24,10 @@ export const getShownEntries = (
       isAllowed(roles as RoleRule | undefined, scope.user) && resolveFlag(visible, scope, true),
   );
 
+/** Whether the entry with this name is `disabled`. */
+export const isTurnedOff = (ribbon: unknown, name: string, scope: ExpressionScope): boolean =>
+  resolveFlag(Object.fromEntries(entriesOf(ribbon))[name]?.disabled, scope, false);
+
 /** @param ribbon - `ribbon` of the view or form in the manifest. */
 export function buildCommands(
   standard: StandardCommand[],
@@ -36,7 +40,7 @@ export function buildCommands(
     .filter(({ key }) => !all[key] || shown[key])
     .map((command) => ({
       ...command,
-      isDisabled: command.isDisabled || resolveFlag(all[command.key]?.disabled, scope, false),
+      isDisabled: command.isDisabled || isTurnedOff(ribbon, command.key, scope),
     }));
 }
 
