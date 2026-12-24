@@ -62,8 +62,18 @@ describe.each(PRESETS)('a related list with the %s preset', (_, preset) => {
       {},
       { [option]: true, referenceType: undefined, referenceTypes: ['Project'] },
     );
-    await open('/project/p1', { preset, manifest });
+    await open(openTasks, { preset, manifest });
     await expect.element(page.getByText(`Tasks: ${option}`)).toBeVisible();
+    await expect.element(button('Save')).toBeVisible();
+    expect(page.getByRole('table').elements()).toEqual([]);
+    expect(server.lists('Tasks')).toEqual([]);
+  });
+
+  it('shows the list of a lookup that can point at more than one entity', async () => {
+    const references = { referenceType: undefined, referenceTypes: ['Task', 'Project'] };
+    await open(openTasks, { preset, manifest: withLookup({}, references) });
+    await expect.element(row('Task 1')).toBeVisible();
+    expect(server.lists('Tasks').at(-1)?.get('$filter')).toBe('projectid eq p1');
   });
 
   it('shows only the records of the parent that pass the filter of the lookup', async () => {

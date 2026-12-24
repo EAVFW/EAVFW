@@ -39,10 +39,19 @@ describe('buildListColumns', () => {
     const titlesOf = (view: object) =>
       buildListColumns(danishModel, {
         ...permission,
+        attributes: {
+          ...permission.attributes,
+          Area: {
+            ...permission.attributes.Name,
+            logicalName: 'areacode',
+            locale: undefined,
+            displayName: 'Area',
+          },
+        },
         views: { All: { columns: view } },
       } as unknown as EntityDefinition).map((column) => column.label);
     expect(titlesOf(columns)).toEqual(['Titel', 'Trin', 'description']);
-    expect(titlesOf({ Name: {} })).toEqual(['Navn']);
+    expect(titlesOf({ Name: {}, Area: {} })).toEqual(['Navn', 'Area']);
   });
 });
 
