@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
+import { makeHold } from './testHold';
 import { button, open, PRESETS, server, textbox } from './testPage';
 
 const lookup = page.getByRole('combobox', { name: 'Project Id' });
@@ -46,5 +47,30 @@ describe.each(PRESETS)('a lookup that is left with the %s preset', (_, preset) =
     await lookup.fill('');
     await userEvent.keyboard('{Escape}');
     await isUnchanged();
+  });
+});
+
+describe.each(PRESETS)('searching in a lookup with the %s preset', (_, preset) => {
+  it('chooses with Enter only from what was found for the text', async () => {
+    const { isOver, release } = makeHold();
+    const answer = { body: { items: [{ id: 'p2', name: 'House' }] } };
+    server.override = ({ url }) =>
+      url.searchParams.get('$filter')?.includes('House') ? isOver.then(() => answer) : undefined;
+    await open('/task/new?name=Paint', { preset });
+    await lookup.click();
+    await expect.element(page.getByRole('option', { name: 'Garden' })).toBeVisible();
+
+    await userEvent.keyboard('House{Enter}');
+    await expect.element(lookup).toHaveValue('House');
+    await expect.element(lookup).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(() => server.lists('Projects').at(-1)?.get('$filter')).toContain('House');
+    const list = page.getByRole('listbox', { name: 'Project Id' });
+    expect(list.getByRole('option').elements()).toEqual([]);
+
+    release();
+    await expect.element(page.getByRole('option', { name: 'House' })).toBeVisible();
+    await userEvent.keyboard('{Enter}');
+    await button('Save').click();
+    await expect.poll(() => server.sent('POST')[0]?.body).toMatchObject({ projectid: 'p2' });
   });
 });

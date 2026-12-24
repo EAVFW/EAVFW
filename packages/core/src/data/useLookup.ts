@@ -9,6 +9,33 @@ import { buildSearchFilter, toQueryString } from '../model/listModel';
 import { useDebounced } from './useDebounced';
 
 const PAGE = 20;
+const NO_OPTIONS: LookupOption[] = [];
+
+/** Only what was found for the text as it is now, so Enter never chooses something else. */
+function useSearch(url: string, primary: string, isOpen: boolean, wanted: string) {
+  const [, fetcher] = useJsonFetcher();
+  const text = useDebounced(wanted, 250);
+  const query = toQueryString({
+    $select: `id,${primary}`,
+    $filter: text ? buildSearchFilter(primary, text) : undefined,
+    $orderby: primary,
+    $top: PAGE,
+  });
+  const { data, isLoading, error } = useSWR<{ items: IRecord[] }>(
+    isOpen ? `${url}?${query}` : null,
+    { fetcher, revalidateOnFocus: false },
+  );
+  const found = useMemo<LookupOption[]>(
+    () => (data?.items ?? []).map((r) => ({ id: r.id, label: String(r[primary] ?? r.id) })),
+    [data, primary],
+  );
+  const isBehind = wanted !== text;
+  return {
+    options: isBehind ? NO_OPTIONS : found,
+    isLoading: isBehind || isLoading,
+    error: error as Error | undefined,
+  };
+}
 
 /** Search the records a lookup can point at, and name the selected one. */
 export function useLookup(
@@ -22,27 +49,12 @@ export function useLookup(
   const [baseUrl, fetcher] = useJsonFetcher();
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState<string | null>(null);
-  const text = useDebounced(search ?? '', 250).trim();
   const url = `${baseUrl}/entities/${entity.collectionSchemaName}`;
-
-  const query = toQueryString({
-    $select: `id,${primary}`,
-    $filter: text ? buildSearchFilter(primary, text) : undefined,
-    $orderby: primary,
-    $top: PAGE,
-  });
-  const { data, isLoading, error } = useSWR<{ items: IRecord[] }>(
-    isOpen ? `${url}?${query}` : null,
-    { fetcher, revalidateOnFocus: false, keepPreviousData: true },
-  );
-  const options = useMemo<LookupOption[]>(
-    () => (data?.items ?? []).map((r) => ({ id: r.id, label: String(r[primary] ?? r.id) })),
-    [data, primary],
-  );
+  const found = useSearch(url, primary, isOpen, search?.trim() ?? '');
 
   const known =
     (selectedRecord?.id === selectedId && (selectedRecord?.[primary] as string | undefined)) ||
-    options.find((o) => o.id === selectedId)?.label;
+    found.options.find((o) => o.id === selectedId)?.label;
   const [names, setNames] = useState<Record<string, string>>({});
   const remembered = selectedId ? names[selectedId] : undefined;
   const single = useSWR<{ value: IRecord }>(
@@ -53,9 +65,7 @@ export function useLookup(
   );
 
   return {
-    options,
-    isLoading,
-    error: error as Error | undefined,
+    ...found,
     /** Null until something is typed. */
     search,
     setSearch,
