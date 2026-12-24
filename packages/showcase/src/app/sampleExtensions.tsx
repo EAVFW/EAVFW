@@ -46,7 +46,7 @@ function Today() {
   const { kit } = useEav();
   const { total = 0 } = useRecordList({ entityName: 'loan', filter: 'status eq 2', pageSize: 1 });
   return (
-    <kit.Section title="Udlån" toolbar={null}>
+    <kit.Section title="Udlån" toolbar={null} fillsHeight={false}>
       <p>{`${total} er ikke afleveret til tiden`}</p>
     </kit.Section>
   );
