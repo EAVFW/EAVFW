@@ -194,10 +194,10 @@ const danishCommands: CommandTexts = {
 };
 
 const english: Texts = {
-  fields: englishFields,
   commands: englishCommands,
   dialog: { save: 'Save', delete: 'Delete', discard: 'Cancel' },
   wizard: englishWizard,
+  fields: englishFields,
   workflow: englishWorkflow,
   rules: englishRules,
 
@@ -266,13 +266,13 @@ const english: Texts = {
 
   unsupported: 'This page uses features that are not supported yet',
   missingControl: (control) => `No control is registered for ${control}`,
-  fields: danishFields,
 };
 
 const danish: Texts = {
   commands: danishCommands,
   dialog: { save: 'Gem', delete: 'Slet', discard: 'Annuller' },
   wizard: danishWizard,
+  fields: danishFields,
   workflow: danishWorkflow,
   rules: danishRules,
 
