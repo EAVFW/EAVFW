@@ -46,6 +46,52 @@ describe('a registered command', () => {
     expect(rendered.mock.calls.length).toBeLessThan(30);
   });
 
+  it('saves what it has just set, by the rules for the new values', async () => {
+    function Approve() {
+      const record = useCurrentRecord();
+      const [isDone, setIsDone] = useState(false);
+      const approve = async () => {
+        record?.setValue('name', 'Closed');
+        record?.setValue('notes', 'Approved');
+        const first = await record?.save();
+        record?.setValue('hours', 5);
+        if (first?.ok) setIsDone(!!(await record?.save())?.ok);
+      };
+      useCommand({ key: 'approve', label: 'Approve', onRun: approve });
+      return isDone ? <p>Well done</p> : null;
+    }
+    const closed = "@equals(formvalue('name'), 'Closed')";
+    const Hours = { ...columns.Hours, visible: `@not(${closed.slice(1)})`, required: true };
+    const manifest = withForm({ ribbon: { approve: {} }, columns: { ...columns, Hours } });
+    await open('/task/t1', { extensions: { commands: { approve: Approve } }, manifest });
+    await textbox('Name').fill('Open');
+    await button('Approve').click();
+    await expect.element(page.getByText('Well done')).toBeVisible();
+    const sent = server.sent('PATCH').map(({ body }) => body);
+    expect(sent).toEqual([{ name: 'Closed', notes: 'Approved' }, { hours: 5 }]);
+  });
+
+  it('makes one new record when it saves twice', async () => {
+    function Twice() {
+      const record = useCurrentRecord();
+      const [isDone, setIsDone] = useState(false);
+      const saveTwice = async () => {
+        record?.setValue('name', 'Twice');
+        await record?.save();
+        record?.setValue('budget', 10);
+        setIsDone(!!(await record?.save())?.ok);
+      };
+      useCommand({ key: 'twice', label: 'Save twice', onRun: saveTwice });
+      return isDone ? <p>Well done</p> : null;
+    }
+    const manifest = withForm({ ribbon: { twice: {} } });
+    await open('/task/new', { extensions: { commands: { twice: Twice } }, manifest });
+    await button('Save twice').click();
+    await expect.element(page.getByText('Well done')).toBeVisible();
+    expect(server.sent('PATCH').map(({ body }) => body)).toEqual([{ budget: 10 }]);
+    expect(server.sent('POST')).toHaveLength(1);
+  });
+
   it('is hidden from those without the role, and by an expression', async () => {
     const extensions = { commands: { finish: makeFinish() } };
     const forManagers = withForm({ ribbon: { finish: { roles: { allowed: ['Manager'] } } } });

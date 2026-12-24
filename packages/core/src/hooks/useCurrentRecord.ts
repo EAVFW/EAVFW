@@ -13,12 +13,12 @@ export interface CurrentRecord {
   recordId: string | null;
   /** As the server sent it. Null until it is saved the first time. */
   record: IRecord | null;
-  /** With what the user has changed. By logical name. */
+  /** With what the user has changed. By logical name. As drawn: `setValue` shows here afterwards. */
   values: Values;
   isDirty: boolean;
   /** Like typing in the field. The name is a logical name; the attribute need not be on the form. */
   setValue: (name: string, value: unknown) => void;
-  /** Checks first. The fields and the page show what is wrong. */
+  /** Checks first, and sends what was set just before. The fields and the page show what is wrong. */
   save: () => Promise<SaveResult>;
   /** Fetches the record again. What the user has changed stays. */
   reload: () => Promise<void>;

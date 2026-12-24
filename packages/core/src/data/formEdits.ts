@@ -1,7 +1,8 @@
-import type { IRecord } from '@eavfw/manifest';
+import type { EntityDefinition, IRecord } from '@eavfw/manifest';
 
 import type { Texts } from '../texts';
 import { getNavigationName } from '../model/EntityModel';
+import type { EntityModel } from '../model/EntityModel';
 import { isSystemAttribute } from '../model/formModel';
 import { parseNumber } from '../model/numberText';
 import type { FieldModel } from '../model/types';
@@ -51,6 +52,20 @@ export function editField(
   if (replacesDraft) changes[getNavigationName(name)] = undefined;
   return { changes, typed };
 }
+
+/** Several at once, by logical name. A name the entity does not have is kept as it is. */
+export const editFields = (
+  edits: FormEdits,
+  initial: Values,
+  model: EntityModel,
+  entity: EntityDefinition,
+  changes: Values,
+): FormEdits =>
+  Object.entries(changes).reduce((edited, [name, value]) => {
+    const field = model.findField(entity, name);
+    if (field) return editField(edited, initial, field, value, model.locale);
+    return { ...edited, changes: { ...edited.changes, [name]: value } };
+  }, edits);
 
 /** Point a lookup at a new record that is saved together with this one, instead of the chosen id. */
 export function editLookupDraft(edits: FormEdits, field: FieldModel, draft: Values): FormEdits {

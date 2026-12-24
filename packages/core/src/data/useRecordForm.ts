@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useClientContext } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
@@ -7,11 +7,13 @@ import { buildFormModel, getFields } from '../model/formModel';
 import { getStartValues, readAddressValues } from '../model/startValues';
 import type { FieldModel, FormModel, TabModel } from '../model/types';
 import { applyRules } from '../rules/applyRules';
-import { checkFields, dropSaved, editField, editLookupDraft, NO_EDITS } from './formEdits';
+import { checkFields, dropSaved, editField, editFields, editLookupDraft } from './formEdits';
 import { omit } from './omit';
 import { saveRecord } from './saveRecord';
 import type { SaveResult } from './saveRecord';
 import type { SaveErrors } from './serverErrors';
+import { useEdits } from './useEdits';
+import { useLatestSave } from './useLatestSave';
 import { useOpenTabs } from './useOpenTabs';
 import { useRecord } from './useRecord';
 import type { Values } from './values';
@@ -56,7 +58,7 @@ export function useRecordForm(options: RecordFormOptions) {
     return { ...getStartValues(model, entity, JSON.parse(address)), ...defaults };
   }, [model, entity, savedId, record, address, defaults]);
 
-  const [edits, setEdits] = useState(NO_EDITS);
+  const { edits, change, getNewest } = useEdits();
   const [errors, setErrors] = useState<SaveErrors>(NO_ERRORS);
   const [isSaving, setIsSaving] = useState(false);
   /** How the last save went, until the user closes the message or saves again. */
@@ -68,13 +70,22 @@ export function useRecordForm(options: RecordFormOptions) {
 
   const scope = useExpressionScope(values);
   const form = useMemo(() => applyRules(fullForm, scope), [fullForm, scope]);
-  const { tabs, openTabs, isTabLocked, openTabsWithErrors } = useOpenTabs(form, isNew, isDraft);
+  const { tabs, openTabs, findOpenTabs, isTabLocked, openTabsWithErrors } = useOpenTabs(
+    form,
+    isNew,
+    isDraft,
+  );
 
   const forgetError = ({ logicalName }: FieldModel) => {
     setErrors((old) => ({ ...old, fields: omit(old.fields, logicalName) }));
   };
-  const check = (checkedTabs: TabModel[] = openTabs): SaveErrors | null => {
-    const fields = checkFields(getFields(checkedTabs), values, texts, model.locale);
+  const check = (only?: TabModel[]): SaveErrors | null => {
+    const newest = { ...initial, ...getNewest().changes };
+    const newestForm = applyRules(fullForm, { ...scope, values: newest });
+    const checkedTabs = only
+      ? newestForm.tabs.filter((tab) => only.some(({ key }) => key === tab.key))
+      : findOpenTabs(newestForm);
+    const fields = checkFields(getFields(checkedTabs), newest, texts, model.locale);
     const found = { fields, general: [] };
     setErrors(found);
     return Object.keys(fields).length > 0 ? found : null;
@@ -85,12 +96,14 @@ export function useRecordForm(options: RecordFormOptions) {
     setOutcome(invalid ? 'failed' : null);
     if (invalid) return { ok: false, errors: invalid };
     setIsSaving(true);
+    const sent = getNewest();
+    const sentValues = { ...initial, ...sent.changes };
     try {
       const result = await saveRecord({
         model,
         entityName,
         recordId: savedId,
-        values: savedId ? edits.changes : values,
+        values: savedId ? sent.changes : sentValues,
         baseUrl,
         onRequestInit,
       });
@@ -100,9 +113,9 @@ export function useRecordForm(options: RecordFormOptions) {
         openTabsWithErrors(result.errors.fields);
         return result;
       }
-      void showSaved(result.id, values);
+      void showSaved(result.id, sentValues);
       if (!recordId) setCreatedId(result.id);
-      setEdits((now) => dropSaved(now, edits, initial));
+      change((now) => dropSaved(now, sent, initial));
       await reloadLists();
       setOutcome('saved');
       return result;
@@ -110,12 +123,7 @@ export function useRecordForm(options: RecordFormOptions) {
       setIsSaving(false);
     }
   };
-  const running = useRef<Promise<SaveResult> | null>(null);
-  /** One at a time: whoever asks while a save is running gets the answer of that one. */
-  const save = (): Promise<SaveResult> => {
-    running.current ??= send().finally(() => (running.current = null));
-    return running.current;
-  };
+  const save = useLatestSave(send);
 
   return {
     entity,
@@ -132,12 +140,12 @@ export function useRecordForm(options: RecordFormOptions) {
     typed: edits.typed,
     setValue: (field: FieldModel, value: unknown) => {
       forgetError(field);
-      setEdits((old) => editField(old, initial, field, value, model.locale));
+      change((old) => editField(old, initial, field, value, model.locale));
     },
     /** Point a lookup at a new record that is saved together with this one. */
     setDraft: (field: FieldModel, draft: Values) => {
       forgetError(field);
-      setEdits((old) => editLookupDraft(old, field, draft));
+      change((old) => editLookupDraft(old, field, draft));
     },
     /**
      * Marks what is missing or wrong, and returns it. Null when nothing is. Saving checks by itself.
@@ -150,17 +158,10 @@ export function useRecordForm(options: RecordFormOptions) {
     setValues: (changes: Values) => {
       const names = Object.keys(changes);
       setErrors((old) => ({ ...old, fields: omit(old.fields, ...names) }));
-      setEdits((old) =>
-        names.reduce((edits, name) => {
-          const value = changes[name];
-          const field = model.findField(entity, name);
-          if (field) return editField(edits, initial, field, value, model.locale);
-          return { ...edits, changes: { ...edits.changes, [name]: value } };
-        }, old),
-      );
+      change((old) => editFields(old, initial, model, entity, changes));
     },
     /** What a new record would be saved with. */
-    getNewRecord: () => values,
+    getNewRecord: () => ({ ...initial, ...getNewest().changes }),
     save,
     createdId,
     errors,
