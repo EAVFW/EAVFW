@@ -57,6 +57,18 @@ describeParity([
     },
   },
   {
+    name: 'a field for whole numbers asks for one',
+    setup: withOrder([[attribute('Pieces', 'integer')]]),
+    run: async (user) => {
+      await user.open('order/o1');
+      await user.fill('Pieces', '1.5');
+      await user.command('Save');
+      const saved = [{ to: 'PATCH Orders/o1', body: { pieces: 1.5 } }];
+      await user.sends(saved, differs('wholeNumbers', []));
+      await user.inNewUi('wholeNumbers', () => user.seesText('Skriv et helt tal'));
+    },
+  },
+  {
     name: 'a file on the record itself',
     setup: withOrder([[attribute('Drawing', 'binary')]]),
     run: async (user) => {

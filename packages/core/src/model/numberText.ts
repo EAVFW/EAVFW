@@ -18,10 +18,9 @@ export function parseNumber(text: string, locale: string, integer: boolean): Par
   if (plain === '') return { ok: true, value: null };
 
   const isNumber = decimal === ',' ? /^[+-]?(\d+,?\d*|,\d+)$/ : /^[+-]?(\d+\.?\d*|\.\d+)$/;
-  if (!isNumber.test(plain)) return { ok: false, reason: 'notANumber' };
-  const value = Number(plain.replace(',', '.'));
-  if (integer && !Number.isInteger(value)) return { ok: false, reason: 'notAWholeNumber' };
-  return { ok: true, value };
+  const value = isNumber.test(plain) ? Number(plain.replace(',', '.')) : NaN;
+  if (integer ? Number.isInteger(value) : !Number.isNaN(value)) return { ok: true, value };
+  return { ok: false, reason: integer ? 'notAWholeNumber' : 'notANumber' };
 }
 
 /** The text a number field starts with. No thousands separators, so it is easy to edit. */

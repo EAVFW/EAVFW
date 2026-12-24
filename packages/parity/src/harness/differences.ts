@@ -26,6 +26,7 @@ export const DIFFERENCES = {
   recordShownAnew: 'A command on a form can show the record anew.',
   listShownAnew: 'A command above a list can show the list anew.',
   limitsAreChecked: 'A text longer than the manifest allows is pointed out before it is sent.',
+  wholeNumbers: 'A field for whole numbers asks for one, and saves nothing else.',
   oneOfSeveralIsShown: 'Of fields that exclude each other, only the one turned on last is on.',
   schemaFieldHasLabel: 'A field with a schema of its own has its label like the others.',
   everyKindOfField: 'A field of any type that can be written has a control.',

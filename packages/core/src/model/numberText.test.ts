@@ -26,8 +26,17 @@ describe('parseNumber', () => {
     expect(parseNumber(text, locale, false)).toEqual({ ok: false, reason: 'notANumber' });
   });
 
-  it('wants a whole number for integers', () => {
-    expect(parseNumber('1,5', '1030', true)).toEqual({ ok: false, reason: 'notAWholeNumber' });
+  it.each([
+    ['1,5', '1030'],
+    ['1.5', '1030'],
+    ['1.5', '1033'],
+    ['1,5', '1033'],
+    ['a', '1033'],
+  ])('asks for a whole number when %j is written in %s for an integer', (text, locale) => {
+    expect(parseNumber(text, locale, true)).toEqual({ ok: false, reason: 'notAWholeNumber' });
+  });
+
+  it('reads whole numbers for integers', () => {
     expect(parseNumber('1.000', '1030', true)).toEqual({ ok: true, value: 1000 });
   });
 });
