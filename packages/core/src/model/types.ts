@@ -73,6 +73,8 @@ export interface SectionModel {
   title?: string;
   fields: FieldModel[];
   related: RelatedModel[];
+  /** Inside the section, with sections of their own. */
+  columns?: ColumnModel[];
   settings: Settings;
 }
 

@@ -1,44 +1,45 @@
 import type { EntityDefinition } from '@eavfw/manifest';
 
+import { omit } from '../data/omit';
 import { isKnownSchema } from '../fields/schemaField';
 import { entriesOf } from './EntityModel';
 import type { Settings } from './types';
 import { matches } from './formModel';
-import {
-  findCommands,
-  findControl,
-  findExpressions,
-  findSettings,
-  findUnknownExpressions,
-} from './gapParts';
+import { readScripts } from './formScripts';
+import { findCommands, findControl, findSettings, findUnknownExpressions } from './gapParts';
 import type { Attributes, KnownNames, LocalGap } from './gapParts';
 
-const FIELD_EXPRESSIONS = ['visible', 'readonly', 'disabled', 'required', 'label'];
+const FIELD_EXPRESSIONS = ['visible', 'readonly', 'disabled', 'required', 'label', 'default'];
 
-const FIELD_OPTIONS = [
-  'styles',
-  'dependant',
-  'radio_group',
-  'default',
-  'query',
-];
+const FIELD_OPTIONS = ['query'];
 
-const SECTION_FEATURES = ['columns', 'form', 'fields', 'schema'];
+const SECTION_FEATURES = ['form', 'fields', 'schema'];
 
 interface FormSection {
   tab: string;
   column: string;
   section: string;
   settings: Settings;
+  /** From the form. */
+  path: string[];
 }
 
 function getSections(tabs: unknown): FormSection[] {
   return entriesOf(tabs).flatMap(([tab, { columns }]) =>
-    entriesOf(columns).flatMap(([column, { sections }]) =>
-      entriesOf(sections).map(([section, settings]) => ({ tab, column, section, settings })),
-    ),
+    getColumnSections(tab, ['layout', 'tabs', tab], columns),
   );
 }
+
+const getColumnSections = (tab: string, path: string[], columns: unknown): FormSection[] =>
+  entriesOf(columns).flatMap(([column, { sections }]) =>
+    entriesOf(sections).flatMap(([section, settings]) => {
+      const place = [...path, 'columns', column, 'sections', section];
+      return [
+        { tab, column, section, settings, path: place },
+        ...getColumnSections(tab, place, settings.columns),
+      ];
+    }),
+  );
 
 function findLayoutGaps(
   path: string[],
@@ -54,8 +55,8 @@ function findLayoutGaps(
       ...findCommands(place, tab.ribbon, { ...known, commands: [] }),
     ];
   });
-  const inSections = sections.flatMap(({ tab, column, section, settings }) => {
-    const place = [...path, 'layout', 'tabs', tab, 'columns', column, 'sections', section];
+  const inSections = sections.flatMap(({ settings, path: inForm }) => {
+    const place = [...path, ...inForm];
     return [
       ...findUnknownExpressions(place, settings, ['visible', 'title', 'html'], known),
       ...findControl(place, settings, known.panels),
@@ -76,12 +77,24 @@ function findFieldGaps(
   return [
     ...(isPlaced ? [] : [{ kind: 'fieldPlacement', path, detail: 'not in the layout' } as const]),
     ...findUnknownExpressions(path, field, FIELD_EXPRESSIONS, known),
-    ...findExpressions(path, field, ['default']),
     ...findSettings('fieldOption', path, field, FIELD_OPTIONS),
     ...(isKnownSchema(field.schema) ? [] : findSettings('fieldOption', path, field, ['schema'])),
     ...findControl(path, field, known.controls),
   ];
 }
+
+const findScriptGaps = (path: string[], form: Settings, known: KnownNames): LocalGap[] => {
+  const scripts = (form.scripts ?? {}) as Settings;
+  const missing = (event: 'preSave' | 'onInit', names: readonly string[]) =>
+    readScripts(form, event)
+      .filter((name) => !names.includes(name))
+      .map((detail): LocalGap => ({ kind: 'command', path: [...path, event], detail }));
+  return [
+    ...missing('preSave', known.checks),
+    ...missing('onInit', known.scripts),
+    ...findSettings('command', path, omit(scripts, 'preSave', 'onInit'), Object.keys(scripts)),
+  ];
+};
 
 export function findFormGaps(
   entity: EntityDefinition,
@@ -99,7 +112,7 @@ export function findFormGaps(
         : [{ kind: 'fieldPlacement', path: place, detail: 'no such attribute' }];
     });
     return [
-      ...findSettings('command', path, form, ['scripts']),
+      ...findScriptGaps([...path, 'scripts'], form, known),
       ...findCommands(path, form.ribbon, known),
       ...findLayoutGaps(path, tabs, sections, known),
       ...fields,

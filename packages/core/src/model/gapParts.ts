@@ -41,6 +41,10 @@ export interface KnownNames {
   panels: readonly string[];
   views: readonly string[];
   commands: readonly string[];
+  /** Under `scripts.preSave` of a form. */
+  checks: readonly string[];
+  /** Under `scripts.onInit` of a form. */
+  scripts: readonly string[];
   /** In expressions, besides those the core has. */
   functions: readonly string[];
   icons: readonly string[];

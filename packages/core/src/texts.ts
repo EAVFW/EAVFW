@@ -68,17 +68,18 @@ export interface Texts {
   expandNavigation: string;
   collapseNavigation: string;
   area: string;
+  apps: string;
+  noDashboard: string;
 
   close: string;
   cancel: string;
   yes: string;
   no: string;
   loading: string;
-  apps: string;
-  noDashboard: string;
   notLoaded: string;
 
   view: string;
+  form: string;
   search: (entities: string) => string;
   noRecords: string;
   noAccess: string;
@@ -103,10 +104,10 @@ export interface Texts {
   tabAfterSave: string;
   errorInTab: (field: string, tab: string, error: string) => string;
   saveFirst: string;
-
   /** Names the new records that are saved together with the one on the page. */
   savedTogether: (entities: string) => string;
   remove: string;
+
   choose: string;
   clear: string;
   noMatches: string;
@@ -200,8 +201,8 @@ const english: Texts = {
   commands: englishCommands,
   dialog: { save: 'Save', delete: 'Delete', discard: 'Cancel' },
   wizard: englishWizard,
-  fields: englishFields,
   workflow: englishWorkflow,
+  fields: englishFields,
   rules: englishRules,
 
   home: 'Home',
@@ -213,6 +214,8 @@ const english: Texts = {
   expandNavigation: 'Expand navigation',
   collapseNavigation: 'Collapse navigation',
   area: 'Area',
+  apps: 'Apps',
+  noDashboard: 'No Dashboard Configured',
 
   close: 'Close',
   cancel: 'Cancel',
@@ -221,9 +224,8 @@ const english: Texts = {
   loading: 'Loading…',
   notLoaded: 'Could not load the data',
 
-  apps: 'Apps',
-  noDashboard: 'No Dashboard Configured',
   view: 'View',
+  form: 'Form',
   search: (entities) => `Search ${entities.toLowerCase()}`,
   noRecords: 'Nothing here yet',
   noAccess: 'You do not have access to this list',
@@ -249,10 +251,10 @@ const english: Texts = {
   tabAfterSave: 'Available after saving',
   errorInTab: (field, tab, error) => `${field} on the tab ${tab}: ${error}`,
   saveFirst: 'Save the record first, then you can add related records.',
-
-  choose: 'Choose…',
   savedTogether: (entities) => `${entities} that are not saved yet`,
   remove: 'Remove',
+
+  choose: 'Choose…',
   clear: 'Clear',
   noMatches: 'No matches',
 
@@ -277,8 +279,8 @@ const danish: Texts = {
   commands: danishCommands,
   dialog: { save: 'Gem', delete: 'Slet', discard: 'Annuller' },
   wizard: danishWizard,
-  fields: danishFields,
   workflow: danishWorkflow,
+  fields: danishFields,
   rules: danishRules,
 
   home: 'Hjem',
@@ -290,6 +292,8 @@ const danish: Texts = {
   expandNavigation: 'Fold navigationen ud',
   collapseNavigation: 'Fold navigationen sammen',
   area: 'Område',
+  apps: 'Apps',
+  noDashboard: 'Der er ikke sat et overblik op',
 
   close: 'Luk',
   cancel: 'Annuller',
@@ -299,9 +303,8 @@ const danish: Texts = {
   notLoaded: 'Data kunne ikke hentes',
 
   view: 'Visning',
+  form: 'Formular',
   search: (entities) => `Søg i ${entities.toLowerCase()}`,
-  apps: 'Apps',
-  noDashboard: 'Der er ikke sat et overblik op',
   noRecords: 'Her er ikke noget endnu',
   noAccess: 'Du har ikke adgang til denne liste',
   unnamed: '<ingen navn>',
@@ -326,11 +329,11 @@ const danish: Texts = {
   tabAfterSave: 'Kan åbnes, når posten er gemt',
   errorInTab: (field, tab, error) => `${field} på fanen ${tab}: ${error}`,
   saveFirst: 'Gem posten først, så kan du tilføje relaterede poster.',
+  savedTogether: (entities) => `${entities}, der ikke er gemt endnu`,
+  remove: 'Fjern',
 
   choose: 'Vælg…',
   clear: 'Ryd',
-  savedTogether: (entities) => `${entities}, der ikke er gemt endnu`,
-  remove: 'Fjern',
   noMatches: 'Ingen fundet',
 
   openCalendar: 'Åbn kalender',

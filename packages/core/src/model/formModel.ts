@@ -1,4 +1,4 @@
-import type { AttributeDefinition, EntityDefinition } from '@eavfw/manifest';
+import type { AttributeDefinition, EntityDefinition, FormDefinition } from '@eavfw/manifest';
 
 import type { Preset } from '../preset';
 import { entriesOf, EntityModel, getFieldKind, getTypeInfo, localize } from './EntityModel';
@@ -140,6 +140,8 @@ export const isSystemAttribute = (logicalName: string): boolean =>
 export interface FormOptions {
   /** Leave out to use the first form. */
   formName?: string;
+  /** Used in place of the entity's form of that name. */
+  definition?: FormDefinition;
   user?: { roles: string[] } | null;
   defaultForm?: Preset['defaultForm'];
 }
@@ -161,15 +163,28 @@ export function getDialogFormNames(
   return named.length > 0 ? named : getDialogForms(entity, entity.forms).slice(0, 1);
 }
 
+/** The first form when none is asked for. */
+export const getFormName = (entity: EntityDefinition, formName?: string): string =>
+  formName ?? Object.keys(entity.forms ?? {})[0];
+
+/** The forms a record can be shown in, with their names in the language of the app. */
+export const getMainForms = ({ locale }: EntityModel, entity: EntityDefinition) =>
+  entriesOf(entity.forms)
+    .filter(([, form]) => form.type === 'Main')
+    .map(([key, form]) => ({
+      key,
+      label: localize(form, 'title', locale) ?? localize(form, 'name', locale) ?? key,
+    }));
+
 /** Resolve a manifest form to tabs, columns, sections, fields and related lists. */
 export function buildFormModel(
   model: EntityModel,
   entity: EntityDefinition,
   options: FormOptions = {},
 ): FormModel {
-  const { formName = Object.keys(entity.forms ?? {})[0] } = options;
+  const formName = getFormName(entity, options.formName);
   const { user = null, defaultForm = 'editableAttributes' } = options;
-  const form = entity.forms?.[formName];
+  const form = options.definition ?? entity.forms?.[formName];
   if (!form) return buildDefaultForm(model, entity, defaultForm);
 
   const attributes = model.attributes(entity);
@@ -199,35 +214,50 @@ export function buildFormModel(
 
 type SectionContent = Pick<SectionModel, 'fields' | 'related'>;
 
-/**
- * Tabs of a form or steps of a wizard.
- *
- * @param tabs - From the manifest.
- * @param getContent - What is in a section, from the names of its tab, column and itself.
- */
-export const buildTabs = (
-  { locale }: EntityModel,
-  tabs: unknown,
-  getContent: (tab: string, column: string, section: string, settings: Settings) => SectionContent,
-): TabModel[] =>
+/** What is in a section, from the names of its tab, column and itself. */
+type GetContent = (
+  tab: string,
+  column: string,
+  section: string,
+  settings: Settings,
+) => SectionContent;
+
+/** Tabs of a form or steps of a wizard, from the manifest. */
+export const buildTabs = (model: EntityModel, tabs: unknown, getContent: GetContent): TabModel[] =>
   entriesOf(tabs)
     .filter(([, tab]) => tab.visible !== false)
-    .map(([tabKey, tab]) => ({
-      key: tabKey,
-      title: localize(tab, 'title', locale) ?? tabKey,
+    .map(([key, tab]) => ({
+      key,
+      title: localize(tab, 'title', model.locale) ?? key,
       visibleOnCreate: tab.visibleOnCreate !== false,
       settings: tab,
-      columns: entriesOf(tab.columns).map(([columnKey, column]) => ({
-        key: columnKey,
-        sections: entriesOf(column.sections).map(([sectionKey, section]) => ({
-          key: sectionKey,
-          title: localize(section, 'title', locale),
-          settings: section,
-          ...getContent(tabKey, columnKey, sectionKey, section),
-        })),
-      })),
+      columns: buildColumns(model, key, tab.columns, getContent),
     }));
+
+const buildColumns = (
+  model: EntityModel,
+  tabKey: string,
+  columns: unknown,
+  getContent: GetContent,
+): ColumnModel[] =>
+  entriesOf(columns).map(([columnKey, column]) => ({
+    key: columnKey,
+    sections: entriesOf(column.sections).map(([key, section]) => ({
+      key,
+      title: localize(section, 'title', model.locale),
+      settings: section,
+      ...getContent(tabKey, columnKey, key, section),
+      ...(section.columns
+        ? { columns: buildColumns(model, tabKey, section.columns, getContent) }
+        : {}),
+    })),
+  }));
 
 /** Every field in some tabs. */
 export const getFields = (tabs: TabModel[]): FieldModel[] =>
-  tabs.flatMap((tab) => tab.columns.flatMap((c) => c.sections.flatMap((s) => s.fields)));
+  tabs.flatMap((tab) => getColumnFields(tab.columns));
+
+const getColumnFields = (columns: ColumnModel[]): FieldModel[] =>
+  columns.flatMap(({ sections }) =>
+    sections.flatMap((section) => [...section.fields, ...getColumnFields(section.columns ?? [])]),
+  );

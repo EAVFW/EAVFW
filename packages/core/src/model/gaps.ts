@@ -6,7 +6,13 @@ import type { Settings } from './types';
 import { findFormGaps } from './formGaps';
 import { findWizardGaps } from './wizardGaps';
 import { findRelatedForms } from './formModel';
-import { findCommands, findControl, findExpressions, findSettings } from './gapParts';
+import {
+  findCommands,
+  findControl,
+  findExpressions,
+  findSettings,
+  findUnknownExpressions,
+} from './gapParts';
 import { getPanelName } from './dashboards';
 import type { Attributes, Gap, GapKind, KnownNames, LocalGap } from './gapParts';
 
@@ -30,7 +36,13 @@ function findAttributeGaps(
   if (attribute.isPrimaryKey || attribute.isRowVersion || attribute.metadataOnly) return [];
   const path = ['attributes', key];
   const { name, props } = getTypeInfo(attribute);
-  const gaps = findIcon(path, attribute, known);
+  const gaps = [
+    ...findIcon(path, attribute, known),
+    ...findUnknownExpressions(path, attribute, ['default'], known),
+    ...entriesOf(attribute.validation).flatMap(([rule, settings]) =>
+      findUnknownExpressions([...path, 'validation', rule], settings, ['isValid'], known),
+    ),
+  ];
   const { kind, targets, lookupEntity } = model.field(key, attribute);
   const pointsNowhere =
     (kind === 'lookup' && !lookupEntity) || (kind === 'polylookup' && targets.length === 0);
@@ -121,7 +133,6 @@ const SEEN_ON_PAGE: GapKind[] = [
   'control',
   'command',
   'expression',
-  'fieldPlacement',
   'layout',
   'view',
   'viewColumn',

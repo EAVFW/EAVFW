@@ -100,7 +100,7 @@ export interface Extensions {
   commands?: Record<string, ComponentType<RegisteredCommandProps>>;
   /** `scripts.preSave` on a form. */
   checks?: Record<string, SaveCheck>;
-  /** The other `scripts` on a form. */
+  /** `scripts.onInit` on a form. */
   scripts?: Record<string, FormScript>;
   /** Around the page, by the name of the layout. */
   layouts?: Record<string, ComponentType<PropsWithChildren>>;
@@ -134,7 +134,7 @@ const refineInTurn = (steps: RefineForm[]): RefineForm | undefined =>
 
 /** The names the app and the kit can handle. The only source for `findGaps`. */
 export function knownNames(extensions: Extensions, kit: Pick<UiKit, 'iconNames'>): KnownNames {
-  const { controls, cells, panels, views, commands, functions } = extensions;
+  const { controls, cells, panels, views, commands, checks, scripts, functions } = extensions;
   const namesOf = (part: object | undefined) => Object.keys(part ?? {});
   return {
     controls: [...BUILT_IN_CONTROLS, ...namesOf(controls)],
@@ -142,6 +142,8 @@ export function knownNames(extensions: Extensions, kit: Pick<UiKit, 'iconNames'>
     panels: namesOf(panels),
     views: namesOf(views),
     commands: namesOf(commands),
+    checks: namesOf(checks),
+    scripts: namesOf(scripts),
     functions: namesOf(functions),
     icons: kit.iconNames,
   };

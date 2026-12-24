@@ -38,6 +38,11 @@ export interface EavProviderProps {
   locale?: string;
   /** What the app adds, by the name the manifest uses. Make the object once, outside a component. */
   extensions?: Extensions;
+  /**
+   * An entity with help for the fields. It has `entity` and `name` for the logical names of an
+   * entity and an attribute, a `locale` like the one here, and the `description`.
+   */
+  descriptionEntity?: string | null;
 }
 
 interface EavContextValue extends Required<
@@ -70,7 +75,7 @@ export function EavProvider(props: PropsWithChildren<EavProviderProps>) {
   const { manifest, kit = NO_KIT, preset, navigation, appName, children } = props;
   const { user = null } = props;
   const { area = null, locale = '1033', logo = DEFAULT_LOGO } = props;
-  const { extensions = NO_EXTENSIONS } = props;
+  const { extensions = NO_EXTENSIONS, descriptionEntity = null } = props;
   const [session] = useState(createSession);
   const model = useMemo(() => new EntityModel(manifest, locale), [manifest, locale]);
   const texts = useMemo(
@@ -88,10 +93,24 @@ export function EavProvider(props: PropsWithChildren<EavProviderProps>) {
       user,
       logo,
       extensions,
+      descriptionEntity,
       texts,
       session,
     }),
-    [model, kit, preset, navigation, appName, area, user, logo, extensions, texts, session],
+    [
+      model,
+      kit,
+      preset,
+      navigation,
+      appName,
+      area,
+      user,
+      logo,
+      extensions,
+      descriptionEntity,
+      texts,
+      session,
+    ],
   );
   const isUserKnown = props.user !== undefined;
   return (

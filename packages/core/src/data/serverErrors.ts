@@ -1,6 +1,7 @@
 import type { EntityDefinition } from '@eavfw/manifest';
 
 import type { EntityModel } from '../model/EntityModel';
+import { getMessage } from '../model/errorMessages';
 import type { FieldModel } from '../model/types';
 import { getLookupDraft } from './formEdits';
 import type { Values } from './values';
@@ -21,16 +22,8 @@ export interface ServerError {
   EntityCollectionSchemaName?: string;
 }
 
-const format = (template: string, args: unknown[] = []): string =>
-  template.replace(/\{(\d+)\}/g, (match, index) => String(args[Number(index)] ?? match));
-
-function getText(model: EntityModel, { Code, Error: text, ErrorArgs }: ServerError): string {
-  const messages = (model.manifest as unknown as Record<string, unknown>).errorMessages as
-    | Record<string, Record<string, string>>
-    | undefined;
-  const template = Code ? messages?.[model.locale]?.[Code] : undefined;
-  return template ? format(template, ErrorArgs) : (text ?? Code ?? 'Unknown error');
-}
+const getText = (model: EntityModel, { Code, Error: text, ErrorArgs }: ServerError): string =>
+  getMessage(model, { code: Code, text, args: ErrorArgs });
 
 interface PlacedError {
   field: FieldModel;

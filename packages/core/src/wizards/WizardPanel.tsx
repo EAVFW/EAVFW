@@ -1,5 +1,3 @@
-import { useId } from 'react';
-
 import { FormColumns } from '../components/FormContent';
 import { useEav } from '../EavProvider';
 import { useConfirm } from '../hooks/useConfirm';
@@ -18,7 +16,6 @@ export interface WizardPanelProps {
 export function WizardPanel({ entityName, wizardName, onClose }: WizardPanelProps) {
   const { kit, model, texts } = useEav();
   const words = texts.wizard;
-  const idBase = useId();
   const confirm = useConfirm();
   const wizard = useWizardSteps({ entityName, wizardName, onFinish: onClose });
   const { form, steps, step, actions } = wizard;
@@ -68,7 +65,7 @@ export function WizardPanel({ entityName, wizardName, onClose }: WizardPanelProp
         {panel ? (
           <PanelSlot name={panel} place="step" settings={step.settings} entityName={entityName} />
         ) : (
-          <FormColumns tab={step} state={form} idBase={idBase} recordId={null} place="step" />
+          <FormColumns tab={step} state={form} recordId={null} place="step" />
         )}
       </CurrentRecordContext.Provider>
     </kit.Dialog>

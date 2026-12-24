@@ -1,22 +1,30 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useClientContext } from '@eavfw/manifest';
+import type { FormDefinition } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
-import { getFields } from '../model/formModel';
-import type { FieldModel, FormModel, TabModel } from '../model/types';
-import { checkFields } from '../rules/checkFields';
-import { dropSaved, editField, editFields, editLookupDraft } from './formEdits';
-import { omit } from './omit';
+import { getFields, getFormName } from '../model/formModel';
+import type { FormModel, Settings, TabModel } from '../model/types';
+import { getEditActions } from './editActions';
+import { dropSaved } from './formEdits';
 import { saveRecord } from './saveRecord';
 import type { SaveResult } from './saveRecord';
 import type { SaveErrors } from './serverErrors';
+import { useSaveChecks } from './useFormCode';
+import { useFormErrors } from './useFormErrors';
 import { useLatestSave } from './useLatestSave';
 import { useOpenTabs } from './useOpenTabs';
 import { useRecordValues } from './useRecordValues';
 import { useShownForm } from './useShownForm';
 import type { Values } from './values';
 
-const NO_ERRORS: SaveErrors = { fields: {}, general: [] };
+const NOTHING: Values = {};
+
+const toSettings = (form: FormDefinition | undefined) =>
+  form?.columns as unknown as Record<string, Settings> | undefined;
+
+const getEntries = (form: FormModel): Record<string, Settings> =>
+  Object.fromEntries(getFields(form.tabs).map(({ key, settings }) => [key, settings]));
 
 export interface RecordFormOptions {
   entityName: string;
@@ -35,16 +43,20 @@ export interface RecordFormOptions {
 /** Load, edit and save one record. Knows nothing about how the form looks. */
 export function useRecordForm(options: RecordFormOptions) {
   const { entityName, recordId, formName, form: given, defaults, isDraft = false } = options;
-  const { model, texts } = useEav();
+  const { model } = useEav();
   const entity = model.get(entityName);
   const { onRequestInit } = useClientContext();
-  const recordValues = useRecordValues({ entity, recordId, defaults, isDraft });
+  const entries = useMemo(
+    () => (given ? getEntries(given) : toSettings(entity.forms?.[getFormName(entity, formName)])),
+    [given, entity, formName],
+  );
+  const recordValues = useRecordValues({ entity, recordId, entries, defaults, isDraft });
   const { record, savedId, createdId, initial, values, edits, change } = recordValues;
   const { getNewest, getNewestValues } = recordValues;
-  const { form, getFormFor } = useShownForm({ entity, formName, form: given }, values);
+  const shownForm = useShownForm({ entity, formName, form: given }, values);
+  const { form, fullForm, getFormFor } = shownForm;
   const isNew = !savedId;
 
-  const [errors, setErrors] = useState<SaveErrors>(NO_ERRORS);
   const [isSaving, setIsSaving] = useState(false);
   /** How the last save went, until the user closes the message or saves again. */
   const [outcome, setOutcome] = useState<'saved' | 'failed' | null>(null);
@@ -53,31 +65,43 @@ export function useRecordForm(options: RecordFormOptions) {
     isNew,
     isDraft,
   );
+  const { errors, find, setFound, forget, setFocus } = useFormErrors({
+    openTabs,
+    values,
+    stored: record ?? NOTHING,
+  });
+  const askApp = useSaveChecks(entityName);
 
-  const forgetError = ({ logicalName }: FieldModel) => {
-    setErrors((old) => ({ ...old, fields: omit(old.fields, logicalName) }));
-  };
   const check = (only?: TabModel[]): SaveErrors | null => {
     const newest = getNewestValues();
     const newestForm = getFormFor(newest);
     const checkedTabs = only
       ? newestForm.tabs.filter((tab) => only.some(({ key }) => key === tab.key))
       : findOpenTabs(newestForm);
-    const formValues = { values: newest, stored: record ?? {} };
-    const fields = checkFields(getFields(checkedTabs), formValues, texts, model.locale);
-    const found = { fields, general: [] };
-    setErrors(found);
-    return Object.keys(fields).length > 0 ? found : null;
+    const found = { fields: find(checkedTabs, newest), general: [] };
+    setFound(found);
+    return Object.keys(found.fields).length > 0 ? found : null;
+  };
+  /** Also with the checks of the app, and says in the form how it went. */
+  const checkAll = async (): Promise<SaveErrors | null> => {
+    const newest = getNewestValues();
+    let found = check();
+    if (!found) {
+      const general = await askApp(getFormFor(newest), newest);
+      if (general.length > 0) found = { fields: {}, general };
+    }
+    if (found) setFound(found);
+    setOutcome(found ? 'failed' : null);
+    return found;
   };
 
   const send = async (): Promise<SaveResult> => {
-    const invalid = check();
-    setOutcome(invalid ? 'failed' : null);
-    if (invalid) return { ok: false, errors: invalid };
-    setIsSaving(true);
     const sent = getNewest();
     const sentValues = { ...initial, ...sent.changes };
+    setIsSaving(true);
     try {
+      const invalid = await checkAll();
+      if (invalid) return { ok: false, errors: invalid };
       const result = await saveRecord({
         model,
         entityName,
@@ -87,7 +111,7 @@ export function useRecordForm(options: RecordFormOptions) {
         onRequestInit,
       });
       if (!result.ok) {
-        setErrors(result.errors);
+        setFound(result.errors);
         setOutcome('failed');
         openTabsWithErrors(result.errors.fields);
         return result;
@@ -103,6 +127,14 @@ export function useRecordForm(options: RecordFormOptions) {
     }
   };
   const save = useLatestSave(send);
+  const actions = getEditActions({
+    model,
+    entity,
+    form: fullForm,
+    initial,
+    change,
+    onChange: forget,
+  });
 
   return {
     entity,
@@ -117,28 +149,18 @@ export function useRecordForm(options: RecordFormOptions) {
     values,
     /** Numbers as typed. */
     typed: edits.typed,
-    setValue: (field: FieldModel, value: unknown) => {
-      forgetError(field);
-      change((old) => editField(old, initial, field, value, model.locale));
-    },
-    /** Point a lookup at a new record that is saved together with this one. */
-    setDraft: (field: FieldModel, draft: Values) => {
-      forgetError(field);
-      change((old) => editLookupDraft(old, field, draft));
-    },
+    ...actions,
     /**
      * Marks what is missing or wrong, and returns it. Null when nothing is. Saving checks by itself.
      * Give some tabs to check only those.
      */
     check,
+    /** Like `check` for the whole form, and with the checks the app has registered for it. */
+    checkAll,
+    /** The user has come to a field, or gone on from it. A field is checked once it is left. */
+    setFocus,
     /** Fetches the record again. What the user has changed stays. */
     reload: recordValues.reload,
-    /** Several at once, by logical name, e.g. from a workflow. Other names are kept as they are. */
-    setValues: (changes: Values) => {
-      const names = Object.keys(changes);
-      setErrors((old) => ({ ...old, fields: omit(old.fields, ...names) }));
-      change((old) => editFields(old, initial, model, entity, changes));
-    },
     /** What a new record would be saved with. */
     getNewRecord: getNewestValues,
     save,

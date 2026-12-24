@@ -10,13 +10,11 @@ import { RecordField } from './RecordField';
 export interface SectionBodyProps {
   section: SectionModel;
   state: RecordFormState;
-  /** Makes the ids of its fields unique on the page. */
-  idBase: string;
   place: 'section' | 'step';
 }
 
 /** What is inside the card of a section: a panel the app has registered, HTML, or fields. */
-export function SectionBody({ section, state, idBase, place }: SectionBodyProps) {
+export function SectionBody({ section, state, place }: SectionBodyProps) {
   const scope = useExpressionScope(state.values);
   const { settings, fields } = section;
   const panel = getControlName(settings);
@@ -35,7 +33,7 @@ export function SectionBody({ section, state, idBase, place }: SectionBodyProps)
   return (
     <>
       {fields.map((field) => (
-        <RecordField key={field.key} idBase={idBase} field={field} state={state} />
+        <RecordField key={field.key} field={field} state={state} />
       ))}
     </>
   );

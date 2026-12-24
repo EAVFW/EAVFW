@@ -37,6 +37,8 @@ it('knownNames lists what the app and the kit can handle', () => {
     panels: [],
     views: [],
     commands: ['export'],
+    checks: [],
+    scripts: [],
     functions: [],
     icons: ['add'],
   });

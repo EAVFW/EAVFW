@@ -5,6 +5,7 @@ export * from './useCommand';
 export * from './useConfirm';
 export * from './useCurrentList';
 export * from './useCurrentRecord';
+export * from './useDescription';
 export * from './useExpressionScope';
 export * from './useMessages';
 export * from './useNavigation';

@@ -131,6 +131,44 @@ it('reports a view only when nothing draws it, and knows its pages', () => {
   expect(find({ views: { Board: nothing, Map: nothing } })).toEqual([]);
 });
 
+it('finds fields in columns inside a section, and functions of a form nobody has', () => {
+  const inner = { A: { sections: { B: {} } } };
+  const sections = { S: { columns: inner } };
+  const Main = {
+    type: 'Main',
+    scripts: { preSave: { any: 'check' }, onInit: { any: 'greet' }, onLeave: { any: 'wave' } },
+    layout: { tabs: { T: { columns: { C: { sections } } } } },
+    columns: { Name: { tab: 'T', column: 'A', section: 'B' } },
+  };
+  const Car = { ...manifest.entities.Car, attributes: { Name: { type: 'string' } } };
+  const entities = { Car: { ...Car, views: {}, wizards: {}, forms: { Main } } };
+  const find = (extensions: Extensions) =>
+    findGaps(
+      { entities } as unknown as ManifestDefinition,
+      knownNames(extensions, { iconNames: [] }),
+    ).map(toText);
+  expect(find({})).toEqual([
+    'command forms/Main/scripts/preSave/check',
+    'command forms/Main/scripts/onInit/greet',
+    'command forms/Main/scripts/onLeave',
+  ]);
+  const app = { checks: { check: () => null }, scripts: { greet: () => undefined } };
+  expect(find(app)).toEqual(['command forms/Main/scripts/onLeave']);
+});
+
+it('reports rules and start values that cannot be worked out', () => {
+  const validation = {
+    known: { type: 'warning', isValid: "@equal(formvalue('name'), 'A')" },
+    unknown: { type: 'warning', isValid: '@isLate()' },
+  };
+  const Name = { logicalName: 'name', type: 'string', default: '@isLate()', validation };
+  const entities = { Car: { logicalName: 'car', attributes: { Name } } };
+  expect(findGaps({ entities } as unknown as ManifestDefinition, known).map(toText)).toEqual([
+    'expression attributes/Name/default',
+    'expression attributes/Name/validation/unknown/isValid',
+  ]);
+});
+
 it('reports a dashboard until the app has a panel for it', () => {
   const dashboards = { Overview: {}, Sales: { control: 'Chart' } };
   const find = (panels: string[]) =>
@@ -145,5 +183,6 @@ it('reports a dashboard until the app has a panel for it', () => {
 it('names what a user could miss on one page', () => {
   expect(getPageGaps(gaps, 'car', ['views', 'All'])).toEqual(['export', 'Shape', 'Nothing']);
   expect(getPageGaps(gaps, 'car', ['forms', 'Main'])).toContain('Speed: visible');
+  expect(getPageGaps(gaps, 'car', ['forms', 'Main']).join()).not.toContain('Owner');
   expect(getPageGaps(gaps, 'boat', ['forms', 'Main'])).toEqual([]);
 });

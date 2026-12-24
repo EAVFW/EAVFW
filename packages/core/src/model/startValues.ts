@@ -1,7 +1,9 @@
 import type { EntityDefinition } from '@eavfw/manifest';
 
+import { evaluate } from '../expressions';
+import type { ExpressionScope } from '../expressions';
 import type { EntityModel } from './EntityModel';
-import type { FieldModel } from './types';
+import type { FieldModel, Settings } from './types';
 
 /** Attributes named in the address, as text, e.g. the parent of a new record. */
 export function readAddressValues(
@@ -36,16 +38,28 @@ function toFieldValue(field: FieldModel, text: string): unknown {
   }
 }
 
-/** What a new record starts with: the attributes' defaults, then what the address says. */
+export interface StartOptions {
+  /** Attributes named in the address. */
+  address?: Record<string, string>;
+  /** What the form says about its fields, by the key of the attribute. */
+  entries?: Record<string, Settings>;
+  scope: ExpressionScope;
+}
+
+/**
+ * What a new record starts with: the defaults of the attributes or else of the form, and what the
+ * address says before both. A default that cannot be worked out is left out.
+ */
 export function getStartValues(
   model: EntityModel,
   entity: EntityDefinition,
-  address: Record<string, string>,
+  { address = {}, entries = {}, scope }: StartOptions,
 ): Record<string, unknown> {
   const values: Record<string, unknown> = {};
   for (const [key, attribute] of Object.entries(model.attributes(entity))) {
     const name = attribute.logicalName;
-    if (attribute.default !== undefined) values[name] = attribute.default;
+    const start = evaluate(attribute.default ?? entries[key]?.default, scope);
+    if (start.ok && start.value !== undefined) values[name] = start.value;
     if (address[name] !== undefined) {
       values[name] = toFieldValue(model.field(key, attribute), address[name]);
     }

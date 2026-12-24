@@ -1,5 +1,3 @@
-import { useId } from 'react';
-
 import { ActionDialog } from '../components/ActionDialog';
 import { FormColumns } from '../components/FormContent';
 import { useRecordForm } from '../data/useRecordForm';
@@ -60,7 +58,6 @@ function InputDialog({ title, command, input }: InputDialogProps) {
   const entityName = useAppInfo().entityName ?? model.entities[0].logicalName;
   const { form, defaults, toPayload } = input;
   const state = useRecordForm({ entityName, form, defaults, isDraft: true });
-  const idBase = useId();
   const check = () => (state.check() ? undefined : start(toPayload(state.getNewRecord())));
   return (
     <ActionDialog
@@ -75,14 +72,7 @@ function InputDialog({ title, command, input }: InputDialogProps) {
         </kit.Message>
       )}
       {state.tabs.map((tab) => (
-        <FormColumns
-          key={tab.key}
-          tab={tab}
-          state={state}
-          idBase={idBase}
-          recordId={null}
-          place="section"
-        />
+        <FormColumns key={tab.key} tab={tab} state={state} recordId={null} place="section" />
       ))}
     </ActionDialog>
   );

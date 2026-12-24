@@ -34,9 +34,9 @@ export function RecordDialog(props: RecordDialogProps) {
   const hasStrip = state.tabs.length > 1;
   const { buttons } = state.form;
   const [isAsking, setIsAsking] = useState(false);
-  const done = () => {
+  const done = async () => {
     setIsAsking(false);
-    if (!state.check()) onDone(state.getNewRecord());
+    if (!(await state.checkAll())) onDone(state.getNewRecord());
   };
   return (
     <>
@@ -49,7 +49,7 @@ export function RecordDialog(props: RecordDialogProps) {
         isAlert={false}
         footer={
           <kit.Stack direction="row" align="end">
-            <kit.Button intent="primary" onClick={done}>
+            <kit.Button intent="primary" onClick={() => void done()}>
               {buttons.save ?? texts.dialog.save}
             </kit.Button>
             <kit.Button onClick={onClose}>{buttons.cancel ?? texts.dialog.discard}</kit.Button>
@@ -58,6 +58,11 @@ export function RecordDialog(props: RecordDialogProps) {
         texts={{ close: texts.close }}
       >
         <GapMessage entityName={entity.logicalName} part="forms" name={state.form.name} />
+        {state.errors.general.length > 0 && (
+          <kit.Message intent="error" title={texts.notSaved} close={null}>
+            {state.errors.general.join(' ')}
+          </kit.Message>
+        )}
         {hasStrip && <FormTabs label={model.title(entity)} state={tabs} />}
         <CurrentRecordContext.Provider value={toCurrentRecord(model, state)}>
           <FormContent state={state} tabs={tabs} recordId={null} hasStrip={hasStrip} />
@@ -66,7 +71,7 @@ export function RecordDialog(props: RecordDialogProps) {
       <UnsavedDialog
         isOpen={isAsking}
         isSaving={false}
-        onSave={done}
+        onSave={() => void done()}
         onLeave={onClose}
         onStay={() => setIsAsking(false)}
       />
