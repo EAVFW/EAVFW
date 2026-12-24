@@ -52,6 +52,7 @@ export function makeLookup(
               record('onOpenChange')(isOpen);
               setState({ ...state, isOpen, search: null });
             }}
+            onFocusChange={record('onFocusChange')}
             onLeave={() => {
               record('onLeave')();
               setState({ ...state, isOpen: false, search: null });

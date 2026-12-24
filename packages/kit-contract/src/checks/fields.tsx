@@ -7,6 +7,7 @@ import {
   choose,
   click,
   expectElement,
+  expectFound,
   expectVisible,
   isDisabled,
   isDrawn,
@@ -37,6 +38,29 @@ export function control(): HTMLElement {
 }
 
 const locate = () => page.elementLocator(control());
+
+const ownSizeAndFocus: Check[] = [
+  {
+    name: 'has the size it is given',
+    run: async ({ show }) => {
+      await show('Med egen højde');
+      const heights = parentsOf(control()).flatMap(({ style }) => style.height || []);
+      expect(heights, 'the field and what is inside it do not have the height').toEqual(
+        expect.arrayContaining(['100%', '200px']),
+      );
+    },
+  },
+  {
+    name: 'says when the user comes and goes',
+    run: async ({ show, callsTo }) => {
+      await show('Udfyldt');
+      control().focus();
+      expect(callsTo('onFocusChange'), 'coming to the field is not reported').toEqual([[true]]);
+      control().blur();
+      expect(callsTo('onFocusChange').at(-1), 'leaving it is not reported').toEqual([false]);
+    },
+  },
+];
 
 /** What every field does, whatever it holds. */
 export const sharedChecks = (part: FieldPart): Check[] => [
@@ -135,6 +159,7 @@ export const sharedChecks = (part: FieldPart): Check[] => [
       ).toEqual([]);
     },
   },
+  ...ownSizeAndFocus,
   {
     name: 'explains itself behind a button',
     run: async ({ show }) => {
@@ -146,6 +171,9 @@ export const sharedChecks = (part: FieldPart): Check[] => [
     },
   },
 ];
+
+const parentsOf = (element: HTMLElement): HTMLElement[] =>
+  element.parentElement ? [element.parentElement, ...parentsOf(element.parentElement)] : [];
 
 const labelIsDrawn = (part: FieldPart): boolean =>
   page.getByText(LABELS[part], { exact: true }).elements().some(isDrawn);
@@ -307,6 +335,22 @@ export const dateField: Check[] = [
       await expect
         .poll(() => callsTo('onChange').at(-1), { message: 'another day is not reported' })
         .toEqual(['2024-03-20']);
+    },
+  },
+  {
+    name: 'still has the focus when it is in the calendar',
+    run: async ({ show, callsTo }) => {
+      await show('Udfyldt');
+      if (button('Åbn kalender').elements().length === 0) return;
+      control().focus();
+      await click(button('Åbn kalender'));
+      await expectFound(page.getByRole('grid'), 'the calendar does not open');
+      await userEvent.keyboard('{ArrowRight}');
+      expect(callsTo('onFocusChange').at(-1), 'the calendar is not counted in').toEqual([true]);
+      await userEvent.keyboard('{Enter}');
+      await expect
+        .poll(() => callsTo('onChange').length, { message: 'the chosen day is not reported' })
+        .toBeGreaterThan(0);
     },
   },
   {

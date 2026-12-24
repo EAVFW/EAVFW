@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { Info } from 'lucide-react';
-import { followLink } from '@eavfw/core/kit';
+import { followLink, focusProps } from '@eavfw/core/kit';
 import type { AnyField, FieldFrameProps, FieldLink } from '@eavfw/core/kit';
 
 import { cn, focusRing } from './cn';
@@ -42,14 +42,14 @@ export function FieldShell({ field, isInline = false, children }: FieldShellProp
     </div>
   );
   return (
-    <div className="relative w-full max-w-2xl" style={field.css}>
+    <div className="relative w-full max-w-2xl" style={field.css} {...focusProps(field)}>
       {isInline ? (
-        <div className="flex min-h-9 items-center gap-3">
+        <div className="flex min-h-9 items-center gap-3" style={field.bodyCss}>
           {children}
           {label}
         </div>
       ) : (
-        <div className="space-y-1">
+        <div className="space-y-1" style={field.bodyCss}>
           {label}
           {children}
         </div>

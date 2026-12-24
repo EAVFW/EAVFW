@@ -13,7 +13,7 @@ import {
   typographyStyles,
 } from '@fluentui/react-components';
 import { Info16Regular } from '@fluentui/react-icons';
-import { controlProps, followLink } from '@eavfw/core/kit';
+import { controlProps, followLink, focusProps } from '@eavfw/core/kit';
 import type { AnyField, FieldFrameProps, FieldLink } from '@eavfw/core/kit';
 
 import { metrics } from './metrics';
@@ -22,6 +22,7 @@ import { useSharedStyles } from './shared';
 const useStyles = makeStyles({
   field: { display: 'flex', flexDirection: 'column', marginBottom: metrics.fieldGap, minWidth: 0 },
   withoutLabel: { marginBottom: 0 },
+  body: { display: 'flex', flexDirection: 'column', minWidth: 0 },
   top: { display: 'flex', alignItems: 'center', marginBottom: metrics.labelGap },
   label: { minWidth: 0, lineHeight: metrics.labelLineHeight, overflowWrap: 'anywhere' },
   required: {
@@ -98,14 +99,15 @@ export function FieldShell({ field, hasOwnLabel, children }: FieldShellProps) {
     <div
       className={mergeClasses(styles.field, isLabelHidden && styles.withoutLabel)}
       style={field.css}
+      {...focusProps(field)}
     >
       {hasOwnLabel ? (
-        <div className={shared.plainRow}>
+        <div className={shared.plainRow} style={field.bodyCss}>
           {children}
           {info}
         </div>
       ) : (
-        <>
+        <div className={styles.body} style={field.bodyCss}>
           <div className={isTopHidden ? shared.hidden : styles.top}>
             <Label
               id={`${field.id}-label`}
@@ -118,7 +120,7 @@ export function FieldShell({ field, hasOwnLabel, children }: FieldShellProps) {
             {info}
           </div>
           {children}
-        </>
+        </div>
       )}
       {errors.length > 0 && (
         <div id={`${field.id}-errors`} className={styles.errors}>

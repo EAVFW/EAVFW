@@ -27,6 +27,10 @@ export interface FieldProps<T> {
   warnings?: string[];
   link?: FieldLink;
   css?: ManifestCss;
+  /** For the label and the control together, inside the outermost element. */
+  bodyCss?: ManifestCss;
+  /** Whether the user is in the field or in what it has opened. Reported by `focusProps`. */
+  onFocusChange?: (hasFocus: boolean) => void;
   value: T | null;
   onChange: (value: T | null) => void;
 }

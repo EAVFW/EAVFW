@@ -20,6 +20,12 @@ export const casesOf = <T,>(value: T, error: string): Array<Case<T>> => [
   { name: 'Med advarsel', value, warnings: ['Kontrollér lige denne'] },
   { name: 'Med link', value, link: { href: '/hjem', label: 'Åbn stedet' } },
   {
+    name: 'Med egen højde',
+    value,
+    css: { height: 200 },
+    bodyCss: { height: '100%' },
+  },
+  {
     name: 'Lange tekster',
     label: `${LONG_WORD} ${LONG_TEXT}`,
     required: true,
@@ -44,6 +50,7 @@ export function fieldFixtures<T>(
                 record('onChange')(next);
                 setCurrent(next);
               }),
+              onFocusChange: record('onFocusChange'),
               ...changes,
             })
           }

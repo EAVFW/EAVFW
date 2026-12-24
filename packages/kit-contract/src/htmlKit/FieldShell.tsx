@@ -1,24 +1,26 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { followLink } from '@eavfw/core/kit';
+import { followLink, focusProps } from '@eavfw/core/kit';
 import type { AnyField, FieldLink } from '@eavfw/core/kit';
 
 import { hiddenStyle } from './shared';
 
 export function FieldShell({ field, children }: { field: AnyField; children: ReactNode }) {
   return (
-    <div style={field.css}>
-      <label
-        id={`${field.id}-label`}
-        htmlFor={field.id}
-        style={field.isLabelHidden ? hiddenStyle : undefined}
-      >
-        {field.label}
-        {field.required && <span aria-hidden> *</span>}
-      </label>
-      {field.description && <Description {...field.description} />}
-      {field.link && <Link {...field.link} />}
-      {children}
+    <div style={field.css} {...focusProps(field)}>
+      <div style={field.bodyCss}>
+        <label
+          id={`${field.id}-label`}
+          htmlFor={field.id}
+          style={field.isLabelHidden ? hiddenStyle : undefined}
+        >
+          {field.label}
+          {field.required && <span aria-hidden> *</span>}
+        </label>
+        {field.description && <Description {...field.description} />}
+        {field.link && <Link {...field.link} />}
+        {children}
+      </div>
       {field.errors.length > 0 && <p id={`${field.id}-errors`}>{field.errors.join(' ')}</p>}
       {!!field.warnings?.length && <p id={`${field.id}-warnings`}>{field.warnings.join(' ')}</p>}
     </div>

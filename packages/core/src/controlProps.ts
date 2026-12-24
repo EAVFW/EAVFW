@@ -1,4 +1,4 @@
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, FocusEvent } from 'react';
 
 import type { FieldProps, FileFieldProps } from './kit';
 
@@ -21,6 +21,15 @@ export function controlProps(field: AnyField) {
     'aria-describedby': notes.join(' ') || undefined,
   };
 }
+
+/** For the outermost element of a field. What the field opens elsewhere on the page counts too. */
+export const focusProps = ({ onFocusChange }: AnyField) => ({
+  onFocus: () => onFocusChange?.(true),
+  onBlur: ({ target }: FocusEvent<HTMLElement>) => {
+    // Still the active element: it is the whole window that was left.
+    if (document.activeElement !== target) onFocusChange?.(false);
+  },
+});
 
 /** For the `<input>` of a file field. Picking the same file twice in a row is reported twice. */
 export function fileInputProps({ accept, onPick, ...field }: FileFieldProps) {
