@@ -1,4 +1,4 @@
-import { describeParity } from '../harness/describeParity';
+import { BOTH_KITS, describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
 import type { User } from '../harness/User';
 
@@ -40,6 +40,20 @@ describeParity([
       await user.answer('Gem og forsæt', differs('appLanguage', 'Gem og fortsæt'));
       await user.sees('place', 'customer');
       await user.sends([{ to: 'PATCH Orders/o1', body: { paid: false } }]);
+    },
+  },
+  {
+    name: 'the next page starts with the new record that was saved on the way out',
+    waiting: BOTH_KITS,
+    run: async (user) => {
+      await user.open('customer/new');
+      await user.fill('Name', 'Dune Hotel');
+      await user.follow('Orders');
+      await user.answer('Gem og forsæt', differs('appLanguage', 'Gem og fortsæt'));
+      await user.sees('place', 'order?customerid=created1');
+      await user.command('New');
+      await user.sees('place', 'order/new?customerid=created1');
+      await user.sends([{ to: 'POST Customers', body: { name: 'Dune Hotel' } }]);
     },
   },
   {

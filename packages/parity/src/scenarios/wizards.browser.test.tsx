@@ -49,6 +49,22 @@ const calculate: Workflows = {
   Refuse: { run: () => ({ status: 'Failed', failedReason: 'The shelf is empty' }) },
 };
 
+const counted = {
+  intent: 'success',
+  title: 'The shelf is counted',
+  message: 'There are four',
+  toast: { timeout: 1000 },
+};
+
+const notify: Workflows = {
+  Notify: {
+    run: () => ({
+      status: 'Succeded',
+      actions: { Say: { type: 'UpdateWizardContext', body: { messages: { counted } } } },
+    }),
+  },
+};
+
 describeParity([
   {
     name: 'New opens a wizard that says so, and goes through its steps',
@@ -168,6 +184,27 @@ describeParity([
       await user.sees('fields', { Parts: '4' });
       await user.seesText('The parts are counted');
       await user.seesText('For Bell');
+    },
+  },
+  {
+    name: 'a workflow can say something for a short while',
+    setup: {
+      workflows: notify,
+      ...takeIn({
+        WHO: { ...steps.WHO, onTransitionOut: { workflow: 'Notify' } },
+        WHAT: steps.WHAT,
+      }),
+    },
+    waiting: BOTH_KITS,
+    run: async (user) => {
+      await user.open('order');
+      await user.command('New');
+      await user.fill('Name', 'Bell');
+      await user.answer('Next', differs('appLanguage', 'Næste'));
+      await user.seesText('The shelf is counted');
+      await user.seesNoText('The shelf is counted');
+      const body = { trigger: 'Next', values: { name: 'Bell' } };
+      await user.sends([{ to: 'POST workflows/Notify/runs', body }]);
     },
   },
   {
