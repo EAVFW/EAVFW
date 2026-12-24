@@ -17,7 +17,7 @@ import {
   Dismiss20Regular,
   Filter16Regular,
 } from '@fluentui/react-icons';
-import type { ColumnPanel, TableColumn, TableProps } from '@eavfw/core/kit';
+import type { ColumnPanel, TableColumn, TableProps, TabStopProps } from '@eavfw/core/kit';
 
 import { limitWidth } from './columnWidths';
 import { Icon } from './icons';
@@ -74,9 +74,13 @@ export interface ColumnHeaderProps {
   onResize: (width: number) => void;
   onSort: TableProps['onSort'];
   panel: ColumnPanel | null;
+  /** For the control with a key: the column's own, or `panelButtonKey`. */
+  stop: (key: string) => TabStopProps;
 }
 
-export function ColumnHeader({ column, width, onResize, onSort, panel }: ColumnHeaderProps) {
+export const panelButtonKey = (columnKey: string): string => `${columnKey}:panel`;
+
+export function ColumnHeader({ column, width, onResize, onSort, panel, stop }: ColumnHeaderProps) {
   const styles = useStyles();
   const [cell, setCell] = useState<HTMLTableCellElement | null>(null);
   const isPanelOpen = panel?.openKey === column.key;
@@ -89,7 +93,7 @@ export function ColumnHeader({ column, width, onResize, onSort, panel }: ColumnH
       className={styles.header}
     >
       <div className={styles.inside}>
-        <Label column={column} onSort={onSort} panel={panel} />
+        <Label column={column} onSort={onSort} panel={panel} stop={stop(column.key)} />
         {column.filterHint && (
           <span
             role="img"
@@ -104,6 +108,7 @@ export function ColumnHeader({ column, width, onResize, onSort, panel }: ColumnH
           <Button
             appearance="subtle"
             size="small"
+            {...stop(panelButtonKey(column.key))}
             icon={<ChevronDown16Regular />}
             aria-label={panel.buttonLabel(column.label)}
             title={panel.buttonLabel(column.label)}
@@ -121,7 +126,11 @@ export function ColumnHeader({ column, width, onResize, onSort, panel }: ColumnH
 
 const SORT_ICONS = { ascending: ArrowUp16Regular, descending: ArrowDown16Regular };
 
-function Label({ column, onSort, panel }: Pick<ColumnHeaderProps, 'column' | 'onSort' | 'panel'>) {
+interface LabelProps extends Pick<ColumnHeaderProps, 'column' | 'onSort' | 'panel'> {
+  stop: TabStopProps;
+}
+
+function Label({ column, onSort, panel, stop }: LabelProps) {
   const styles = useStyles();
   const shared = useSharedStyles();
   const SortIcon = column.sort && SORT_ICONS[column.sort];
@@ -139,6 +148,7 @@ function Label({ column, onSort, panel }: Pick<ColumnHeaderProps, 'column' | 'on
   return (
     <button
       type="button"
+      {...stop}
       className={mergeClasses(shared.plainButton, className, styles.clickable)}
       aria-haspopup={onSort ? undefined : 'dialog'}
       aria-expanded={onSort ? undefined : panel?.openKey === column.key}

@@ -3,6 +3,7 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 
 import type { TableProps, TableRow } from './kit';
 import { followLink } from './links';
+import { focusHeader, focusRow, linkAfterKey, rowsPerPage } from './rowFocus';
 import {
   checkGesture,
   clickGesture,
@@ -27,8 +28,19 @@ export function useTableRows(table: TableProps, keyboard: RowKeyboard) {
   const rowIds = rows.map((row) => row.id);
   const tabStop = activeId !== null && rowIds.includes(activeId) ? activeId : rowIds[0];
 
-  /** For the row and every control in it: the row in use is one part of the tab order. */
+  const isLikeApps = keyboard === 'select';
+
   const tabIndexOf = (row: TableRow) => (row.id === tabStop ? 0 : -1);
+  const tabIndexInside = (row: TableRow) => (isLikeApps ? -1 : tabIndexOf(row));
+
+  const onMouseDown = (event: MouseEvent, row: TableRow) => {
+    // Shift would mark the text between two clicks.
+    if (event.shiftKey) event.preventDefault();
+    if (!isLikeApps || openOn === 'click' || isOnControl(event)) return;
+    const gesture = clickGesture(event, row.id);
+    if (gesture.kind !== 'only' || selection?.selectedIds.includes(row.id)) return;
+    selection?.onGesture(gesture);
+  };
 
   const onClick = (event: MouseEvent<HTMLElement>, row: TableRow) => {
     if (isOnControl(event)) return;
@@ -39,15 +51,25 @@ export function useTableRows(table: TableProps, keyboard: RowKeyboard) {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>, row: TableRow) => {
-    const next = rowAfterKey(event.key, row.id, rowIds);
-    if (next !== null) {
+    const element = event.currentTarget;
+    const link = isLikeApps ? linkAfterKey(element, event.key) : null;
+    if (link) {
       event.preventDefault();
-      if (next === row.id) return;
-      focusSibling(event.currentTarget, rowIds.indexOf(next));
-      selection?.onGesture(moveGesture(event, next, keyboard));
+      if (link === document.activeElement) return;
+      link.focus();
+      selection?.onGesture(moveGesture(event, row.id, keyboard));
       return;
     }
-    const isOnRow = event.target === event.currentTarget;
+    const next = rowAfterKey(event.key, row.id, rowIds, isLikeApps ? rowsPerPage(element) : null);
+    if (next !== null) {
+      event.preventDefault();
+      if (next !== row.id) {
+        focusRow(element, rowIds.indexOf(next));
+        selection?.onGesture(moveGesture(event, next, keyboard));
+      } else if (isLikeApps && event.key === 'ArrowUp') focusHeader(element);
+      return;
+    }
+    const isOnRow = event.target === element;
     if (isOnRow && event.key === 'Enter') onOpen(row.id);
     if (!selection) return;
     const gesture =
@@ -67,8 +89,7 @@ export function useTableRows(table: TableProps, keyboard: RowKeyboard) {
       tabIndex: tabIndexOf(row),
       'aria-selected': selection?.selectedIds.includes(row.id),
       onFocus: () => setActiveId(row.id),
-      // Shift would mark the text between two clicks.
-      onMouseDown: (event: MouseEvent) => event.shiftKey && event.preventDefault(),
+      onMouseDown: (event: MouseEvent) => onMouseDown(event, row),
       onClick: (event: MouseEvent<HTMLElement>) => onClick(event, row),
       onDoubleClick: (event: MouseEvent) => {
         if (openOn === 'doubleClick' && !isOnControl(event)) onOpen(row.id);
@@ -77,7 +98,7 @@ export function useTableRows(table: TableProps, keyboard: RowKeyboard) {
     }),
     /** For the checkbox of a row. */
     checkProps: (row: TableRow) => ({
-      tabIndex: tabIndexOf(row),
+      tabIndex: tabIndexInside(row),
       onClick: (event: MouseEvent<HTMLElement>) => {
         // A click with Shift does not move the focus by itself, see `onMouseDown`.
         event.currentTarget.focus({ preventScroll: true });
@@ -87,15 +108,10 @@ export function useTableRows(table: TableProps, keyboard: RowKeyboard) {
     /** For a link in a cell: to the row's own record or to another. */
     linkProps: (row: TableRow, href: string) => ({
       href,
-      tabIndex: tabIndexOf(row),
+      tabIndex: tabIndexInside(row),
       onClick: followLink(() => (href === row.href ? onOpen(row.id) : onNavigate(href))),
     }),
   };
 }
 
 export type TableRows = ReturnType<typeof useTableRows>;
-
-function focusSibling(row: HTMLElement, index: number): void {
-  const sibling = row.parentElement?.children[index];
-  if (sibling instanceof HTMLElement) sibling.focus();
-}

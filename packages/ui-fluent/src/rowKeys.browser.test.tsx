@@ -15,10 +15,10 @@ const state = () => ({
   focused: rows().findIndex((row) => row.contains(document.activeElement)),
 });
 
-const showFiveRows = () => {
-  const { render: draw } = getFixture('Table', 'Dobbeltklik åbner, overskriften åbner panelet');
-  return render(<TestRoot>{draw(fluentKit, () => vi.fn())}</TestRoot>);
-};
+const show = (name: string) =>
+  render(<TestRoot>{getFixture('Table', name).render(fluentKit, () => vi.fn())}</TestRoot>);
+
+const showFiveRows = () => show('Dobbeltklik åbner, overskriften åbner panelet');
 
 type Step = [keys: string, selected: number[], focused: number];
 
@@ -84,4 +84,100 @@ it('goes on from a row that was reached with Shift+click', async () => {
   await userEvent.click(page.getByText('Reol 4', { exact: true }), { modifiers: ['Shift'] });
   await expect.poll(state).toEqual({ selected: [1, 2, 3], focused: 3 });
   await press([['{ArrowDown}', [4], 4]]);
+});
+
+const active = () => document.activeElement as HTMLElement;
+
+it('moves a page with PageDown and PageUp', async () => {
+  await show('100 rækker i fast højde');
+  await userEvent.click(rows()[1].children[2]);
+  const scroller = rows()[0].closest('table')?.parentElement as HTMLElement;
+  const step = Math.floor(scroller.clientHeight / rows()[0].offsetHeight) + 1;
+  await press([
+    ['{PageDown}', [1 + step], 1 + step],
+    ['{PageUp}', [1], 1],
+    ['{PageUp}', [0], 0],
+    ['{Control>}{PageDown}{/Control}', [0], step],
+  ]);
+});
+
+it('goes to the links of a row with Right and stays among them', async () => {
+  await showFiveRows();
+  await userEvent.click(page.getByText('Reol 2', { exact: true }));
+  const links = [...rows()[1].querySelectorAll('a')];
+  expect(links.length).toBeGreaterThan(1);
+  for (const [key, link] of [
+    ['{ArrowRight}', links[0]],
+    ['{ArrowRight}', links[1]],
+    ['{End}', links[links.length - 1]],
+    ['{ArrowRight}', links[links.length - 1]],
+    ['{Home}', links[0]],
+    ['{ArrowLeft}', links[0]],
+  ] as const) {
+    await userEvent.keyboard(key);
+    expect(active(), key).toBe(link);
+  }
+  await press([['{ArrowDown}', [2], 2]]);
+  expect(active()).toBe(rows()[2]);
+});
+
+it('has one tab stop in the header and one in the rows', async () => {
+  await showFiveRows();
+  const header = document.querySelector('thead') as HTMLElement;
+  const selectAll = page.getByRole('checkbox', { name: 'Vælg alle' }).element();
+  await userEvent.click(page.getByText('Reol 2', { exact: true }));
+  await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+  expect(active()).toBe(selectAll);
+  await userEvent.keyboard('{Tab}');
+  expect(active()).toBe(rows()[1]);
+  await userEvent.keyboard('{Tab}');
+  expect(active().closest('table')).toBeNull();
+  expect(header.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+});
+
+it('moves in the header with the arrow keys, and between the header and the rows', async () => {
+  await showFiveRows();
+  const selectAll = page.getByRole('checkbox', { name: 'Vælg alle' }).element();
+  const titles = [...document.querySelectorAll('thead button')];
+  await userEvent.click(page.getByText('Reol 1', { exact: true }));
+  for (const [key, element] of [
+    ['{ArrowUp}', selectAll],
+    ['{ArrowLeft}', selectAll],
+    ['{ArrowRight}', titles[0]],
+    ['{End}', titles[titles.length - 1]],
+    ['{ArrowRight}', titles[titles.length - 1]],
+    ['{Home}', selectAll],
+    ['{ArrowRight}', titles[0]],
+    ['{ArrowDown}', rows()[0]],
+    ['{ArrowUp}', titles[0]],
+  ] as const) {
+    await userEvent.keyboard(key);
+    expect(active(), key).toBe(element);
+  }
+  await expect.poll(state).toEqual({ selected: [0], focused: -1 });
+});
+
+it('selects the row that ArrowDown goes to from the header when none is selected', async () => {
+  await showFiveRows();
+  (page.getByRole('checkbox', { name: 'Vælg alle' }).element() as HTMLElement).focus();
+  await press([['{ArrowDown}', [0], 0]]);
+});
+
+it('selects a row when a mouse button is pressed on it, unless it is selected', async () => {
+  await showFiveRows();
+  await userEvent.click(page.getByText('Reol 2', { exact: true }), { button: 'right' });
+  await expect.poll(state).toEqual({ selected: [1], focused: 1 });
+  await userEvent.click(page.getByText('Reol 4', { exact: true }), { modifiers: ['Control'] });
+  await userEvent.click(page.getByText('Reol 2', { exact: true }), { button: 'right' });
+  await expect.poll(state).toEqual({ selected: [1, 3], focused: 1 });
+});
+
+it('selects the row where a drag starts and marks no text', async () => {
+  await showFiveRows();
+  await userEvent.dragAndDrop(
+    page.getByText('Reol 1', { exact: true }),
+    page.getByText('Reol 4', { exact: true }),
+  );
+  await expect.poll(state).toEqual({ selected: [0], focused: 0 });
+  expect(getSelection()?.toString()).toBe('');
 });

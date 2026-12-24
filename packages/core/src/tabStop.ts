@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 export interface TabStopProps {
-  tabIndex: 0 | -1;
+  tabIndex: number;
   onFocus: () => void;
 }
 

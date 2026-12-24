@@ -1,10 +1,17 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEventHandler, RefObject } from 'react';
 import { Checkbox, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { useTableRows } from '@eavfw/core/kit';
-import type { TableColumn, TableProps, TableRow, TableRows, TableSelection } from '@eavfw/core/kit';
+import { useTableHeader, useTableRows } from '@eavfw/core/kit';
+import type {
+  TableColumn,
+  TableProps,
+  TableRow,
+  TableRows,
+  TableSelection,
+  TabStopProps,
+} from '@eavfw/core/kit';
 
-import { ColumnHeader } from './ColumnHeader';
+import { ColumnHeader, panelButtonKey } from './ColumnHeader';
 import { fitColumns } from './columnWidths';
 import type { ColumnWidth } from './columnWidths';
 import { Loading } from './feedback';
@@ -12,6 +19,7 @@ import { columnMetrics, metrics } from './metrics';
 import { useSharedStyles } from './shared';
 
 const CHECK = 'eavfw-row-check';
+const SELECT_ALL = 'select all';
 
 const useStyles = makeStyles({
   room: { position: 'relative', overflowX: 'auto' },
@@ -36,6 +44,7 @@ const useStyles = makeStyles({
     // Room for the header that stays, when a key moves up.
     scrollMarginTop: metrics.rowHeight,
     color: tokens.colorNeutralForeground2,
+    userSelect: 'none',
     boxShadow: `inset 0 -1px ${tokens.colorNeutralBackground1Hover}`,
     ':nth-child(odd)': { backgroundColor: tokens.colorNeutralBackground2 },
     ':hover': {
@@ -74,7 +83,7 @@ const useStyles = makeStyles({
 });
 
 export function Table(props: TableProps) {
-  const { columns, rows, selection, isLoading, fillsHeight } = props;
+  const { columns, rows, selection, onSort, columnPanel, isLoading, fillsHeight } = props;
   const styles = useStyles();
   const room = useRef<HTMLDivElement>(null);
   const roomWidth = useWidth(room);
@@ -88,15 +97,19 @@ export function Table(props: TableProps) {
     resized,
   );
   const shown = widths.flatMap(({ key }) => columns.find((column) => column.key === key) ?? []);
+  const { headerProps, stop } = useTableHeader(props, [
+    ...(selection ? [SELECT_ALL] : []),
+    ...shown.flatMap(({ key }) => (onSort && columnPanel ? [key, panelButtonKey(key)] : [key])),
+  ]);
   return (
     <div ref={room} className={mergeClasses(styles.room, fillsHeight && styles.fills)}>
       <table aria-label={props.label} aria-busy={isLoading} className={styles.table}>
         <ColumnSizes widths={widths} checkWidth={checkWidth} />
         <thead className={styles.head}>
-          <tr>
+          <tr {...headerProps}>
             {selection && (
               <th className={styles.checkCell}>
-                <SelectAll rows={rows} selection={selection} />
+                <SelectAll rows={rows} selection={selection} stop={stop(SELECT_ALL)} />
               </th>
             )}
             {shown.map((column, index) => (
@@ -105,8 +118,9 @@ export function Table(props: TableProps) {
                 column={column}
                 width={widths[index].width}
                 onResize={(width) => setResized((all) => ({ ...all, [column.key]: width }))}
-                onSort={props.onSort}
-                panel={props.columnPanel}
+                onSort={onSort}
+                panel={columnPanel}
+                stop={stop}
               />
             ))}
           </tr>
@@ -154,21 +168,27 @@ function ColumnSizes({ widths, checkWidth }: { widths: ColumnWidth[]; checkWidth
   );
 }
 
-function SelectAll({ rows, selection }: { rows: TableRow[]; selection: TableSelection }) {
+interface SelectAllProps {
+  rows: TableRow[];
+  selection: TableSelection;
+  stop: TabStopProps;
+}
+
+function SelectAll({ rows, selection, stop }: SelectAllProps) {
   const isAll = rows.length > 0 && rows.every((row) => selection.selectedIds.includes(row.id));
   return (
     <Check
       label={selection.texts.selectAll}
       isChecked={isAll}
+      {...stop}
       onClick={() => selection.onGesture({ kind: isAll ? 'clear' : 'all' })}
     />
   );
 }
 
-interface CheckProps {
+interface CheckProps extends Partial<TabStopProps> {
   label: string;
   isChecked: boolean;
-  tabIndex?: number;
   onClick: MouseEventHandler<HTMLInputElement>;
 }
 

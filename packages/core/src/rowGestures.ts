@@ -9,9 +9,13 @@ interface ModifierKeys {
 type KeyPress = ModifierKeys & { key: string };
 
 /**
- * What the keyboard does to the selection.
- * - `select`: moving to a row selects it, and Space does what a click does.
- * - `focus`: moving leaves the selection alone, and Space turns the row on or off.
+ * What the keyboard does to the selection and the focus.
+ * - `select`, as in `@eavfw/apps`: moving to a row selects it, and Space does what a click does.
+ *   The rows are one tab stop with all that is in them: Left and Right go to the links, and
+ *   ArrowUp from the first row to the header. PageUp and PageDown move a page, and a row is
+ *   selected as soon as a mouse button is pressed on it.
+ * - `focus`: moving leaves the selection alone, and Space turns the row on or off. Tab goes to
+ *   what is in the row.
  */
 export type RowKeyboard = 'select' | 'focus';
 
@@ -27,10 +31,24 @@ export function clickGesture(event: ModifierKeys, rowId: string): SelectionGestu
 export const checkGesture = (event: ModifierKeys, rowId: string): SelectionGesture =>
   event.shiftKey ? clickGesture(event, rowId) : { kind: 'toggle', id: rowId };
 
-/** The row a key moves to: the same row at either end, null when the key does not move. */
-export function rowAfterKey(key: string, rowId: string, rowIds: string[]): string | null {
+/**
+ * The row a key moves to: the same row at either end, null when the key does not move.
+ *
+ * @param pageRows - How far PageUp and PageDown move; null when they do not.
+ */
+export function rowAfterKey(
+  key: string,
+  rowId: string,
+  rowIds: string[],
+  pageRows: number | null,
+): string | null {
   const index = rowIds.indexOf(rowId);
-  const target = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: rowIds.length - 1 }[key];
+  const last = rowIds.length - 1;
+  const page = pageRows && {
+    PageDown: Math.min(index + pageRows, last),
+    PageUp: Math.max(index - pageRows, 0),
+  };
+  const target = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: last, ...page }[key];
   return target === undefined ? null : (rowIds[target] ?? rowId);
 }
 

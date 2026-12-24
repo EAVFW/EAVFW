@@ -48,10 +48,15 @@ const gestureChecks: Check[] = [
       await click(cell('Reol 2'));
       await click(cell('Reol 3'), { modifiers: ['Control'] });
       await click(cell('Reol 5'), { modifiers: ['Shift'] });
-      expect(callsTo('onGesture'), 'a click does not report the right gesture').toEqual([
-        [{ kind: 'only', id: '2' }],
-        [{ kind: 'toggle', id: '3' }],
-        [{ kind: 'range', id: '5' }],
+      // A kit may select on the press already, and then say so twice.
+      const gestures = [...new Set(callsTo('onGesture').map((call) => JSON.stringify(call[0])))];
+      expect(
+        gestures.map((gesture) => JSON.parse(gesture)),
+        'a click does not report the right gesture',
+      ).toEqual([
+        { kind: 'only', id: '2' },
+        { kind: 'toggle', id: '3' },
+        { kind: 'range', id: '5' },
       ]);
       expect(callsTo('onOpen'), 'a click on a row opens it').toEqual([]);
       await cell('Reol 4').dblClick();

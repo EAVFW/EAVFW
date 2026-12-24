@@ -29,9 +29,17 @@ it('reads a click on a checkbox: with Shift as on the row, otherwise on and off'
 
 it('moves between the rows and stops at the ends', () => {
   const from = (rowId: string) =>
-    ['ArrowDown', 'ArrowUp', 'Home', 'End', 'x'].map((key) => rowAfterKey(key, rowId, rows));
+    ['ArrowDown', 'ArrowUp', 'Home', 'End', 'x'].map((key) => rowAfterKey(key, rowId, rows, null));
   expect(from('a')).toEqual(['b', 'a', 'a', 'c', null]);
   expect(from('c')).toEqual(['c', 'b', 'a', 'c', null]);
+});
+
+it('moves a page at a time, no further than the ends, where the kit wants it', () => {
+  const pages = (rowId: string, pageRows: number | null) =>
+    ['PageDown', 'PageUp'].map((key) => rowAfterKey(key, rowId, rows, pageRows));
+  expect(pages('a', 2)).toEqual(['c', 'a']);
+  expect(pages('b', 2)).toEqual(['c', 'a']);
+  expect(pages('b', null)).toEqual([null, null]);
 });
 
 it('selects on a plain move only where the kit wants it', () => {
