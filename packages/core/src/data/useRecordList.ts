@@ -45,15 +45,16 @@ const NO_RECORDS: IRecord[] = [];
 export function useRecordList(options: RecordListOptions) {
   const { model, preset, user } = useEav();
   const { entityName, filter, pageSize = preset.rowsPerPage, hideColumn } = options;
+  const { showSystemColumns } = preset;
   const entity = model.get(entityName);
   const viewName = pickView(entity, user, options.viewName);
   const isHidden = isListHidden(entity, user);
   const columns = useMemo(
     () =>
-      buildListColumns(model, entity, viewName, user).filter(
+      buildListColumns(model, entity, { viewName, user, showSystemColumns }).filter(
         (c) => c.field.logicalName !== hideColumn,
       ),
-    [model, entity, viewName, user, hideColumn],
+    [model, entity, viewName, user, showSystemColumns, hideColumn],
   );
 
   const [wantedPage, setWantedPage] = useState(0);

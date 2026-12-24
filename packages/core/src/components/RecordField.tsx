@@ -16,7 +16,7 @@ export interface RecordFieldProps {
 
 /** Pick the kit's control for a field. */
 export function RecordField({ idBase, field, state }: RecordFieldProps) {
-  const { kit, model, controls, texts } = useEav();
+  const { kit, model, preset, controls, texts } = useEav();
   const { values, errors, typed } = state;
   const name = field.logicalName;
   const value = values[name] ?? null;
@@ -65,7 +65,7 @@ export function RecordField({ idBase, field, state }: RecordFieldProps) {
         <kit.ChoiceField
           {...props<number>()}
           options={field.options}
-          placeholder={calculated ?? texts.choose}
+          placeholder={calculated ?? (preset.showChoiceHint ? texts.choose : null)}
         />
       );
     case 'date':

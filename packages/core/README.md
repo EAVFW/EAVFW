@@ -29,7 +29,7 @@ Mount the provider and the frame once, above the pages; a page hands its command
 frame with `usePageContent`.
 
 To build your own look, implement `UiKit` from `@eavfw/core/kit`, the only entry a kit may import. To
-change one component, spread a kit: `{ ...shadcnKit, Table: MyTable }`. A preset holds the nine
+change one component, spread a kit: `{ ...shadcnKit, Table: MyTable }`. A preset holds the eleven
 choices about behaviour that are not a matter of appearance.
 
 `@eavfw/ui-shadcn` needs Tailwind 3 with `@eavfw/ui-shadcn/tailwind-preset.cjs`, the kit's

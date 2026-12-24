@@ -7,6 +7,8 @@ export interface Preset {
   headerClickSorts: boolean;
   showListTitle: boolean;
   showListSearch: boolean;
+  /** A list of an entity without a view also shows the key and the row version. */
+  showSystemColumns: boolean;
   /** `fixed`: `DD-MM-YYYY HH:MM:SS` and raw values. `local`: the way the app's language writes it. */
   cellFormat: 'fixed' | 'local';
   /** Built-in words in commands, pager and column panel. Words from the manifest win. */
@@ -14,6 +16,8 @@ export interface Preset {
   /** What an entity without a form shows. */
   defaultForm: 'allAttributes' | 'editableAttributes';
   sectionTitles: boolean;
+  /** An empty choice says that there is something to choose. */
+  showChoiceHint: boolean;
 }
 
 /** What apps built on `@eavfw/apps` are used to. */
@@ -23,10 +27,12 @@ export const classicPreset: Preset = {
   headerClickSorts: false,
   showListTitle: false,
   showListSearch: false,
+  showSystemColumns: true,
   cellFormat: 'fixed',
   commandWords: 'english',
   defaultForm: 'allAttributes',
   sectionTitles: false,
+  showChoiceHint: false,
 };
 
 export const modernPreset: Preset = {
@@ -35,8 +41,10 @@ export const modernPreset: Preset = {
   headerClickSorts: true,
   showListTitle: true,
   showListSearch: true,
+  showSystemColumns: false,
   cellFormat: 'local',
   commandWords: 'app',
   defaultForm: 'editableAttributes',
   sectionTitles: true,
+  showChoiceHint: true,
 };

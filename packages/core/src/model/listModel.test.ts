@@ -21,6 +21,19 @@ describe('buildListQuery', () => {
   });
 });
 
+describe('buildListColumns', () => {
+  const keysOf = (entity: EntityDefinition, showSystemColumns: boolean) =>
+    buildListColumns(danishModel, entity, { showSystemColumns }).map((column) => column.key);
+
+  it('shows the key and the row version only without a view, and when asked to', () => {
+    const editable = ['Name', 'Description', 'Level'];
+    expect(keysOf(permission, false)).toEqual(editable);
+    expect(keysOf(permission, true)).toEqual([...editable, 'Id', 'Row Version']);
+    const withView = { ...permission, views: { All: { columns: { Name: {} } } } };
+    expect(keysOf(withView as unknown as EntityDefinition, true)).toEqual(['Name']);
+  });
+});
+
 describe('roles', () => {
   const roles = { allowed: ['Admin'] };
   const entity = {
@@ -47,9 +60,11 @@ describe('roles', () => {
   });
 
   it('never asks the server for a column the user may not see', () => {
-    const columns = buildListColumns(danishModel, entity, 'Open', reader);
+    const columns = buildListColumns(danishModel, entity, { viewName: 'Open', user: reader });
     const { rows } = buildListQuery(danishModel, entity, columns, { page: 0, pageSize: 10 });
     expect(new URLSearchParams(rows).get('$select')).toBe('id,name');
-    expect(buildListColumns(danishModel, entity, 'Open', admin)).toHaveLength(2);
+    expect(buildListColumns(danishModel, entity, { viewName: 'Open', user: admin })).toHaveLength(
+      2,
+    );
   });
 });

@@ -20,8 +20,10 @@ export interface CommandTexts {
 
   filter: string;
   filterColumn: (column: string) => string;
-  sortAscending: string;
-  sortDescending: string;
+  /** Between the first and the last letter in the names of the two ways to sort. */
+  to: string;
+  sortAscending: (to: string) => string;
+  sortDescending: (to: string) => string;
   operator: string;
   equals: string;
   contains: string;
@@ -33,8 +35,17 @@ export interface CommandTexts {
   clearFilter: string;
 }
 
+/** Buttons in dialogs. Always in the app's language. */
+export interface DialogTexts {
+  save: string;
+  delete: string;
+  /** Closes a form without keeping what was filled in. */
+  discard: string;
+}
+
 export interface Texts {
   commands: CommandTexts;
+  dialog: DialogTexts;
 
   home: string;
   openProfile: (name: string) => string;
@@ -75,12 +86,12 @@ export interface Texts {
   about: (attribute: string) => string;
   tabHasErrors: string;
   tabAfterSave: string;
+  errorInTab: (field: string, tab: string, error: string) => string;
   saveFirst: string;
 
   choose: string;
   clear: string;
   noMatches: string;
-  createRecord: string;
 
   openCalendar: string;
   today: string;
@@ -119,14 +130,15 @@ const englishCommands: CommandTexts = {
 
   filter: 'Filter',
   filterColumn: (column) => `Filter ${column}`,
-  sortAscending: 'A to Z',
-  sortDescending: 'Z to A',
+  to: 'to',
+  sortAscending: (to) => `A ${to} Z`,
+  sortDescending: (to) => `Z ${to} A`,
   operator: 'Condition',
   equals: 'Equals',
   contains: 'Contains',
   onDay: 'On this day',
-  isEmpty: 'Is empty',
-  isNotEmpty: 'Is not empty',
+  isEmpty: 'Empty',
+  isNotEmpty: 'Not Empty',
   value: 'Value',
   apply: 'Apply',
   clearFilter: 'Clear',
@@ -152,14 +164,15 @@ const danishCommands: CommandTexts = {
 
   filter: 'Filter',
   filterColumn: (column) => `Filtrer ${column}`,
-  sortAscending: 'A til Å',
-  sortDescending: 'Å til A',
+  to: 'til',
+  sortAscending: (to) => `A ${to} Å`,
+  sortDescending: (to) => `Å ${to} A`,
   operator: 'Betingelse',
   equals: 'Er lig med',
   contains: 'Indeholder',
   onDay: 'På denne dag',
-  isEmpty: 'Er tom',
-  isNotEmpty: 'Er ikke tom',
+  isEmpty: 'Tom',
+  isNotEmpty: 'Ikke tom',
   value: 'Værdi',
   apply: 'Anvend',
   clearFilter: 'Ryd',
@@ -167,6 +180,7 @@ const danishCommands: CommandTexts = {
 
 const english: Texts = {
   commands: englishCommands,
+  dialog: { save: 'Save', delete: 'Delete', discard: 'Cancel' },
 
   home: 'Home',
   openProfile: (name) => `Open profile for ${name}`,
@@ -208,12 +222,12 @@ const english: Texts = {
   about: (attribute) => `About ${attribute}`,
   tabHasErrors: 'Has errors',
   tabAfterSave: 'Available after saving',
+  errorInTab: (field, tab, error) => `${field} on the tab ${tab}: ${error}`,
   saveFirst: 'Save the record first, then you can add related records.',
 
   choose: 'Choose…',
   clear: 'Clear',
   noMatches: 'No matches',
-  createRecord: 'New',
 
   openCalendar: 'Open calendar',
   today: 'Go to today',
@@ -234,6 +248,7 @@ const english: Texts = {
 
 const danish: Texts = {
   commands: danishCommands,
+  dialog: { save: 'Gem', delete: 'Slet', discard: 'Annuller' },
 
   home: 'Hjem',
   openProfile: (name) => `Åbn profil for ${name}`,
@@ -275,12 +290,12 @@ const danish: Texts = {
   about: (attribute) => `Om ${attribute}`,
   tabHasErrors: 'Har fejl',
   tabAfterSave: 'Kan åbnes, når posten er gemt',
+  errorInTab: (field, tab, error) => `${field} på fanen ${tab}: ${error}`,
   saveFirst: 'Gem posten først, så kan du tilføje relaterede poster.',
 
   choose: 'Vælg…',
   clear: 'Ryd',
   noMatches: 'Ingen fundet',
-  createRecord: 'Opret',
 
   openCalendar: 'Åbn kalender',
   today: 'Gå til i dag',

@@ -21,7 +21,11 @@ export function ColumnPanel({ column, list, onClose }: ColumnPanelProps) {
   const words = texts.commands;
   const operators = getOperators(column.field.kind);
   const [filter, setFilter] = useState<ColumnFilter>(
-    list.filters[column.key] ?? { operator: operators[0], value: null },
+    list.filters[column.key] ?? {
+      operator: operators[0],
+      // Yes/no looks like "no" before it is touched, so that is what it means.
+      value: column.field.kind === 'boolean' ? false : null,
+    },
   );
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -49,8 +53,8 @@ export function ColumnPanel({ column, list, onClose }: ColumnPanelProps) {
   return (
     <kit.Stack direction="column" align="between">
       <kit.Stack direction="row" align="between">
-        <kit.Button onClick={() => sortBy(false)}>{words.sortAscending}</kit.Button>
-        <kit.Button onClick={() => sortBy(true)}>{words.sortDescending}</kit.Button>
+        <kit.Button onClick={() => sortBy(false)}>{words.sortAscending(words.to)}</kit.Button>
+        <kit.Button onClick={() => sortBy(true)}>{words.sortDescending(words.to)}</kit.Button>
       </kit.Stack>
       <kit.Picker
         label={words.operator}
@@ -85,10 +89,10 @@ interface FilterValueProps {
 }
 
 function FilterValue({ column, value, errors, onChange }: FilterValueProps) {
-  const { kit, model, texts } = useEav();
+  const { kit, model, preset, texts } = useEav();
   const { field } = column;
   const id = useId();
-  const props = <T extends string | number>(): FieldProps<T> => ({
+  const props = <T extends string | number | boolean>(): FieldProps<T> => ({
     id,
     label: texts.commands.value,
     isLabelHidden: true,
@@ -106,19 +110,14 @@ function FilterValue({ column, value, errors, onChange }: FilterValueProps) {
       return <kit.NumberField {...props<string>()} integer={field.kind === 'integer'} />;
     case 'choice':
       return (
-        <kit.ChoiceField {...props<number>()} placeholder={texts.choose} options={field.options} />
-      );
-    case 'boolean':
-      return (
         <kit.ChoiceField
           {...props<number>()}
-          placeholder={texts.choose}
-          options={[
-            { value: 1, label: texts.yes },
-            { value: 0, label: texts.no },
-          ]}
+          placeholder={preset.showChoiceHint ? texts.choose : null}
+          options={field.options}
         />
       );
+    case 'boolean':
+      return <kit.BooleanField {...props<boolean>()} />;
     case 'date':
     case 'datetime':
       return (

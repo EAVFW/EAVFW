@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildColumnFilter, getOperators } from './filterModel';
-import type { FilterOperator } from './filterModel';
+import type { ColumnFilter, FilterOperator } from './filterModel';
 import { danishModel, permission, rolePermission } from './testManifest';
 import type { FieldKind, FieldModel } from './types';
 
 const name = danishModel.field('Name', permission.attributes.Name);
 const lookup = danishModel.field('Permission', rolePermission.attributes.Permission);
 const ofKind = (kind: FieldKind): FieldModel => ({ ...name, logicalName: 'x', kind });
-const build = (field: FieldModel, operator: FilterOperator, value: string | number | null) =>
+const build = (field: FieldModel, operator: FilterOperator, value: ColumnFilter['value']) =>
   buildColumnFilter(danishModel, field, { operator, value });
 const filter = (text: string | null) => ({ ok: true, filter: text });
 
@@ -31,7 +31,8 @@ describe('buildColumnFilter', () => {
       reason: 'notANumber',
     });
     expect(build(ofKind('choice'), 'equals', 0)).toEqual(filter('x eq 0'));
-    expect(build(ofKind('boolean'), 'equals', 0)).toEqual(filter('x eq false'));
+    expect(build(ofKind('boolean'), 'equals', true)).toEqual(filter('x eq true'));
+    expect(build(ofKind('boolean'), 'equals', false)).toEqual(filter('x eq false'));
   });
 
   it('covers the whole day', () => {

@@ -1,6 +1,6 @@
-import type { EntityDefinition } from '@eavfw/manifest';
+import type { AttributeDefinition, EntityDefinition } from '@eavfw/manifest';
 
-import { EntityModel, getNavigationName } from './EntityModel';
+import { EntityModel, getFieldKind, getNavigationName } from './EntityModel';
 import { isAllowed } from './roles';
 import type { ListColumnModel } from './types';
 
@@ -44,21 +44,36 @@ export function pickView(entity: EntityDefinition, user: User, wanted?: string):
 
 const SORT_DIRECTIONS = ['ascending', 'descending'] as const;
 
+export interface ListColumnOptions {
+  /** Leave out to use the first view. Null for none. */
+  viewName?: string | null;
+  user?: User;
+  /** See `Preset`. */
+  showSystemColumns?: boolean;
+}
+
 /**
- * Columns of a view, or every attribute except the key and row version when the entity has no
- * view. Columns the user has no role for are left out, so their values are never asked for.
+ * Columns of a view, or every attribute when the entity has no view. Columns the user has no role
+ * for are left out, so their values are never asked for.
  */
 export function buildListColumns(
   model: EntityModel,
   entity: EntityDefinition,
-  viewName: string | null = Object.keys(entity.views ?? {})[0] ?? null,
-  user: User = null,
+  options: ListColumnOptions = {},
 ): ListColumnModel[] {
+  const { viewName = Object.keys(entity.views ?? {})[0] ?? null } = options;
+  const { user = null, showSystemColumns = false } = options;
   const attributes = model.attributes(entity);
   const view = viewName === null ? undefined : entity.views?.[viewName]?.columns;
+  const isSystemColumn = ({ isPrimaryKey, isRowVersion }: AttributeDefinition) =>
+    isPrimaryKey === true || isRowVersion === true;
   return Object.keys(view ?? attributes)
-    .filter((key) => attributes[key] && !attributes[key].isPrimaryKey)
-    .filter((key) => view || !attributes[key].isRowVersion)
+    .filter((key) => attributes[key])
+    .filter((key) =>
+      isSystemColumn(attributes[key])
+        ? !view && showSystemColumns
+        : getFieldKind(attributes[key]) !== 'unsupported',
+    )
     .filter((key) => view?.[key]?.visible !== false && isAllowed(view?.[key]?.roles, user))
     .map((key) => {
       const attribute = attributes[key];
@@ -72,8 +87,7 @@ export function buildListColumns(
         icon: ((overrides.iconName ?? attribute.iconName) as string | undefined) ?? null,
         defaultSort: SORT_DIRECTIONS.find((direction) => direction === overrides.sorted) ?? null,
       };
-    })
-    .filter((column) => column.field.kind !== 'unsupported');
+    });
 }
 
 /** Quote a value for an OData filter. */

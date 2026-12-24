@@ -41,18 +41,57 @@ it('disables both ways to save together', () => {
   expect(save).toMatchObject({ isDisabled: true, more: { commands: [{ isDisabled: true }] } });
 });
 
-it('takes words for the commands from the manifest', () => {
-  const localization = {
-    new: { value: 'add', locale: { '1030': { value: 'tilføj' } } },
-    SaveAndClose: { value: 'done' },
-  };
-  const manifest = { entities: {}, localization } as unknown as ManifestDefinition;
-  const { commands } = withManifestWords(
-    getTexts('1030', 'english'),
-    new EntityModel(manifest, '1030'),
-  );
-  expect(commands.create).toBe('Tilføj');
-  expect(commands.createOf('Opgave')).toBe('Tilføj Opgave');
-  expect(commands.saveAndClose).toBe('Done');
-  expect(commands.delete).toBe('Delete');
+describe('withManifestWords', () => {
+  const textsWith = (localization: object) =>
+    withManifestWords(
+      getTexts('1030', 'english'),
+      new EntityModel({ entities: {}, localization } as unknown as ManifestDefinition, '1030'),
+    );
+
+  it('names the commands, with a capital letter', () => {
+    const { commands } = textsWith({
+      new: { value: 'add', locale: { '1030': { value: 'tilføj' } } },
+      SaveAndClose: { value: 'done' },
+    });
+    expect(commands.create).toBe('Tilføj');
+    expect(commands.createOf('Opgave')).toBe('Tilføj Opgave');
+    expect(commands.saveAndClose).toBe('Done');
+    expect(commands.delete).toBe('Delete');
+  });
+
+  it('writes the column panel and the messages as the manifest has them', () => {
+    const { commands, saved, notSaved } = textsWith({
+      to: { value: 'til' },
+      contains: { value: 'har' },
+      eq: { value: 'er' },
+      'eq null': { value: 'uden værdi' },
+      'ne null': { value: 'med værdi' },
+      apply: { value: 'brug' },
+      clear: { value: 'nulstil' },
+      entitySaved: { value: 'så er den gemt' },
+      entitySavedErr: { value: 'det gik ikke' },
+    });
+    expect(commands.sortAscending(commands.to)).toBe('A til Z');
+    expect(commands.sortDescending(commands.to)).toBe('Z til A');
+    expect(commands).toMatchObject({
+      contains: 'har',
+      equals: 'er',
+      isEmpty: 'uden værdi',
+      isNotEmpty: 'med værdi',
+      apply: 'brug',
+      clearFilter: 'nulstil',
+    });
+    expect([saved, notSaved]).toEqual(['så er den gemt', 'det gik ikke']);
+  });
+
+  it("keeps dialogs in the app's language unless the manifest has the word", () => {
+    expect(textsWith({}).commands.save).toBe('Save');
+    expect(textsWith({}).dialog).toEqual({ save: 'Gem', delete: 'Slet', discard: 'Annuller' });
+    const words = {
+      save: { value: 'arkivér' },
+      Delete: { value: 'fjern' },
+      close: { value: 'luk' },
+    };
+    expect(textsWith(words).dialog).toEqual({ save: 'Arkivér', delete: 'Fjern', discard: 'Luk' });
+  });
 });

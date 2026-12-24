@@ -58,7 +58,7 @@ export function LookupControl({ field, entityName, state, ...props }: LookupCont
           empty: lookup.error ? texts.notLoaded : texts.noMatches,
           loading: texts.loading,
           choose: texts.choose,
-          create: texts.createRecord,
+          create: texts.commands.create,
         }}
       />
       {isCreating && (

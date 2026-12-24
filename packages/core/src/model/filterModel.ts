@@ -9,8 +9,8 @@ export type FilterOperator = 'contains' | 'equals' | 'onDay' | 'isEmpty' | 'isNo
 /** What the column panel has set for one column. */
 export interface ColumnFilter {
   operator: FilterOperator;
-  /** As the field reports it: text, a choice's number or a date. Null when not filled in. */
-  value: string | number | null;
+  /** As the field reports it: text, a choice's number, yes/no or a date. Null when not filled in. */
+  value: string | number | boolean | null;
 }
 
 /** What makes sense for a kind of value. The first is what the panel starts with. */
@@ -63,7 +63,7 @@ export function buildColumnFilter(
     case 'choice':
       return accept(`${name} eq ${Number(value)}`);
     case 'boolean':
-      return accept(`${name} eq ${Number(value) === 1}`);
+      return accept(`${name} eq ${value === true}`);
     case 'date':
     case 'datetime':
       return accept(onDay(name, text, field.kind === 'datetime'));

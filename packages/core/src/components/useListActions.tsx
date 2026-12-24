@@ -71,7 +71,7 @@ export function useListActions(
         isOpen={deletion.isAsking}
         title={texts.deleteTitle(count)}
         text={texts.deleteText}
-        confirmLabel={texts.commands.delete}
+        confirmLabel={texts.dialog.delete}
         onConfirm={deletion.confirm}
         onCancel={deletion.cancel}
       />

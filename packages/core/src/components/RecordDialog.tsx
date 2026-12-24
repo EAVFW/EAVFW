@@ -37,9 +37,9 @@ export function RecordDialog({ entityName, onDone, onClose }: RecordDialogProps)
       footer={
         <kit.Stack direction="row" align="end">
           <kit.Button intent="primary" onClick={done}>
-            {buttons.save ?? texts.commands.save}
+            {buttons.save ?? texts.dialog.save}
           </kit.Button>
-          <kit.Button onClick={onClose}>{buttons.cancel ?? texts.cancel}</kit.Button>
+          <kit.Button onClick={onClose}>{buttons.cancel ?? texts.dialog.discard}</kit.Button>
         </kit.Stack>
       }
       texts={{ close: texts.close }}

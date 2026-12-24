@@ -56,24 +56,44 @@ export function buildSaveCommand(words: CommandTexts, state: SaveState): Standar
 
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** Words for the standard commands in the manifest's `localization` win over the built-in ones. */
+/**
+ * Words in the manifest's `localization` win over the built-in ones. Names of commands start with a
+ * capital letter; the rest is written as the manifest has it, as in `@eavfw/apps`.
+ */
 export function withManifestWords(texts: Texts, { manifest, locale }: EntityModel): Texts {
   const word = (key: string): string | undefined => {
     const entry = manifest.localization?.[key];
-    const value = (entry?.locale?.[locale] ?? entry)?.value;
-    return value === undefined ? undefined : capitalize(value);
+    return (entry?.locale?.[locale] ?? entry)?.value;
   };
-  const { commands } = texts;
-  const create = word('new');
+  const name = (key: string): string | undefined => {
+    const text = word(key);
+    return text === undefined ? undefined : capitalize(text);
+  };
+  const { commands, dialog } = texts;
+  const create = name('new');
   return {
     ...texts,
+    saved: word('entitySaved') ?? texts.saved,
+    notSaved: word('entitySavedErr') ?? texts.notSaved,
     commands: {
       ...commands,
       create: create ?? commands.create,
       createOf: create ? (entity) => `${create} ${entity}` : commands.createOf,
-      save: word('save') ?? commands.save,
-      saveAndClose: word('SaveAndClose') ?? commands.saveAndClose,
-      delete: word('Delete') ?? commands.delete,
+      save: name('save') ?? commands.save,
+      saveAndClose: name('SaveAndClose') ?? commands.saveAndClose,
+      delete: name('Delete') ?? commands.delete,
+      to: word('to') ?? commands.to,
+      contains: word('contains') ?? commands.contains,
+      equals: word('eq') ?? commands.equals,
+      isEmpty: word('eq null') ?? commands.isEmpty,
+      isNotEmpty: word('ne null') ?? commands.isNotEmpty,
+      apply: word('apply') ?? commands.apply,
+      clearFilter: word('clear') ?? commands.clearFilter,
+    },
+    dialog: {
+      save: name('save') ?? dialog.save,
+      delete: name('Delete') ?? dialog.delete,
+      discard: name('close') ?? dialog.discard,
     },
   };
 }
