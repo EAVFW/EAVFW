@@ -1,6 +1,7 @@
 /** Configuration for a single ribbon button (visibility, disabled state, quick-create support). */
 export type RibbonViewItemInfo = {
-  visible?: boolean;
+  /** An expression is written as a text, e.g. `"@equals(formvalue('status'), 0)"`. */
+  visible?: boolean | string;
   disabled?: boolean;
   supportQuickCreate?: boolean;
   visibleOnCard?: boolean;

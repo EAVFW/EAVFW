@@ -257,7 +257,7 @@ export const RibbonContextProvider = ({
               button.onClick = useCallback(
                 (ev?: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) => {
                   const runner = (async () => {
-                    const actions = button.workflow!.actions as Record<
+                    const actions = (button.workflow as Record<string, unknown>).actions as Record<
                       string,
                       Record<string, unknown>
                     >;
