@@ -17,7 +17,7 @@ export interface FormTabsState {
 
 /** @param wantedKey - The tab to start on, e.g. from the address. */
 export function useFormTabs(
-  { tabs, openTabs, errors }: RecordFormState,
+  { tabs, openTabs, areTabsLocked, errors }: RecordFormState,
   wantedKey: string | null = null,
 ): FormTabsState {
   const { texts } = useEav();
@@ -32,7 +32,7 @@ export function useFormTabs(
       errorHint: getFields([tab]).some((field) => errors.fields[field.logicalName])
         ? texts.tabHasErrors
         : null,
-      disabledHint: openTabs.includes(tab) ? null : texts.tabAfterSave,
+      disabledHint: areTabsLocked ? texts.tabAfterSave : null,
     })),
     selected: openTabs.find((tab) => tab.key === key) ?? openTabs[0] ?? null,
     select: setChosenKey,

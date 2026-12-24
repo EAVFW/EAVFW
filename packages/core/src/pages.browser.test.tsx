@@ -204,14 +204,19 @@ describe('list', () => {
   });
 });
 
+const lockedTabs = () =>
+  page
+    .getByRole('tab')
+    .elements()
+    .filter((tab) => tab.ariaDisabled === 'true').length;
+
 describe('record', () => {
   it('creates a record and opens it without asking about the changes', async () => {
     await open('/task');
     await button('New').click();
     await isAt('/task/new');
-    await expect
-      .element(page.getByRole('tab', { name: 'More' }))
-      .toHaveAttribute('aria-disabled', 'true');
+    await expect.element(page.getByRole('tab', { name: 'More' })).toBeVisible();
+    expect(lockedTabs()).toBe(2);
     await textbox('Name').fill('Paint');
     await textbox('Hours').fill('2.5');
     await page.getByLabelText('Due').fill('2026-03-04');
@@ -222,6 +227,7 @@ describe('record', () => {
     await expect.element(page.getByText('Saved')).toBeVisible();
     await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument();
     await expect.element(page.getByRole('heading', { name: 'Paint' })).toBeVisible();
+    await expect.poll(lockedTabs).toBe(0);
     expect(server.sent('POST')[0].body).toEqual({
       name: 'Paint',
       hours: 2.5,
