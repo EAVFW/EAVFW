@@ -1,5 +1,5 @@
 import { useEav } from '../EavProvider';
-import type { FieldControlProps } from './controlProps';
+import type { FieldControlProps } from './fieldControlProps';
 
 /** A time of day. The server has seconds; they are shown when they are not 0. */
 export function TimeControl({ shared }: FieldControlProps<string>) {

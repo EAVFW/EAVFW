@@ -5,7 +5,7 @@ import { useEav } from '../EavProvider';
 import { useExpressionScope } from '../hooks/useExpressionScope';
 import { getNavigationName } from '../model/EntityModel';
 import { getDialogFormNames } from '../model/formModel';
-import type { FieldControlProps } from './controlProps';
+import type { FieldControlProps } from './fieldControlProps';
 import { getLookupFilter } from './lookupFilter';
 import { LookupPicker } from './LookupPicker';
 

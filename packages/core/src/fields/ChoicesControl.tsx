@@ -1,5 +1,5 @@
 import { useEav } from '../EavProvider';
-import type { FieldControlProps } from './controlProps';
+import type { FieldControlProps } from './fieldControlProps';
 import { useChoices } from './useChoices';
 
 export function ChoicesControl({ field, state, shared }: FieldControlProps<number[]>) {

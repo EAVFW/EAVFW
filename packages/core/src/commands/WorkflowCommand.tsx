@@ -2,7 +2,6 @@ import { ActionDialog } from '../components/ActionDialog';
 import { FormColumns } from '../components/FormContent';
 import { useRecordForm } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
-import { useAppInfo } from '../hooks/useAppInfo';
 import { useCommand } from '../hooks/useCommand';
 import type { IconDrawing, IconName } from '../kit';
 import type { WorkflowInput } from '../model/workflowInput';
@@ -55,11 +54,10 @@ interface InputDialogProps {
 }
 
 function InputDialog({ title, command, input }: InputDialogProps) {
-  const { kit, model, texts } = useEav();
+  const { kit, texts } = useEav();
   const { error, start, close } = command;
-  const entityName = useAppInfo().entityName ?? model.entities[0].logicalName;
   const { form, defaults, toPayload } = input;
-  const state = useRecordForm({ entityName, form, defaults, isDraft: true });
+  const state = useRecordForm({ entityName: null, form, defaults, isDraft: true });
   const check = () => (state.check() ? undefined : start(toPayload(state.getNewRecord())));
   return (
     <ActionDialog

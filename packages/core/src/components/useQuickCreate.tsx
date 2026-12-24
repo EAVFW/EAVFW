@@ -29,28 +29,26 @@ export function useQuickCreate(
 ): QuickCreate {
   const { entity } = list;
   const added = useAddedRecords(entity.logicalName);
-  /** Which of the records is open. The number after the last one is a new one. */
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  /** A new record, or the index of one that is filled in already. */
+  const [opened, setOpened] = useState<'new' | number | null>(null);
   const formName = added.canAdd ? getQuickCreateForm(entity, ribbon) : null;
-  const count = added.records.length;
-  const hasRecords = count > 0;
+  const hasRecords = added.records.length > 0;
 
-  const close = () => setOpenIndex(null);
+  const close = () => setOpened(null);
   const keep = (record: Values) => {
-    if (openIndex === null) return;
-    if (openIndex < count) added.replace(openIndex, record);
-    else added.add(record);
+    if (opened === 'new') added.add(record);
+    else if (opened !== null) added.replace(opened, record);
     close();
   };
   return {
     formName,
-    open: () => setOpenIndex(count),
-    records: hasRecords && <AddedRecords list={list} added={added} onOpen={setOpenIndex} />,
-    dialog: formName && openIndex !== null && (
+    open: () => setOpened('new'),
+    records: hasRecords && <AddedRecords list={list} added={added} onOpen={setOpened} />,
+    dialog: formName && opened !== null && (
       <RecordDialog
         entityName={entity.logicalName}
         formName={formName}
-        defaults={added.records[openIndex]}
+        defaults={opened === 'new' ? undefined : added.records[opened]}
         knownLookup={lookupName}
         onDone={keep}
         onClose={close}

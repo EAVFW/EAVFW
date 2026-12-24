@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { useEav } from '../EavProvider';
 import { toNumberText } from '../model/numberText';
-import type { FieldControlProps } from './controlProps';
+import type { FieldControlProps } from './fieldControlProps';
 import { fromPercentText, toPercentText } from './percent';
 
 export function NumberControl({ field, state, shared }: FieldControlProps<number | string>) {

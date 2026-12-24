@@ -1,5 +1,5 @@
 import { useEav } from '../EavProvider';
-import type { FieldControlProps } from './controlProps';
+import type { FieldControlProps } from './fieldControlProps';
 import { getTextLink } from './textLink';
 
 export function TextControl({ field, shared }: FieldControlProps<string>) {

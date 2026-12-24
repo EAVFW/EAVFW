@@ -29,14 +29,16 @@ export interface LookupPickerProps extends FieldProps<string> {
   onDraft: (draft: Values) => void;
 }
 
+/** Where the making of a new record has come to. */
+type Creation = 'none' | 'choosingForm' | { formName: string | undefined };
+
 /** Search, choose or clear a record, open it, or make a new one that is saved with this one. */
 export function LookupPicker(props: LookupPickerProps) {
   const { entityName, record, draft, filter, canCreate, formNames, onDraft, ...rest } = props;
   const { isLinkHidden, ...field } = rest;
   const { kit, model, texts } = useEav();
   const entity = model.get(entityName);
-  /** The form a new record is made with; `null` until one is chosen, `false` when none is made. */
-  const [creating, setCreating] = useState<{ formName?: string } | null | false>(false);
+  const [creation, setCreation] = useState<Creation>('none');
   const id = draft ? null : field.value;
   const lookup = useLookup({ entityName, selectedId: id, selectedRecord: record, filter });
 
@@ -72,7 +74,7 @@ export function LookupPicker(props: LookupPickerProps) {
   };
   const create = () => {
     close();
-    setCreating(formNames.length > 1 && !draft ? null : { formName: formNames[0] });
+    setCreation(formNames.length > 1 && !draft ? 'choosingForm' : { formName: formNames[0] });
   };
   const draftLabel = draft && String(draft[model.primaryField(entity)] || texts.unnamed);
   const label = draftLabel ?? lookup.selectedLabel;
@@ -102,23 +104,23 @@ export function LookupPicker(props: LookupPickerProps) {
           create: texts.commands.create,
         }}
       />
-      {creating === null && (
+      {creation === 'choosingForm' && (
         <FormChoice
           entity={entity}
           formNames={formNames}
-          onChoose={(formName) => setCreating({ formName })}
-          onClose={() => setCreating(false)}
+          onChoose={(formName) => setCreation({ formName })}
+          onClose={() => setCreation('none')}
         />
       )}
-      {creating && (
+      {typeof creation === 'object' && (
         <RecordDialog
           entityName={entityName}
-          formName={creating.formName}
+          formName={creation.formName}
           defaults={draft ?? undefined}
-          onClose={() => setCreating(false)}
+          onClose={() => setCreation('none')}
           onDone={(values) => {
             onDraft(values);
-            setCreating(false);
+            setCreation('none');
           }}
         />
       )}

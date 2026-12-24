@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 
 import { useEav } from '../EavProvider';
-import type { FieldControlProps } from './controlProps';
+import type { FieldControlProps } from './fieldControlProps';
 import { readAsBase64 } from './readAsBase64';
 
 /** A file that is a value on the record itself. Its name is known only right after it is chosen. */

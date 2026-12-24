@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useClientContext } from '@eavfw/manifest';
-import type { FormDefinition } from '@eavfw/manifest';
+import type { EntityDefinition, FormDefinition } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
 import { getFields, getFormName } from '../model/formModel';
@@ -21,6 +21,16 @@ import type { Values } from './values';
 
 const NOTHING: Values = {};
 
+/** Whose form it is when it is nobody's. */
+const NO_ENTITY: EntityDefinition = {
+  logicalName: '',
+  schemaName: '',
+  collectionSchemaName: '',
+  displayName: '',
+  pluralName: '',
+  attributes: {},
+};
+
 const toSettings = (form: FormDefinition | undefined) =>
   form?.columns as unknown as Record<string, Settings> | undefined;
 
@@ -28,7 +38,8 @@ const getEntries = (form: FormModel): Record<string, Settings> =>
   Object.fromEntries(getFields(form.tabs).map(({ key, settings }) => [key, settings]));
 
 export interface RecordFormOptions {
-  entityName: string;
+  /** Null for a `form` that asks for something else than a record. It is checked, but not saved. */
+  entityName: string | null;
   /** Leave out to create a new record. */
   recordId?: string;
   /** Leave out to use the first form. */
@@ -48,7 +59,7 @@ export function useRecordForm(options: RecordFormOptions) {
   const { entityName, recordId, formName, form: given, defaults, isDraft = false } = options;
   const { knownLookup } = options;
   const { model } = useEav();
-  const entity = model.get(entityName);
+  const entity = entityName === null ? NO_ENTITY : model.get(entityName);
   const { onRequestInit } = useClientContext();
   const entries = useMemo(
     () => (given ? getEntries(given) : toSettings(entity.forms?.[getFormName(entity, formName)])),
@@ -74,7 +85,7 @@ export function useRecordForm(options: RecordFormOptions) {
     values,
     stored: record ?? NOTHING,
   });
-  const askApp = useSaveChecks(entityName);
+  const askApp = useSaveChecks(entity.logicalName);
 
   const check = (only?: TabModel[]): SaveErrors | null => {
     const newest = getNewestValues();
@@ -108,7 +119,7 @@ export function useRecordForm(options: RecordFormOptions) {
       if (invalid) return { ok: false, errors: invalid };
       const result = await saveRecord({
         model,
-        entityName,
+        entityName: entity.logicalName,
         recordId: savedId,
         values: savedId ? sent.changes : sentValues,
         baseUrl: recordValues.baseUrl,

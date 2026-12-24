@@ -1,6 +1,6 @@
 import { HtmlBlock } from '../components/HtmlBlock';
 import { useEav } from '../EavProvider';
-import type { FieldControlProps } from './controlProps';
+import type { FieldControlProps } from './fieldControlProps';
 
 /** Shown as it looks when it cannot be changed, else as the text it is. */
 export function HtmlControl({ field, shared }: FieldControlProps<string>) {

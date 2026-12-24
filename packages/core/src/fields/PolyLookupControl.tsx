@@ -2,7 +2,7 @@ import { Missing } from '../components/Missing';
 import { useEav } from '../EavProvider';
 import { useExpressionScope } from '../hooks/useExpressionScope';
 import { getDialogFormNames } from '../model/formModel';
-import type { FieldControlProps } from './controlProps';
+import type { FieldControlProps } from './fieldControlProps';
 import { getLookupFilter } from './lookupFilter';
 import { LookupPicker } from './LookupPicker';
 import { usePolyLookup } from './usePolyLookup';
