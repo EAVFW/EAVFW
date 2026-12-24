@@ -59,6 +59,7 @@ function OpenDialog({
   title,
   size,
   isAlert,
+  closesOnClickOutside,
   footer,
   texts,
   children,
@@ -82,17 +83,21 @@ function OpenDialog({
         event.preventDefault();
         onClose();
       }}
+      // Focus must stay inside, or the browser closes the dialog itself on Escape.
+      onMouseDown={(event) => event.target === event.currentTarget && event.preventDefault()}
       onClick={(event) => {
-        if (!isAlert && event.target === event.currentTarget) onClose();
+        if (closesOnClickOutside && event.target === event.currentTarget) onClose();
       }}
     >
       <div style={{ padding: 16 }}>
         <h2 id={titleId}>{title}</h2>
         {children}
         <div>{footer}</div>
-        <button type="button" onClick={onClose}>
-          {texts.close}
-        </button>
+        {texts.close && (
+          <button type="button" onClick={onClose}>
+            {texts.close}
+          </button>
+        )}
       </div>
     </dialog>
   );

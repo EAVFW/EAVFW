@@ -72,6 +72,8 @@ export interface UserInfo {
   name: string;
   /** Second line of the badge, e.g. the email. Null when it would repeat the name. */
   detail: string | null;
+  /** For the profile box. Null when the server only knows the name in the badge. */
+  fullName: string | null;
   roles: string[];
   /** Leaves the app: an ordinary link, not `onNavigate`. */
   signOutHref: string;
@@ -227,17 +229,20 @@ export interface LoadingProps {
   shape: 'form' | 'inline';
 }
 
-/** Modal. Traps focus, returns it on close. Escape and the X call `onClose`. */
+/** Modal. Traps focus, returns it on close. Escape always calls `onClose`, and so does the X. */
 export interface DialogProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
   size: 'small' | 'large';
-  /** An alert demands an answer: a click outside does not close it. */
+  /** An alert demands an answer. */
   isAlert: boolean;
+  /** Off unless nothing can be lost. */
+  closesOnClickOutside?: boolean;
   /** Buttons, main action first. */
   footer: ReactNode;
-  texts: { close: string };
+  /** Null for no X. The main action then has focus from the start. */
+  texts: { close: string | null };
   children?: ReactNode;
 }
 

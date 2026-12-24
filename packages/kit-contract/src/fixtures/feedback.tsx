@@ -1,6 +1,7 @@
 import type { DialogProps, UiKit } from '@eavfw/core/kit';
 
 import type { Fixture, Recorder } from '../types';
+import { DATE_TEXTS, GENRES } from './fields';
 import { makeLookup } from './lookup';
 import { Box, Keep, LONG_TEXT, LONG_WORD, makeField } from './shared';
 
@@ -64,7 +65,12 @@ export const loading: Fixture[] = [
 function drawDialog(
   kit: UiKit,
   record: Recorder,
-  props: Pick<DialogProps, 'title' | 'size' | 'isAlert' | 'children'>,
+  {
+    hasNoCross,
+    ...props
+  }: Pick<DialogProps, 'title' | 'size' | 'isAlert' | 'closesOnClickOutside' | 'children'> & {
+    hasNoCross?: boolean;
+  },
   action: { label: string; intent: 'primary' | 'danger' },
 ) {
   return (
@@ -92,7 +98,7 @@ function drawDialog(
                   <kit.Button onClick={close}>Annuller</kit.Button>
                 </kit.Stack>
               }
-              texts={{ close: 'Luk' }}
+              texts={{ close: hasNoCross ? null : 'Luk' }}
             />
           </>
         );
@@ -118,6 +124,23 @@ export const dialog: Fixture[] = [
       ),
   },
   {
+    name: 'Uden kryds, kan lukkes udenfor',
+    render: (kit, record) =>
+      drawDialog(
+        kit,
+        record,
+        {
+          title: 'Data er ikke gemt',
+          size: 'small',
+          isAlert: true,
+          closesOnClickOutside: true,
+          hasNoCross: true,
+          children: 'Vil du gemme?',
+        },
+        { label: 'Gem', intent: 'primary' },
+      ),
+  },
+  {
     name: 'Stor med felter',
     render: (kit, record) =>
       drawDialog(
@@ -131,10 +154,23 @@ export const dialog: Fixture[] = [
             <>
               <Keep initial={null as string | null}>
                 {(value, setValue) => (
-                  <kit.TextField {...makeField('dialog-navn', 'Navn', value, setValue)} />
+                  <kit.TextField
+                    {...makeField('dialog-navn', 'Navn', value, setValue)}
+                    description={{ text: 'Som på titelbladet.', buttonLabel: 'Om navnet' }}
+                  />
                 )}
               </Keep>
               {makeLookup(kit, record, { id: 'dialog-vejleder', label: 'Vejleder' })}
+              <kit.DateField
+                {...makeField<string>('dialog-dato', 'Født', null, record('onChange'))}
+                withTime={false}
+                culture="da-DK"
+                texts={DATE_TEXTS}
+              />
+              <kit.ChoiceField
+                {...makeField<number>('dialog-genre', 'Genre', null, record('onChange'))}
+                options={GENRES}
+              />
             </>
           ),
         },

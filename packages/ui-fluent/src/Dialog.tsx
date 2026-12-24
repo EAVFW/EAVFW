@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import {
   Dialog as FluentDialog,
   DialogBody,
@@ -20,21 +21,28 @@ const useStyles = makeStyles({
   footer: { gridColumn: '1 / -1' },
 });
 
+/** Focus must stay inside, or Escape no longer reaches the dialog. */
+const keepFocus = (event: MouseEvent) => event.preventDefault();
+
 export function Dialog(props: DialogProps) {
-  const { isOpen, onClose, title, size, isAlert, footer, texts, children } = props;
+  const { isOpen, onClose, title, size, closesOnClickOutside, footer, texts, children } = props;
   const styles = useStyles();
   return (
     <FluentDialog
       open={isOpen}
-      modalType={isAlert ? 'alert' : 'modal'}
+      modalType={closesOnClickOutside ? 'modal' : 'alert'}
       onOpenChange={(_, data) => !data.open && onClose()}
     >
-      <DialogSurface className={mergeClasses(styles.surface, size === 'large' && styles.large)}>
+      <DialogSurface
+        role={props.isAlert ? 'alertdialog' : 'dialog'}
+        className={mergeClasses(styles.surface, size === 'large' && styles.large)}
+        backdrop={{ onMouseDown: keepFocus }}
+      >
         <FocusReturn />
         <DialogBody>
           <DialogTitle
             className={styles.title}
-            action={<CloseButton label={texts.close} onClick={onClose} />}
+            action={texts.close ? <CloseButton label={texts.close} onClick={onClose} /> : null}
           >
             {title}
           </DialogTitle>

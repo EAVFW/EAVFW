@@ -9,7 +9,7 @@ import { cn, control } from './cn';
 import { TextField } from './fields';
 import { FieldShell } from './FieldShell';
 import { IconButton } from './ui/button';
-import { PopoverBox } from './ui/popover';
+import { PopoverBox, PopoverRoot } from './ui/popover';
 
 /** Typed in the browser's own date input, or chosen in a calendar in the app's language. */
 export function DateField(props: DateFieldProps) {
@@ -42,7 +42,7 @@ function DateInput(props: DateFieldProps) {
           )}
         />
         {!readOnly && (
-          <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
+          <PopoverRoot open={isOpen} onOpenChange={setIsOpen}>
             <Popover.Trigger asChild>
               <IconButton label={texts.openCalendar} className="absolute right-0.5 top-0.5">
                 <CalendarIcon aria-hidden className="h-4 w-4" />
@@ -67,7 +67,7 @@ function DateInput(props: DateFieldProps) {
                 </IconButton>
               </Popover.Close>
             </PopoverBox>
-          </Popover.Root>
+          </PopoverRoot>
         )}
       </div>
     </FieldShell>

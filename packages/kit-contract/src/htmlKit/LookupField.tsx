@@ -15,6 +15,8 @@ export function LookupField(props: LookupFieldProps) {
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && isOpen) {
       event.stopPropagation();
+      // Or the browser closes a dialog around it.
+      event.preventDefault();
       onOpenChange(false);
     }
     if (event.key === 'ArrowDown') {

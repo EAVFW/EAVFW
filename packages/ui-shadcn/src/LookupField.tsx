@@ -8,7 +8,7 @@ import type { LookupFieldProps } from '@eavfw/core/kit';
 import { cn, control, insetFocusRing } from './cn';
 import { FieldShell } from './FieldShell';
 import { IconButton } from './ui/button';
-import { PopoverBox } from './ui/popover';
+import { PopoverBox, PopoverRoot } from './ui/popover';
 
 /**
  * Shows the chosen name until something is typed. The list stays beside the field in the document,
@@ -36,7 +36,7 @@ export function LookupField(props: LookupFieldProps) {
   };
   return (
     <FieldShell field={props}>
-      <Popover.Root open={isOpen} onOpenChange={onOpenChange}>
+      <PopoverRoot open={isOpen} onOpenChange={onOpenChange}>
         <Popover.Anchor ref={box} className="relative">
           <input
             {...controlProps(props)}
@@ -98,7 +98,7 @@ export function LookupField(props: LookupFieldProps) {
         >
           <LookupList {...props} listId={listId} activeIndex={activeIndex} />
         </PopoverBox>
-      </Popover.Root>
+      </PopoverRoot>
     </FieldShell>
   );
 }

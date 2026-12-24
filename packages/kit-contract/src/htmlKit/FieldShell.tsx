@@ -27,6 +27,13 @@ function Description({ text, buttonLabel }: { text: string; buttonLabel: string 
         aria-label={buttonLabel}
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !isOpen) return;
+          event.stopPropagation();
+          // Or the browser closes a dialog around it.
+          event.preventDefault();
+          setIsOpen(false);
+        }}
       />
       {isOpen && <span role="note">{text}</span>}
     </>

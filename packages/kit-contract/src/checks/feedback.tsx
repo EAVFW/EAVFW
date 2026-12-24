@@ -1,7 +1,8 @@
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import type { Locator } from 'vitest/browser';
 
-import { button, click, expectVisible, isDisabled, press, said } from './queries';
+import { button, click, expectVisible, isDisabled, isDrawn, press, said } from './queries';
 import type { Check } from './stage';
 
 const LIVE = '[role=alert], [role=status], [aria-live=polite], [aria-live=assertive]';
@@ -76,6 +77,7 @@ export const loading: Check[] = [
 
 const alert = () => page.getByRole('alertdialog', { name: 'Slet 2 poster?' });
 const form = () => page.getByRole('dialog', { name: 'Opret forfatter' });
+const question = () => page.getByRole('alertdialog', { name: 'Data er ikke gemt' });
 
 export const dialog: Check[] = [
   {
@@ -135,13 +137,45 @@ export const dialog: Check[] = [
     },
   },
   {
-    name: 'does not close an alert on a click outside',
+    name: 'stays on a click outside, and still closes on Escape',
     run: async ({ show, callsTo }) => {
-      await show('Kræver svar');
-      await expectVisible(alert(), 'the dialog is not shown');
+      for (const [name, dialogOf] of [
+        ['Kræver svar', alert],
+        ['Stor med felter', form],
+      ] as const) {
+        await show(name);
+        await expectVisible(dialogOf(), 'the dialog is not shown');
+        const before = callsTo('onClose').length;
+        await clickCorner();
+        expect(callsTo('onClose'), `${name}: a click outside closes it`).toHaveLength(before);
+        await expectVisible(dialogOf(), `${name}: gone after a click outside`);
+        await userEvent.keyboard('{Escape}');
+        expect(callsTo('onClose'), `${name}: Escape is dead after a click outside`).toHaveLength(
+          before + 1,
+        );
+      }
+    },
+  },
+  {
+    name: 'closes on a click outside when it is asked to',
+    run: async ({ show, callsTo }) => {
+      await show('Uden kryds, kan lukkes udenfor');
+      await expectVisible(question(), 'the dialog is not shown');
       await clickCorner();
-      expect(callsTo('onClose'), 'a click outside closes the alert').toEqual([]);
-      await expectVisible(alert(), 'the alert is gone after a click outside');
+      expect(callsTo('onClose'), 'a click outside does not close it once').toHaveLength(1);
+    },
+  },
+  {
+    name: 'starts on the main button when it has no X',
+    run: async ({ show }) => {
+      await show('Uden kryds, kan lukkes udenfor');
+      await expectVisible(question(), 'the dialog is not shown');
+      await expect
+        .poll(() => document.activeElement, { message: 'the main button does not have focus' })
+        .toBe(button('Gem').element());
+      expect(question().getByRole('button').elements(), 'there is a button too many').toHaveLength(
+        2,
+      );
     },
   },
   {
@@ -156,6 +190,34 @@ export const dialog: Check[] = [
       ]);
       await expectVisible(form(), 'choosing in the field takes the dialog away');
       expect(callsTo('onClose'), 'choosing in the field closes the dialog').toEqual([]);
+    },
+  },
+  {
+    name: 'closes only the pop-up inside on Escape',
+    run: async ({ show, callsTo }) => {
+      await show('Stor med felter');
+      await expectVisible(form(), 'the dialog is not shown');
+      const genre = page.getByRole('combobox', { name: 'Genre' });
+      const openers: Array<[Locator, Locator]> = [
+        [page.getByRole('combobox', { name: 'Vejleder' }), page.getByRole('option')],
+        [button('Om navnet'), page.getByText('Som på titelbladet.')],
+        [button('Åbn kalender'), page.getByRole('grid')],
+      ];
+      // The browser draws the list of a `<select>`, and closes it itself.
+      if (!(genre.element() instanceof HTMLSelectElement)) {
+        openers.push([genre, page.getByRole('option', { name: 'Digte' })]);
+      }
+      for (const [opener, popUp] of openers.filter(([{ length }]) => length > 0)) {
+        await click(opener);
+        await expectVisible(popUp, 'the pop-up does not open');
+        await userEvent.keyboard('{Escape}');
+        await expect
+          .poll(() => popUp.elements().filter(isDrawn), { message: 'the pop-up stays open' })
+          .toEqual([]);
+        expect(callsTo('onClose'), 'Escape in a pop-up closes the dialog too').toEqual([]);
+      }
+      await userEvent.keyboard('{Escape}');
+      expect(callsTo('onClose'), 'Escape no longer closes the dialog').toHaveLength(1);
     },
   },
   {

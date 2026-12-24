@@ -48,6 +48,27 @@ const FAULTS: Fault[] = [
     complaint: /Escape does not close the dialog once/,
   },
   {
+    fault: 'a dialog that is lost on a click outside',
+    part: 'Dialog',
+    Broken: broken.HastyDialog,
+    check: 'stays on a click outside, and still closes on Escape',
+    complaint: /a click outside closes it/,
+  },
+  {
+    fault: 'a dialog with an X nobody asked for',
+    part: 'Dialog',
+    Broken: broken.CrossedDialog,
+    check: 'starts on the main button when it has no X',
+    complaint: /there is a button too many/,
+  },
+  {
+    fault: 'a dialog that closes with the list inside it',
+    part: 'Dialog',
+    Broken: broken.EarlyDialog,
+    check: 'closes only the pop-up inside on Escape',
+    complaint: /Escape in a pop-up closes the dialog too/,
+  },
+  {
     fault: 'a dialog that lets focus out',
     part: 'Dialog',
     Broken: broken.LooseDialog,

@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { Info } from 'lucide-react';
 import type { AnyField } from '@eavfw/core/kit';
 
 import { IconButton } from './ui/button';
-import { PopoverBox } from './ui/popover';
+import { PopoverBox, PopoverRoot } from './ui/popover';
 
 export interface FieldShellProps {
   field: AnyField;
@@ -61,8 +62,9 @@ export function FieldShell({ field, isInline = false, children }: FieldShellProp
 }
 
 function Description({ text, buttonLabel }: { text: string; buttonLabel: string }) {
+  const [isOpen, setIsOpen] = useState(false);
   return (
-    <Popover.Root>
+    <PopoverRoot open={isOpen} onOpenChange={setIsOpen}>
       <Popover.Trigger asChild>
         <IconButton label={buttonLabel} size="tiny" className="text-muted-foreground">
           <Info aria-hidden className="h-4 w-4" />
@@ -71,6 +73,6 @@ function Description({ text, buttonLabel }: { text: string; buttonLabel: string 
       <PopoverBox aria-label={buttonLabel} className="w-72 whitespace-pre-line px-4 py-3">
         {text}
       </PopoverBox>
-    </Popover.Root>
+    </PopoverRoot>
   );
 }

@@ -27,7 +27,7 @@ export function Dialog(props: DialogProps) {
             aria-describedby={isAlert ? bodyId : undefined}
             onOpenAutoFocus={(event) => {
               opener.current = document.activeElement;
-              if (!isAlert) return;
+              if (!isAlert || !texts.close) return;
               // Not on the main button: Enter must not answer by accident.
               event.preventDefault();
               if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
@@ -36,7 +36,7 @@ export function Dialog(props: DialogProps) {
               event.preventDefault();
               if (opener.current instanceof HTMLElement) opener.current.focus();
             }}
-            onInteractOutside={(event) => isAlert && event.preventDefault()}
+            onInteractOutside={(event) => !props.closesOnClickOutside && event.preventDefault()}
             className={cn(
               'relative flex max-h-full w-full flex-col rounded-lg border border-border bg-background text-foreground shadow-lg outline-none',
               size === 'large' ? 'max-w-3xl' : 'max-w-md',
@@ -53,11 +53,13 @@ export function Dialog(props: DialogProps) {
                 {children}
               </div>
               {footer && <div className="border-t border-border px-6 py-4">{footer}</div>}
-              <DialogPrimitive.Close asChild>
-                <IconButton label={texts.close} className="absolute right-4 top-4">
-                  <X aria-hidden className="h-4 w-4" />
-                </IconButton>
-              </DialogPrimitive.Close>
+              {texts.close && (
+                <DialogPrimitive.Close asChild>
+                  <IconButton label={texts.close} className="absolute right-4 top-4">
+                    <X aria-hidden className="h-4 w-4" />
+                  </IconButton>
+                </DialogPrimitive.Close>
+              )}
             </KitContainerProvider>
           </DialogPrimitive.Content>
         </DialogPrimitive.Overlay>

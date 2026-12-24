@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react';
 import type {
   ButtonProps,
   Command,
@@ -51,6 +52,24 @@ export function EagerCommandBar(props: CommandBarProps) {
 export function StubbornDialog(props: DialogProps) {
   return (
     <div onKeyDownCapture={(event) => event.key === 'Escape' && event.stopPropagation()}>
+      <sound.Dialog {...props} />
+    </div>
+  );
+}
+
+export function HastyDialog(props: DialogProps) {
+  return <sound.Dialog {...props} closesOnClickOutside />;
+}
+
+export function CrossedDialog(props: DialogProps) {
+  return <sound.Dialog {...props} texts={{ close: props.texts.close ?? 'Annuller' }} />;
+}
+
+/** Hears Escape before what is open inside it. */
+export function EarlyDialog(props: DialogProps) {
+  const close = (event: KeyboardEvent) => event.key === 'Escape' && props.onClose();
+  return (
+    <div onKeyDownCapture={close}>
       <sound.Dialog {...props} />
     </div>
   );

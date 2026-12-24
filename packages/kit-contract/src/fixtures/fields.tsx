@@ -80,13 +80,13 @@ export const booleanField = fieldFixtures(
   (kit, props) => <kit.BooleanField {...props} />,
 );
 
-const GENRES = ['Roman', 'Digte', 'Fagbog'].map((label, value) => ({ value, label }));
+export const GENRES = ['Roman', 'Digte', 'Fagbog'].map((label, value) => ({ value, label }));
 
 export const choiceField = fieldFixtures('Genre', casesOf(1, 'Vælg en genre'), (kit, props) => (
   <kit.ChoiceField {...props} placeholder={props.placeholder ?? 'Vælg'} options={GENRES} />
 ));
 
-const DATE_TEXTS = {
+export const DATE_TEXTS = {
   openCalendar: 'Åbn kalender',
   closeCalendar: 'Luk kalender',
   today: 'Gå til i dag',
