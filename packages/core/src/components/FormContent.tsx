@@ -10,34 +10,36 @@ export interface FormContentProps {
   tabs: FormTabsState;
   /** Null until the record is saved. */
   recordId: string | null;
+  /** Whether there is a strip that names the panel. */
+  hasStrip?: boolean;
 }
 
 /** The selected tab. The others are not drawn, so their lists are not fetched. */
-export function FormContent({ state, tabs, recordId }: FormContentProps) {
+export function FormContent({ state, tabs, recordId, hasStrip = true }: FormContentProps) {
   const { kit } = useEav();
   const { selected, idBase } = tabs;
   if (!selected) return null;
-  return (
-    <div
-      role="tabpanel"
-      id={`${idBase}-panel`}
-      aria-labelledby={`${idBase}-tab-${selected.key}`}
+  const content = (
+    <kit.Columns
       key={selected.key}
-    >
-      <kit.Columns
-        columns={selected.columns.map((column) => ({
-          key: column.key,
-          content: column.sections.map((section) => (
-            <FormSection
-              key={section.key}
-              section={section}
-              state={state}
-              idBase={idBase}
-              recordId={recordId}
-            />
-          )),
-        }))}
-      />
+      columns={selected.columns.map((column) => ({
+        key: column.key,
+        content: column.sections.map((section) => (
+          <FormSection
+            key={section.key}
+            section={section}
+            state={state}
+            idBase={idBase}
+            recordId={recordId}
+          />
+        )),
+      }))}
+    />
+  );
+  if (!hasStrip) return content;
+  return (
+    <div role="tabpanel" id={`${idBase}-panel`} aria-labelledby={`${idBase}-tab-${selected.key}`}>
+      {content}
     </div>
   );
 }

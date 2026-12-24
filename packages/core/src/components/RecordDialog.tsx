@@ -24,6 +24,7 @@ export function RecordDialog(props: RecordDialogProps) {
   const entity = model.get(entityName);
   const state = useRecordForm({ entityName, formName, defaults, isDraft: true });
   const tabs = useFormTabs(state);
+  const hasStrip = state.tabs.length > 1;
   const { buttons } = state.form;
   const done = () => {
     if (!state.check()) onDone(state.getNewRecord());
@@ -46,8 +47,8 @@ export function RecordDialog(props: RecordDialogProps) {
       texts={{ close: texts.close }}
     >
       <GapMessage entityName={entity.logicalName} part="forms" name={state.form.name} />
-      {state.tabs.length > 1 && <FormTabs label={model.title(entity)} state={tabs} />}
-      <FormContent state={state} tabs={tabs} recordId={null} />
+      {hasStrip && <FormTabs label={model.title(entity)} state={tabs} />}
+      <FormContent state={state} tabs={tabs} recordId={null} hasStrip={hasStrip} />
     </kit.Dialog>
   );
 }

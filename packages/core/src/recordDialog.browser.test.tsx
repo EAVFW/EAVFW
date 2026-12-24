@@ -69,6 +69,11 @@ describe.each(PRESETS)('a new record from a lookup in %s', (_, preset) => {
     await expect.element(form.getByRole('alert')).toHaveTextContent('Code: visible');
   });
 
+  it('has no tab panel when it has no tabs', async () => {
+    await openForm('Short');
+    expect(form.getByRole('tabpanel').elements()).toEqual([]);
+  });
+
   it('sends the new record along with the existing one', async () => {
     await openForm('Short');
     await expect.element(form.getByRole('textbox', { name: 'Code' })).not.toBeInTheDocument();
