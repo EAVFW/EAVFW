@@ -229,6 +229,14 @@ export const stack: Fixture[] = [
     ),
   },
   {
+    name: 'Række, den sidste fylder',
+    render: (kit, record) => (
+      <kit.Stack direction="row" align="fill">
+        {stackOf(kit, record, ['Første', 'Anden'])}
+      </kit.Stack>
+    ),
+  },
+  {
     name: 'Række på smal plads',
     render: (kit, record) => (
       <Box width={240}>

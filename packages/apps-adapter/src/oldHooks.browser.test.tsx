@@ -175,6 +175,9 @@ it('gives an old control its settings, and saves what it changes behind a lookup
   const place = { tab: 'GENERAL', column: 'FIRST', section: 'A' };
   const columns = { 'Project Id': { ...place, control } };
   await openApp('/task/t1', withTaskForm({ columns }), adaptRegistrations());
+  await expect.element(button('Plan of Garden')).toBeVisible();
+  const [read] = server.sent('GET').filter(({ url }) => url.pathname.endsWith('/records/t1'));
+  expect(read.url.searchParams.get('$expand')).toBe('project');
   await button('Plan of Garden').click();
   await expect.element(button('Plan of Garden, second part')).toBeVisible();
   await button('Save').click();

@@ -42,7 +42,9 @@ describeParity([
   },
   {
     name: 'a duration is a whole number',
-    setup: withOrder([[attribute('Minutes', 'integer'), { control: 'Duration' }]], { minutes: 45 }),
+    setup: withOrder([[attribute('Minutes', 'integer'), { control: '@workshop/Duration' }]], {
+      minutes: 45,
+    }),
     run: async (user) => {
       await user.open('order/o1');
       const instead = { Name: nameIs, Minutes: '45' };
@@ -83,12 +85,13 @@ describeParity([
   {
     name: 'formatted text that cannot be changed',
     setup: withOrder([[attribute('Story', { type: 'text', format: 'html' }, { readonly: true })]], {
-      story: '<p>Two <b>new</b> wheels</p><img src="x" onerror="document.title = 1">',
+      story: '<p>Two <b>new</b> wheels</p><img src="x" onerror="document.body.append(\'Ran\')">',
     }),
     run: async (user) => {
       await user.open('order/o1');
       await user.inNewUi('plainControlInstead', async () => {
         await user.seesText('Two new wheels');
+        await user.seesNoText('Ran');
       });
     },
   },
