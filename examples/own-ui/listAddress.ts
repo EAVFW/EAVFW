@@ -13,7 +13,7 @@ export function readListAddress(getParam: (name: string) => string | null): List
   };
 }
 
-/** As JSON, so a number is still a number. Anybody can write in the address, so it can be wrong. */
+/** As JSON, so a number is still a number. What is not JSON filters nothing. */
 function readFilters(text: string | null): ListStart['filters'] {
   try {
     const filters: unknown = JSON.parse(text ?? '');

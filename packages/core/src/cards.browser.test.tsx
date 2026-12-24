@@ -43,7 +43,7 @@ describe.each(PRESETS)('a list in a narrow window with the %s preset', (_, prese
   it('is cards when the view says so', async () => {
     await open('/task', { preset, manifest });
     await expect.element(card('Task 1')).toHaveTextContent('Task 1GardenStatus:Open');
-    await expect.element(page.getByText('1 - 3 of 3')).toBeVisible();
+    await expect.element(page.getByText('1 - 3 of 3', { exact: true })).toBeVisible();
     await card('Task 1').getByRole('link', { name: 'Task 1' }).click();
     await isAt('/task/t1');
   });

@@ -101,6 +101,13 @@ describe('the id of what a lookup points at', () => {
     expect(byId(tripField('Inline'), 'Night watch', polyModel)).toEqual(no);
   });
 
+  it('is only for equals', () => {
+    const by = (operator: FilterOperator) =>
+      buildColumnFilter(danishModel, lookup, { operator, value: crew, isId: true });
+    expect(by('isEmpty')).toEqual(filter('permissionid eq null'));
+    expect(by('contains')).toEqual(filter(`contains(permission/name,'${crew}')`));
+  });
+
   it('is a name like any other when nothing is said', () => {
     expect(build(lookup, 'equals', crew)).toEqual(filter(`permission/name eq '${crew}'`));
   });

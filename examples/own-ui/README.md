@@ -77,7 +77,7 @@ yourself.
   sends only what has changed.
 - `setFilter('Project Id', { operator: 'equals', value: id, isId: true })` finds the tasks of a
   project. Without `isId` the value is compared with the name of the project, and an id gives an empty
-  list. For what is not a column of the view, give `useRecordList` a `filter`, e.g.
+  list. With it, a value that is not a whole id filters nothing. For what is not a column of the view, give `useRecordList` a `filter`, e.g.
   `projectid eq ${id}`.
 - `useRecordList` goes to the first page when the search, a filter or what is listed changes.
 - Show `form.outcome`: it is `saved` or `failed` whatever saved the record, also a command that is
