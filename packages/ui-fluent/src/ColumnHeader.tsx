@@ -2,10 +2,13 @@ import { useState } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import {
   Button,
+  dropdownClassNames,
+  inputClassNames,
   makeStyles,
   mergeClasses,
   Popover,
   PopoverSurface,
+  shorthands,
   Subtitle2,
   tokens,
   typographyStyles,
@@ -15,12 +18,11 @@ import {
   ArrowUp16Regular,
   ChevronDown16Regular,
   Dismiss20Regular,
-  Filter16Regular,
 } from '@fluentui/react-icons';
 import type { ColumnPanel, TableColumn, TableProps, TabStopProps } from '@eavfw/core/kit';
 
-import { limitWidth } from './columnWidths';
-import { Icon } from './icons';
+import { limitWidth, widthOfContents } from './columnWidths';
+import { Funnel, Icon } from './icons';
 import { metrics } from './metrics';
 import { FocusReturn, useSharedStyles } from './shared';
 
@@ -48,7 +50,7 @@ const useStyles = makeStyles({
     ':hover:active': { backgroundColor: tokens.colorNeutralBackground1Pressed },
   },
   numeric: { justifyContent: 'flex-end' },
-  hint: { display: 'flex', marginRight: '4px' },
+  hint: { display: 'flex', marginRight: '-4px', color: tokens.colorNeutralStrokeAccessible },
   resizer: {
     position: 'absolute',
     insetBlock: 0,
@@ -57,7 +59,18 @@ const useStyles = makeStyles({
     cursor: 'col-resize',
     touchAction: 'none',
   },
-  panel: { boxSizing: 'border-box', width: metrics.panelWidth, padding: '8px' },
+  panel: {
+    boxSizing: 'border-box',
+    width: metrics.panelWidth,
+    padding: '7px',
+    borderRadius: tokens.borderRadiusSmall,
+    [`& .${inputClassNames.root}, & .${dropdownClassNames.root}`]: {
+      borderRadius: tokens.borderRadiusSmall,
+      ...shorthands.borderColor(tokens.colorNeutralStrokeAccessible),
+    },
+    [`& .${inputClassNames.input}`]: { padding: '0 8px' },
+    [`& .${dropdownClassNames.button}`]: { paddingLeft: '8px' },
+  },
   panelTop: {
     display: 'flex',
     alignItems: 'start',
@@ -94,16 +107,6 @@ export function ColumnHeader({ column, width, onResize, onSort, panel, stop }: C
     >
       <div className={styles.inside}>
         <Label column={column} onSort={onSort} panel={panel} stop={stop(column.key)} />
-        {column.filterHint && (
-          <span
-            role="img"
-            aria-label={column.filterHint}
-            title={column.filterHint}
-            className={styles.hint}
-          >
-            <Filter16Regular />
-          </span>
-        )}
         {onSort && panel && (
           <Button
             appearance="subtle"
@@ -118,7 +121,11 @@ export function ColumnHeader({ column, width, onResize, onSort, panel, stop }: C
           />
         )}
       </div>
-      <Resizer width={width} onResize={onResize} />
+      <Resizer
+        width={width}
+        onResize={onResize}
+        onFit={() => cell && onResize(widthOfContents(cell))}
+      />
       {panel && isPanelOpen && cell && <Panel panel={panel} target={cell} />}
     </th>
   );
@@ -139,6 +146,16 @@ function Label({ column, onSort, panel, stop }: LabelProps) {
   const className = mergeClasses(styles.label, column.isNumeric && styles.numeric);
   const content: ReactNode = (
     <>
+      {column.filterHint && (
+        <span
+          role="img"
+          aria-label={column.filterHint}
+          title={column.filterHint}
+          className={styles.hint}
+        >
+          <Funnel />
+        </span>
+      )}
       <Icon name={column.icon} />
       <span className={shared.cutText}>{column.label}</span>
       {SortIcon && <SortIcon aria-hidden />}
@@ -159,7 +176,11 @@ function Label({ column, onSort, panel, stop }: LabelProps) {
   );
 }
 
-function Resizer({ width, onResize }: Pick<ColumnHeaderProps, 'width' | 'onResize'>) {
+interface ResizerProps extends Pick<ColumnHeaderProps, 'width' | 'onResize'> {
+  onFit: () => void;
+}
+
+function Resizer({ width, onResize, onFit }: ResizerProps) {
   const styles = useStyles();
   const [start, setStart] = useState<{ x: number; width: number } | null>(null);
   const begin = (event: PointerEvent<HTMLElement>) => {
@@ -170,6 +191,7 @@ function Resizer({ width, onResize }: Pick<ColumnHeaderProps, 'width' | 'onResiz
   return (
     <span
       className={styles.resizer}
+      onDoubleClick={onFit}
       onPointerDown={begin}
       onPointerMove={(event) =>
         start && onResize(limitWidth(start.width + event.clientX - start.x))
@@ -180,6 +202,12 @@ function Resizer({ width, onResize }: Pick<ColumnHeaderProps, 'width' | 'onResiz
   );
 }
 
+/** Lines up with the side of the column that is nearest to the edge of the window. */
+const sideOf = (column: HTMLElement): 'start' | 'end' => {
+  const { left, right } = column.getBoundingClientRect();
+  return left + right > window.innerWidth ? 'end' : 'start';
+};
+
 function Panel({ panel, target }: { panel: ColumnPanel; target: HTMLElement }) {
   const styles = useStyles();
   const close = () => panel.onOpenChange(null);
@@ -188,7 +216,7 @@ function Panel({ panel, target }: { panel: ColumnPanel; target: HTMLElement }) {
       open
       trapFocus
       withArrow
-      positioning={{ target, position: 'below', align: 'start', offset: 3 }}
+      positioning={{ target, position: 'below', align: sideOf(target), offset: 3 }}
       onOpenChange={(_, data) => !data.open && close()}
     >
       <PopoverSurface aria-label={panel.title} className={styles.panel}>

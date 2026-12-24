@@ -162,6 +162,7 @@ describe('places', () => {
   it('are as before in a list', async () => {
     await show('Frame', 'Liste');
     expectEdges(find('thead'), { left: 355, right: 1256, top: 121, bottom: 165 });
+    expect(region('section').getBoundingClientRect().bottom).toBeGreaterThan(800);
     expectEdges(find('tbody tr'), { top: 165, bottom: 208 });
     expectEdges(find('thead th:nth-child(2)'), { left: 403, right: 573 });
   });
@@ -273,5 +274,97 @@ describe('colours', () => {
       </TestRoot>,
     );
     expect(background(page.getByRole('button', { name: 'Gem' }).element())).toBe('#4a9c35');
+  });
+});
+
+describe('column panel', () => {
+  const openPanel = async (column: string) => {
+    await render(
+      <TestRoot>
+        <div style={{ paddingLeft: 420 }}>
+          {getFixture('Table', 'Dobbeltklik åbner, overskriften åbner panelet').render(kit, () =>
+            vi.fn(),
+          )}
+        </div>
+      </TestRoot>,
+    );
+    const header = page.getByRole('columnheader', { name: column });
+    await header.getByRole('button').click();
+    const panel = page.getByRole('dialog', { name: 'Filtrer kolonnen' });
+    await expect.element(panel).toBeVisible();
+    return [header, panel].map((part) => part.element().getBoundingClientRect());
+  };
+
+  it('starts at the left of a column in the left half of the window', async () => {
+    const [header, panel] = await openPanel('Titel');
+    expect(panel.left).toBeCloseTo(header.left, 0);
+  });
+
+  it('ends at the right of a column in the right half of the window', async () => {
+    const [header, panel] = await openPanel('Forfatter');
+    expect(panel.right).toBeCloseTo(header.right, 0);
+  });
+
+  it('has fields with square corners, one colour all the way round and 8 pixels inside', async () => {
+    await render(
+      <TestRoot>
+        <kit.Table
+          label="Bøger"
+          columns={[
+            {
+              key: 'a',
+              label: 'Titel',
+              isNumeric: false,
+              icon: null,
+              sort: null,
+              filterHint: null,
+            },
+          ]}
+          rows={[]}
+          onSort={null}
+          columnPanel={{
+            openKey: 'a',
+            onOpenChange: vi.fn(),
+            buttonLabel: (label) => label,
+            title: 'Filter',
+            closeLabel: 'Luk',
+            content: (
+              <>
+                <kit.Picker
+                  label="Regel"
+                  isLabelHidden
+                  options={[{ key: 'a', label: 'Indeholder' }]}
+                  selectedKey="a"
+                  onSelect={vi.fn()}
+                />
+                <kit.Search label="Tekst" value="" onChange={vi.fn()} />
+              </>
+            ),
+          }}
+          selection={null}
+          openOn="doubleClick"
+          onOpen={vi.fn()}
+          onNavigate={vi.fn()}
+          isLoading={false}
+          loadingLabel="Henter"
+          emptyText="Ingen"
+          fillsHeight={false}
+          pager={null}
+        />
+      </TestRoot>,
+    );
+    const panel = page.getByRole('dialog', { name: 'Filter' });
+    await expect.element(panel).toBeVisible();
+    const picker = panel.getByRole('combobox').element();
+    const search = panel.getByRole('searchbox').element();
+    expect(getComputedStyle(picker).paddingLeft).toBe('8px');
+    expect(getComputedStyle(search).paddingLeft).toBe('8px');
+    for (const box of [picker, search].map((field) => field.parentElement as HTMLElement)) {
+      const look = getComputedStyle(box);
+      expect(look.borderRadius).toBe('2px');
+      expect(look.borderTopColor).toBe(look.borderBottomColor);
+      const edges = [panel.element(), box].map((element) => element.getBoundingClientRect().left);
+      expect(edges[1] - edges[0]).toBeCloseTo(8, 0);
+    }
   });
 });

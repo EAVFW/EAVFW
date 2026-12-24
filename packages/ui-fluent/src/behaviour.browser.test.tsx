@@ -86,6 +86,37 @@ describe('Table', () => {
     await expect.poll(() => header.getBoundingClientRect().width).toBeCloseTo(before + 60, 0);
   });
 
+  it('fits a column to its contents on a double click on its edge', async () => {
+    const long = 'En titel som er meget længere end den plads, som kolonnen har fra starten';
+    const { rows } = table();
+    rows[1].cells[0].content = long;
+    await show(<fluentKit.Table {...table({ rows })} />);
+    const header = (name: string) => page.getByRole('columnheader', { name }).element();
+    const widthOf = (name: string) => header(name).getBoundingClientRect().width;
+    const fit = (name: string) =>
+      header(name).lastElementChild?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    fit('Titel');
+    const link = page.getByRole('link', { name: long }).element();
+    await expect.poll(() => widthOf('Titel')).toBeGreaterThan(300);
+    const beside = widthOf('Titel') - link.getBoundingClientRect().width;
+    expect(beside).toBeGreaterThanOrEqual(52);
+    expect(beside).toBeLessThan(53);
+    const before = widthOf('Forfatter');
+    fit('Forfatter');
+    await expect.poll(() => widthOf('Forfatter')).toBeLessThan(before);
+  });
+
+  it('shows a funnel before the title of a column with a filter', async () => {
+    const { columns } = table();
+    columns[0].filterHint = 'Filtreret';
+    await show(<fluentKit.Table {...table({ columns })} />);
+    const mark = page.getByRole('img', { name: 'Filtreret' }).element();
+    const title = page.getByRole('columnheader').getByText('Titel').element();
+    const gap = title.getBoundingClientRect().left - mark.getBoundingClientRect().right;
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(1);
+  });
+
   it('gives focus back when the column panel closes', async () => {
     function WithPanel() {
       const [openKey, setOpenKey] = useState<string | null>(null);
