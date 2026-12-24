@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FocusEvent, KeyboardEvent } from 'react';
 import { controlProps } from '@eavfw/core/kit';
 import type { LookupFieldProps } from '@eavfw/core/kit';
@@ -9,6 +9,7 @@ import { FieldShell } from './FieldShell';
 export function LookupField(props: LookupFieldProps) {
   const { options, isOpen, onOpenChange, onLeave, onSelect, readOnly, texts } = props;
   const [active, setActive] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
   const listId = `${props.id}-list`;
   const activeOption = options[Math.min(active, options.length - 1)];
 
@@ -31,6 +32,7 @@ export function LookupField(props: LookupFieldProps) {
       <div onBlur={(event) => leaves(event) && isOpen && onLeave()}>
         <input
           {...controlProps(props)}
+          ref={input}
           role="combobox"
           aria-expanded={isOpen}
           aria-controls={isOpen ? listId : undefined}
@@ -50,7 +52,13 @@ export function LookupField(props: LookupFieldProps) {
           }}
         />
         {props.value !== null && !readOnly && (
-          <button type="button" onClick={() => onSelect(null)}>
+          <button
+            type="button"
+            onClick={() => {
+              onSelect(null);
+              input.current?.focus();
+            }}
+          >
             {texts.clear}
           </button>
         )}

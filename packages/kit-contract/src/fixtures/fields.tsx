@@ -82,9 +82,14 @@ export const booleanField = fieldFixtures(
 
 export const GENRES = ['Roman', 'Digte', 'Fagbog'].map((label, value) => ({ value, label }));
 
-export const choiceField = fieldFixtures('Genre', casesOf(1, 'Vælg en genre'), (kit, props) => (
-  <kit.ChoiceField {...props} placeholder={props.placeholder ?? 'Vælg'} options={GENRES} />
-));
+export const choiceField = [
+  ...fieldFixtures('Genre', casesOf(1, 'Vælg en genre'), (kit, props) => (
+    <kit.ChoiceField {...props} placeholder={props.placeholder ?? 'Vælg'} options={GENRES} />
+  )),
+  ...fieldFixtures('Genre', [{ name: 'Udfyldt uden pladsholder', value: 1 }], (kit, props) => (
+    <kit.ChoiceField {...props} options={GENRES} />
+  )),
+];
 
 export const DATE_TEXTS = {
   openCalendar: 'Åbn kalender',

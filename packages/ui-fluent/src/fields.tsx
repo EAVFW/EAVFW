@@ -6,6 +6,7 @@ import {
   mergeClasses,
   Option,
   Textarea,
+  tokens,
 } from '@fluentui/react-components';
 import { controlProps } from '@eavfw/core/kit';
 import type {
@@ -16,12 +17,16 @@ import type {
 } from '@eavfw/core/kit';
 
 import { FieldShell, labelledBy, RequiredMark, useReadOnlyClass } from './FieldShell';
-import { multilineMetrics } from './metrics';
+import { metrics, multilineMetrics } from './metrics';
 import { useSharedStyles } from './shared';
 
 const useStyles = makeStyles({
   input: { width: '100%', minWidth: 0 },
-  checkbox: { marginLeft: '-8px', overflowWrap: 'anywhere' },
+  checkbox: { alignItems: 'center', minHeight: metrics.boxRowHeight, overflowWrap: 'anywhere' },
+  box: { margin: 0 },
+  boxInput: { width: metrics.boxSize },
+  boxLabel: { padding: '0 0 0 4px' },
+  boxLabelOn: { color: tokens.colorNeutralForeground1 },
 });
 
 export function TextField(props: FieldProps<string>) {
@@ -89,8 +94,18 @@ export function BooleanField(props: FieldProps<boolean>) {
     <FieldShell field={props} hasOwnLabel>
       <Checkbox
         {...controlProps(props)}
+        size="large"
         className={styles.checkbox}
-        label={props.isLabelHidden ? undefined : label}
+        input={{ className: styles.boxInput }}
+        indicator={{ className: styles.box }}
+        label={
+          props.isLabelHidden
+            ? undefined
+            : {
+                className: mergeClasses(styles.boxLabel, !props.readOnly && styles.boxLabelOn),
+                children: label,
+              }
+        }
         aria-label={props.isLabelHidden ? props.label : undefined}
         checked={props.value ?? false}
         disabled={props.readOnly}
@@ -124,9 +139,9 @@ export function ChoiceField(props: ChoiceFieldProps) {
           onChange(optionValue === NONE || optionValue === undefined ? null : Number(optionValue))
         }
       >
-        {!required && selected && (
-          <Option value={NONE} text={placeholder ?? NONE}>
-            {placeholder ?? NONE}
+        {!required && selected && placeholder !== null && (
+          <Option value={NONE} text={placeholder}>
+            {placeholder}
           </Option>
         )}
         {options.map((option) => (

@@ -51,6 +51,10 @@ export const metrics = {
   fieldGap: '15px',
   labelGap: '5px',
   labelLineHeight: '19px',
+  boxSize: '20px',
+  boxRowHeight: '24px',
+  descriptionButtonWidth: '32px',
+  descriptionButtonHeight: '22px',
   descriptionMaxWidth: '400px',
   lookupListHeight: '320px',
 } as const;

@@ -200,6 +200,25 @@ export const choiceField: Check[] = [
       await expect.poll(shown, { message: 'the new choice is not shown' }).toContain('Roman');
     },
   },
+  {
+    name: 'has no empty option when it has no placeholder',
+    run: async ({ show }) => {
+      await show('Udfyldt uden pladsholder');
+      if (!(control() instanceof HTMLSelectElement)) await click(locate());
+      await expect
+        .poll(
+          () =>
+            page
+              .getByRole('option')
+              .elements()
+              .map((it) => it.textContent),
+          {
+            message: 'the options are not only those of the field',
+          },
+        )
+        .toEqual(['Roman', 'Digte', 'Fagbog']);
+    },
+  },
 ];
 
 /** What the control shows, whichever element it is. */
@@ -368,6 +387,7 @@ export const lookupField: Check[] = [
       expect(shown(), 'the record that is not saved is not shown').toContain('Erik Juhl');
       await click(clearButton());
       expect(callsTo('onSelect'), 'clearing is not reported').toEqual([[null]]);
+      expect(document.activeElement, 'focus is lost with the button').toBe(control());
       await expect
         .element(clearButton(), { message: 'an empty field can still be cleared' })
         .not.toBeInTheDocument();

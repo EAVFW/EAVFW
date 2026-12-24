@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FocusEvent, KeyboardEvent } from 'react';
 import {
   Button,
@@ -15,7 +15,7 @@ import {
   Add20Regular,
   Checkmark16Regular,
   ChevronDown20Regular,
-  Dismiss16Regular,
+  Dismiss20Regular,
 } from '@fluentui/react-icons';
 import { controlProps } from '@eavfw/core/kit';
 import type { LookupFieldProps } from '@eavfw/core/kit';
@@ -27,7 +27,6 @@ import { useSharedStyles } from './shared';
 const useStyles = makeStyles({
   input: { width: '100%', minWidth: 0 },
   clear: { minWidth: 0, width: '20px', padding: 0 },
-  after: { display: 'flex', alignItems: 'center', gap: '4px' },
   surface: { boxSizing: 'border-box', padding: 0, zIndex: 1 },
   list: {
     maxHeight: metrics.lookupListHeight,
@@ -58,6 +57,7 @@ export function LookupField(props: LookupFieldProps) {
   const { options, isOpen, onOpenChange, onLeave, onSelect, readOnly, texts } = props;
   const styles = useStyles();
   const [box, setBox] = useState<HTMLElement | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const active = options[Math.min(activeIndex, options.length - 1)];
   const listId = `${props.id}-list`;
@@ -91,6 +91,7 @@ export function LookupField(props: LookupFieldProps) {
       <div ref={setBox} onBlur={onBlur}>
         <Input
           {...controlProps(props)}
+          ref={input}
           role="combobox"
           aria-expanded={isOpen}
           aria-autocomplete="list"
@@ -108,28 +109,25 @@ export function LookupField(props: LookupFieldProps) {
             setActiveIndex(0);
             props.onSearch(data.value);
           }}
-          contentAfter={{
-            className: styles.after,
-            children: (
-              <>
-                {props.value !== null && !readOnly && (
-                  <Button
-                    appearance="transparent"
-                    size="small"
-                    icon={<Dismiss16Regular />}
-                    className={styles.clear}
-                    aria-label={texts.clear}
-                    title={texts.clear}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onSelect(null);
-                    }}
-                  />
-                )}
-                <ChevronDown20Regular aria-hidden />
-              </>
-            ),
-          }}
+          contentAfter={
+            props.value === null || readOnly ? (
+              <ChevronDown20Regular aria-hidden />
+            ) : (
+              <Button
+                appearance="transparent"
+                size="small"
+                icon={<Dismiss20Regular />}
+                className={styles.clear}
+                aria-label={texts.clear}
+                title={texts.clear}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSelect(null);
+                  input.current?.focus();
+                }}
+              />
+            )
+          }
         />
         <Popover
           inline

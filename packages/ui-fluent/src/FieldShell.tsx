@@ -27,7 +27,15 @@ const useStyles = makeStyles({
     paddingLeft: tokens.spacingHorizontalXS,
     color: tokens.colorPaletteRedForeground3,
   },
-  infoButton: { flex: 'none', height: metrics.labelLineHeight, minWidth: 0, marginLeft: '4px' },
+  infoButton: {
+    flex: 'none',
+    width: metrics.descriptionButtonWidth,
+    minWidth: 0,
+    height: metrics.descriptionButtonHeight,
+    // Taller than the label, without moving the control below.
+    marginBottom: `calc(${metrics.labelLineHeight} - ${metrics.descriptionButtonHeight})`,
+  },
+  infoIcon: { color: tokens.colorBrandForeground1 },
   info: {
     boxSizing: 'border-box',
     maxWidth: metrics.descriptionMaxWidth,
@@ -35,7 +43,7 @@ const useStyles = makeStyles({
     borderTop: `2px solid ${tokens.colorBrandForeground1}`,
     overflowWrap: 'anywhere',
   },
-  infoText: { margin: '12px 0 0' },
+  infoText: { margin: '38px 20px 20px' },
   errors: {
     ...typographyStyles.caption1,
     marginTop: tokens.spacingVerticalXXS,
@@ -125,7 +133,7 @@ interface DescriptionProps {
   buttonLabel: string;
 }
 
-/** Shows while the pointer is on the button, and stays after a click. */
+/** Shows while the pointer is on the button, and stays while the button has focus. */
 function Description({ label, text, buttonLabel }: DescriptionProps) {
   const styles = useStyles();
   const textId = useId();
@@ -138,13 +146,14 @@ function Description({ label, text, buttonLabel }: DescriptionProps) {
         ref={setButton}
         appearance="transparent"
         size="small"
-        icon={<Info16Regular />}
+        icon={<Info16Regular className={styles.infoIcon} />}
         className={styles.infoButton}
         aria-label={buttonLabel}
         aria-expanded={isOpen}
         aria-describedby={isOpen ? textId : undefined}
         onPointerEnter={() => setState((now) => (now === 'closed' ? 'passing' : now))}
         onPointerLeave={() => setState((now) => (now === 'passing' ? 'closed' : now))}
+        onFocus={() => setState('open')}
         onClick={() => setState('open')}
         onBlur={() => setState('closed')}
         onKeyDown={(event) => {
@@ -153,7 +162,11 @@ function Description({ label, text, buttonLabel }: DescriptionProps) {
           setState('closed');
         }}
       />
-      <Popover open={isOpen} withArrow positioning={{ target: button, position: 'below' }}>
+      <Popover
+        open={isOpen}
+        withArrow
+        positioning={{ target: button, position: 'below', align: 'start' }}
+      >
         <PopoverSurface className={styles.info}>
           <Subtitle1>{label}</Subtitle1>
           <p id={textId} className={styles.infoText}>

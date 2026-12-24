@@ -78,7 +78,9 @@ export function ChoiceField(props: ChoiceFieldProps) {
           props.onChange(event.target.value === '' ? null : Number(event.target.value))
         }
       >
-        <option value="">{props.placeholder}</option>
+        {(props.value === null || props.placeholder !== null) && (
+          <option value="">{props.placeholder}</option>
+        )}
         {props.options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
