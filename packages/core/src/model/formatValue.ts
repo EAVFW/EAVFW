@@ -19,6 +19,14 @@ function toFixedDateTime(text: string): string {
   return `${day} ${[date.getHours(), date.getMinutes(), date.getSeconds()].map(pad).join(':')}`;
 }
 
+/** A date is the same day everywhere, so the user's time zone must not move it. */
+function toLocalDate(text: string, culture: string): string {
+  const date = new Date(text.slice(0, 10));
+  return Number.isNaN(date.getTime())
+    ? text
+    : date.toLocaleDateString(culture, { timeZone: 'UTC' });
+}
+
 /** Text for a value in a list. Empty values give an empty string. */
 export function formatValue(
   model: EntityModel,
@@ -44,7 +52,7 @@ export function formatValue(
     case 'boolean':
       return value ? words.yes : words.no;
     case 'date':
-      return new Date(String(value)).toLocaleDateString(culture);
+      return toLocalDate(String(value), culture);
     case 'datetime':
       return new Date(String(value)).toLocaleString(culture, {
         dateStyle: 'medium',
