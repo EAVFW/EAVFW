@@ -71,7 +71,12 @@ export function Button({ children, onClick, intent = 'secondary', disabled, busy
   );
 }
 
-const endStyle = { margin: '0 0 0 auto', height: '100%', maxHeight: '100%' };
+const endStyle = {
+  boxSizing: 'border-box',
+  margin: '0 0 0 auto',
+  height: '100%',
+  maxHeight: '100%',
+} as const;
 
 export function Dialog({ isOpen, ...props }: DialogProps) {
   return isOpen ? <OpenDialog {...props} /> : null;

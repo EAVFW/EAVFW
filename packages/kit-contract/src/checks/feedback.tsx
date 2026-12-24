@@ -243,10 +243,11 @@ export const dialog: Check[] = [
           message: 'the drawer is not at the edge of the window',
         })
         .toBe(window.innerWidth);
-      expect(
-        Math.round(drawer.element().getBoundingClientRect().height),
-        'the drawer is not as high as the window',
-      ).toBe(window.innerHeight);
+      await expect
+        .poll(() => Math.round(drawer.element().getBoundingClientRect().height), {
+          message: 'the drawer is not as high as the window',
+        })
+        .toBe(window.innerHeight);
     },
   },
   {
