@@ -1,4 +1,4 @@
-import type { ManifestDefinition } from '@eavfw/manifest';
+import type { IRecord, ManifestDefinition } from '@eavfw/manifest';
 import { expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -37,7 +37,8 @@ interface PartProps {
 }
 
 function About({ field, form }: PartProps) {
-  const { targets, target, setTarget, id, choose, isSent } = usePolyLookup(field, form);
+  const lookup = usePolyLookup(field, form);
+  const { targets, target, setTarget, id, choose, setDraft, isSent } = lookup;
   const entityName = target?.lookupEntity ?? '';
   const { options, selectedLabel, search, setSearch, setIsOpen } = useLookup({
     entityName,
@@ -57,6 +58,14 @@ function About({ field, form }: PartProps) {
         onFocus={() => setIsOpen(true)}
         onChange={(event) => setSearch(event.target.value)}
       />
+      <button
+        onClick={() => {
+          choose(null);
+          setDraft({ name: 'Tern' });
+        }}
+      >
+        Another boat
+      </button>
       {options.map((option) => (
         <button key={option.id} disabled={isSent} onClick={() => choose(option.id)}>
           {option.label}
@@ -173,4 +182,23 @@ it('says that a new row of a lookup cannot be changed until its id is known', as
   await expect.element(button('Marie')).toBeDisabled();
   release();
   await expect.element(button('Marie')).toBeEnabled();
+});
+
+it('sends one row for a new record that takes the place of what was cleared just before', async () => {
+  const tripboatreferences = [{ id: 'r1', boatid: 'b1', boat: { id: 'b1', name: 'Marie' } }];
+  server.reset({
+    Trips: [{ id: 't1', name: 'Out', tripboatreferences } as IRecord],
+    Boats: [{ id: 'b1', name: 'Marie' }],
+    Crews: [],
+    Meals: [],
+  });
+  await openOwnUi(<MyTrip about="splitid" />, manifest);
+  await expect.element(page.getByText('About boat Marie')).toBeVisible();
+  await button('Another boat').click();
+  await button('Save').click();
+  await expect
+    .poll(() => server.sent('PATCH').map(({ body }) => body))
+    .toEqual([
+      { tripboatreferences: [{ boat: { name: 'Tern' } }], 'tripboatreferences@deleted': ['r1'] },
+    ]);
 });

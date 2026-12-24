@@ -77,7 +77,7 @@ export function LookupPicker(props: LookupPickerProps) {
     field.onChange(option.id);
   };
   const clear = () => {
-    if (!erased) field.onChange(null);
+    field.onChange(null);
     setErased(null);
     lookup.setIsOpen(false);
   };
