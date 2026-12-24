@@ -21,11 +21,7 @@ export function ColumnPanel({ column, list, onClose }: ColumnPanelProps) {
   const words = texts.commands;
   const operators = getOperators(column.field.kind);
   const [filter, setFilter] = useState<ColumnFilter>(
-    list.filters[column.key] ?? {
-      operator: operators[0],
-      // Yes/no looks like "no" before it is touched, so that is what it means.
-      value: column.field.kind === 'boolean' ? false : null,
-    },
+    list.filters[column.key] ?? { operator: operators[0], value: null },
   );
   const [errors, setErrors] = useState<string[]>([]);
 

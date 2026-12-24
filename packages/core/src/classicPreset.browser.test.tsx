@@ -44,16 +44,24 @@ it.each([
   expect((choice.element() as HTMLSelectElement).options[0].text).toBe(hint);
 });
 
-it('filters on no as well as yes', async () => {
+it('filters on yes or no once the box has been touched', async () => {
   await open('/task', { manifest: withTask({ views: undefined }) });
   const filters = () => server.lists('Tasks').map((query) => query.get('$filter'));
+  const apply = async () => {
+    await panel.getByRole('button', { name: 'Apply' }).click();
+    await expect.element(panel).not.toBeInTheDocument();
+  };
   await openPanel('Done');
-  await panel.getByRole('button', { name: 'Apply' }).click();
-  await expect.poll(filters).toContain('done eq false');
+  await apply();
   await openPanel('Done');
   await panel.getByRole('checkbox').click();
-  await panel.getByRole('button', { name: 'Apply' }).click();
-  await expect.poll(filters).toContain('done eq true');
+  await apply();
+  await expect.poll(() => filters().at(-1)).toBe('done eq true');
+  await openPanel('Done');
+  await panel.getByRole('checkbox').click();
+  await apply();
+  await expect.poll(() => filters().at(-1)).toBe('done eq false');
+  expect(filters().filter((filter) => filter === 'done eq false')).toHaveLength(1);
 });
 
 it("keeps dialogs in the app's language, and uses the manifest's words when it has them", async () => {
