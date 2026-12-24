@@ -20,6 +20,8 @@ import type {
 import { metrics } from './metrics';
 import { IsInToolbarContext, useSharedStyles } from './shared';
 
+const STACKED = `@container (max-width: ${metrics.stackColumnsBelow})`;
+
 const useStyles = makeStyles({
   header: { flex: 'none', margin: metrics.cardMargin },
   title: {
@@ -51,13 +53,14 @@ const useStyles = makeStyles({
     display: 'grid',
     gridAutoFlow: 'column',
     gridAutoColumns: 'minmax(0, 1fr)',
-    columnGap: metrics.columnGap,
-    [`@container (max-width: ${metrics.stackColumnsBelow})`]: { gridAutoFlow: 'row' },
+    [STACKED]: { gridAutoFlow: 'row' },
   },
   column: {
     display: 'flex',
     flexDirection: 'column',
     '& > :last-child': { flexGrow: 1 },
+    // Taken from the column itself, so the first one is wider by this much.
+    ':not(:first-child)': { marginLeft: metrics.columnIndent, [STACKED]: { marginLeft: 0 } },
   },
 
   section: { margin: metrics.cardMargin, minWidth: 0 },

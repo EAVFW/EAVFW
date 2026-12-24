@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { FluentProvider, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import type { Theme } from '@fluentui/react-components';
 
+import { useFonts } from './fonts';
 import { metrics } from './metrics';
 import { ThemesContext } from './shared';
 
@@ -30,6 +31,7 @@ const useStyles = makeStyles({
 
 /** Goes around everything the kit draws, and holds the app's look. */
 export function FluentRoot({ theme, topBarTheme, isContained, children }: FluentRootProps) {
+  useFonts();
   const styles = useStyles();
   const themes = useMemo(
     () => ({ page: theme, topBar: topBarTheme ?? theme }),

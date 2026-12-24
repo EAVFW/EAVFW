@@ -12,7 +12,7 @@ const TestRoot = makeTestRoot(referencePageTheme, referenceTopBarTheme);
 /** How far a part may be from where it is in the demo app at 1280x800. */
 const TOLERANCE = 4;
 
-const show = (part: 'Frame' | 'Button', name: string) =>
+const show = (part: 'Frame' | 'Button' | 'Columns', name: string) =>
   render(<TestRoot>{getFixture(part, name).render(fluentKit, () => vi.fn())}</TestRoot>);
 
 function find(selector: string): Element {
@@ -165,6 +165,46 @@ describe('places', () => {
     expectEdges(find('tbody tr'), { top: 165, bottom: 208 });
     expectEdges(find('thead th:nth-child(2)'), { left: 403, right: 573 });
   });
+});
+
+describe('two columns', () => {
+  const FIELD = 'input[type="text"]';
+  const cards = () =>
+    [...document.querySelectorAll('[data-region="section"]')].map((card) =>
+      card.getBoundingClientRect(),
+    );
+
+  it.each([
+    [1024, 652.7],
+    [1280, 780.7],
+    [1600, 940.7],
+  ])('end the first field where they did at %i', async (width, right) => {
+    await page.viewport(width, 800);
+    await show('Frame', 'Post');
+    const field = find(`[data-region="section"] ${FIELD}`).getBoundingClientRect();
+    expect(field.left).toBeCloseTo(356, 0);
+    expect(Math.abs(field.right - right), `ends at ${field.right}`).toBeLessThan(1);
+    await page.viewport(1280, 800);
+  });
+
+  it('take the space between them from the second', async () => {
+    await show('Columns', 'To kolonner');
+    const [first, second] = cards();
+    expect(first.width - second.width).toBeCloseTo(25, 0);
+  });
+
+  it('have the same width on top of each other', async () => {
+    await show('Columns', 'Smal plads');
+    const [first, second] = cards();
+    expect(second.left).toBe(first.left);
+    expect(second.width).toBe(first.width);
+  });
+});
+
+it('names the web font after Segoe UI', async () => {
+  await show('Button', 'Primær');
+  const { fontFamily } = getComputedStyle(page.getByRole('button').element());
+  expect(fontFamily).toMatch(/^"Segoe UI", "Segoe UI Web \(West European\)"/);
 });
 
 describe('pager', () => {

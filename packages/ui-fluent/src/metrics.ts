@@ -26,7 +26,7 @@ export const metrics = {
   titleSize: '21px',
   subtitleSize: '16px',
 
-  columnGap: '25px',
+  columnIndent: '25px',
   stackColumnsBelow: '600px',
 
   dialogSmall: '480px',
