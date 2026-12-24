@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { testAppManifest, withTask } from './testAppManifest';
-import { button, open, PRESETS, row, server } from './testPage';
+import { button, open, PRESETS, row, server, textbox } from './testPage';
 
 const { attributes, views } = testAppManifest.entities.Task;
 
@@ -62,9 +62,11 @@ describe.each(PRESETS)('a related list with the %s preset', (_, preset) => {
       {},
       { [option]: true, referenceType: undefined, referenceTypes: ['Project'] },
     );
-    await open(openTasks, { preset, manifest });
+    await open('/project/p1', { preset, manifest });
     await expect.element(page.getByText(`Tasks: ${option}`)).toBeVisible();
-    await expect.element(button('Save')).toBeVisible();
+    await expect.element(textbox('Name')).toHaveValue('Garden');
+    await page.getByRole('tab', { name: 'Tasks' }).click();
+    await expect.element(textbox('Name')).not.toBeInTheDocument();
     expect(page.getByRole('table').elements()).toEqual([]);
     expect(server.lists('Tasks')).toEqual([]);
   });
