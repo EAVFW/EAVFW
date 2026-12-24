@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { danishModel } from '../model/testManifest';
+import { danishFailures } from '../words/failureWords';
 import { deleteRecords } from './deleteRecords';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -20,12 +21,12 @@ it('deletes them all and returns those that failed', async () => {
   });
   expect(fetch.mock.calls[0][0]).toBe('/api/entities/Permissions/records/a%2F1');
   expect(failures).toEqual([
-    { id: 'b', message: 'HTTP 403' },
-    { id: 'c', message: 'No network' },
+    { id: 'b', message: danishFailures.noAccess },
+    { id: 'c', message: danishFailures.noAnswer },
   ]);
 });
 
-it("gives the reason in the app's language, or the status when there is none", async () => {
+it("gives the reason in the app's language, or what the status means when there is none", async () => {
   const answers: Record<string, string> = {
     code: '{"errors":[{"Code":"err-max","ErrorArgs":[5],"Error":"Too long"},{"Error":"Is locked"}]}',
     field: '{"errors":[{"Error":"Is in use","AttributeSchemaName":"Name"}]}',
@@ -45,8 +46,8 @@ it("gives the reason in the app's language, or the status when there is none", a
   expect(failures).toEqual([
     { id: 'code', message: 'Højst 5 tegn, Is locked' },
     { id: 'field', message: 'Is in use' },
-    { id: 'empty', message: 'HTTP 409' },
-    { id: 'page', message: 'HTTP 409' },
-    { id: 'null', message: 'HTTP 409' },
+    { id: 'empty', message: danishFailures.refused },
+    { id: 'page', message: danishFailures.refused },
+    { id: 'null', message: danishFailures.refused },
   ]);
 });

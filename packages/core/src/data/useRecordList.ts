@@ -14,6 +14,7 @@ import type { ListColumnModel } from '../model/types';
 import { getPageSize, getView } from '../model/viewSettings';
 import { omit } from './objects';
 import { useDebounced } from './useDebounced';
+import { useReadableError } from './useReadableError';
 
 export interface RecordListOptions {
   entityName: string;
@@ -114,6 +115,8 @@ export function useRecordList(options: RecordListOptions) {
     [fetchRows, fetchCount],
   );
 
+  const error = useReadableError(rows.error ?? count.error);
+
   return {
     entity,
     viewName,
@@ -122,7 +125,7 @@ export function useRecordList(options: RecordListOptions) {
     columns,
     records,
     total,
-    error: (rows.error ?? count.error) as Error | undefined,
+    error,
     isLoading: rows.isLoading,
     isBusy: rows.isValidating || count.isValidating,
     /** Fetches the rows and their number again. */

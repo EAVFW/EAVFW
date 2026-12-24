@@ -88,12 +88,22 @@ export function mapServerErrors(
   return errors;
 }
 
-/** Why the server said no, in words. Empty when its answer does not say. */
-export function readReasons(model: EntityModel, answer: string): string[] {
+/** Undefined for an answer that is not JSON. */
+export function parseAnswer(text: string): unknown {
   try {
-    const { errors } = JSON.parse(answer) as { errors?: ServerError[] };
-    return Array.isArray(errors) ? errors.map((error) => getText(model, error)) : [];
+    return JSON.parse(text);
   } catch {
-    return [];
+    return undefined;
   }
 }
+
+/** What is in the `errors` of an answer. Empty when it does not say what is wrong. */
+export function readServerErrors(body: unknown): ServerError[] {
+  const { errors } = Object(body) as { errors?: unknown };
+  if (!Array.isArray(errors)) return [];
+  return errors.filter((error) => typeof error === 'object' && error !== null);
+}
+
+/** Why the server said no, in words. */
+export const readReasons = (model: EntityModel, body: unknown): string[] =>
+  readServerErrors(body).map((error) => getText(model, error));

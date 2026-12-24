@@ -1,4 +1,6 @@
 import type { Preset } from './preset';
+import { danishFailures, englishFailures } from './words/failureWords';
+import type { FailureTexts } from './words/failureWords';
 import { danishRules, englishRules } from './words/ruleWords';
 import type { RuleTexts } from './words/ruleWords';
 import { danishFields, englishFields } from './words/fieldWords';
@@ -58,6 +60,7 @@ export interface Texts {
   wizard: WizardTexts;
   workflow: WorkflowTexts;
   rules: RuleTexts;
+  failures: FailureTexts;
 
   home: string;
   openProfile: (name: string) => string;
@@ -208,6 +211,7 @@ const english: Texts = {
   workflow: englishWorkflow,
   fields: englishFields,
   rules: englishRules,
+  failures: englishFailures,
 
   home: 'Home',
   openProfile: (name) => `Open profile for ${name}`,
@@ -288,6 +292,7 @@ const danish: Texts = {
   workflow: danishWorkflow,
   fields: danishFields,
   rules: danishRules,
+  failures: danishFailures,
 
   home: 'Hjem',
   openProfile: (name) => `Åbn profil for ${name}`,

@@ -1,6 +1,6 @@
 import type { EntityModel } from '../model/EntityModel';
-import { getReason } from './getReason';
-import { readReasons } from './serverErrors';
+import { describeAnswer, describeFailure, getFailureTexts } from './failures';
+import { parseAnswer } from './serverErrors';
 
 export interface DeleteRequest {
   model: EntityModel;
@@ -28,10 +28,10 @@ export async function deleteRecords(request: DeleteRequest): Promise<DeleteFailu
           onRequestInit ? onRequestInit(init) : init,
         );
         if (response.ok) return null;
-        const reasons = readReasons(model, await response.text());
-        return { id, message: reasons.join(', ') || `HTTP ${response.status}` };
+        const body = parseAnswer(await response.text());
+        return { id, message: describeAnswer(model, response.status, body) };
       } catch (error) {
-        return { id, message: getReason(error) };
+        return { id, message: describeFailure(getFailureTexts(model), error) };
       }
     }),
   );

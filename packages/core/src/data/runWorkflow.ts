@@ -1,4 +1,6 @@
-import { getReason } from './getReason';
+import type { FailureTexts } from '../words/failureWords';
+import { englishFailures } from '../words/failureWords';
+import { AnswerError, describeFailure } from './failures';
 import { wait } from './timers';
 import type { Values } from './values';
 
@@ -26,6 +28,8 @@ export interface WorkflowRequest {
   signal?: AbortSignal;
   /** The reason given when it has run for half an hour. It is not asked for any more then. */
   tooSlow?: string;
+  /** `texts.failures` of `useEav`, for when the server does not say why. English without it. */
+  failures?: FailureTexts;
 }
 
 export interface WorkflowAction {
@@ -68,7 +72,7 @@ export async function runWorkflow(request: WorkflowRequest): Promise<WorkflowRes
   const ask = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
     const full: RequestInit = { credentials: 'include', signal, ...init };
     const response = await fetch(`${baseUrl}${path}`, request.onRequestInit?.(full) ?? full);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!response.ok) throw new AnswerError(response.status);
     return response.json();
   };
   try {
@@ -86,6 +90,6 @@ export async function runWorkflow(request: WorkflowRequest): Promise<WorkflowRes
     }
     return { ok: true, body: state.body ?? {}, actions: state.actions ?? {} };
   } catch (error) {
-    return { ok: false, reason: getReason(error) };
+    return { ok: false, reason: describeFailure(request.failures ?? englishFailures, error) };
   }
 }

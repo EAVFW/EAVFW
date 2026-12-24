@@ -142,7 +142,9 @@ describe('list', () => {
     await button('Delete').click();
     await question.getByRole('button', { name: 'Delete' }).click();
     await expect.element(row('Task 1')).not.toBeInTheDocument();
-    await expect.element(page.getByRole('alert')).toHaveTextContent('HTTP 409');
+    await expect
+      .element(page.getByRole('alert'))
+      .toHaveTextContent('The server did not accept this');
     await expect.element(row('Task 2').getByRole('checkbox')).toBeChecked();
     await expect.element(page.getByText('1 - 2 of 2 (1 selected)')).toBeVisible();
   });
@@ -155,8 +157,20 @@ describe('list', () => {
 
     server.override = () => ({ status: 500 });
     await open('/project');
-    await expect.element(page.getByRole('alert')).toBeVisible();
+    await expect.element(page.getByRole('alert')).toHaveTextContent('The server could not do this');
     await expect.element(page.getByText('Nothing here yet')).not.toBeInTheDocument();
+  });
+
+  it('says why a list or a record could not be loaded, in the language of the app', async () => {
+    const errors = [{ Error: 'The list is closed for today' }];
+    server.override = () => ({ status: 403, body: { errors } });
+    const { unmount } = await open('/project');
+    await expect.element(page.getByRole('alert')).toHaveTextContent(errors[0].Error);
+    await unmount();
+    server.override = () => ({ status: 404, body: 'Stack trace' });
+    await open('/task/t1', { locale: '1030' });
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Den findes ikke længere');
+    await expect.element(page.getByText('Stack trace')).not.toBeInTheDocument();
   });
 
   it('has an address for each view, and leaves out those the user may not see', async () => {

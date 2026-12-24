@@ -7,6 +7,7 @@ import { useEav } from '../EavProvider';
 import type { LookupOption } from '../kit';
 import { buildSearchFilter, joinFilters, toQueryString } from '../model/listModel';
 import { useDebounced } from './useDebounced';
+import { useReadableError } from './useReadableError';
 
 const PAGE = 20;
 const NO_OPTIONS: LookupOption[] = [];
@@ -37,11 +38,12 @@ function useSearch({ url, primary, isOpen, wanted, filter }: SearchOptions) {
     () => (data?.items ?? []).map((r) => ({ id: r.id, label: String(r[primary] ?? r.id) })),
     [data, primary],
   );
+  const readableError = useReadableError(error);
   const isBehind = wanted !== text;
   return {
     options: isBehind ? NO_OPTIONS : found,
     isLoading: isBehind || isLoading,
-    error: error as Error | undefined,
+    error: readableError,
   };
 }
 

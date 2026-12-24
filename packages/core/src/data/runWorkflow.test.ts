@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
+import { danishFailures } from '../words/failureWords';
 import { runWorkflow } from './runWorkflow';
 
 const ask = {
@@ -80,5 +81,12 @@ it('gives up on one that never ends, and stops waiting when told to', async () =
 
 it('says so when the server refuses', async () => {
   serve({ status: 500 });
-  expect(await runWorkflow(ask)).toEqual({ ok: false, reason: 'HTTP 500' });
+  expect(await runWorkflow(ask)).toEqual({
+    ok: false,
+    reason: 'The server could not do this. Try again later.',
+  });
+  serve({ status: 500 });
+  expect(await runWorkflow({ ...ask, failures: danishFailures })).toMatchObject({
+    reason: danishFailures.broken,
+  });
 });

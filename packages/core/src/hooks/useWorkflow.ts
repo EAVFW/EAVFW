@@ -59,6 +59,7 @@ export function useWorkflow(): (
           onRequestInit,
           signal,
           tooSlow: texts.workflow.tooSlow,
+          failures: texts.failures,
         }),
       ),
     [model, texts, onRequestInit, baseUrl, runTask],

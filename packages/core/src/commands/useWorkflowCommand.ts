@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useClientContext, useJsonFetcher } from '@eavfw/manifest';
 
+import { describeFailure } from '../data/failures';
 import { fetchWorkflowMetadata } from '../data/fetchWorkflowMetadata';
-import { getReason } from '../data/getReason';
 import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
 import { useAppInfo } from '../hooks/useAppInfo';
@@ -117,7 +117,7 @@ export function useWorkflowCommand(options: WorkflowCommandOptions): WorkflowCom
         setInput(needed);
         if (!needed) await start();
       } catch (error) {
-        if (!signal.aborted) tellFailure(getReason(error));
+        if (!signal.aborted) tellFailure(describeFailure(texts.failures, error));
       } finally {
         if (!signal.aborted) setIsBusy(false);
       }

@@ -51,6 +51,6 @@ describe('leaving with unsaved changes', () => {
     await question.getByRole('button', { name: 'Save and continue' }).click();
     await expect.element(question).not.toBeInTheDocument();
     await isAt('/task/t1');
-    await expect.element(page.getByRole('alert')).toHaveTextContent('HTTP 500');
+    await expect.element(page.getByRole('alert')).toHaveTextContent('The server could not do this');
   });
 });

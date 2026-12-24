@@ -123,6 +123,7 @@ describe('a command that starts a workflow', () => {
     await open('/task/t1', { manifest: form });
     await button('Send').click();
     await expect.element(page.getByText('Send a task: failed')).toBeVisible();
+    await expect.element(page.getByText('You do not have access to do this.')).toBeVisible();
     expect(started()).toEqual([]);
   });
 

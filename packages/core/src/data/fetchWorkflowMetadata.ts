@@ -1,4 +1,5 @@
 import type { WorkflowMetadata } from '../model/workflowInput';
+import { AnswerError } from './failures';
 
 export interface MetadataRequest {
   /** Name or id. */
@@ -14,7 +15,7 @@ export async function fetchWorkflowMetadata(request: MetadataRequest): Promise<W
   const init: RequestInit = { credentials: 'include', signal };
   const address = `${baseUrl}/workflows/${encodeURIComponent(workflow)}/metadata`;
   const response = await fetch(address, onRequestInit?.(init) ?? init);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) throw new AnswerError(response.status);
   const text = await response.text();
   return text.trim() ? JSON.parse(text) : {};
 }

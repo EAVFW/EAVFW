@@ -1,3 +1,4 @@
+import { getTexts } from '../texts';
 import type { EntityModel } from './EntityModel';
 
 export interface CodedMessage {
@@ -16,5 +17,6 @@ export function getMessage(model: EntityModel, { code, text, args }: CodedMessag
     | Record<string, Record<string, string>>
     | undefined;
   const template = code ? messages?.[model.locale]?.[code] : undefined;
-  return template ? format(template, args) : (text ?? code ?? 'Unknown error');
+  if (template) return format(template, args);
+  return text || code || getTexts(model.locale, 'app').failures.unknown;
 }

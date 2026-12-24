@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ManifestDefinition } from '@eavfw/manifest';
 
 import { EntityModel } from '../model/EntityModel';
+import { danishFailures } from '../words/failureWords';
 import { saveRecord } from './saveRecord';
 
 const manifest = {
@@ -57,10 +58,24 @@ describe('saveRecord', () => {
     });
   });
 
-  it('reports other failures and lost connections', async () => {
-    respond(500, '<html>');
-    expect(await saveRecord(request)).toMatchObject({ errors: { general: ['HTTP 500'] } });
-    vi.mocked(fetch).mockRejectedValue(new Error('offline'));
-    expect(await saveRecord(request)).toMatchObject({ errors: { general: ['offline'] } });
+  it.each([
+    [401, '', danishFailures.signedOut],
+    [403, '', danishFailures.noAccess],
+    [404, '', danishFailures.notFound],
+    [409, '{"errors":[]}', danishFailures.refused],
+    [400, '{"errors":{"Name":["Too long"]}}', danishFailures.refused],
+    [400, '{"errors":[null]}', danishFailures.refused],
+    [409, '{"errors":[{}]}', danishFailures.unknown],
+    [500, '<html>Stack trace</html>', danishFailures.broken],
+    [200, '{}', danishFailures.noId],
+  ])('says what %i with %s means, and not what was answered', async (status, body, words) => {
+    respond(status, body);
+    expect(await saveRecord(request)).toMatchObject({ errors: { fields: {}, general: [words] } });
+  });
+
+  it('says that the server does not answer', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    const errors = { general: [danishFailures.noAnswer] };
+    expect(await saveRecord(request)).toMatchObject({ errors });
   });
 });

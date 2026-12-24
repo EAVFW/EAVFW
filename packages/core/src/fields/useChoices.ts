@@ -3,6 +3,7 @@ import { useJsonFetcher } from '@eavfw/manifest';
 import type { IRecord } from '@eavfw/manifest';
 
 import type { RecordFormState } from '../data/useRecordForm';
+import { useReadableError } from '../data/useReadableError';
 import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
 import { getTypeInfo } from '../model/EntityModel';
@@ -41,6 +42,7 @@ export function useChoices(field: FieldModel, form: RecordFormState): ChoicesSta
     form.recordId ? `${baseUrl}/entities/${collectionSchemaName}?${query}` : null,
     { fetcher, revalidateOnFocus: false },
   );
+  const readableError = useReadableError(error);
   const saved = data?.items ?? [];
 
   /** What the record itself holds was sent with it, and is among the saved ones. */
@@ -67,6 +69,6 @@ export function useChoices(field: FieldModel, form: RecordFormState): ChoicesSta
       });
     },
     isLoading: isValidating,
-    error: error as Error | undefined,
+    error: readableError,
   };
 }

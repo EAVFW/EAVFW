@@ -7,6 +7,7 @@ import { useEav } from '../EavProvider';
 import { buildExpand } from '../model/expand';
 import { toQueryString } from '../model/listModel';
 import { useFetchAgain } from './useFetchAgain';
+import { useReadableError } from './useReadableError';
 import type { Values } from './values';
 
 /** One record with the names of what its lookups point at. */
@@ -34,9 +35,10 @@ export function useRecord(entity: EntityDefinition, recordId: string | undefined
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
   });
+  const readableError = useReadableError(error);
   return {
     record: recordId ? data?.value : undefined,
-    error: error as Error | undefined,
+    error: readableError,
     /** Shows a record as it was saved, and fetches it again for what the server adds. */
     showSaved: (id: string, values: Values) => mutate(getKey(id), { value: { ...values, id } }),
     /** Fetches the record again. */
