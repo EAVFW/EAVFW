@@ -76,7 +76,21 @@ function registerFormCommands(apps: OldApps, { useEAVForm }: OldForms) {
   apps.RegisterWorkflowRibbonButton('Send', { workflow: 'SendTask', text: 'Send' });
 }
 
+/** For a lookup. What it edits is the record the lookup points at. */
+function registerControls(apps: OldApps, { useEAVForm }: OldForms) {
+  function Plan(props: Record<string, unknown>) {
+    const settings = props['x-control-props'] as { suffix: string };
+    const [project, { onChange }] = useEAVForm(({ formValues }) => formValues.project);
+    const { name } = project as { name: string };
+    const change = () =>
+      onChange((values) => void (values.project = { ...project, name: name + settings.suffix }));
+    return <button onClick={change}>{`Plan of ${name}`}</button>;
+  }
+  apps.RegisterControl('Plan', Plan);
+}
+
 const adaptRegistrations = await loadAdapter((apps, forms) => {
+  registerControls(apps, forms);
   registerListCommands(apps);
   registerFormCommands(apps, forms);
 });
@@ -132,6 +146,19 @@ it('does the actions old code gives a button', async () => {
   await openTask('Finish');
   await button('Finish').click();
   await expect.element(textbox('Notes')).toHaveValue('Done');
+});
+
+it('gives an old control its settings, and saves what it changes behind a lookup', async () => {
+  const control = { type: 'Plan', suffix: ', second part' };
+  const place = { tab: 'GENERAL', column: 'FIRST', section: 'A' };
+  const columns = { 'Project Id': { ...place, control } };
+  await openApp('/task/t1', withTaskForm({ columns }), adaptRegistrations());
+  await button('Plan of Garden').click();
+  await expect.element(button('Plan of Garden, second part')).toBeVisible();
+  await button('Save').click();
+  await expect
+    .poll(() => server.sent('PATCH')[0]?.body)
+    .toEqual({ project: { id: 'p1', name: 'Garden, second part' } });
 });
 
 it('starts a workflow registered the old way, and shows what it changed', async () => {

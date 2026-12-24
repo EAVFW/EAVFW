@@ -1,10 +1,14 @@
 import type { ComponentType } from 'react';
 import { useAppInfo, useCurrentRecord, useEav } from '@eavfw/core';
-import type { CellProps, CustomControlProps } from '@eavfw/core';
+import type { CellProps, CustomControlProps, FieldModel } from '@eavfw/core';
 
 import { OldContexts } from './OldContexts';
 
 type OldControl = ComponentType<Record<string, unknown>>;
+
+/** What the manifest says to the control: `control: { type: 'Editor', schemas: [...] }`. */
+const getControlSettings = ({ settings: { control } }: FieldModel) =>
+  typeof control === 'object' ? control : undefined;
 
 /** For a field. The old host drew the label and the errors, so the kit's frame does it here. */
 export const adaptControl = (Old: OldControl) =>
@@ -28,6 +32,7 @@ export const adaptControl = (Old: OldControl) =>
             entityName={entityName}
             fieldName={field.key}
             attributeName={field.key}
+            x-control-props={getControlSettings(field)}
             locale={locale}
             isCreate={record?.recordId === null}
             formData={values}
