@@ -4,7 +4,8 @@ import { FormColumns } from '../components/FormContent';
 import { useEav } from '../EavProvider';
 import { useConfirm } from '../hooks/useConfirm';
 import { CurrentRecordContext, toCurrentRecord } from '../hooks/useCurrentRecord';
-import { getControlName, PanelSlot } from '../panels/PanelSlot';
+import { getControlName } from '../model/gapParts';
+import { PanelSlot } from '../panels/PanelSlot';
 import { useWizardSteps } from './useWizardSteps';
 
 export interface WizardPanelProps {

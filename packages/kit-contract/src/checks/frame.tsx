@@ -249,6 +249,28 @@ export const navigation: Check[] = [
     },
   },
   {
+    name: 'moves between the links with Up and Down, round and round',
+    run: async ({ show }) => {
+      await show('Åben');
+      const link = (name: string) => page.getByRole('link', { name }).element() as HTMLElement;
+      link('Bøger').focus();
+      const steps = [
+        ['{ArrowDown}', 'Forfattere'],
+        ['{ArrowUp}{ArrowUp}', 'Medarbejdere'],
+        ['{ArrowDown}', 'Bøger'],
+        ['{Tab}', 'Forfattere'],
+      ];
+      for (const [keys, name] of steps) {
+        await userEvent.keyboard(keys);
+        await expect
+          .poll(() => document.activeElement?.textContent, {
+            message: `${keys} does not go to the right link`,
+          })
+          .toBe(name);
+      }
+    },
+  },
+  {
     name: 'folds in and out',
     run: async ({ show, callsTo }) => {
       await show('Åben');

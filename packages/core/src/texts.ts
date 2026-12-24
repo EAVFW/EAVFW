@@ -68,6 +68,8 @@ export interface Texts {
   yes: string;
   no: string;
   loading: string;
+  apps: string;
+  noDashboard: string;
   notLoaded: string;
 
   view: string;
@@ -208,6 +210,8 @@ const english: Texts = {
   loading: 'Loading…',
   notLoaded: 'Could not load the data',
 
+  apps: 'Apps',
+  noDashboard: 'No Dashboard Configured',
   view: 'View',
   search: (entities) => `Search ${entities.toLowerCase()}`,
   noRecords: 'Nothing here yet',
@@ -281,6 +285,8 @@ const danish: Texts = {
 
   view: 'Visning',
   search: (entities) => `Søg i ${entities.toLowerCase()}`,
+  apps: 'Apps',
+  noDashboard: 'Der er ikke sat et overblik op',
   noRecords: 'Her er ikke noget endnu',
   noAccess: 'Du har ikke adgang til denne liste',
   unnamed: '<ingen navn>',

@@ -47,6 +47,7 @@ export function makeNextNavigation(router: NextRouter, base: string): Navigation
     homeUrl: `${base}/`,
     areaUrl: (area) => withQuery(`${base}/`, { area }),
     listUrl: (entity, view) => withQuery(`${base}/${entity}/`, { view }),
+    dashboardUrl: (name) => `${base}/dashboards/${name}/`,
     recordUrl: (entity, id) => `${base}/${entity}/${encodeURIComponent(id)}/`,
     createUrl: (entity, defaults = {}) => withQuery(`${base}/${entity}/new/`, defaults),
     navigate: (url, { replace = false } = {}) => {

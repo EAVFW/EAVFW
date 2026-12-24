@@ -30,8 +30,8 @@ export interface EavProviderProps {
   appName: string;
   /** The area in the address. Leave out when it has none; the app then stays where it is. */
   area?: string;
-  /** Null when nobody is signed in. */
-  user: EavUser | null;
+  /** Null when nobody is signed in. Undefined until that is known; the pages then wait. */
+  user: EavUser | null | undefined;
   /** Leave out for `/logo.png`. Null for none. */
   logo?: { src: string; alt: string } | null;
   /** Windows LCID as used in the manifest, e.g. `1030`. */
@@ -40,7 +40,10 @@ export interface EavProviderProps {
   extensions?: Extensions;
 }
 
-interface EavContextValue extends Required<Omit<EavProviderProps, 'manifest' | 'locale' | 'area'>> {
+interface EavContextValue extends Required<
+  Omit<EavProviderProps, 'manifest' | 'locale' | 'area' | 'user'>
+> {
+  user: EavUser | null;
   model: EntityModel;
   area: string | null;
   texts: Texts;
@@ -64,7 +67,8 @@ const DEFAULT_LOGO = { src: '/logo.png', alt: 'Logo' };
 
 /** Mount once, above the frame and the pages, so the session survives navigation. */
 export function EavProvider(props: PropsWithChildren<EavProviderProps>) {
-  const { manifest, kit = NO_KIT, preset, navigation, appName, user, children } = props;
+  const { manifest, kit = NO_KIT, preset, navigation, appName, children } = props;
+  const { user = null } = props;
   const { area = null, locale = '1033', logo = DEFAULT_LOGO } = props;
   const { extensions = NO_EXTENSIONS } = props;
   const [session] = useState(createSession);
@@ -89,7 +93,12 @@ export function EavProvider(props: PropsWithChildren<EavProviderProps>) {
     }),
     [model, kit, preset, navigation, appName, area, user, logo, extensions, texts, session],
   );
-  return <EavContext.Provider value={value}>{children}</EavContext.Provider>;
+  const isUserKnown = props.user !== undefined;
+  return (
+    <EavContext.Provider value={value}>
+      {isUserKnown ? children : props.kit && <kit.Loading label={texts.loading} shape="form" />}
+    </EavContext.Provider>
+  );
 }
 
 export function useEav(): EavContextValue {

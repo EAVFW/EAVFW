@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { followLink } from '@eavfw/core/kit';
+import { followLink, moveBetweenLinks } from '@eavfw/core/kit';
 import type { NavigationItem, NavigationProps } from '@eavfw/core/kit';
 
 import { cn, insetFocusRing } from './cn';
@@ -76,7 +76,11 @@ function Content({ logo, groups, onNavigate }: NavigationProps) {
           className="mx-5 mt-4 max-h-16 object-contain object-left"
         />
       )}
-      <div ref={list} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4">
+      <div
+        ref={list}
+        onKeyDown={moveBetweenLinks}
+        className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4"
+      >
         {groups.map((group) => (
           <section key={group.key} aria-label={group.title}>
             <h2 className="m-0 px-2.5 pb-1 text-xs font-medium text-muted-foreground">

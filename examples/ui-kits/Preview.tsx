@@ -56,7 +56,8 @@ export function Preview() {
   const navigation = useMemo(() => makeNextNavigation(Router, `/preview/${skin}`), [skin]);
   if (!isReady) return null;
 
-  const [entityName, recordId] = (query.path ?? []) as string[];
+  const [place, name] = (query.path ?? []) as string[];
+  const isDashboard = place === 'dashboards';
   const { kit, preset, draw } = SKINS[skin];
   return draw(
     <EavProvider
@@ -71,8 +72,9 @@ export function Preview() {
       locale="1030"
     >
       <EavPage
-        entityName={entityName}
-        recordId={recordId}
+        entityName={isDashboard ? undefined : place}
+        recordId={isDashboard ? undefined : name}
+        dashboardName={isDashboard ? name : undefined}
         viewName={query.view as string | undefined}
       />
     </EavProvider>,

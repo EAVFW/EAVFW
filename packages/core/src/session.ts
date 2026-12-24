@@ -4,10 +4,12 @@ import type { Command, Toast } from './kit';
 
 /** What the current page hands to the frame above it. */
 export interface PageContent {
-  entityName: string;
+  /** Null on a dashboard. */
+  entityName: string | null;
   /** Null on a list, and until a new record is saved. */
   recordId: string | null;
   viewName: string | null;
+  dashboardName?: string;
   commands: Command[];
   header: ReactNode;
   messages: ReactNode;

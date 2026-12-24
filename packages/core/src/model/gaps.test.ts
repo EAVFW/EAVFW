@@ -131,6 +131,7 @@ it('reports a view only when nothing draws it, and knows its pages', () => {
   expect(find({})).toEqual(['control views/All/Map', 'control views/All/Board']);
   expect(find({ views: { Board: nothing, Map: nothing } })).toEqual([]);
 });
+it('reports a dashboard until the app has a panel for it', () => {
 
   expect(getPageGaps(gaps, 'car', ['views', 'All'])).toEqual(['export', 'Shape', 'Nothing']);
   expect(getPageGaps(gaps, 'car', ['forms', 'Main'])).toContain('Speed: visible');

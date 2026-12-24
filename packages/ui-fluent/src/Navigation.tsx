@@ -9,7 +9,7 @@ import {
   typographyStyles,
 } from '@fluentui/react-components';
 import { ChevronLeft20Regular, ChevronRight20Regular } from '@fluentui/react-icons';
-import { followLink } from '@eavfw/core/kit';
+import { followLink, moveBetweenLinks } from '@eavfw/core/kit';
 import type { NavigationItem, NavigationProps } from '@eavfw/core/kit';
 
 import { Icon } from './icons';
@@ -144,7 +144,7 @@ function Content({ logo, groups, onNavigate }: NavigationProps) {
   return (
     <>
       {logo && <img src={logo.src} alt={logo.alt} className={styles.logo} />}
-      <div ref={list} className={styles.list}>
+      <div ref={list} onKeyDown={moveBetweenLinks} className={styles.list}>
         {groups.map((group) => (
           <section key={group.key} aria-label={group.title}>
             <h2 className={styles.heading}>{group.title}</h2>

@@ -6,10 +6,12 @@ import { useSessionValue } from '../useSession';
 
 /** What the page shows. */
 export interface PageInfo {
-  /** Logical name. Null on the start page. */
+  /** Logical name. Null on the start page and on a dashboard. */
   entityName: string | null;
   recordId: string | null;
   viewName: string | null;
+  /** Key in the manifest. Left out on other pages. */
+  dashboardName?: string;
 }
 
 /** Set around a page, because the session hears of a new page only after it is drawn. */
@@ -27,6 +29,7 @@ export interface AppInfo extends PageInfo {
 const entityNameOf = ({ page }: SessionState) => page?.entityName ?? null;
 const recordIdOf = ({ page }: SessionState) => page?.recordId ?? null;
 const viewNameOf = ({ page }: SessionState) => page?.viewName ?? null;
+const dashboardNameOf = ({ page }: SessionState) => page?.dashboardName;
 const areaOf = ({ area }: SessionState) => area;
 
 /**
@@ -44,10 +47,12 @@ export function useAppInfo(): AppInfo {
   const shownEntity = useSessionValue(entityNameOf);
   const shownRecord = useSessionValue(recordIdOf);
   const shownView = useSessionValue(viewNameOf);
-  const { entityName, recordId, viewName } = own ?? {
+  const shownDashboard = useSessionValue(dashboardNameOf);
+  const { entityName, recordId, viewName, dashboardName } = own ?? {
     entityName: shownEntity,
     recordId: shownRecord,
     viewName: shownView,
+    dashboardName: shownDashboard,
   };
   return useMemo(
     () => ({
@@ -58,7 +63,8 @@ export function useAppInfo(): AppInfo {
       entityName,
       recordId,
       viewName,
+      dashboardName,
     }),
-    [model, appName, area, lastArea, entityName, recordId, viewName],
+    [model, appName, area, lastArea, entityName, recordId, viewName, dashboardName],
   );
 }

@@ -80,15 +80,14 @@ export const findUnknownExpressions = (
     ({ detail }) => !canEvaluate(String(settings[detail]), known.functions),
   );
 
+export function getControlName(settings: Settings): string | null {
 export function findControl(
   path: string[],
   settings: Settings,
   known: readonly string[],
 ): LocalGap[] {
-  const { control } = settings;
-  if (!control) return [];
-  const name = String(typeof control === 'object' ? (control as Settings).type : control);
-  return known.includes(name) ? [] : [{ kind: 'control', path, detail: name }];
+  const name = getControlName(settings);
+  return !name || known.includes(name) ? [] : [{ kind: 'control', path, detail: name }];
 }
 
 const STANDARD_COMMANDS = ['new', 'save', 'delete'];

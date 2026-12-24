@@ -6,6 +6,8 @@ import { useProgress } from '../data/useProgress';
 import { useEav } from '../EavProvider';
 import type { LayoutSize, UserInfo } from '../kit';
 import { buildNavigation } from '../model/navigationModel';
+import type { SitemapItem } from '../model/navigationModel';
+import type { Navigation } from '../navigation';
 import { getSignOutHref } from '../signOut';
 import { useSessionState } from '../useSession';
 import { LeaveGuard } from './LeaveGuard';
@@ -13,11 +15,12 @@ import { MessageArea, ToastArea } from './MessageArea';
 import { SessionDialogs } from './SessionDialogs';
 
 export interface AppFrameProps {
-  children: ReactNode;
+  hasNavigation?: boolean;
+  children?: ReactNode;
 }
 
 /** Top bar, navigation and commands around the pages. Mounted once; pages use `usePageContent`. */
-export function AppFrame({ children }: AppFrameProps) {
+export function AppFrame({ hasNavigation = true, children }: AppFrameProps) {
   const { kit, texts, user, session } = useEav();
   const { page, runningTasks, isNavigationOpen } = useSessionState();
   const size = useLayoutSize();
@@ -26,13 +29,14 @@ export function AppFrame({ children }: AppFrameProps) {
 
   const isOpen = size === 'narrow' ? isOverlayOpen : isNavigationOpen;
   const setIsOpen = size === 'narrow' ? setIsOverlayOpen : session.setNavigationOpen;
+  const toggle = hasNavigation && user ? { isOpen, onOpenChange: setIsOpen } : null;
   return (
     <>
       <kit.Frame
         size={size}
-        topBar={<AppBar size={size} isOpen={isOpen} onOpenChange={setIsOpen} />}
-        navigation={user && <AppNavigation size={size} isOpen={isOpen} onOpenChange={setIsOpen} />}
-        commands={page && <PageCommands />}
+        topBar={<AppBar size={size} toggle={toggle} />}
+        navigation={toggle && <AppNavigation size={size} {...toggle} />}
+        commands={page?.entityName && <PageCommands />}
         messages={
           <>
             <MessageArea />
@@ -45,6 +49,15 @@ export function AppFrame({ children }: AppFrameProps) {
       >
         {children}
       </kit.Frame>
+      <PageServices />
+    </>
+  );
+}
+
+/** What pages count on besides the frame: short messages, dialogs and the guard of changes. */
+export function PageServices() {
+  return (
+    <>
       <ToastArea />
       <SessionDialogs />
       <LeaveGuard />
@@ -74,13 +87,18 @@ function PageCommands() {
   );
 }
 
-interface NavigationState {
-  size: LayoutSize;
+interface NavigationToggle {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
 }
 
-function AppBar({ size, isOpen, onOpenChange }: NavigationState) {
+interface AppBarProps {
+  size: LayoutSize;
+  /** Null without a navigation. */
+  toggle: NavigationToggle | null;
+}
+
+function AppBar({ size, toggle }: AppBarProps) {
   const { kit, model, appName, user, texts, navigation } = useEav();
   const info: UserInfo | null = user && {
     name: user.name || user.email || '',
@@ -95,10 +113,10 @@ function AppBar({ size, isOpen, onOpenChange }: NavigationState) {
       title={model.manifest.apps?.[appName]?.title ?? appName}
       titleHref={navigation.homeUrl}
       navigationToggle={
-        user && {
+        toggle && {
           label: texts.toggleNavigation,
-          isOpen,
-          onToggle: () => onOpenChange(!isOpen),
+          isOpen: toggle.isOpen,
+          onToggle: () => toggle.onOpenChange(!toggle.isOpen),
         }
       }
       user={info}
@@ -114,15 +132,31 @@ function AppBar({ size, isOpen, onOpenChange }: NavigationState) {
   );
 }
 
-function AppNavigation({ size, isOpen, onOpenChange }: NavigationState) {
+/** Undefined when the app has no page for it. */
+function getItemUrl(navigation: Navigation, item: SitemapItem): string | undefined {
+  const { entityName, viewName, dashboardName } = item;
+  if (dashboardName) return navigation.dashboardUrl?.(dashboardName);
+  return entityName ? navigation.listUrl(entityName, viewName ?? undefined) : undefined;
+}
+
+interface AppNavigationProps extends NavigationToggle {
+  size: LayoutSize;
+}
+
+function AppNavigation({ size, isOpen, onOpenChange }: AppNavigationProps) {
   const { kit, model, area, user, logo, texts, navigation, session } = useEav();
   const { page, area: lastArea } = useSessionState();
-  const entityName = page?.entityName;
+  const { entityName, dashboardName } = page ?? {};
   const sitemap = useMemo(
-    () => buildNavigation(model, { area, lastArea, entityName, user }),
-    [model, area, lastArea, entityName, user],
+    () => buildNavigation(model, { area, lastArea, entityName, dashboardName, user }),
+    [model, area, lastArea, entityName, dashboardName, user],
   );
   useEffect(() => session.setArea(sitemap.area), [session, sitemap.area]);
+  const isOn = (item: SitemapItem) =>
+    page !== null &&
+    item.entityName === page.entityName &&
+    item.viewName === page.viewName &&
+    item.dashboardName === page.dashboardName;
   const go = (url: string) => {
     if (size === 'narrow') onOpenChange(false);
     navigation.navigate(url);
@@ -135,13 +169,11 @@ function AppNavigation({ size, isOpen, onOpenChange }: NavigationState) {
       groups={sitemap.groups.map(({ key, title, items }) => ({
         key,
         title,
-        items: items.map((item) => ({
-          key: item.key,
-          title: item.title,
-          href: navigation.listUrl(item.entityName, item.viewName ?? undefined),
-          icon: 'entity',
-          isCurrent: item.entityName === page?.entityName && item.viewName === page.viewName,
-        })),
+        items: items.flatMap((item) => {
+          const href = getItemUrl(navigation, item);
+          if (!href) return [];
+          return { key: item.key, title: item.title, href, icon: 'entity', isCurrent: isOn(item) };
+        }),
       }))}
       areas={
         sitemap.areas.length > 1

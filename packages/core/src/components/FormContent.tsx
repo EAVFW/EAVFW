@@ -1,7 +1,8 @@
 import type { RecordFormState } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
 import type { SectionModel, TabModel } from '../model/types';
-import { getControlName, PanelSlot } from '../panels/PanelSlot';
+import { getControlName } from '../model/gapParts';
+import { PanelSlot } from '../panels/PanelSlot';
 import { RelatedList } from './RelatedList';
 import { SectionBody } from './SectionBody';
 import type { SectionBodyProps } from './SectionBody';

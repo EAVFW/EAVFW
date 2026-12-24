@@ -7,6 +7,7 @@ import { findWizardGaps } from './wizardGaps';
 import { findRelatedForms } from './formModel';
 import { findCommands, findControl, findExpressions, findSettings } from './gapParts';
 import type { Attributes, Gap, GapKind, KnownNames, LocalGap } from './gapParts';
+import { getPanelName } from './dashboards';
 
 export type { Gap, GapKind, KnownNames } from './gapParts';
 
@@ -99,14 +100,16 @@ export function findGaps(manifest: ManifestDefinition, known: KnownNames): Gap[]
         entityName: entity.logicalName,
       })),
     ),
-    ...Object.keys(manifest.dashboards ?? {}).map(
-      (key): Gap => ({
-        kind: 'dashboard',
-        entityName: null,
-        path: ['dashboards', key],
-        detail: key,
-      }),
-    ),
+    ...entriesOf(manifest.dashboards)
+      .filter(([key, dashboard]) => !known.panels.includes(getPanelName(key, dashboard)))
+      .map(
+        ([key]): Gap => ({
+          kind: 'dashboard',
+          entityName: null,
+          path: ['dashboards', key],
+          detail: key,
+        }),
+      ),
   ];
 }
 

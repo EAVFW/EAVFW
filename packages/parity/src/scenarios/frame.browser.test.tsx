@@ -1,7 +1,7 @@
 import type { ManifestDefinition } from '@eavfw/manifest';
 
 import { manifest } from '../app/manifest';
-import { BOTH_KITS, describeParity } from '../harness/describeParity';
+import { describeParity } from '../harness/describeParity';
 
 const withDashboards = {
   ...manifest,
@@ -16,7 +16,6 @@ const withDashboards = {
 describeParity([
   {
     name: 'the arrow keys move between the items of the navigation',
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('customer');
       await user.follow('Customers');
@@ -32,7 +31,6 @@ describeParity([
   {
     name: 'a dashboard has a place in the navigation',
     setup: { manifest: withDashboards },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.sees('navigation', ['Work', 'Overview', 'Customers', '> Orders']);

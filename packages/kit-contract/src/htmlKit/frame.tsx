@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { followLink } from '@eavfw/core/kit';
+import { followLink, moveBetweenLinks } from '@eavfw/core/kit';
 import type { FrameProps, NavigationProps, TopBarProps, UserInfo } from '@eavfw/core/kit';
 
 import { Picker } from './page';
@@ -135,7 +135,7 @@ function NavigationContent({ logo, groups, areas, onNavigate }: NavigationProps)
     list.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
   }, []);
   return (
-    <div ref={list}>
+    <div ref={list} onKeyDown={moveBetweenLinks}>
       {logo && <img src={logo.src} alt={logo.alt} />}
       {groups.map((group) => (
         <section key={group.key} aria-label={group.title}>

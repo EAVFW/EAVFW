@@ -29,7 +29,7 @@ it('hands every render of the page to the frame, without drawing an empty frame 
 
   function Frame({ children }: { children: ReactNode }) {
     const { page } = useSessionState();
-    seen.push(page?.entityName);
+    seen.push(page?.entityName ?? undefined);
     return (
       <>
         <output>{page?.entityName ?? 'none'}</output>

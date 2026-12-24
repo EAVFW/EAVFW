@@ -70,6 +70,7 @@ const makeNavigation = (router: HashRouter): Navigation => ({
   homeUrl: HOME,
   areaUrl: (area) => withQuery(HOME, { area }),
   listUrl: (entity, view) => withQuery(`#/${entity}`, view ? { view } : {}),
+  dashboardUrl: (dashboard) => `#/dashboards/${dashboard}`,
   recordUrl: (entity, id) => `#/${entity}/${encodeURIComponent(id)}`,
   createUrl: (entity, values = {}) => withQuery(`#/${entity}/new`, values),
   navigate: (url, { replace = false } = {}) => router.go(url, replace),
@@ -87,6 +88,7 @@ interface Address {
   entityName: string | undefined;
   recordId: string | undefined;
   viewName: string | undefined;
+  dashboardName: string | undefined;
   area: string | undefined;
 }
 
@@ -94,10 +96,12 @@ export function useHashNavigation(): { address: Address; navigation: Navigation 
   const router = useMemo(() => new HashRouter(), []);
   const navigation = useMemo(() => makeNavigation(router), [router]);
   const url = toUrl(useSyncExternalStore(router.subscribe, router.getSnapshot));
-  const [entityName, recordId] = url.pathname.split('/').slice(1).map(decodeURIComponent);
+  const [place, name] = url.pathname.split('/').slice(1).map(decodeURIComponent);
+  const isDashboard = place === 'dashboards';
   const address = {
-    entityName: entityName || undefined,
-    recordId: recordId || undefined,
+    entityName: (!isDashboard && place) || undefined,
+    recordId: (!isDashboard && name) || undefined,
+    dashboardName: (isDashboard && name) || undefined,
     viewName: url.searchParams.get('view') ?? undefined,
     area: url.searchParams.get('area') ?? undefined,
   };

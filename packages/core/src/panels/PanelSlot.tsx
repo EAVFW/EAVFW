@@ -14,10 +14,3 @@ export function PanelSlot(props: PanelProps) {
     </Registered>
   );
 }
-
-/** The manifest writes a control as a name, or as an object with the name in `type`. */
-export function getControlName(settings: Record<string, unknown>): string | null {
-  const { control } = settings;
-  const name = typeof control === 'object' ? (control as { type?: unknown } | null)?.type : control;
-  return typeof name === 'string' && name ? name : null;
-}

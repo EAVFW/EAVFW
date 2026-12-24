@@ -5,6 +5,7 @@ import { EAVClientProvider } from '@eavfw/manifest';
 import type { IRecord, ManifestDefinition } from '@eavfw/manifest';
 
 import { EavPage } from './components/EavPage';
+import type { EavPageProps } from './components/EavPage';
 import { EavProvider } from './EavProvider';
 import type { EavUser } from './EavProvider';
 import type { Extensions } from './extensions';
@@ -105,6 +106,8 @@ function useTestNavigation(start: string): { address: string; navigation: Naviga
       homeUrl: '/',
       areaUrl: (area) => `/?area=${area}`,
       listUrl: (entity, view) => `/${entity}${view ? `?view=${view}` : ''}`,
+      dashboardUrl: (dashboard) => `/dashboards/${dashboard}`,
+      appUrl: (app) => `/?app=${app}`,
       recordUrl: (entity, id) => `/${entity}/${id}`,
       createUrl: (entity, values = {}) => {
         const query = new URLSearchParams(values).toString();
@@ -138,10 +141,14 @@ export interface TestAppProps {
   kit: UiKit;
   preset: Preset;
   manifest: ManifestDefinition;
+  /** Null for nobody. `isUserKnown` false while the app is finding out. */
   user?: EavUser | null;
+  isUserKnown?: boolean;
   locale?: string;
   extensions?: Extensions;
   logo?: { src: string; alt: string } | null;
+  /** What the page shows besides what the address says. */
+  page?: EavPageProps;
   /** Draws the address, so a test can see where it is. */
   renderAddress: (address: string) => ReactNode;
 }
@@ -149,10 +156,18 @@ export interface TestAppProps {
 const TEST_USER: EavUser = { name: 'Test User', email: 'user@app.test', roles: ['Editor'] };
 
 /** The frame with a page for each address, the way an app puts it together. */
-export function TestApp({ start, renderAddress, user = TEST_USER, ...props }: TestAppProps) {
+export function TestApp({
+  start,
+  renderAddress,
+  user = TEST_USER,
+  isUserKnown = true,
+  page,
+  ...props
+}: TestAppProps) {
   const { address, navigation } = useTestNavigation(start);
   const url = new URL(address, 'https://app.test');
-  const [, entityName, recordId] = url.pathname.split('/');
+  const [, place, name] = url.pathname.split('/');
+  const isDashboard = place === 'dashboards';
   const viewName = url.searchParams.get('view') ?? undefined;
   const [cache] = useState(() => new Map());
   return (
@@ -163,10 +178,16 @@ export function TestApp({ start, renderAddress, user = TEST_USER, ...props }: Te
           navigation={navigation}
           appName="DefaultApp"
           area={url.searchParams.get('area') ?? undefined}
-          user={user}
+          user={isUserKnown ? user : undefined}
         >
           {renderAddress(address)}
-          <EavPage entityName={entityName} recordId={recordId} viewName={viewName} />
+          <EavPage
+            entityName={isDashboard ? undefined : place}
+            recordId={isDashboard ? undefined : name}
+            viewName={viewName}
+            dashboardName={isDashboard ? name : undefined}
+            {...page}
+          />
         </EavProvider>
       </EAVClientProvider>
     </SWRConfig>

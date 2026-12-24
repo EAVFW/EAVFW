@@ -10,6 +10,10 @@ export interface Navigation {
   homeUrl: string;
   areaUrl: (area: string) => string;
   listUrl: (entityName: string, viewName?: string) => string;
+  /** Leave out when the app has no page for them. They then have no place in the navigation. */
+  dashboardUrl?: (dashboardName: string) => string;
+  /** The first page of another app in the manifest. Leave out when there is one app. */
+  appUrl?: (appName: string) => string;
   recordUrl: (entityName: string, recordId: string) => string;
   createUrl: (entityName: string, defaults?: Record<string, string>) => string;
   navigate: (url: string, options?: { replace?: boolean }) => void;

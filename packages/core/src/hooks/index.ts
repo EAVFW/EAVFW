@@ -1,4 +1,5 @@
 export * from './useAppInfo';
+export * from './useApps';
 export * from './useCommand';
 export * from './useConfirm';
 export * from './useCurrentList';

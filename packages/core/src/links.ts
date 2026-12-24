@@ -1,4 +1,6 @@
-import type { MouseEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
+
+import { stepFocus } from './tabStop';
 
 /** Leave ctrl/cmd/middle clicks to the browser, so links open in a new tab. */
 export const isPlainClick = (
@@ -12,3 +14,12 @@ export const followLink = (go: () => void) => (event: MouseEvent) => {
   event.preventDefault();
   go();
 };
+
+/** Up and Down move between the links in an element, round and round. Tab does as always. */
+export function moveBetweenLinks(event: KeyboardEvent<HTMLElement>): void {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  // Otherwise the element scrolls as well.
+  event.preventDefault();
+  stepFocus([...event.currentTarget.querySelectorAll('a')], step, true);
+}
