@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { useLayoutSize } from '../data/useLayoutSize';
@@ -105,9 +105,14 @@ function AppBar({ size, isOpen, onOpenChange }: NavigationState) {
 }
 
 function AppNavigation({ size, isOpen, onOpenChange }: NavigationState) {
-  const { kit, model, area, user, logo, texts, navigation } = useEav();
-  const { page } = useSessionState();
-  const sitemap = useMemo(() => buildNavigation(model, { area, user }), [model, area, user]);
+  const { kit, model, area, user, logo, texts, navigation, session } = useEav();
+  const { page, area: lastArea } = useSessionState();
+  const entityName = page?.entityName;
+  const sitemap = useMemo(
+    () => buildNavigation(model, { area, lastArea, entityName, user }),
+    [model, area, lastArea, entityName, user],
+  );
+  useEffect(() => session.setArea(sitemap.area), [session, sitemap.area]);
   const go = (url: string) => {
     if (size === 'narrow') onOpenChange(false);
     navigation.navigate(url);

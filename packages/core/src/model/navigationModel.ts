@@ -27,8 +27,12 @@ export interface SitemapModel {
 }
 
 export interface SitemapOptions {
-  /** Leave out to show the first area. */
+  /** The area asked for. */
   area?: string | null;
+  /** The area shown until now. */
+  lastArea?: string | null;
+  /** The entity on the page. */
+  entityName?: string;
   user: { roles: string[] } | null;
 }
 
@@ -115,13 +119,30 @@ function groupBy(items: PlacedItem[], key: 'area' | 'group'): Array<[string, Pla
   return [...groups];
 }
 
+/**
+ * The area asked for wins. Without one the app stays in the area it is in, unless the entity on the
+ * page is only in others.
+ */
+function pickArea(areas: Array<[string, PlacedItem[]]>, options: SitemapOptions): string | null {
+  const { area, lastArea, entityName, user } = options;
+  const isShown = (key: string | null | undefined) => areas.some(([name]) => name === key);
+  if (area && isShown(area)) return area;
+  const homes = areas
+    .filter(([, items]) =>
+      items.some((item) => item.entityName === entityName && isAllowed(item.roles, user)),
+    )
+    .map(([key]) => key);
+  const candidates = homes.length > 0 ? homes : areas.map(([key]) => key);
+  return candidates.find((key) => key === lastArea) ?? candidates[0] ?? null;
+}
+
 /** Areas, groups and items as the manifest's sitemap has them, without what the user may not see. */
 export function buildNavigation(model: EntityModel, options: SitemapOptions): SitemapModel {
   const { user } = options;
   const areas = groupBy(getItems(model), 'area')
     .filter(([, items]) => isAreaVisible(items, user))
     .sort(([, a], [, b]) => compareAreas(a, b));
-  const area = options.area ?? areas[0]?.[0] ?? null;
+  const area = pickArea(areas, options);
   const items = areas.find(([key]) => key === area)?.[1] ?? [];
   const groups = groupBy(
     items.filter((item) => isAllowed(item.roles, user)),

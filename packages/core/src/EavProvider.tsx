@@ -34,7 +34,7 @@ export interface EavProviderProps {
   navigation: Navigation;
   /** Key of the app in the manifest. */
   appName: string;
-  /** Leave out to use the first area. */
+  /** The area in the address. Leave out when it has none; the app then stays where it is. */
   area?: string;
   /** Null when nobody is signed in. */
   user: EavUser | null;

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { EntityModel } from './EntityModel';
 import { buildNavigation } from './navigationModel';
+import type { SitemapOptions } from './navigationModel';
 import { danishModel } from './testManifest';
 
 const entity = (name: string, sitemap: object) => ({
@@ -93,6 +94,26 @@ describe('buildNavigation', () => {
     expect(buildNavigation(model, { area: 'Play', user: nobody }).groups).toMatchObject([
       { title: 'B' },
     ]);
+  });
+
+  it('stays in an area until another is asked for, or the entity is only in another', () => {
+    const roles = { allowed: ['Admin'] };
+    const model = modelOf(
+      entity('Car', at('Work', 'A', 1)),
+      entity('Boat', at('Play', 'B', 2)),
+      entity('Tool', { work: at('Work', 'A', 1), play: at('Play', 'B', 2) }),
+      entity('Key', at('Closed', 'C', 3, { roles })),
+    );
+    const areaOf = (options: Omit<SitemapOptions, 'user'>) =>
+      buildNavigation(model, { ...options, user: nobody }).area;
+    expect(areaOf({})).toBe('Work');
+    expect(areaOf({ lastArea: 'Play' })).toBe('Play');
+    expect(areaOf({ lastArea: 'Play', entityName: 'tool' })).toBe('Play');
+    expect(areaOf({ lastArea: 'Play', entityName: 'unplaced' })).toBe('Play');
+    expect(areaOf({ lastArea: 'Play', entityName: 'car' })).toBe('Work');
+    expect(areaOf({ area: 'Play', lastArea: 'Work', entityName: 'car' })).toBe('Play');
+    expect(areaOf({ area: 'Closed', lastArea: 'Play' })).toBe('Play');
+    expect(areaOf({ area: 'Nowhere', lastArea: 'Closed' })).toBe('Work');
   });
 
   it('hides items, and areas with nothing but closed items, from users without the role', () => {

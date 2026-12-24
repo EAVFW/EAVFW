@@ -26,6 +26,8 @@ export interface SessionState {
   page: PageContent | null;
   pendingMessage: PendingMessage | null;
   isNavigationOpen: boolean;
+  /** The area shown last. Null before the navigation has been shown. */
+  area: string | null;
   /** Work not tied to a page. Progress shows while this is above 0 or the page is busy. */
   runningTasks: number;
 }
@@ -38,6 +40,7 @@ export interface Session {
   showPage: (page: PageContent) => () => void;
   setPendingMessage: (message: PendingMessage | null) => void;
   setNavigationOpen: (isOpen: boolean) => void;
+  setArea: (area: string | null) => void;
   /** Returns the function to call when the work is done. */
   startTask: () => () => void;
 }
@@ -47,6 +50,7 @@ export function createSession(): Session {
     page: null,
     pendingMessage: null,
     isNavigationOpen: true,
+    area: null,
     runningTasks: 0,
   };
   const listeners = new Set<() => void>();
@@ -69,6 +73,9 @@ export function createSession(): Session {
     },
     setPendingMessage: (pendingMessage) => update({ pendingMessage }),
     setNavigationOpen: (isNavigationOpen) => update({ isNavigationOpen }),
+    setArea: (area) => {
+      if (state.area !== area) update({ area });
+    },
     startTask: () => {
       let isRunning = true;
       update({ runningTasks: state.runningTasks + 1 });

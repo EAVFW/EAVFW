@@ -118,6 +118,20 @@ export const testAppManifest = {
   },
 } as unknown as ManifestDefinition;
 
+const { Project } = testAppManifest.entities;
+
+/** The same with projects in an area of their own, `Office`. */
+export const twoAreaManifest = {
+  ...testAppManifest,
+  entities: {
+    ...testAppManifest.entities,
+    Project: {
+      ...Project,
+      sitemap: { app: 'DefaultApp', area: 'Office', group: 'Planning', order: 9 },
+    },
+  },
+} as unknown as ManifestDefinition;
+
 const project = (id: string, title: string) => ({ id, name: title });
 
 /** Records for the manifest above, as the server sends them. */
