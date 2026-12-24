@@ -1,3 +1,5 @@
+import { changeEntity, withFields } from '../app/changeEntity';
+import { lookup } from '../app/defineEntity';
 import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
 
@@ -44,6 +46,37 @@ describeParity([
       await user.choose('Customer', 'Cedar School');
       await user.command('Save');
       await user.sends([{ to: 'PATCH Orders/o1', body: { customerid: 'c3' } }]);
+    },
+  },
+  {
+    name: 'Enter in an open list changes nothing',
+    run: async (user) => {
+      await user.open('order/o1');
+      await user.openChoices('Customer');
+      await user.keys('{Enter}');
+      await user.sees('commands', ['New', 'Save (off)']);
+    },
+  },
+  {
+    name: 'an erased name can be saved at once',
+    run: async (user) => {
+      await user.open('order/o1');
+      await user.openChoices('Customer');
+      await user.fill('Customer', '');
+      await user.sees('commands', ['New', 'Save']);
+    },
+  },
+  {
+    name: 'Enter after an erased name erases it',
+    setup: {
+      manifest: changeEntity('Order', withFields([[lookup('Customer', 'Customer')]])),
+    },
+    run: async (user) => {
+      await user.open('order/o1');
+      await user.fill('Customer', '');
+      await user.keys('{Enter}');
+      await user.command('Save');
+      await user.sends([{ to: 'PATCH Orders/o1', body: { customerid: null } }]);
     },
   },
   {

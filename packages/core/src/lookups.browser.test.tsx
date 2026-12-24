@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 import { makeHold } from './testHold';
-import { button, open, PRESETS, server, textbox } from './testPage';
+import { button, dialog, open, PRESETS, server, textbox } from './testPage';
 
 const lookup = page.getByRole('combobox', { name: 'Project Id' });
 
@@ -42,11 +42,38 @@ describe.each(PRESETS)('a lookup that is left with the %s preset', (_, preset) =
     await isUnchanged();
   });
 
+  it('is cleared as soon as its text is erased, until something is typed', async () => {
+    await openLookup();
+    await lookup.fill('');
+    await expect.element(button('Save')).not.toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('Nowhere');
+    await expect.element(button('Save')).toHaveAttribute('aria-disabled', 'true');
+    await textbox('Notes').click();
+    await isUnchanged();
+  });
+
   it('keeps its choice when Escape follows the erasing', async () => {
     await openLookup();
     await lookup.fill('');
     await userEvent.keyboard('{Escape}');
     await isUnchanged();
+  });
+});
+
+it('keeps a new record that is not saved yet when Escape follows the erasing', async () => {
+  await open('/task/t1');
+  await lookup.click();
+  await page.getByRole('tabpanel').getByRole('button', { name: 'New' }).click();
+  await dialog('New Project').getByRole('textbox', { name: 'Name' }).fill('Shed');
+  await dialog('New Project').getByRole('button', { name: 'Save' }).click();
+  await expect.element(lookup).toHaveValue('Shed');
+  await lookup.click();
+  await lookup.fill('');
+  await userEvent.keyboard('{Escape}');
+  await expect.element(lookup).toHaveValue('Shed');
+  await button('Save').click();
+  await expect.poll(() => server.sent('PATCH')[0]?.body).toMatchObject({
+    project: { name: 'Shed' },
   });
 });
 

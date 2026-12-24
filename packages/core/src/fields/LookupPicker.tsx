@@ -40,18 +40,38 @@ export function LookupPicker(props: LookupPickerProps) {
   const id = draft ? null : field.value;
   const lookup = useLookup({ entityName, selectedId: id, selectedRecord: record, filter });
 
+  /** What the field pointed at before its name was erased. */
+  const [erased, setErased] = useState<Pick<LookupPickerProps, 'value' | 'draft'> | null>(null);
+  const undoErase = () => {
+    if (erased?.draft) onDraft(erased.draft);
+    else if (erased) field.onChange(erased.value);
+    setErased(null);
+  };
+  const search = (text: string) => {
+    lookup.setSearch(text);
+    if (text.trim() !== '') undoErase();
+    else if (!erased && (id !== null || draft)) {
+      setErased({ value: id, draft });
+      field.onChange(null);
+    }
+  };
+  const close = () => {
+    undoErase();
+    lookup.setIsOpen(false);
+  };
   const choose = (option: LookupOption | null) => {
     if (option) lookup.remember(option);
+    setErased(null);
     lookup.setIsOpen(false);
     field.onChange(option?.id ?? null);
   };
-  /** An erased name clears the field. Anything else that was not chosen is forgotten. */
+  /** An erased name clears the field, and does so at once. Anything else that was not chosen is forgotten. */
   const leave = () => {
     if (lookup.search?.trim() === '') choose(null);
-    else lookup.setIsOpen(false);
+    else close();
   };
   const create = () => {
-    lookup.setIsOpen(false);
+    close();
     setCreating(formNames.length > 1 && !draft ? null : { formName: formNames[0] });
   };
   const draftLabel = draft && String(draft[model.primaryField(entity)] || texts.unnamed);
@@ -67,10 +87,10 @@ export function LookupPicker(props: LookupPickerProps) {
         options={lookup.options}
         isLoading={lookup.isLoading}
         isOpen={lookup.isOpen}
-        onOpenChange={lookup.setIsOpen}
+        onOpenChange={(isOpen) => (isOpen ? lookup.setIsOpen(true) : close())}
         onLeave={leave}
         search={lookup.search}
-        onSearch={lookup.setSearch}
+        onSearch={search}
         onSelect={choose}
         onCreate={canCreate ? create : null}
         texts={{

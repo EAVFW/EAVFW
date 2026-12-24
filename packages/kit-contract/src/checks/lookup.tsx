@@ -56,6 +56,47 @@ export const lookupField: Check[] = [
     },
   },
   {
+    name: 'chooses nothing until something is typed or an arrow is pressed',
+    run: async ({ show, callsTo }) => {
+      await show('Udfyldt');
+      await click(combobox());
+      await expectVisible(option('Anna Holm'), 'the options are not shown');
+      expect(control().getAttribute('aria-activedescendant'), 'an option is marked').toBeNull();
+      await userEvent.keyboard('{Enter}');
+      expect(callsTo('onSelect'), 'Enter chooses what nobody asked for').toEqual([]);
+      expect(callsTo('onOpenChange').at(-1), 'Enter does not close the list').toEqual([false]);
+
+      await click(combobox());
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+      expect(callsTo('onSelect'), 'the arrows do not start with the first').toEqual([
+        [{ id: '2', label: 'Bent Krogh' }],
+      ]);
+    },
+  },
+  {
+    name: 'leaves the field empty when Enter follows the erasing',
+    run: async ({ show, callsTo }) => {
+      await show('Udfyldt');
+      await click(combobox());
+      await combobox().fill('');
+      await expectVisible(option('Anna Holm'), 'the options are not shown');
+      await userEvent.keyboard('{Enter}');
+      expect(callsTo('onSelect'), 'Enter chooses instead of erasing').toEqual([]);
+      expect(callsTo('onLeave'), 'an erased name is not reported on Enter').toEqual([[]]);
+    },
+  },
+  {
+    name: 'can be read and reached when it is locked',
+    run: async ({ show, callsTo }) => {
+      await show('Skrivebeskyttet');
+      const field = control() as HTMLInputElement;
+      expect(field.disabled, 'it cannot be reached').toBe(false);
+      await click(combobox());
+      await userEvent.keyboard('{ArrowDown}');
+      expect(callsTo('onOpenChange'), 'a locked field opens its list').toEqual([]);
+    },
+  },
+  {
     name: 'closes on Escape without choosing',
     run: async ({ show, callsTo }) => {
       await show('Tom');

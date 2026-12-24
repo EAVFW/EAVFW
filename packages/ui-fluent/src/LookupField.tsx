@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react';
-import type { FocusEvent, KeyboardEvent } from 'react';
+import { useState } from 'react';
 import {
   Button,
   Input,
@@ -17,10 +16,10 @@ import {
   ChevronDown20Regular,
   Dismiss20Regular,
 } from '@fluentui/react-icons';
-import { controlProps } from '@eavfw/core/kit';
-import type { LookupFieldProps } from '@eavfw/core/kit';
+import { useLookupKeys } from '@eavfw/core/kit';
+import type { LookupFieldProps, LookupKeys } from '@eavfw/core/kit';
 
-import { FieldShell } from './FieldShell';
+import { FieldShell, useReadOnlyClass } from './FieldShell';
 import { metrics } from './metrics';
 import { useSharedStyles } from './shared';
 
@@ -54,70 +53,20 @@ const useStyles = makeStyles({
 
 /** Shows the chosen name until something is typed. */
 export function LookupField(props: LookupFieldProps) {
-  const { options, isOpen, onOpenChange, onLeave, onSelect, onCreate, readOnly, texts } = props;
+  const { isOpen, texts } = props;
   const styles = useStyles();
+  const readOnly = useReadOnlyClass(props);
   const [box, setBox] = useState<HTMLElement | null>(null);
-  const input = useRef<HTMLInputElement>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const active = options[Math.min(activeIndex, options.length - 1)];
-  const listId = `${props.id}-list`;
-
-  const open = () => {
-    if (readOnly || isOpen) return;
-    setActiveIndex(0);
-    onOpenChange(true);
-  };
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && isOpen) {
-      event.stopPropagation();
-      onOpenChange(false);
-    }
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (step) {
-      event.preventDefault();
-      if (!isOpen) open();
-      else setActiveIndex(Math.max(0, Math.min(activeIndex + step, options.length - 1)));
-    }
-    if (event.key === 'Enter' && isOpen && active) {
-      event.preventDefault();
-      onSelect(active);
-    }
-  };
-  const onBlur = (event: FocusEvent) => {
-    if (isOpen && !event.currentTarget.contains(event.relatedTarget)) onLeave();
-  };
-  /** The button goes away with the list, so focus has to be somewhere it can come back to. */
-  const create = () => {
-    input.current?.focus();
-    onCreate?.();
-  };
+  const keys = useLookupKeys(props);
   return (
     <FieldShell field={props}>
-      <div ref={setBox} onBlur={onBlur}>
+      <div ref={setBox} {...keys.boxProps}>
         <Input
-          {...controlProps(props)}
-          ref={input}
-          role="combobox"
-          aria-expanded={isOpen}
-          aria-autocomplete="list"
-          aria-controls={isOpen ? listId : undefined}
-          aria-activedescendant={isOpen && active ? `${listId}-${active.id}` : undefined}
-          autoComplete="off"
-          className={styles.input}
+          {...keys.inputProps}
+          className={mergeClasses(styles.input, readOnly)}
           placeholder={isOpen ? texts.search : (props.placeholder ?? undefined)}
-          disabled={readOnly}
-          value={props.search ?? props.selectedLabel}
-          onClick={open}
-          onKeyDown={onKeyDown}
-          onChange={(_, data) => {
-            open();
-            setActiveIndex(0);
-            props.onSearch(data.value);
-          }}
           contentAfter={
-            props.value === null || readOnly ? (
-              <ChevronDown20Regular aria-hidden />
-            ) : (
+            keys.clear ? (
               <Button
                 appearance="transparent"
                 size="small"
@@ -125,12 +74,10 @@ export function LookupField(props: LookupFieldProps) {
                 className={styles.clear}
                 aria-label={texts.clear}
                 title={texts.clear}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onSelect(null);
-                  input.current?.focus();
-                }}
+                onClick={keys.clear}
               />
+            ) : (
+              <ChevronDown20Regular aria-hidden />
             )
           }
         />
@@ -151,12 +98,7 @@ export function LookupField(props: LookupFieldProps) {
             // Focus stays in the field.
             onMouseDown={(event) => event.preventDefault()}
           >
-            <LookupList
-              {...props}
-              onCreate={onCreate && create}
-              listId={listId}
-              activeId={active?.id ?? null}
-            />
+            <LookupList {...props} keys={keys} />
           </PopoverSurface>
         </Popover>
       </div>
@@ -164,33 +106,20 @@ export function LookupField(props: LookupFieldProps) {
   );
 }
 
-interface LookupListProps extends LookupFieldProps {
-  listId: string;
-  activeId: string | null;
-}
-
-function LookupList(props: LookupListProps) {
-  const { listId, activeId, options, value, isLoading, onSelect, onCreate, texts } = props;
+function LookupList({ keys, ...props }: LookupFieldProps & { keys: LookupKeys }) {
+  const { options, value, isLoading, texts } = props;
   const styles = useStyles();
   const shared = useSharedStyles();
   const showActive = (option: HTMLElement | null) => option?.scrollIntoView({ block: 'nearest' });
   return (
     <>
-      <ul
-        id={listId}
-        role="listbox"
-        aria-label={props.label}
-        className={options.length > 0 ? styles.list : shared.hidden}
-      >
+      <ul {...keys.listProps} className={options.length > 0 ? styles.list : shared.hidden}>
         {options.map((option) => (
           <li
             key={option.id}
-            id={`${listId}-${option.id}`}
-            ref={option.id === activeId ? showActive : undefined}
-            role="option"
-            aria-selected={option.id === value}
-            className={mergeClasses(styles.option, option.id === activeId && styles.active)}
-            onClick={() => onSelect(option)}
+            {...keys.optionProps(option)}
+            ref={option === keys.active ? showActive : undefined}
+            className={mergeClasses(styles.option, option === keys.active && styles.active)}
           >
             <span className={styles.mark}>
               {option.id === value && <Checkmark16Regular aria-hidden />}
@@ -205,13 +134,13 @@ function LookupList(props: LookupListProps) {
         </div>
       )}
       {!isLoading && options.length === 0 && <div className={styles.note}>{texts.empty}</div>}
-      {onCreate && (
+      {keys.create && (
         <div className={styles.footer}>
           <Button
             appearance="subtle"
             icon={<Add20Regular />}
             className={styles.create}
-            onClick={onCreate}
+            onClick={keys.create}
           >
             {texts.create}
           </Button>
