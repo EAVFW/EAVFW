@@ -40,7 +40,8 @@ function useUser(): EavUser | null {
     return {
       name: String(name ?? ''),
       fullName: String(fullname ?? ''),
-      email: String(email ?? ''),
+      // More than one when several parts of the sign-in name it.
+      email: String([email].flat()[0] ?? ''),
       roles: role ?? [],
     };
   }, [profile]);

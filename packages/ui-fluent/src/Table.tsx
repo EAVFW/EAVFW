@@ -42,7 +42,7 @@ const useStyles = makeStyles({
   },
   row: {
     // Room for the header that stays, when a key moves up.
-    scrollMarginTop: metrics.rowHeight,
+    scrollMarginTop: metrics.headerHeight,
     color: tokens.colorNeutralForeground2,
     userSelect: 'none',
     boxShadow: `inset 0 -1px ${tokens.colorNeutralBackground1Hover}`,
@@ -67,6 +67,7 @@ const useStyles = makeStyles({
   },
   canOpen: { cursor: 'pointer' },
   cell: {
+    boxSizing: 'border-box',
     height: metrics.rowHeight,
     padding: '0 8px 1px 12px',
     fontSize: tokens.fontSizeBase200,
@@ -77,7 +78,12 @@ const useStyles = makeStyles({
     textDecorationLine: 'none',
     ':hover': { textDecorationLine: 'underline' },
   },
-  checkCell: { height: metrics.rowHeight, padding: 0, textAlign: 'center' },
+  checkCell: {
+    boxSizing: 'border-box',
+    height: metrics.rowHeight,
+    padding: 0,
+    textAlign: 'center',
+  },
   checkMark: { width: metrics.checkSize, height: metrics.checkSize },
   note: { padding: '12px' },
 });

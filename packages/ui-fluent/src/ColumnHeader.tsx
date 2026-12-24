@@ -30,7 +30,8 @@ const useStyles = makeStyles({
   header: {
     ...typographyStyles.body1Strong,
     position: 'relative',
-    height: metrics.rowHeight,
+    boxSizing: 'border-box',
+    height: metrics.headerHeight,
     padding: 0,
     textAlign: 'start',
   },

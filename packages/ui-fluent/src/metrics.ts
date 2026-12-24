@@ -44,7 +44,8 @@ export const metrics = {
   pickerMargin: '5px 5px 5px 25px',
   stackGap: '16px',
 
-  rowHeight: '42px',
+  headerHeight: '44px',
+  rowHeight: '43px',
   checkSize: '18px',
   panelWidth: '208px',
 

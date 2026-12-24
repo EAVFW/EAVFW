@@ -421,3 +421,20 @@ describe('column panel', () => {
     }
   });
 });
+
+describe.each(['content-box', 'border-box'])('rows in an app that uses %s', (boxSizing) => {
+  it('have the height they have always had', async () => {
+    const style = document.createElement('style');
+    style.textContent = `* { box-sizing: ${boxSizing}; }`;
+    document.head.prepend(style);
+    try {
+      await show('Frame', 'Liste');
+      await expect.poll(() => document.querySelectorAll('tbody tr').length).toBeGreaterThan(2);
+      const height = (selector: string) => find(selector).getBoundingClientRect().height;
+      expect(height('thead tr')).toBe(44);
+      expect(height('tbody tr')).toBe(43);
+    } finally {
+      style.remove();
+    }
+  });
+});
