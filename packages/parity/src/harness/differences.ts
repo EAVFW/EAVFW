@@ -34,6 +34,8 @@ export const DIFFERENCES = {
   aboutNamesField: 'The button for a description names its field.',
   valuesOfTheRowAlone: 'Another choice in a table of its own is sent without the rest of the row.',
   columnsOfAnyKind: 'A column shows what is pointed at, wherever the lookup keeps it.',
+  formsToChooseFrom: 'When a new record can be made with several forms, one is chosen first.',
+  chosenRecordOpens: 'The record a lookup points at can be opened from it.',
   formPicker: 'The form picker shows the chosen form.',
   createCanBeOff: 'A lookup can say that nothing is created from it.',
   columnsInSections: 'A section can have columns of its own, with fields in them.',
