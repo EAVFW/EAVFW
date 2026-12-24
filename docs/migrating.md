@@ -23,6 +23,20 @@ manifest, sign-in and data. Use this to begin with:
 
 The packages are not on npm yet. Until they are, use a checkout as the example's README describes.
 
+They are TypeScript, so Next has to compile them. How depends on `next.config.js`:
+
+- It reads `NEXT_TRANSPILE_MODULES`: add the packages there, in `.env`.
+- It has a fixed `transpilePackages` list: add them to the list, with `@eavfw/apps-adapter` from step 2:
+
+```js
+transpilePackages: [
+  // what is there already
+  '@eavfw/core',
+  '@eavfw/ui-fluent',
+  '@eavfw/apps-adapter',
+],
+```
+
 ## 2. Bring along what the app has registered
 
 ```tsx
@@ -32,9 +46,22 @@ import { adaptRegistrations } from '@eavfw/apps-adapter';
 export const extensions = adaptRegistrations();
 ```
 
-Give it to `<EavProvider extensions={extensions}>`. Add the package to
-`NEXT_TRANSPILE_MODULES` like the others. Controls, views and commands written for `@eavfw/apps` now
-run in the new pages. See the adapter's README for what the old hooks answer.
+Give it to `<EavProvider extensions={extensions}>`. Controls, views and commands written for
+`@eavfw/apps` now run in the new pages. See the adapter's README for what the old hooks answer.
+
+Controls drawn with Fluent v8 (`@fluentui/react`) got their theme and icons from the old layout. Keep
+both for as long as one of them is left. `Preview` is the component from step 1, and `defaultTheme` the
+theme the app registers by that name:
+
+```tsx
+import { initializeIcons, ThemeProvider } from '@fluentui/react';
+
+initializeIcons(); // once, where the app starts
+
+<ThemeProvider theme={defaultTheme}>
+  <Preview />
+</ThemeProvider>;
+```
 
 These are not brought along. Write them again, most are a few lines:
 
@@ -43,6 +70,7 @@ These are not brought along. Write them again, most are a few lines:
 | A function named in `scripts.preSave` of a form     | `checks`: `(values, entityName) => string \| null`, may be async. A text stops the save and is shown                                    |
 | A function named in `scripts.onInit` of a form      | `scripts`: `(record) => void`. It runs once; change the record with `record.setValue`                                                   |
 | `RegisterFeature('useEvaluateFormDefinition', ...)` | Often nothing, as the core works out the expressions in the manifest. `functions` adds one of your own, and `refineForm` changes a form |
+| `RegisterFeature('WizardExpressionsProvider', ...)` | Nothing for the expressions the core knows, also on the steps of a wizard. `functions` adds the others by name                          |
 | `RegisterFeature('FormLayout', ...)` and the others | `layouts`, by the same names. Give `<EavPage layout="...">` the one to use. `AppFrame` is the core's own frame                          |
 | `defaultV2Theme` and `topBarV2Theme`                | The props of `FluentRoot`, or the variables in the styles of `ui-shadcn`                                                                |
 
@@ -66,11 +94,34 @@ it('knows everything the manifest uses', () => {
 | `expression`                   | Add the function to `functions`                                                                      |
 | `fieldPlacement`               | The entity has no such attribute, or the form no such tab, column or section                         |
 | `viewColumn`                   | The entity has no such attribute, or it does not fit in a cell, like a file or several choices       |
-| `icon`                         | The kit has no picture with that name                                                                |
+| `icon`                         | The kit has no picture with that name. Add one to `icons`, or the old one with `adaptIcon`           |
 | `attributeType` and the others | The core has nothing for it. Use a control of your own, or accept it                                 |
 
+The list is seldom empty the first time. Write down the gaps you accept, each with its reason, and the
+test tells you about new ones:
+
+```ts
+const ACCEPTED = [
+  // Nobody has used the button since the letters moved to the server.
+  'command Order/forms/Main/ribbon/PrintLetter: PrintLetter',
+];
+
+it('knows everything the manifest uses', () => {
+  const gaps = findGaps(manifest, knownNames(extensions, fluentKit)).map(
+    ({ kind, entityName, path, detail }) => `${kind} ${[entityName, ...path].join('/')}: ${detail}`,
+  );
+  expect(gaps.sort()).toEqual(ACCEPTED);
+});
+```
+
 A name on a field, on a column and on a tab are three things: `controls`, `cells` and `panels`.
-A page also says so itself when it uses something that is missing. Nothing is left out in silence.
+`adaptRegistrations` cannot tell which of them an old control was written for, so it adds it to all
+three. `findGaps` then says nothing about it, also where it does not fit. Open each place the manifest
+uses an old control once and see that it works.
+
+A page also says so itself when it uses something that is missing. What the code of the app asks for, in
+place of the manifest, `findGaps` cannot see: an unknown icon is a warning in the console while you
+develop.
 
 ## 4. Look at what is different on purpose
 
@@ -79,7 +130,12 @@ something else than `@eavfw/apps`, and why. Tell the users about these before th
 
 - Delete asks first, and unsaved changes can be answered with staying.
 - Empty required fields and texts that are too long are pointed out before anything is sent.
-- A save sends only the changed values.
+- A save sends only the changed values. A change that is undone leaves nothing to save.
+- Escape asks before it closes a dialog or a wizard with something filled in.
+- A name typed in a lookup and not chosen leaves the lookup as it was.
+- `save: { visible: false }` in the ribbon of a form takes Save away, as it does for New and Delete.
+- A view with `roles` cannot be opened by its address without one of them. The first view is shown.
+- A list leaves out a column of files, and says so.
 - Commands with roles are hidden from those who do not have them. New and Delete come first.
 - In a dialog the button that does the work comes before the one that leaves.
 
@@ -110,10 +166,11 @@ export const extensions = mergeExtensions(adaptRegistrations(), {
 A control gets its value, `onChange`, label and errors as props, so spread them on a kit part when
 one fits: `<kit.TextField {...props} value={String(props.value ?? '')} />`. `packages/core/README.md`
 shows how a command is written, ADR-0012 lists the other kinds, and the README of the adapter has a
-table from old hooks to new. When nothing old is left, remove
-`@eavfw/apps-adapter`, then `@eavfw/apps` and `@eavfw/forms`. Two things in `@eavfw/apps` need something
-in their place first: `EAVApp`, where `EAVClientProvider` from `@eavfw/manifest` takes the address of the
-API, and `UserProvider`, as `EavProvider` only takes the user and does not ask the server who it is.
+table from old hooks to new. When nothing old is left, remove the `ThemeProvider` and
+`initializeIcons` of Fluent v8, `@eavfw/apps-adapter`, then `@eavfw/apps` and `@eavfw/forms`. Two
+things in `@eavfw/apps` need something in their place first: `EAVApp`, where `EAVClientProvider`
+from `@eavfw/manifest` takes the address of the API, and `UserProvider`, as `EavProvider` only takes
+the user and does not ask the server who it is.
 
 ## 7. Another look, if you want one
 

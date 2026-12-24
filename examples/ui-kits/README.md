@@ -4,7 +4,8 @@ The files behind `/preview/fluent/permission` and `/preview/shadcn/permission` i
 the EAVFW template.
 
 1. Install `@eavfw/core`, `@eavfw/ui-fluent`, `@eavfw/ui-shadcn`, `tailwindcss@3` and `autoprefixer`.
-2. Add the three packages to `NEXT_TRANSPILE_MODULES` in `.env`.
+2. Add the three packages to `NEXT_TRANSPILE_MODULES` in `.env`, or to `transpilePackages` in
+   `next.config.js` if the app lists them there.
 3. Copy `Preview.tsx` and `nextNavigation.ts` to `src/components`, `pages/` to `src/pages`, and the
    two config files to the app's root. Import `@eavfw/ui-shadcn/styles.css` in `_app.tsx`.
 4. In `Preview.tsx`, give `FluentRoot` the themes the app registers, and set the logo and app name.
