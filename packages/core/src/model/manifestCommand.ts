@@ -59,6 +59,9 @@ export async function runActions(
   return !Object.values(outcomes).includes('Failed');
 }
 
+export const getIconName = ({ iconProps }: Settings): string | undefined =>
+  (iconProps as { iconName?: string } | undefined)?.iconName;
+
 /** The words on the button of a command from the manifest. */
 export const getCommandLabel = (name: string, settings: Settings, locale: string): string =>
   localize(settings, 'text', locale) ?? name;

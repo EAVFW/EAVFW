@@ -6,11 +6,13 @@ import type { RecordListOptions } from '../data/useRecordList';
 import { useEav } from '../EavProvider';
 import { PageInfoContext } from '../hooks/useAppInfo';
 import { CurrentListContext, toCurrentList } from '../hooks/useCurrentList';
+import { useWizardForNew } from '../hooks/useWizard';
 import { buildSaveCommand } from '../model/commands';
 import type { SaveState } from '../model/commands';
 import { getViews } from '../model/listModel';
 import { readAddressValues } from '../model/startValues';
 import { usePageContent } from '../useSession';
+import { WizardCommands } from '../wizards/WizardCommands';
 import { GapMessage } from './GapMessage';
 import { ListContent } from './ListContent';
 import { useListActions } from './useListActions';
@@ -31,6 +33,7 @@ function ListPage(props: RecordListOptions) {
     list,
     texts.commands.create,
     readAddressValues(model, entity, navigation.getParam),
+    useWizardForNew(name) ?? undefined,
   );
   const hasPicker = getViews(entity, user).length > 1;
 
@@ -82,6 +85,7 @@ function ListPage(props: RecordListOptions) {
       <PageInfoContext.Provider value={info}>
         <CurrentListContext.Provider value={toCurrentList(list)}>
           <CommandScope scope={scope}>
+            <WizardCommands entityName={name} place="list" />
             <ListContent list={list} fillsHeight />
           </CommandScope>
         </CurrentListContext.Provider>

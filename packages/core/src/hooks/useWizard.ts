@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { useEav } from '../EavProvider';
+import { getWizardForNew } from '../model/wizardTriggers';
 import type { OpenWizard, SessionState } from '../session';
 import { useSessionValue } from '../useSession';
 
@@ -38,4 +39,12 @@ export function useWizard(): WizardOpener {
     }),
     [session, model, current],
   );
+}
+
+/** Opens the wizard that takes the place of the page for a new record. Null when there is none. */
+export function useWizardForNew(entityName: string): (() => void) | null {
+  const { model } = useEav();
+  const { open } = useWizard();
+  const wizardName = getWizardForNew(model.get(entityName));
+  return wizardName === null ? null : () => open(entityName, wizardName);
 }

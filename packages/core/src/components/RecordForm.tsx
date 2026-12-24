@@ -6,9 +6,11 @@ import type { RecordFormOptions } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
 import { PageInfoContext } from '../hooks/useAppInfo';
 import { CurrentRecordContext, toCurrentRecord } from '../hooks/useCurrentRecord';
+import { useWizardForNew } from '../hooks/useWizard';
 import { buildSaveCommand } from '../model/commands';
 import { readAddressValues } from '../model/startValues';
 import { usePageContent } from '../useSession';
+import { WizardCommands } from '../wizards/WizardCommands';
 import { FormContent } from './FormContent';
 import { FormPicker } from './FormPicker';
 import { FormTabs } from './FormTabs';
@@ -66,6 +68,7 @@ function RecordPage({ onCreated, onStartOver, ...props }: RecordPageProps) {
   const { entity, record, form, isLoading, isSaving, isDirty } = state;
   const name = entity.logicalName;
   const entityTitle = model.title(entity);
+  const openWizard = useWizardForNew(name);
   const createAnother = () => {
     if (props.recordId) {
       navigation.navigate(
@@ -88,7 +91,7 @@ function RecordPage({ onCreated, onStartOver, ...props }: RecordPageProps) {
         icon: 'add',
         isDisabled: false,
         isBusy: false,
-        onRun: createAnother,
+        onRun: openWizard ?? createAnother,
         more: null,
       },
       buildSaveCommand(texts.commands, {
@@ -139,6 +142,7 @@ function RecordPage({ onCreated, onStartOver, ...props }: RecordPageProps) {
     <PageInfoContext.Provider value={info}>
       <CurrentRecordContext.Provider value={{ ...toCurrentRecord(model, state), save }}>
         <CommandScope scope={scope}>
+          <WizardCommands entityName={name} place="form" />
           <FormContent key={form.name} state={state} tabs={tabs} recordId={record?.id ?? null} />
         </CommandScope>
       </CurrentRecordContext.Provider>

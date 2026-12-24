@@ -2,6 +2,7 @@ import { entriesOf } from './EntityModel';
 import { findControl, findSettings, findUnknownExpressions } from './gapParts';
 import type { Attributes, KnownNames, LocalGap } from './gapParts';
 import type { Settings } from './types';
+import { isKnownTrigger } from './wizardTriggers';
 
 const STEP_FEATURES = ['onTransitionIn', 'onTransitionOut'];
 const SECTION_FEATURES = ['columns', 'form', 'schema'];
@@ -16,9 +17,9 @@ export const findWizardGaps = (
   entriesOf(wizards).flatMap(([wizardKey, wizard]) => {
     const path = ['wizards', wizardKey];
     return [
-      ...entriesOf(wizard.triggers).map(
-        ([key]): LocalGap => ({ kind: 'wizard', path: [...path, 'triggers'], detail: key }),
-      ),
+      ...entriesOf(wizard.triggers)
+        .filter(([, trigger]) => !isKnownTrigger(trigger))
+        .map(([key]): LocalGap => ({ kind: 'wizard', path: [...path, 'triggers'], detail: key })),
       ...entriesOf(wizard.tabs).flatMap(([key, step]) =>
         findStepGaps([...path, 'tabs', key], step, attributes, known),
       ),

@@ -69,7 +69,6 @@ describeParity([
   {
     name: 'New opens a wizard that says so, and goes through its steps',
     setup: takeIn(steps),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.command('New');
@@ -88,7 +87,6 @@ describeParity([
   {
     name: 'a wizard has a command of its own',
     setup: takeIn(steps, { ribbon: {} }),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.sees('commands', ['New', 'Save (off)', 'Delete (off)', 'Receive']);
@@ -99,7 +97,6 @@ describeParity([
   {
     name: 'a wizard can be kept off the forms',
     setup: takeIn(steps, { ribbon: {}, visibleForForms: false }),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.sees('commands', ['New', 'Save (off)', 'Delete (off)', 'Receive']);
@@ -110,7 +107,6 @@ describeParity([
   {
     name: 'a wizard keeps what was filled in on an earlier step',
     setup: takeIn(steps),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.command('New');
@@ -129,7 +125,6 @@ describeParity([
         TEXT: { title: 'Text', ...inOneSection({ html: '<b>Ring first</b>' }) },
       }),
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.command('New');
@@ -141,7 +136,6 @@ describeParity([
   {
     name: 'a wizard shows fields of the entity in a step',
     setup: takeIn({ WHO: { title: 'Who', ...inOneSection({ fields: { Name: {}, Parts: {} } }) } }),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.command('New');
@@ -157,7 +151,6 @@ describeParity([
     setup: takeIn({
       WHO: { title: 'Who', ...inOneSection({ form: { entity: 'customer', form: 'Quick' } }) },
     }),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.command('New');

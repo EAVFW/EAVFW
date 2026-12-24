@@ -3,7 +3,12 @@ import { useEav } from '../EavProvider';
 import { useCommand } from '../hooks/useCommand';
 import { useCurrentRecord } from '../hooks/useCurrentRecord';
 import { localize } from '../model/EntityModel';
-import { getCommandLabel, readManifestCommand, runActions } from '../model/manifestCommand';
+import {
+  getCommandLabel,
+  getIconName,
+  readManifestCommand,
+  runActions,
+} from '../model/manifestCommand';
 import type { FormAction } from '../model/manifestCommand';
 import type { Settings } from '../model/types';
 import { WorkflowCommand } from './WorkflowCommand';
@@ -21,7 +26,7 @@ export function ManifestCommand({ name, settings }: RegisteredCommandProps) {
           name={name}
           label={getCommandLabel(name, settings, model.locale)}
           title={localize(settings, 'title', model.locale)}
-          icon={getIcon(settings)}
+          icon={getIconName(settings)}
           workflow={command.workflow}
         />
       );
@@ -48,12 +53,9 @@ function ActionsCommand({ name, settings, actions }: ActionsCommandProps) {
   useCommand({
     key: name,
     label: getCommandLabel(name, settings, model.locale),
-    icon: getIcon(settings),
+    icon: getIconName(settings),
     isDisabled: !record,
     onRun: () => void runActions(actions, run),
   });
   return null;
 }
-
-const getIcon = ({ iconProps }: Settings): string | undefined =>
-  (iconProps as { iconName?: string } | undefined)?.iconName;
