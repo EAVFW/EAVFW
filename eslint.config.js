@@ -7,7 +7,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 
 const NEW_FILES = [
   'packages/{core,apps-adapter,ui-fluent,ui-shadcn,kit-contract,showcase,parity}/**/*.{ts,tsx}',
-  'examples/own-ui/*.tsx',
+  'examples/own-ui/*.{ts,tsx}',
   'eslint.config.test.ts',
 ];
 
