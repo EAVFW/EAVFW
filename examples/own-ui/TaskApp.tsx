@@ -1,25 +1,46 @@
-import { useState } from 'react';
-import { useMessages } from '@eavfw/core';
+import { useMessages, useNavigation, useRecordCount } from '@eavfw/core';
 
+import { usePath } from './browserNavigation';
+import type { BrowserNavigation } from './browserNavigation';
+import { Link } from './Link';
+import { TaskBoard } from './TaskBoard';
 import { TaskForm } from './TaskForm';
 import { TaskList } from './TaskList';
 
-/** A list and a form without a kit. Put it in `<EavProvider>` with no `kit`. */
-export function TaskApp() {
-  const [openId, setOpenId] = useState<string | null>(null);
-  const { messages, close } = useMessages();
+/** The menu, the messages, and the page the address asks for. */
+export function TaskApp({ navigation }: { navigation: BrowserNavigation }) {
+  const [place, id] = usePath(navigation);
   return (
-    <main>
-      {messages.map(({ key, title }) => (
-        <p key={key} role="status">
-          {title} <button onClick={() => close(key)}>Close</button>
-        </p>
-      ))}
-      {openId ? (
-        <TaskForm id={openId} onClose={() => setOpenId(null)} />
-      ) : (
-        <TaskList onOpen={setOpenId} />
-      )}
-    </main>
+    <>
+      <Menu />
+      <Messages />
+      <main>
+        {place === 'board' && <TaskBoard />}
+        {place === 'task' && !id && <TaskList />}
+        {place === 'task' && id && <TaskForm key={id} recordId={id === 'new' ? undefined : id} />}
+      </main>
+    </>
   );
+}
+
+function Menu() {
+  const { homeUrl, listUrl, createUrl } = useNavigation();
+  const { count } = useRecordCount({ entityName: 'task', filter: 'status eq 0' });
+  return (
+    <nav>
+      <Link href={listUrl('task')}>{`Tasks (${count ?? '…'} open)`}</Link>
+      <Link href={`${homeUrl}board`}>Board</Link>
+      <Link href={createUrl('task', { status: '0', hours: '1' })}>Quick task</Link>
+    </nav>
+  );
+}
+
+/** What `useMessages` has been told, here or by the code of core. */
+function Messages() {
+  const { messages, close } = useMessages();
+  return messages.map(({ key, title, text }) => (
+    <p key={key} role="status">
+      {title} {text} <button onClick={() => close(key)}>Close</button>
+    </p>
+  ));
 }

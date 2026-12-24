@@ -110,7 +110,8 @@ function MyTasks() {
 }
 ```
 
-`examples/own-ui` is a whole list and form made this way, with a guide to every hook.
+`examples/own-ui` is a whole app made this way: a list, a record, a board, and what happens between
+them. Its README says which function and which file belong to each task. Copy it and begin there.
 
 ## All you can import
 

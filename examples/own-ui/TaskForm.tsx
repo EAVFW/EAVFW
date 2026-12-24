@@ -1,44 +1,98 @@
-import { useMessages, useRecordForm } from '@eavfw/core';
+import { useEffect } from 'react';
+import {
+  CommandScope,
+  CurrentRecordContext,
+  toCurrentRecord,
+  useCommandScope,
+  useDelete,
+  useEav,
+  useMessages,
+  useNavigation,
+  useRecordForm,
+  useSaveAndGo,
+  useUnsavedChanges,
+} from '@eavfw/core';
+import type { RecordFormState } from '@eavfw/core';
 
+import { DeleteQuestion } from './DeleteQuestion';
 import { TaskField } from './TaskField';
-
-interface TaskFormProps {
-  id: string;
-  onClose: () => void;
-}
+import { makeCommand, Toolbar } from './Toolbar';
+import { UnsavedQuestion } from './UnsavedQuestion';
 
 /** The tabs, the sections, the rules and the checks come from the form in the manifest. */
-export function TaskForm({ id, onClose }: TaskFormProps) {
-  const form = useRecordForm({ entityName: 'task', recordId: id });
-  const { show } = useMessages();
-  const save = async () => {
-    const result = await form.save();
-    if (result.ok) show({ key: 'saved', intent: 'success', title: 'Saved' });
-  };
-  if (form.isLoading) return <p>Loading</p>;
+export function TaskForm({ recordId }: { recordId?: string }) {
+  const { model, texts } = useEav();
+  const { navigate, listUrl } = useNavigation();
+  const form = useRecordForm({ entityName: 'task', recordId });
+  const saveAndGo = useSaveAndGo(form);
+  const save = () => saveAndGo(recordId ? null : 'record');
+  const unsaved = useUnsavedChanges({ ...form, save: () => saveAndGo(null) });
+  const deletion = useDelete('task', recordId ? [recordId] : []);
+  useSavedMessage(form);
+  const isUnchanged = recordId !== undefined && !form.isDirty;
+  const { save: saveLabel, delete: deleteLabel } = texts.commands;
+  const scope = useCommandScope({
+    standard: [
+      makeCommand('save', saveLabel, () => void save(), form.isSaving || isUnchanged),
+      ...(recordId ? [makeCommand('delete', deleteLabel, deletion.ask, deletion.isDeleting)] : []),
+    ],
+    ribbon: form.form.ribbon,
+    values: form.values,
+  });
+  if (form.isLoading) return <p>{texts.loading}</p>;
+  if (form.loadError && !form.record) return <p role="alert">{form.loadError.message}</p>;
   return (
-    <>
-      <button onClick={onClose}>Back</button>
-      <button disabled={!form.isDirty || form.isSaving} onClick={() => void save()}>
-        Save
-      </button>
-      {form.loadError && <p role="alert">{form.loadError.message}</p>}
-      {form.errors.general.map((error) => (
-        <p key={error} role="alert">
-          {error}
-        </p>
-      ))}
-      {form.tabs.map((tab) => (
-        <fieldset key={tab.key}>
-          <legend>{tab.title}</legend>
-          {tab.columns
-            .flatMap(({ sections }) => sections)
-            .flatMap(({ fields }) => fields)
-            .map((field) => (
-              <TaskField key={field.key} field={field} form={form} />
-            ))}
-        </fieldset>
-      ))}
-    </>
+    <CurrentRecordContext.Provider value={{ ...toCurrentRecord(model, form), save }}>
+      <CommandScope scope={scope}>
+        <h1>{String(form.record?.name ?? texts.newRecord(model.title(form.entity)))}</h1>
+        <Toolbar commands={scope.commands} />
+        <DeleteQuestion
+          deletion={deletion}
+          count={1}
+          onDone={() => {
+            unsaved.discard();
+            navigate(listUrl('task'), { replace: true });
+          }}
+        />
+        <UnsavedQuestion unsaved={unsaved} />
+        <WhatIsWrong form={form} />
+        {form.tabs.map((tab) => (
+          <fieldset key={tab.key}>
+            <legend>{tab.title}</legend>
+            {tab.columns
+              .flatMap(({ sections }) => sections)
+              .flatMap(({ fields }) => fields)
+              .map((field) => (
+                <TaskField key={field.key} field={field} form={form} />
+              ))}
+          </fieldset>
+        ))}
+      </CommandScope>
+    </CurrentRecordContext.Provider>
+  );
+}
+
+/** Says that it is saved, whatever saved it: the button, a command of the manifest or the app. */
+function useSavedMessage({ outcome, isDirty }: RecordFormState): void {
+  const { texts } = useEav();
+  const { show, close } = useMessages();
+  useEffect(() => {
+    if (isDirty) close('saved');
+    else if (outcome === 'saved') show({ key: 'saved', intent: 'success', title: texts.saved });
+  }, [outcome, isDirty, show, close, texts]);
+}
+
+/** Errors at a field are drawn there. These are the rest. */
+function WhatIsWrong({ form }: { form: RecordFormState }) {
+  const { model, texts } = useEav();
+  if (form.outcome !== 'failed') return null;
+  const drawn = form.tabs.flatMap(({ columns }) =>
+    columns.flatMap(({ sections }) => sections.flatMap(({ fields }) => fields)),
+  );
+  const elsewhere = Object.entries(form.errors.fields)
+    .filter(([name]) => !drawn.some((field) => field.logicalName === name))
+    .map(([name, errors]) => [model.findField(form.entity, name)?.label, ...errors].join(' '));
+  return (
+    <p role="alert">{[`${texts.notSaved}.`, ...form.errors.general, ...elsewhere].join(' ')}</p>
   );
 }

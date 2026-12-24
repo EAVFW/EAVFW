@@ -1,112 +1,126 @@
 import { useId } from 'react';
-import { useLookup } from '@eavfw/core';
+import { toNumberText, useEav } from '@eavfw/core';
 import type { FieldModel, RecordFormState } from '@eavfw/core';
+import { controlProps, focusProps, fromDateInput, toDateInput } from '@eavfw/core/kit';
+import type { AnyField } from '@eavfw/core/kit';
 
-interface FieldProps {
+import { LookupField } from './LookupField';
+
+interface TaskFieldProps {
   field: FieldModel;
   form: RecordFormState;
 }
 
 /** The label, the control and what is wrong with the value. */
-export function TaskField({ field, form }: FieldProps) {
+export function TaskField({ field, form }: TaskFieldProps) {
   const id = useId();
   const errors = form.errors.fields[field.logicalName] ?? [];
-  const Control = field.kind === 'lookup' ? LookupControl : PlainControl;
+  const shared: AnyField = {
+    id,
+    errors,
+    label: field.label,
+    isLabelHidden: field.isLabelHidden,
+    description: null,
+    placeholder: null,
+    required: field.required,
+    readOnly: field.readOnly,
+    onFocusChange: (hasFocus) => form.setFocus(field, hasFocus),
+  };
+  const Control = field.kind === 'lookup' ? LookupField : PlainControl;
   return (
-    <p>
-      <label htmlFor={id}>{field.label}</label>
-      <Control id={id} field={field} form={form} />
-      {errors.map((error) => (
-        <span key={error} role="alert">
-          {error}
-        </span>
-      ))}
-    </p>
+    <div {...focusProps(shared)}>
+      <label htmlFor={id}>
+        {field.label}
+        {field.required && <span aria-hidden> *</span>}
+      </label>
+      <Control shared={shared} field={field} form={form} />
+      <span id={`${id}-errors`}>{errors.join(' ')}</span>
+    </div>
   );
 }
 
-interface ControlProps extends FieldProps {
-  id: string;
+export interface ControlProps extends TaskFieldProps {
+  shared: AnyField;
 }
-
-const INPUT_TYPES: Partial<Record<FieldModel['kind'], string>> = {
-  integer: 'number',
-  decimal: 'number',
-  date: 'date',
-  time: 'time',
-};
 
 /** One element for each kind this app uses. `field.kind` has them all. */
-function PlainControl({ id, field, form }: ControlProps) {
+function PlainControl({ shared, field, form }: ControlProps) {
+  const { model } = useEav();
   const value = form.values[field.logicalName];
-  const change = (next: unknown) => form.setValue(field, next);
   const text = String(value ?? '');
-  const shared = { id, disabled: field.readOnly };
-  if (field.kind === 'boolean') {
-    return (
-      <input
-        {...shared}
-        type="checkbox"
-        checked={value === true}
-        onChange={(event) => change(event.target.checked)}
-      />
-    );
+  const change = (next: unknown) => form.setValue(field, next);
+  const props = { ...controlProps(shared), disabled: field.readOnly };
+  switch (field.kind) {
+    case 'boolean':
+      return (
+        <input
+          {...props}
+          type="checkbox"
+          checked={value === true}
+          onChange={(event) => change(event.target.checked)}
+        />
+      );
+    case 'multiline':
+      return (
+        <textarea
+          {...props}
+          value={text}
+          onChange={(event) => change(event.target.value || null)}
+        />
+      );
+    case 'date':
+    case 'datetime': {
+      const withTime = field.kind === 'datetime';
+      return (
+        <input
+          {...props}
+          type={withTime ? 'datetime-local' : 'date'}
+          value={toDateInput(text, withTime)}
+          onChange={(event) => change(fromDateInput(event.target.value, withTime))}
+        />
+      );
+    }
+    case 'choice':
+      return (
+        <select
+          {...props}
+          value={text}
+          onChange={(event) =>
+            change(event.target.value === '' ? null : Number(event.target.value))
+          }
+        >
+          <option value="" />
+          {field.options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      );
+    case 'time':
+      return (
+        <input
+          {...props}
+          type="time"
+          value={text}
+          onChange={(event) => change(event.target.value || null)}
+        />
+      );
+    case 'integer':
+    case 'decimal': {
+      const number = typeof value === 'number' ? toNumberText(value, model.locale) : text;
+      return (
+        <input
+          {...props}
+          inputMode={field.kind === 'integer' ? 'numeric' : 'decimal'}
+          value={form.typed[field.logicalName] ?? number}
+          onChange={(event) => change(event.target.value || null)}
+        />
+      );
+    }
+    default:
+      return (
+        <input {...props} value={text} onChange={(event) => change(event.target.value || null)} />
+      );
   }
-  if (field.kind === 'multiline') {
-    return (
-      <textarea {...shared} value={text} onChange={(event) => change(event.target.value || null)} />
-    );
-  }
-  if (field.kind === 'choice') {
-    return (
-      <select
-        {...shared}
-        value={text}
-        onChange={(event) => change(event.target.value === '' ? null : Number(event.target.value))}
-      >
-        <option value="" />
-        {field.options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    );
-  }
-  return (
-    <input
-      {...shared}
-      type={INPUT_TYPES[field.kind] ?? 'text'}
-      step="any"
-      value={text}
-      onChange={(event) => change(event.target.value || null)}
-    />
-  );
-}
-
-/** The first records by name. `setSearch` finds others. */
-function LookupControl({ id, field, form }: ControlProps) {
-  const selectedId = form.values[field.logicalName] as string | null | undefined;
-  const { options, selectedLabel, setIsOpen } = useLookup({
-    entityName: field.lookupEntity ?? '',
-    selectedId,
-  });
-  const isListed = options.some((option) => option.id === selectedId);
-  return (
-    <select
-      id={id}
-      disabled={field.readOnly}
-      value={selectedId ?? ''}
-      onFocus={() => setIsOpen(true)}
-      onChange={(event) => form.setValue(field, event.target.value || null)}
-    >
-      <option value="" />
-      {selectedId && !isListed && <option value={selectedId}>{selectedLabel}</option>}
-      {options.map((option) => (
-        <option key={option.id} value={option.id}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-  );
 }
