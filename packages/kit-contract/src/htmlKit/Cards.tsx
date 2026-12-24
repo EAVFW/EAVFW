@@ -1,8 +1,6 @@
 import { followLink } from '@eavfw/core/kit';
 import type { CardsProps } from '@eavfw/core/kit';
 
-import { CommandBar } from './CommandBar';
-
 export function Cards(props: CardsProps) {
   const { items, isLoading, onNavigate } = props;
   return (
@@ -15,22 +13,16 @@ export function Cards(props: CardsProps) {
             <a href={card.href} onClick={followLink(() => onNavigate(card.href))}>
               {card.title}
             </a>
+            {card.subtitle && <div>{card.subtitle}</div>}
             <dl>
               {card.lines.map((line) => (
                 <div key={line.key}>
-                  <dt>{line.label}</dt>
+                  <dt>{line.label}:</dt>
                   <dd>{line.content}</dd>
                 </div>
               ))}
             </dl>
-            {card.commands.length > 0 && (
-              <CommandBar
-                label={card.commandsLabel}
-                back={null}
-                commands={card.commands}
-                texts={props.texts}
-              />
-            )}
+            {card.commands}
           </li>
         ))}
       </ul>

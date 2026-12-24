@@ -2,7 +2,6 @@ import { followLink } from '@eavfw/core/kit';
 import type { CardItem, CardsProps } from '@eavfw/core/kit';
 
 import { cn, focusRing } from './cn';
-import { CommandBar } from './CommandBar';
 import { Loading } from './feedback';
 
 export function Cards(props: CardsProps) {
@@ -14,7 +13,7 @@ export function Cards(props: CardsProps) {
       )}
       <ul aria-label={props.label} className="m-0 list-none space-y-3 p-0">
         {props.items.map((card) => (
-          <Card key={card.id} card={card} texts={props.texts} onNavigate={props.onNavigate} />
+          <Card key={card.id} card={card} onNavigate={props.onNavigate} />
         ))}
       </ul>
       {props.pager}
@@ -22,11 +21,11 @@ export function Cards(props: CardsProps) {
   );
 }
 
-interface CardProps extends Pick<CardsProps, 'texts' | 'onNavigate'> {
+interface CardProps extends Pick<CardsProps, 'onNavigate'> {
   card: CardItem;
 }
 
-function Card({ card, texts, onNavigate }: CardProps) {
+function Card({ card, onNavigate }: CardProps) {
   return (
     <li className="space-y-3 break-words rounded-lg border border-border bg-card p-4 text-sm">
       <a
@@ -36,17 +35,16 @@ function Card({ card, texts, onNavigate }: CardProps) {
       >
         {card.title}
       </a>
+      {card.subtitle && <div className="text-muted-foreground">{card.subtitle}</div>}
       <dl className="m-0 space-y-1">
         {card.lines.map((line) => (
           <div key={line.key} className="flex gap-3">
-            <dt className="w-2/5 shrink-0 text-muted-foreground">{line.label}</dt>
+            <dt className="w-2/5 shrink-0 text-muted-foreground">{line.label}:</dt>
             <dd className="m-0 min-w-0 flex-1">{line.content}</dd>
           </div>
         ))}
       </dl>
-      {card.commands.length > 0 && (
-        <CommandBar label={card.commandsLabel} back={null} commands={card.commands} texts={texts} />
-      )}
+      {card.commands}
     </li>
   );
 }

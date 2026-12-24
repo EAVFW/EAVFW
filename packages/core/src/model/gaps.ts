@@ -80,7 +80,6 @@ function findViewGaps(model: EntityModel, entity: EntityDefinition, known: Known
     return [
       ...findControl(path, view, known.views),
       ...findControl(path, { control: view.type }, known.views),
-      ...findSettings('view', path, view, ['mobile']),
       ...findExpressions(path, view, ['filter']),
       ...findCommands(path, view.ribbon, known),
       ...columns,

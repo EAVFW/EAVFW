@@ -2,7 +2,6 @@ import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { followLink } from '@eavfw/core/kit';
 import type { CardItem, CardsProps } from '@eavfw/core/kit';
 
-import { CommandBar } from './CommandBar';
 import { Loading } from './feedback';
 import { metrics } from './metrics';
 import { IsInToolbarContext, useSharedStyles } from './shared';
@@ -15,6 +14,7 @@ const useStyles = makeStyles({
     fontWeight: tokens.fontWeightSemibold,
     textDecorationLine: 'none',
   },
+  subtitle: { color: tokens.colorNeutralForeground2 },
   lines: { margin: '8px 0 0' },
   line: { display: 'flex', gap: '8px' },
   label: { flex: '0 0 40%', color: tokens.colorNeutralForeground2 },
@@ -29,7 +29,7 @@ export function Cards(props: CardsProps) {
       {!props.isLoading && props.items.length === 0 && <p>{props.emptyText}</p>}
       <ul aria-label={props.label} className={styles.list}>
         {props.items.map((card) => (
-          <Card key={card.id} card={card} texts={props.texts} onNavigate={props.onNavigate} />
+          <Card key={card.id} card={card} onNavigate={props.onNavigate} />
         ))}
       </ul>
       {props.pager}
@@ -37,11 +37,11 @@ export function Cards(props: CardsProps) {
   );
 }
 
-interface CardProps extends Pick<CardsProps, 'texts' | 'onNavigate'> {
+interface CardProps extends Pick<CardsProps, 'onNavigate'> {
   card: CardItem;
 }
 
-function Card({ card, texts, onNavigate }: CardProps) {
+function Card({ card, onNavigate }: CardProps) {
   const styles = useStyles();
   const shared = useSharedStyles();
   return (
@@ -53,24 +53,16 @@ function Card({ card, texts, onNavigate }: CardProps) {
       >
         {card.title}
       </a>
+      {card.subtitle && <div className={styles.subtitle}>{card.subtitle}</div>}
       <dl className={styles.lines}>
         {card.lines.map((line) => (
           <div key={line.key} className={styles.line}>
-            <dt className={styles.label}>{line.label}</dt>
+            <dt className={styles.label}>{line.label}:</dt>
             <dd className={styles.content}>{line.content}</dd>
           </div>
         ))}
       </dl>
-      {card.commands.length > 0 && (
-        <IsInToolbarContext.Provider value>
-          <CommandBar
-            label={card.commandsLabel}
-            back={null}
-            commands={card.commands}
-            texts={texts}
-          />
-        </IsInToolbarContext.Provider>
-      )}
+      <IsInToolbarContext.Provider value>{card.commands}</IsInToolbarContext.Provider>
     </li>
   );
 }

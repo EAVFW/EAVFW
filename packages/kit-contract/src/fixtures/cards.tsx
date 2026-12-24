@@ -13,8 +13,8 @@ const card = (id: string, title: string, changes: Partial<CardItem> = {}): CardI
     { key: 'author', label: 'Forfatter', content: 'Anna Holm' },
     { key: 'shelf', label: 'Placering', content: 'B12' },
   ],
-  commandsLabel: `Kommandoer til ${title}`,
-  commands: [],
+  subtitle: null,
+  commands: null,
   ...changes,
 });
 
@@ -29,7 +29,6 @@ const drawCards =
         loadingLabel="Henter"
         emptyText="Ingen bøger"
         pager={null}
-        texts={{ overflow: 'Flere kommandoer' }}
         onNavigate={record('onNavigate')}
         {...changes}
       />
@@ -42,7 +41,17 @@ export const cards: Fixture[] = [
     render: (kit, record) =>
       drawCards({
         items: [
-          card('1', 'Havets stemmer', { commands: [makeCommand(record, 'Udlån')] }),
+          card('1', 'Havets stemmer', {
+            subtitle: 'Roman fra 2019',
+            commands: (
+              <kit.CommandBar
+                label="Kommandoer til Havets stemmer"
+                back={null}
+                commands={[makeCommand(record, 'Udlån')]}
+                texts={{ overflow: 'Flere kommandoer' }}
+              />
+            ),
+          }),
           card('2', 'Det stille fyr'),
         ],
         pager: PAGER?.(kit, record, 0),

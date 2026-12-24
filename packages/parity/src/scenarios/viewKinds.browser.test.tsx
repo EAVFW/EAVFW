@@ -5,7 +5,7 @@ import { withNotes } from '../app/moreEntities';
 import { makeOrders, makeTables } from '../app/tables';
 import { boardView, loudCell } from '../extensions/panels';
 import { remindCommand } from '../extensions/remindCommand';
-import { BOTH_KITS, describeParity } from '../harness/describeParity';
+import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
 
 const PHONE = 600;
@@ -174,7 +174,6 @@ describeParity([
     name: 'a list can be cards on a phone',
     setup: { manifest: changeEntity('Order', withView(cards)) },
     width: PHONE,
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.sees(
@@ -200,7 +199,6 @@ describeParity([
       manifest: changeEntity('Order', withView({ ...cards, ribbon: { Remind: {} } })),
     },
     width: PHONE,
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.pressOn('Brake pads', 'Remind');

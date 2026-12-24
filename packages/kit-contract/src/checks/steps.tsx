@@ -70,6 +70,7 @@ export const cards: Check[] = [
     name: 'have a link to the record and run their commands',
     run: async ({ show, callsTo }) => {
       await show('To bøger');
+      await expectVisible(page.getByText('Roman fra 2019'), 'the subtitle is not shown');
       await click(page.getByRole('link', { name: 'Det stille fyr' }));
       expect(callsTo('onNavigate'), 'opening a card is not reported').toEqual([['/boeger/2']]);
       await expectVisible(

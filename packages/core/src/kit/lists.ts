@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-import type { Command } from './commands';
 import type { IconName, NavigateProps } from './shared';
 
 /** Choose one of a few: view, area, filter operator. Not a record field. */
@@ -118,11 +117,12 @@ export interface PagerProps {
 export interface CardItem {
   id: string;
   title: string;
+  /** Null when there is none. */
+  subtitle: string | null;
   href: string;
   lines: Array<{ key: string; label: string; content: string }>;
-  /** Accessible name of its commands. */
-  commandsLabel: string;
-  commands: Command[];
+  /** A `CommandBar`. Draws nothing for a record without commands. */
+  commands: ReactNode;
 }
 
 /** A list for a narrow window. The title of a card is a link to the record. */
@@ -134,5 +134,4 @@ export interface CardsProps extends NavigateProps {
   loadingLabel: string;
   emptyText: string;
   pager: ReactNode;
-  texts: { overflow: string };
 }
