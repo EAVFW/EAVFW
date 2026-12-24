@@ -80,13 +80,14 @@ export const findUnknownExpressions = (
     ({ detail }) => !canEvaluate(String(settings[detail]), known.functions),
   );
 
+/** The manifest writes a control as a name, or as an object with the name in `type`. */
 export function getControlName(settings: Settings): string | null {
-export function findControl(
   const { control } = settings;
   const name = typeof control === 'object' ? (control as { type?: unknown } | null)?.type : control;
   return typeof name === 'string' && name ? name : null;
 }
 
+export function findControl(
   path: string[],
   settings: Settings,
   known: readonly string[],

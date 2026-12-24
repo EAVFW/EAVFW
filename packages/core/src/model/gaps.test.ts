@@ -116,7 +116,6 @@ describe('findGaps', () => {
   });
 });
 
-it('names what a user could miss on one page', () => {
 it('reports a view only when nothing draws it, and knows its pages', () => {
   const views = { All: { type: 'Board', control: 'Map', paging: { pageSize: 5 } } };
   const Car = { ...manifest.entities.Car, views } as EntityDefinition;
@@ -131,6 +130,7 @@ it('reports a view only when nothing draws it, and knows its pages', () => {
   expect(find({})).toEqual(['control views/All/Map', 'control views/All/Board']);
   expect(find({ views: { Board: nothing, Map: nothing } })).toEqual([]);
 });
+
 it('reports a dashboard until the app has a panel for it', () => {
   const dashboards = { Overview: {}, Sales: { control: 'Chart' } };
   const find = (panels: string[]) =>
@@ -140,6 +140,7 @@ it('reports a dashboard until the app has a panel for it', () => {
   expect(find(['Overview', 'Chart'])).toEqual([]);
 });
 
+it('names what a user could miss on one page', () => {
   expect(getPageGaps(gaps, 'car', ['views', 'All'])).toEqual(['export', 'Shape', 'Nothing']);
   expect(getPageGaps(gaps, 'car', ['forms', 'Main'])).toContain('Speed: visible');
   expect(getPageGaps(gaps, 'boat', ['forms', 'Main'])).toEqual([]);
