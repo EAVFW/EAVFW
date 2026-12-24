@@ -67,7 +67,14 @@ const useStyles = makeStyles({
   },
 
   section: { margin: metrics.cardMargin, minWidth: 0 },
-  fills: { flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' },
+  fills: {
+    flex: '1 1 0',
+    minHeight: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    // The edge of the card is below the window, so that its content ends at the bottom.
+    marginBottom: `calc(-1 * ${metrics.cardMargin})`,
+  },
   sectionTitle: {
     ...typographyStyles.subtitle2,
     margin: '4px 0 12px',
