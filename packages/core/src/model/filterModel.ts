@@ -2,7 +2,8 @@ import type { EntityModel } from './EntityModel';
 import { getNavigationName } from './EntityModel';
 import { quote } from './listModel';
 import { parseNumber } from './numberText';
-import { getPolyStorage } from './polyLookup';
+import { getIdFilter } from './pointBack';
+import { isStored } from './polyLookup';
 import type { FieldModel } from './types';
 
 export type FilterOperator = 'contains' | 'equals' | 'onDay' | 'isEmpty' | 'isNotEmpty';
@@ -12,6 +13,11 @@ export interface ColumnFilter {
   operator: FilterOperator;
   /** As the field reports it: text, a choice's number, yes/no or a date. Null when not filled in. */
   value: string | number | boolean | null;
+  /**
+   * The value is the id of the record a lookup points at. It is compared with its name otherwise.
+   * Only for `equals`.
+   */
+  isId?: boolean;
 }
 
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -48,10 +54,6 @@ export function getOperators(field: FieldModel): FilterOperator[] {
   }
 }
 
-/** False when the value is in rows of another table, which a list cannot be sorted by. */
-export const isStored = ({ kind, attribute }: FieldModel): boolean =>
-  kind !== 'polylookup' || getPolyStorage(attribute) !== 'split';
-
 export const needsValue = (operator: FilterOperator): boolean =>
   operator !== 'isEmpty' && operator !== 'isNotEmpty';
 
@@ -67,12 +69,21 @@ export function buildColumnFilter(
   field: FieldModel,
   filter: ColumnFilter,
 ): BuiltFilter {
+  if (filter.isId && filter.operator === 'equals') return buildIdFilter(field, filter);
   if (field.kind !== 'polylookup') return buildFieldFilter(model, field, filter);
   const parts = field.targets.flatMap((target) => {
     const built = buildFieldFilter(model, target, filter);
     return built.ok && built.filter ? [built.filter] : [];
   });
   return accept(parts.join(filter.operator === 'isEmpty' ? ' and ' : ' or ') || null);
+}
+
+function buildIdFilter(field: FieldModel, { value }: ColumnFilter): BuiltFilter {
+  const id = String(value ?? '').trim();
+  if (id === '') return accept(null);
+  if (!isId(id)) return { ok: false, reason: 'notAnId' };
+  const lookups = field.kind === 'polylookup' ? field.targets : [field];
+  return accept(lookups.map((lookup) => getIdFilter(field, lookup, id)).join(' or ') || null);
 }
 
 function buildFieldFilter(
@@ -84,13 +95,9 @@ function buildFieldFilter(
   if (operator === 'isNotEmpty') return accept(`${field.logicalName} ne null`);
   if (value === null || value === '') return accept(null);
 
+  if (field.format === 'id') return buildIdFilter(field, { operator, value });
   const name = getFilterName(model, field);
   const text = String(value);
-  if (field.format === 'id') {
-    const id = text.trim();
-    if (id === '') return accept(null);
-    return isId(id) ? accept(`${name} eq ${id}`) : { ok: false, reason: 'notAnId' };
-  }
   switch (field.kind) {
     case 'integer':
     case 'decimal': {

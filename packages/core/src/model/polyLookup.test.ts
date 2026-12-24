@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 
 import { polyModel as model, trip, tripField } from '../fields/testPoly';
 import { findColumnField } from './columnField';
-import { buildColumnFilter, getOperators, isStored } from './filterModel';
+import { buildColumnFilter, getOperators } from './filterModel';
 import { formatValue } from './formatValue';
 import { buildListColumns, buildListQuery } from './listModel';
 import { getPointBack } from './pointBack';
-import { getPointedAt } from './polyLookup';
+import { getPointedAt, isStored } from './polyLookup';
 
 const words = { yes: 'Yes', no: 'No' };
 const withView = (...keys: string[]) =>

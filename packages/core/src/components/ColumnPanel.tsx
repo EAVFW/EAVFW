@@ -2,9 +2,10 @@ import { useId, useState } from 'react';
 
 import type { RecordListState } from '../data/useRecordList';
 import { useEav } from '../EavProvider';
-import { buildColumnFilter, getOperators, isStored, needsValue } from '../model/filterModel';
+import { buildColumnFilter, getOperators, needsValue } from '../model/filterModel';
 import type { ColumnFilter, FilterOperator } from '../model/filterModel';
 import { toCulture } from '../model/formatValue';
+import { isStored } from '../model/polyLookup';
 import type { ListColumnModel } from '../model/types';
 import type { FieldProps } from '../kit';
 import { getDateTexts } from './dateTexts';
@@ -45,9 +46,11 @@ interface FilterFormProps extends ColumnPanelProps {
 function FilterForm({ column, list, onClose, operators }: FilterFormProps) {
   const { kit, model, texts } = useEav();
   const words = texts.commands;
-  const [filter, setFilter] = useState<ColumnFilter>(
-    list.filters[column.key] ?? { operator: operators[0], value: null },
-  );
+  const [filter, setFilter] = useState<ColumnFilter>(() => {
+    const active = list.filters[column.key];
+    // Nobody can read an id.
+    return active && !active.isId ? active : { operator: operators[0], value: null };
+  });
   const [errors, setErrors] = useState<string[]>([]);
 
   const apply = () => {

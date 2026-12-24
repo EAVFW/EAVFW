@@ -77,3 +77,7 @@ export function getPointedAt(field: FieldModel, record: object): PointsAt | null
     record: related as IRecord | undefined,
   };
 }
+
+/** False when the value is in rows of another table, which a list cannot be sorted by. */
+export const isStored = ({ kind, attribute }: FieldModel): boolean =>
+  kind !== 'polylookup' || getPolyStorage(attribute) !== 'split';

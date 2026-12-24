@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { polyModel, tripField } from '../fields/testPoly';
 import { buildColumnFilter, getOperators } from './filterModel';
 import type { ColumnFilter, FilterOperator } from './filterModel';
 import { danishModel, permission, rolePermission } from './testManifest';
@@ -66,4 +67,41 @@ it('offers what makes sense for the kind', () => {
   expect(getOperators(ofKind('date'))).toEqual(['onDay', 'isEmpty', 'isNotEmpty']);
   expect(getOperators(id)).toEqual(['equals', 'isEmpty', 'isNotEmpty']);
   expect(getOperators(ofKind('unsupported'))).toEqual([]);
+});
+
+describe('the id of what a lookup points at', () => {
+  const crew = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  const byId = (field: FieldModel, value: string, model = danishModel) =>
+    buildColumnFilter(model, field, { operator: 'equals', value, isId: true });
+
+  it('is compared with the id of the lookup', () => {
+    expect(byId(lookup, crew)).toEqual(filter(`permissionid eq ${crew}`));
+    expect(byId(lookup, '')).toEqual(filter(null));
+  });
+
+  it('is compared with every kind of record a lookup can point at', () => {
+    expect(byId(tripField('Inline'), crew, polyModel)).toEqual(
+      filter(`boatid eq ${crew} or crewid eq ${crew}`),
+    );
+    expect(byId(tripField('Between'), crew, polyModel)).toEqual(
+      filter(`between/boatid eq ${crew} or between/crewid eq ${crew}`),
+    );
+  });
+
+  it('is looked for in the rows of a lookup that is kept in another table', () => {
+    const [boats, crews] = ['boat', 'crew'].map(
+      (name) => `trip${name}references/any(ref: ref/${name}id eq ${crew})`,
+    );
+    expect(byId(tripField('Split'), crew, polyModel)).toEqual(filter(`${boats} or ${crews}`));
+  });
+
+  it('has to be a whole one', () => {
+    const no = { ok: false, reason: 'notAnId' };
+    expect(byId(lookup, "x' or 1 eq 1")).toEqual(no);
+    expect(byId(tripField('Inline'), 'Night watch', polyModel)).toEqual(no);
+  });
+
+  it('is a name like any other when nothing is said', () => {
+    expect(build(lookup, 'equals', crew)).toEqual(filter(`permission/name eq '${crew}'`));
+  });
 });
