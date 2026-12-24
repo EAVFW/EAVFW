@@ -22,6 +22,7 @@
     "packages/kit-contract/**/*",
     "packages/showcase/**/*",
     "examples/ui-kits/*.ts",
+    "examples/own-ui",
     "eslint.config.test.ts",
     "vitest.config.ts"
   ],

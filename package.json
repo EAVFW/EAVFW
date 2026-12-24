@@ -27,7 +27,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\"",
-    "lint:next": "eslint --max-warnings 0 packages/core packages/apps-adapter packages/ui-fluent packages/ui-shadcn packages/kit-contract packages/showcase packages/parity eslint.config.test.ts",
+    "lint:next": "eslint --max-warnings 0 packages/core packages/apps-adapter packages/ui-fluent packages/ui-shadcn packages/kit-contract packages/showcase packages/parity examples/own-ui eslint.config.test.ts",
     "typecheck": "tsc -p tsconfig.next.json && tsc -p packages/apps-adapter && tsc -p packages/parity",
     "link": "concurrently  \"npm:link-*\"",
     "link-manifest": "npm --workspace packages/manifest link",
@@ -65,8 +65,8 @@
     "release-task-management": "npm run release --workspace packages/task-management",
     "release-query": "npm run release --workspace packages/query",
     "release-richtexteditor": "npm run release --workspace packages/rich-text-editor",
-    "format": "prettier --write \"packages/*/{src/**/,}*.{ts,tsx}\"",
-    "format:check": "prettier --check \"packages/*/{src/**/,}*.{ts,tsx}\""
+    "format": "prettier --write \"packages/*/{src/**/,}*.{ts,tsx}\" \"examples/**/*.{ts,tsx}\"",
+    "format:check": "prettier --check \"packages/*/{src/**/,}*.{ts,tsx}\" \"examples/**/*.{ts,tsx}\""
   },
   "config": {
     "force": true

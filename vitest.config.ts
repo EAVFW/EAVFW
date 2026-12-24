@@ -46,7 +46,7 @@ export default defineConfig({
         css: { postcss: fileURLToPath(new URL('packages/showcase', import.meta.url)) },
         test: {
           name: 'browser',
-          include: ['packages/*/src/**/*.browser.test.tsx', 'examples/**/*.browser.test.ts'],
+          include: ['packages/*/src/**/*.browser.test.tsx', 'examples/**/*.browser.test.{ts,tsx}'],
           browser: {
             enabled: true,
             headless: true,
