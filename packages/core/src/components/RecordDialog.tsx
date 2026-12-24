@@ -1,9 +1,12 @@
+import { useState } from 'react';
+
 import { useRecordForm } from '../data/useRecordForm';
 import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
 import { FormContent } from './FormContent';
 import { FormTabs } from './FormTabs';
 import { GapMessage } from './GapMessage';
+import { UnsavedDialog } from './UnsavedDialog';
 import { useFormTabs } from './useFormTabs';
 
 export interface RecordDialogProps {
@@ -17,7 +20,7 @@ export interface RecordDialogProps {
   onClose: () => void;
 }
 
-/** Fill in a new record without leaving the page. */
+/** Fill in a new record without leaving the page. Only the cancel button drops it unasked. */
 export function RecordDialog(props: RecordDialogProps) {
   const { entityName, formName, defaults, onDone, onClose } = props;
   const { kit, model, texts } = useEav();
@@ -26,29 +29,40 @@ export function RecordDialog(props: RecordDialogProps) {
   const tabs = useFormTabs(state);
   const hasStrip = state.tabs.length > 1;
   const { buttons } = state.form;
+  const [isAsking, setIsAsking] = useState(false);
   const done = () => {
+    setIsAsking(false);
     if (!state.check()) onDone(state.getNewRecord());
   };
   return (
-    <kit.Dialog
-      isOpen
-      onClose={onClose}
-      title={texts.newRecord(model.title(entity))}
-      size="large"
-      isAlert={false}
-      footer={
-        <kit.Stack direction="row" align="end">
-          <kit.Button intent="primary" onClick={done}>
-            {buttons.save ?? texts.dialog.save}
-          </kit.Button>
-          <kit.Button onClick={onClose}>{buttons.cancel ?? texts.dialog.discard}</kit.Button>
-        </kit.Stack>
-      }
-      texts={{ close: texts.close }}
-    >
-      <GapMessage entityName={entity.logicalName} part="forms" name={state.form.name} />
-      {hasStrip && <FormTabs label={model.title(entity)} state={tabs} />}
-      <FormContent state={state} tabs={tabs} recordId={null} hasStrip={hasStrip} />
-    </kit.Dialog>
+    <>
+      <kit.Dialog
+        isOpen
+        onClose={() => (state.isDirty ? setIsAsking(true) : onClose())}
+        title={texts.newRecord(model.title(entity))}
+        size="large"
+        isAlert={false}
+        footer={
+          <kit.Stack direction="row" align="end">
+            <kit.Button intent="primary" onClick={done}>
+              {buttons.save ?? texts.dialog.save}
+            </kit.Button>
+            <kit.Button onClick={onClose}>{buttons.cancel ?? texts.dialog.discard}</kit.Button>
+          </kit.Stack>
+        }
+        texts={{ close: texts.close }}
+      >
+        <GapMessage entityName={entity.logicalName} part="forms" name={state.form.name} />
+        {hasStrip && <FormTabs label={model.title(entity)} state={tabs} />}
+        <FormContent state={state} tabs={tabs} recordId={null} hasStrip={hasStrip} />
+      </kit.Dialog>
+      <UnsavedDialog
+        isOpen={isAsking}
+        isSaving={false}
+        onSave={done}
+        onLeave={onClose}
+        onStay={() => setIsAsking(false)}
+      />
+    </>
   );
 }

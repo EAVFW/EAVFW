@@ -1,6 +1,6 @@
 import type { ManifestDefinition } from '@eavfw/manifest';
 import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 import { testAppManifest, withEntities } from './testAppManifest';
 import { button, dialog, open, PRESETS, server } from './testPage';
@@ -67,6 +67,47 @@ describe.each(PRESETS)('a new record from a lookup in %s', (_, preset) => {
   it('says what its form asks for and does not get', async () => {
     await openForm('Coded');
     await expect.element(form.getByRole('alert')).toHaveTextContent('Code: visible');
+  });
+
+  describe('with something typed', () => {
+    const question = page.getByRole('alertdialog');
+    const fill = async () => {
+      await openForm('Short');
+      await form.getByRole('textbox', { name: 'Name' }).fill('Shed');
+    };
+    const press = (name: string) => question.getByRole('button', { name }).click();
+
+    it.each([
+      ['Escape', () => userEvent.keyboard('{Escape}')],
+      ['the X', () => form.getByRole('button', { name: 'Close' }).click()],
+    ])('asks before it closes on %s', async (_way, close) => {
+      await fill();
+      await close();
+      await press('Stay here');
+      await expect.element(question).not.toBeInTheDocument();
+      await expect.element(form.getByRole('textbox', { name: 'Name' })).toHaveValue('Shed');
+      await close();
+      await press('Leave page');
+      await expect.element(form).not.toBeInTheDocument();
+      await expect
+        .element(page.getByRole('combobox', { name: 'Project Id' }))
+        .toHaveValue('Garden');
+    });
+
+    it('can be kept from the question', async () => {
+      await fill();
+      await userEvent.keyboard('{Escape}');
+      await press('Save and continue');
+      await expect.element(form).not.toBeInTheDocument();
+      await expect.element(page.getByRole('combobox', { name: 'Project Id' })).toHaveValue('Shed');
+    });
+  });
+
+  it('closes on Escape when nothing is typed', async () => {
+    await openForm('Short');
+    await userEvent.keyboard('{Escape}');
+    await expect.element(form).not.toBeInTheDocument();
+    await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('has no tab panel when it has no tabs', async () => {

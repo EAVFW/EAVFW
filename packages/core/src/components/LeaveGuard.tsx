@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react';
 import { useEav } from '../EavProvider';
 import type { NavigationAttempt } from '../navigation';
 import { useSessionState } from '../useSession';
+import { UnsavedDialog } from './UnsavedDialog';
 
 /** Asks before unsaved changes are lost. Part of the frame, so it is always there once. */
 export function LeaveGuard() {
-  const { kit, texts, navigation, session } = useEav();
+  const { navigation, session } = useEav();
   const hasUnsaved = useSessionState().page?.unsaved != null;
   const [attempt, setAttempt] = useState<NavigationAttempt | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -62,28 +63,12 @@ export function LeaveGuard() {
     if (isSaved === false) close();
   };
   return (
-    <kit.Dialog
+    <UnsavedDialog
       isOpen={attempt !== null}
-      onClose={stay}
-      title={texts.leaveTitle}
-      size="small"
-      isAlert
-      footer={
-        <kit.Stack direction="row" align="end">
-          <kit.Button intent="primary" busy={isSaving} onClick={saveAndContinue}>
-            {texts.saveAndContinue}
-          </kit.Button>
-          <kit.Button disabled={isSaving} onClick={leave}>
-            {texts.leave}
-          </kit.Button>
-          <kit.Button disabled={isSaving} onClick={stay}>
-            {texts.stay}
-          </kit.Button>
-        </kit.Stack>
-      }
-      texts={{ close: texts.close }}
-    >
-      {texts.leaveText}
-    </kit.Dialog>
+      isSaving={isSaving}
+      onSave={() => void saveAndContinue()}
+      onLeave={leave}
+      onStay={stay}
+    />
   );
 }
