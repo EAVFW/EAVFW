@@ -240,6 +240,7 @@ describe('fields', () => {
         isLoading={false}
         isOpen
         onOpenChange={vi.fn()}
+        onLeave={vi.fn()}
         search=""
         onSearch={vi.fn()}
         onSelect={onSelect}

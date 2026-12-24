@@ -423,8 +423,12 @@ export interface LookupFieldProps extends FieldProps<string> {
   options: LookupOption[];
   isLoading: boolean;
   isOpen: boolean;
+  /** Closing this way, as Escape does, changes nothing. */
   onOpenChange: (isOpen: boolean) => void;
-  search: string;
+  /** Focus went elsewhere while the list was open. Core closes it and decides what is kept. */
+  onLeave: () => void;
+  /** What has been typed since the list opened. Null until then: show `selectedLabel`. */
+  search: string | null;
   onSearch: (text: string) => void;
   onSelect: (option: LookupOption | null) => void;
   /** Null when the user cannot create a record from here. */

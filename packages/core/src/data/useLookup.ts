@@ -21,8 +21,8 @@ export function useLookup(
   const primary = model.primaryField(entity);
   const [baseUrl, fetcher] = useJsonFetcher();
   const [isOpen, setIsOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const text = useDebounced(search, 250).trim();
+  const [search, setSearch] = useState<string | null>(null);
+  const text = useDebounced(search ?? '', 250).trim();
   const url = `${baseUrl}/entities/${entity.collectionSchemaName}`;
 
   const query = toQueryString({
@@ -56,13 +56,14 @@ export function useLookup(
     options,
     isLoading,
     error: error as Error | undefined,
+    /** Null until something is typed. */
     search,
     setSearch,
     isOpen,
     /** Closing forgets the search, so the next time starts with everything. */
     setIsOpen: (next: boolean) => {
       setIsOpen(next);
-      if (!next) setSearch('');
+      if (!next) setSearch(null);
     },
     /** Remember a picked name, so it survives the next search. */
     remember: (option: LookupOption) => setNames((old) => ({ ...old, [option.id]: option.label })),

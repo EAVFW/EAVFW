@@ -21,13 +21,13 @@ export function makeLookup(
     value: props.value ?? null,
     selectedLabel: props.selectedLabel ?? nameOf(props.value),
     isOpen: props.isOpen ?? false,
-    search: '',
+    search: null as string | null,
   };
   return (
     <Keep initial={initial}>
       {(state, setState) => {
         const found = AUTHORS.filter(({ label }) =>
-          label.toLowerCase().includes(state.search.toLowerCase()),
+          label.toLowerCase().includes((state.search ?? '').toLowerCase()),
         );
         return (
           <kit.LookupField
@@ -50,7 +50,11 @@ export function makeLookup(
             options={props.options ?? found}
             onOpenChange={(isOpen) => {
               record('onOpenChange')(isOpen);
-              setState({ ...state, isOpen, search: '' });
+              setState({ ...state, isOpen, search: null });
+            }}
+            onLeave={() => {
+              record('onLeave')();
+              setState({ ...state, isOpen: false, search: null });
             }}
             onSearch={(search) => {
               record('onSearch')(search);
@@ -62,7 +66,7 @@ export function makeLookup(
                 value: option?.id ?? null,
                 selectedLabel: option?.label ?? '',
                 isOpen: false,
-                search: '',
+                search: null,
               });
             }}
           />

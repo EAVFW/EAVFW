@@ -186,6 +186,16 @@ function ForgetfulLookup(props: LookupFieldProps) {
   return <sound.LookupField {...props} selectedLabel={chosen?.label ?? ''} />;
 }
 
+/** Tells the core that the field was left, whatever closed the list. */
+function HastyLookup(props: LookupFieldProps) {
+  return (
+    <sound.LookupField
+      {...props}
+      onOpenChange={(isOpen) => (isOpen ? props.onOpenChange(true) : props.onLeave())}
+    />
+  );
+}
+
 function StickyHeaderFrame({ header, commands, ...props }: FrameProps) {
   return (
     <sound.Frame
@@ -360,6 +370,13 @@ const FAULTS: Fault[] = [
     Broken: ForgetfulLookup,
     check: 'clears a choice, also of a record that is not saved',
     complaint: /the record that is not saved is not shown/,
+  },
+  {
+    fault: 'a lookup that takes Escape for leaving',
+    part: 'LookupField',
+    Broken: HastyLookup,
+    check: 'says when it is left, and keeps the name until something is typed',
+    complaint: /Escape is taken for leaving/,
   },
   {
     fault: 'a header that does not scroll',

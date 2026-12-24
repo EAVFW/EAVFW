@@ -53,9 +53,9 @@ const useStyles = makeStyles({
   create: { width: '100%', justifyContent: 'flex-start' },
 });
 
-/** Shows the chosen name when closed and the search text when open. */
+/** Shows the chosen name until something is typed. */
 export function LookupField(props: LookupFieldProps) {
-  const { options, isOpen, onOpenChange, onSelect, readOnly, texts } = props;
+  const { options, isOpen, onOpenChange, onLeave, onSelect, readOnly, texts } = props;
   const styles = useStyles();
   const [box, setBox] = useState<HTMLElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -84,7 +84,7 @@ export function LookupField(props: LookupFieldProps) {
     }
   };
   const onBlur = (event: FocusEvent) => {
-    if (isOpen && !event.currentTarget.contains(event.relatedTarget)) onOpenChange(false);
+    if (isOpen && !event.currentTarget.contains(event.relatedTarget)) onLeave();
   };
   return (
     <FieldShell field={props}>
@@ -100,7 +100,7 @@ export function LookupField(props: LookupFieldProps) {
           className={styles.input}
           placeholder={isOpen ? texts.search : (props.placeholder ?? undefined)}
           disabled={readOnly}
-          value={isOpen ? props.search : props.selectedLabel}
+          value={props.search ?? props.selectedLabel}
           onClick={open}
           onKeyDown={onKeyDown}
           onChange={(_, data) => {

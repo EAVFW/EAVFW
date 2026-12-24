@@ -5,9 +5,9 @@ import type { LookupFieldProps } from '@eavfw/core/kit';
 
 import { FieldShell } from './FieldShell';
 
-/** Shows the chosen name when closed and the search text when open. */
+/** Shows the chosen name until something is typed. */
 export function LookupField(props: LookupFieldProps) {
-  const { options, isOpen, onOpenChange, onSelect, readOnly, texts } = props;
+  const { options, isOpen, onOpenChange, onLeave, onSelect, readOnly, texts } = props;
   const [active, setActive] = useState(0);
   const listId = `${props.id}-list`;
   const activeOption = options[Math.min(active, options.length - 1)];
@@ -26,7 +26,7 @@ export function LookupField(props: LookupFieldProps) {
   };
   return (
     <FieldShell field={props}>
-      <div onBlur={(event) => leaves(event) && isOpen && onOpenChange(false)}>
+      <div onBlur={(event) => leaves(event) && isOpen && onLeave()}>
         <input
           {...controlProps(props)}
           role="combobox"
@@ -38,7 +38,7 @@ export function LookupField(props: LookupFieldProps) {
           autoComplete="off"
           placeholder={isOpen ? texts.search : (props.placeholder ?? texts.choose)}
           readOnly={readOnly}
-          value={isOpen ? props.search : props.selectedLabel}
+          value={props.search ?? props.selectedLabel}
           onClick={() => !readOnly && !isOpen && onOpenChange(true)}
           onKeyDown={readOnly ? undefined : onKeyDown}
           onChange={(event) => {

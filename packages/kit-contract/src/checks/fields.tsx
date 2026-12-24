@@ -339,6 +339,29 @@ export const lookupField: Check[] = [
     },
   },
   {
+    name: 'says when it is left, and keeps the name until something is typed',
+    run: async ({ show, callsTo }) => {
+      await show('Udfyldt');
+      const name = shown();
+      await click(combobox());
+      await expectVisible(option('Anna Holm'), 'the options are not shown');
+      expect(shown(), 'opening the list hides the chosen name').toBe(name);
+      await combobox().fill('');
+      expect(callsTo('onSearch').at(-1), 'an erased name is not reported').toEqual(['']);
+      expect(shown(), 'the name comes back while it is being erased').not.toBe(name);
+      await userEvent.keyboard('{Escape}');
+      expect(callsTo('onLeave'), 'Escape is taken for leaving').toEqual([]);
+      await click(combobox());
+      const { clientWidth, clientHeight } = document.documentElement;
+      await userEvent.click(document.documentElement, {
+        position: { x: clientWidth - 5, y: clientHeight - 5 },
+      });
+      await expect
+        .poll(() => callsTo('onLeave'), { message: 'leaving the field is not reported' })
+        .toEqual([[]]);
+    },
+  },
+  {
     name: 'clears a choice, also of a record that is not saved',
     run: async ({ show, callsTo }) => {
       await show('Ny post, der ikke er gemt');

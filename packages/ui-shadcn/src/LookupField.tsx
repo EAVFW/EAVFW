@@ -11,11 +11,11 @@ import { IconButton } from './ui/button';
 import { PopoverBox } from './ui/popover';
 
 /**
- * Shows the chosen name when closed and the search text when open. The list stays beside the field
- * in the document, so Tab goes from the field to "create" and on to the next field.
+ * Shows the chosen name until something is typed. The list stays beside the field in the document,
+ * so Tab goes from the field to "create" and on to the next field.
  */
 export function LookupField(props: LookupFieldProps) {
-  const { options, isOpen, onOpenChange, onSelect, readOnly, texts } = props;
+  const { options, isOpen, onOpenChange, onLeave, onSelect, readOnly, texts } = props;
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -50,9 +50,14 @@ export function LookupField(props: LookupFieldProps) {
             autoComplete="off"
             placeholder={isOpen ? texts.search : (props.placeholder ?? texts.choose)}
             readOnly={readOnly}
-            value={isOpen ? props.search : props.selectedLabel}
+            value={props.search ?? props.selectedLabel}
             className={cn(control, 'truncate pr-16')}
-            onClick={() => !readOnly && !isOpen && onOpenChange(true)}
+            onClick={(event) => {
+              if (readOnly || isOpen) return;
+              onOpenChange(true);
+              // So typing starts a new search.
+              event.currentTarget.select();
+            }}
             onKeyDown={readOnly ? undefined : onKeyDown}
             onChange={(event) => {
               setActive(0);
@@ -86,9 +91,9 @@ export function LookupField(props: LookupFieldProps) {
           onOpenAutoFocus={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => event.preventDefault()}
           onInteractOutside={(event) => {
-            if (event.target instanceof Node && box.current?.contains(event.target)) {
-              event.preventDefault();
-            }
+            event.preventDefault();
+            const isInField = event.target instanceof Node && box.current?.contains(event.target);
+            if (!isInField) onLeave();
           }}
         >
           <LookupList {...props} listId={listId} activeIndex={activeIndex} />

@@ -5,7 +5,7 @@ import { getLookupDraft } from '../data/formEdits';
 import { useLookup } from '../data/useLookup';
 import type { RecordFormState } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
-import type { FieldProps } from '../kit';
+import type { FieldProps, LookupOption } from '../kit';
 import { getNavigationName } from '../model/EntityModel';
 import { getDialogFormName } from '../model/formModel';
 import type { FieldModel } from '../model/types';
@@ -31,6 +31,16 @@ export function LookupControl({ field, entityName, state, ...props }: LookupCont
     draft ? undefined : (props.value ?? undefined),
     state.values[getNavigationName(field.logicalName)] as IRecord | null | undefined,
   );
+  const choose = (option: LookupOption | null) => {
+    if (option) lookup.remember(option);
+    lookup.setIsOpen(false);
+    props.onChange(option?.id ?? null);
+  };
+  /** An erased name clears the field. Anything else that was not chosen is forgotten. */
+  const leave = () => {
+    if (lookup.search?.trim() === '') choose(null);
+    else lookup.setIsOpen(false);
+  };
   const draftLabel = draft && String(draft[model.primaryField(entity)] || texts.unnamed);
   return (
     <>
@@ -42,13 +52,10 @@ export function LookupControl({ field, entityName, state, ...props }: LookupCont
         isLoading={lookup.isLoading}
         isOpen={lookup.isOpen}
         onOpenChange={lookup.setIsOpen}
+        onLeave={leave}
         search={lookup.search}
         onSearch={lookup.setSearch}
-        onSelect={(option) => {
-          if (option) lookup.remember(option);
-          lookup.setIsOpen(false);
-          props.onChange(option?.id ?? null);
-        }}
+        onSelect={choose}
         onCreate={() => {
           lookup.setIsOpen(false);
           setIsCreating(true);
