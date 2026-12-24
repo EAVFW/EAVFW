@@ -1,4 +1,4 @@
-import { RecordTable } from '@eavfw/core';
+import { RecordTable, useAppInfo } from '@eavfw/core';
 import type { CellProps, ListViewProps, PanelProps } from '@eavfw/core';
 
 import type { AppSetup } from '../harness/Ui';
@@ -60,4 +60,20 @@ export const padsView: Pick<AppSetup, 'inOldUi' | 'extensions'> = {
     refineListQuery: (query, { entityName }) =>
       entityName === 'order' ? { ...query, ...ONLY_PADS } : query,
   },
+};
+
+function Place() {
+  const { title, area, entityName, recordId } = useAppInfo();
+  return <p>{[title, area, entityName, recordId].join(' / ')}</p>;
+}
+
+/** Tells where in the app it is. */
+export const placePanel: Pick<AppSetup, 'inOldUi' | 'extensions'> = {
+  inOldUi: (apps) =>
+    apps.RegistereControl('Place', function OldPlace() {
+      const info = apps.useAppInfo();
+      const { title, currentAreaName, currentEntityName, currentRecordId } = info;
+      return <p>{[title, currentAreaName, currentEntityName, currentRecordId].join(' / ')}</p>;
+    }),
+  extensions: { panels: { Place } },
 };

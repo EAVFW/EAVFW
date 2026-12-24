@@ -32,7 +32,13 @@ export function FormLayout(props: Children & { title?: string }): JSX.Element;
 export function RouterTabProvider(props: Children): JSX.Element;
 
 export function useModelDrivenApp(): ModelDrivenApp;
-export function useAppInfo(): { title?: string; currentAppName: string; currentAreaName: string };
+export function useAppInfo(): {
+  title?: string;
+  currentAppName: string;
+  currentAreaName: string;
+  currentEntityName: string;
+  currentRecordId: string;
+};
 
 type Ribbon = Record<string, unknown>;
 

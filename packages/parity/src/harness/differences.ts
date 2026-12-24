@@ -20,6 +20,7 @@ export const DIFFERENCES = {
   startsAtOnce:
     'A workflow that asks for nothing starts without a dialog, and the page is shown anew.',
   commandsNeedCode: 'A command that no code answers to is reported, not shown.',
+  actionFirst: 'In every dialog the button that does the work comes before the one that leaves.',
   standardFirst: 'New and Delete come before the commands of the app, above every list.',
   tabCommands: 'The commands of a tab are there while it is open.',
   recordShownAnew: 'A command on a form can show the record anew.',
@@ -46,15 +47,15 @@ export const DIFFERENCES = {
   wizardFields: 'The fields of an entity can be filled in on a step of a wizard.',
   failedStepCanBeTriedAgain:
     'A step of a wizard whose workflow failed says why, and can be sent again.',
-  deleteAsksFirst: 'Delete cannot be undone, so the new UI asks before it sends anything.',
   buttonsRunTheirWorkflow:
     'A button of a wizard that names a workflow runs that one in place of the one of its step.',
+  lastWordsAreShown: 'What the last workflow of a wizard says is shown when the wizard has closed.',
   deleteAsksFirst: 'Delete cannot be undone, so the new UI asks before it sends anything.',
 } as const;
 
 /**
- * What `@eavfw/apps` works out in an expression engine that each app brings along. It is not in this
- * repository, so these are held to the definition of the language, in tests of the new UI alone.
+ * In the old UI these are code of each app, and not in this repository: the expression engine, and
+ * what goes around its pages. They have tests of the new UI alone.
  */
 export const TESTED_IN_NEW_UI_ALONE = {
   'src/expressions/functions/functions.test.ts':
@@ -62,7 +63,8 @@ export const TESTED_IN_NEW_UI_ALONE = {
   'src/rules/findWarnings.test.ts': 'Which warnings there are about a value.',
   'src/formRules.browser.test.tsx':
     'Labels made by an expression, warnings at a field, and errors once the user has left it.',
-  lastWordsAreShown: 'What the last workflow of a wizard says is shown when the wizard has closed.',
+  'src/layouts.browser.test.tsx':
+    'What is around a page, the page of an area, the choice of an app, and waiting for the user.',
 } as const;
 
 export type DifferenceName = keyof typeof DIFFERENCES;
