@@ -176,6 +176,13 @@ export const section: Check[] = [
     },
   },
   {
+    name: 'has the size it is given',
+    run: async ({ show }) => {
+      await show('Med egen bredde');
+      expect(region('section').style.width, 'the section does not have the width').toBe('200px');
+    },
+  },
+  {
     name: 'draws the toolbar above the content',
     run: async ({ show }) => {
       await show('Med kommandoer');

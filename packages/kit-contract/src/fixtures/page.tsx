@@ -145,6 +145,10 @@ export const section: Fixture[] = [
       </Box>
     ),
   },
+  {
+    name: 'Med egen bredde',
+    render: (kit) => card(kit, 'Udgivelse', 'Udgivet i 1987.', { css: { width: '200px' } }),
+  },
   { name: 'Lang tekst', render: (kit) => card(kit, LONG_TEXT, `${LONG_WORD} ${LONG_TEXT}`) },
 ];
 
