@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, RefObject } from 'react';
-import type { Command, CommandBarProps } from '@eavfw/core/kit';
+import type { KeyboardEvent } from 'react';
+import { moveInToolbar, stepFocus, useFittingCount, useTabStop } from '@eavfw/core/kit';
+import type { Command, CommandBarProps, TabStopProps } from '@eavfw/core/kit';
 
 import { Icon } from './shared';
 
@@ -8,9 +9,8 @@ import { Icon } from './shared';
 export function CommandBar({ label, back, commands, texts }: CommandBarProps) {
   const row = useRef<HTMLDivElement>(null);
   const fitting = useFittingCount(row, commands);
-  const [activeKey, setActiveKey] = useState<string | null>(null);
   const reachable = [...(back ? [back] : []), ...commands.slice(0, fitting)];
-  const tabStop = reachable.some((c) => c.key === activeKey) ? activeKey : reachable[0]?.key;
+  const stop = useTabStop(reachable.map((command) => command.key));
   const hidden = commands.slice(fitting);
 
   const button = (command: Command, isIconOnly = false) => (
@@ -18,8 +18,7 @@ export function CommandBar({ label, back, commands, texts }: CommandBarProps) {
       key={command.key}
       command={command}
       isIconOnly={isIconOnly}
-      isTabStop={command.key === tabStop}
-      onFocus={() => setActiveKey(command.key)}
+      stop={stop(command.key)}
     />
   );
   return (
@@ -28,7 +27,7 @@ export function CommandBar({ label, back, commands, texts }: CommandBarProps) {
       aria-label={label}
       data-region="commands"
       style={{ display: 'flex' }}
-      onKeyDown={moveFocus}
+      onKeyDown={moveInToolbar}
     >
       {back && button(back, true)}
       <div ref={row} style={{ display: 'flex', flex: 1, minWidth: 0, overflow: 'hidden' }}>
@@ -42,7 +41,7 @@ export function CommandBar({ label, back, commands, texts }: CommandBarProps) {
         ))}
       </div>
       {hidden.length > 0 && (
-        <CommandMenu label={texts.overflow} commands={hidden} isTabStop={!tabStop} />
+        <CommandMenu label={texts.overflow} commands={hidden} isTabStop={reachable.length === 0} />
       )}
     </div>
   );
@@ -51,20 +50,18 @@ export function CommandBar({ label, back, commands, texts }: CommandBarProps) {
 interface CommandButtonProps {
   command: Command;
   isIconOnly: boolean;
-  isTabStop: boolean;
-  onFocus: () => void;
+  stop: TabStopProps;
 }
 
-function CommandButton({ command, isIconOnly, isTabStop, onFocus }: CommandButtonProps) {
+function CommandButton({ command, isIconOnly, stop }: CommandButtonProps) {
   return (
     <>
       <button
         type="button"
-        tabIndex={isTabStop ? 0 : -1}
+        {...stop}
         aria-label={isIconOnly ? command.label : undefined}
         aria-disabled={command.isDisabled}
         aria-busy={command.isBusy}
-        onFocus={onFocus}
         onClick={() => !command.isDisabled && !command.isBusy && command.onRun()}
       >
         <Icon name={command.icon} />
@@ -103,8 +100,8 @@ function CommandMenu({ label, commands, isTabStop }: CommandMenuProps) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     event.stopPropagation();
     if (event.key === 'Escape') close();
-    if (event.key === 'ArrowDown') focusNext(event.currentTarget, 1);
-    if (event.key === 'ArrowUp') focusNext(event.currentTarget, -1);
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step) stepFocus([...event.currentTarget.querySelectorAll('button')], step, true);
   };
   return (
     <span
@@ -150,36 +147,4 @@ function CommandMenu({ label, commands, isTabStop }: CommandMenuProps) {
       )}
     </span>
   );
-}
-
-function moveFocus(event: KeyboardEvent<HTMLElement>) {
-  if (event.key === 'ArrowRight') focusNext(event.currentTarget, 1);
-  if (event.key === 'ArrowLeft') focusNext(event.currentTarget, -1);
-}
-
-function focusNext(container: HTMLElement, step: 1 | -1) {
-  const buttons = [...container.querySelectorAll('button')].filter(
-    (b) => getComputedStyle(b).visibility !== 'hidden',
-  );
-  const index = buttons.findIndex((b) => b === document.activeElement);
-  buttons[(index + step + buttons.length) % buttons.length]?.focus();
-}
-
-/** How many of the row's children are drawn in full. */
-function useFittingCount(row: RefObject<HTMLElement>, commands: Command[]): number {
-  const [count, setCount] = useState(commands.length);
-  useLayoutEffect(() => {
-    const element = row.current;
-    if (!element) return undefined;
-    const measure = () => {
-      const { right } = element.getBoundingClientRect();
-      const ends = [...element.children].map((child) => child.getBoundingClientRect().right);
-      setCount(ends.filter((end) => end <= right + 0.5).length);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [row, commands]);
-  return count;
 }

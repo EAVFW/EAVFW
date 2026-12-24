@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, RefObject } from 'react';
+import { useRef } from 'react';
 import { ChevronDown, Ellipsis, LoaderCircle } from 'lucide-react';
+import { moveInToolbar, useFittingCount, useTabStop } from '@eavfw/core/kit';
 import type { Command, CommandBarProps } from '@eavfw/core/kit';
 
 import { CommandMenu } from './CommandMenu';
@@ -11,19 +11,13 @@ import { IconButton, UiButton } from './ui/button';
 export function CommandBar({ label, back, commands, texts }: CommandBarProps) {
   const row = useRef<HTMLDivElement>(null);
   const fitting = useFittingCount(row, commands);
-  const [activeKey, setActiveKey] = useState<string | null>(null);
   const visible = commands.slice(0, fitting);
   const hidden = commands.slice(fitting);
-  const stops = [
+  const stop = useTabStop([
     ...(back ? [back.key] : []),
     ...visible.flatMap((c) => (c.more ? [c.key, moreKey(c)] : [c.key])),
     ...(hidden.length > 0 ? [OVERFLOW] : []),
-  ];
-  const tabStop = activeKey !== null && stops.includes(activeKey) ? activeKey : stops[0];
-  const stop = (key: string) => ({
-    tabIndex: key === tabStop ? 0 : -1,
-    onFocus: () => setActiveKey(key),
-  });
+  ]);
 
   return (
     <div
@@ -31,7 +25,7 @@ export function CommandBar({ label, back, commands, texts }: CommandBarProps) {
       aria-label={label}
       data-region="commands"
       className="flex min-w-0 items-center"
-      onKeyDown={moveFocus}
+      onKeyDown={moveInToolbar}
     >
       {back && (
         <>
@@ -88,34 +82,4 @@ function CommandIcon({ command }: { command: Command }) {
     return <LoaderCircle aria-hidden className="h-4 w-4 motion-safe:animate-spin" />;
   }
   return <Icon name={command.icon} className="text-primary" />;
-}
-
-function moveFocus(event: KeyboardEvent<HTMLElement>) {
-  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-  // Keys pressed in an open menu arrive here too, through React.
-  if (!step || !event.currentTarget.contains(event.target as Node)) return;
-  const buttons = [...event.currentTarget.querySelectorAll('button')].filter(
-    (button) => getComputedStyle(button).visibility !== 'hidden',
-  );
-  const index = buttons.findIndex((button) => button === document.activeElement);
-  buttons[(index + step + buttons.length) % buttons.length]?.focus();
-}
-
-/** How many of the row's children are drawn in full. */
-function useFittingCount(row: RefObject<HTMLElement>, commands: Command[]): number {
-  const [count, setCount] = useState(commands.length);
-  useLayoutEffect(() => {
-    const element = row.current;
-    if (!element) return undefined;
-    const measure = () => {
-      const { right } = element.getBoundingClientRect();
-      const ends = [...element.children].map((child) => child.getBoundingClientRect().right);
-      setCount(ends.filter((end) => end <= right + 0.5).length);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [row, commands]);
-  return count;
 }

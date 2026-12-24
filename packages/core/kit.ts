@@ -4,4 +4,6 @@ export * from './src/controlProps';
 export * from './src/dateInput';
 export * from './src/links';
 export type { RowKeyboard } from './src/rowGestures';
+export * from './src/tabStop';
+export * from './src/toolbar';
 export * from './src/useTableRows';
