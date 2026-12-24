@@ -87,13 +87,14 @@ export function Columns({ columns }: ColumnsProps) {
 }
 
 /** `--card-inset` lets a Table reach the edges of the card. */
-export function Section({ title, toolbar, fillsHeight, css, children }: SectionProps) {
+export function Section(props: SectionProps) {
+  const { title, labelledBy, toolbar, fillsHeight, css, children } = props;
   const id = useId();
   return (
     <section
       data-region="section"
       data-has-height={css?.height ? '' : undefined}
-      aria-labelledby={title ? id : undefined}
+      aria-labelledby={title ? id : labelledBy}
       className={cn(
         'flex min-w-0 flex-col gap-4 overflow-clip rounded-lg border border-border bg-card p-5 [--card-inset:1.25rem] [&_[role=toolbar]]:-mx-3',
         fillsHeight && 'min-h-64 flex-1',

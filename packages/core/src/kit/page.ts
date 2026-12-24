@@ -40,6 +40,8 @@ export interface ColumnsProps {
 /** A card. */
 export interface SectionProps {
   title: string | null;
+  /** Id of what names it, when that is outside. */
+  labelledBy?: string;
   /** Takes the height that is left, and gives it to a Table that does the same. */
   fillsHeight: boolean;
   /** Above the content: a CommandBar, Picker or Search. */

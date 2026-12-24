@@ -4,23 +4,21 @@ import { omit } from '../data/objects';
 import type { Values } from '../data/values';
 import type { EntityModel } from './EntityModel';
 import { oneSection, oneTab } from './oneTab';
-import type { FormModel, Settings } from './types';
-
-interface Property extends Settings {
-  title?: string;
-  description?: string;
-  type?: string | string[];
-  format?: string;
-  enum?: unknown[];
-  enumNames?: string[];
-  oneOf?: Array<{ const: unknown; title?: string }>;
-  default?: unknown;
-  readOnly?: boolean;
-}
+import {
+  getChoices,
+  getInnerUi,
+  getParts,
+  getTypeName,
+  getWidget,
+  readProperties,
+} from './schemaProperties';
+import type { ObjectSchema, Property } from './schemaProperties';
+import { toFieldValues, toWorkflowValues } from './schemaValues';
+import type { FieldModel, FormModel, Settings } from './types';
 
 /** What the server says about a workflow: a JSON schema, and how its fields are drawn. */
 export interface WorkflowMetadata {
-  schema?: { required?: string[]; properties?: Record<string, Property> };
+  schema?: ObjectSchema;
   uiSchema?: Record<string, Settings | undefined>;
 }
 
@@ -39,41 +37,45 @@ export interface WorkflowInput {
  */
 export function readWorkflowInput(
   model: EntityModel,
-  { schema = {}, uiSchema = {} }: WorkflowMetadata,
+  { schema = {}, uiSchema }: WorkflowMetadata,
   row: IRecord | null,
 ): WorkflowInput | null {
-  const { properties = {}, required = [] } = schema;
-  const entries = Object.entries(properties);
-  if (entries.length === 0) return null;
-  const fields = entries
-    .filter(([name]) => uiSchema[name]?.['ui:widget'] !== 'hidden')
-    .map(([name, property]) => {
-      const settings = {
-        required: required.includes(name),
-        readonly: property.readOnly,
-        control: getWidget(uiSchema[name]),
-      };
-      return model.field(name, toAttribute(name, property, uiSchema[name]), settings);
-    });
-  const start = entries.map(([name, property]): [string, unknown] => {
-    const given = row?.[name] ?? property.default;
-    return [name, given === undefined ? null : toFieldValue(property, given)];
-  });
+  const all: Property = { required: schema.required, properties: readProperties(schema) };
+  if (Object.keys(all.properties ?? {}).length === 0) return null;
   return {
-    form: oneTab('', [oneSection('default', fields)]),
-    defaults: Object.fromEntries(start),
-    toPayload: (values) =>
-      Object.fromEntries(
-        entries
-          .map(([name, property]) => [name, toWorkflowValue(property, values[name])] as const)
-          .filter(([, value]) => value !== null && value !== undefined && value !== ''),
-      ),
+    form: oneTab('', [oneSection('default', getFieldsOf(model, all, uiSchema, false))]),
+    defaults: toFieldValues(all, uiSchema, row),
+    toPayload: (values) => toWorkflowValues(all, uiSchema, values),
   };
 }
 
+const getFieldsOf = (
+  model: EntityModel,
+  { properties = {}, required = [] }: Property,
+  uiSchema: Settings = {},
+  isReadOnly: boolean,
+): FieldModel[] =>
+  Object.entries(properties)
+    .filter(([name]) => getInnerUi(uiSchema, name)?.['ui:widget'] !== 'hidden')
+    .map(([name, property]) => {
+      const ui = getInnerUi(uiSchema, name);
+      const control = getWidget(ui);
+      const readonly = isReadOnly || property.readOnly;
+      const settings = { required: required.includes(name), readonly, control };
+      const field = model.field(name, toAttribute(name, property, ui), settings);
+      const parts = control ? null : getParts(property);
+      if (!parts) return field;
+      const { isList, inner } = parts;
+      return {
+        ...field,
+        kind: isList ? 'list' : 'group',
+        parts: getFieldsOf(model, inner, isList ? getInnerUi(ui, 'items') : ui, field.readOnly),
+      };
+    });
+
 function toAttribute(name: string, property: Property, ui: Settings = {}): AttributeDefinition {
   const { title, description } = property;
-  const limits = omit(property, 'enum', 'oneOf', 'type', 'default');
+  const limits = omit(property, 'enum', 'oneOf', 'type', 'default', 'properties', 'items');
   return {
     logicalName: name,
     schemaName: name,
@@ -86,52 +88,21 @@ function toAttribute(name: string, property: Property, ui: Settings = {}): Attri
 /** The name the manifest uses for the type. */
 function getType(property: Property, ui: Settings): string {
   if (getChoices(property)) return 'choice';
-  const { type, format } = property;
-  const name = Array.isArray(type) ? type.find((one) => one !== 'null') : type;
+  const name = getTypeName(property);
   if (name === 'number') return 'decimal';
   if (name !== 'string') return name ?? 'string';
-  if (format === 'date') return 'date';
-  if (format === 'date-time') return 'datetime';
+  if (property.format === 'date') return 'date';
+  if (property.format === 'date-time') return 'datetime';
   return ui['ui:widget'] === 'textarea' ? 'multilinetext' : 'string';
 }
 
-/** Whether there is a field for the property without a widget of its own. */
+const KNOWN_TYPES = ['choice', 'decimal', 'integer', 'boolean', 'string', 'date', 'datetime'];
+
+/** Whether there is a field for one value of the property without a widget of its own. */
 export const isKnownProperty = (property: Property): boolean =>
-  ['choice', 'decimal', 'integer', 'boolean', 'string', 'date', 'datetime'].includes(
-    getType(property, {}),
-  );
+  KNOWN_TYPES.includes(getType(property, {}));
 
-/** Those a form on the web has by itself. Any other is a control of the app. */
-const STANDARD_WIDGETS =
-  /^(textarea|text|password|email|uri|date|date-?time|time|updown|range|radio|select|checkbox|hidden)$/i;
-
-export function getWidget(ui: Settings = {}): string | undefined {
-  const widget = ui['ui:widget'];
-  return typeof widget === 'string' && !STANDARD_WIDGETS.test(widget) ? widget : undefined;
-}
-
-const getChoices = (property: Property): Array<{ value: unknown; label: string }> | null =>
-  property.enum?.map((value, at) => ({
-    value,
-    label: property.enumNames?.[at] ?? String(value),
-  })) ??
-  property.oneOf?.map((one) => ({ value: one.const, label: one.title ?? String(one.const) })) ??
-  null;
-
-/** A choice in a form is a number, and in a schema anything. Its place among them stands for it. */
 const getOptions = (property: Property): Record<string, number> | undefined => {
   const choices = getChoices(property);
   return choices ? Object.fromEntries(choices.map(({ label }, at) => [label, at])) : undefined;
-};
-
-function toFieldValue(property: Property, value: unknown): unknown {
-  const choices = getChoices(property);
-  if (!choices) return value;
-  const at = choices.findIndex((choice) => choice.value === value);
-  return at < 0 ? null : at;
-}
-
-const toWorkflowValue = (property: Property, value: unknown): unknown => {
-  const choices = getChoices(property);
-  return choices && typeof value === 'number' ? choices[value]?.value : value;
 };

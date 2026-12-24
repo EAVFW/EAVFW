@@ -1,4 +1,5 @@
 import { getLookupDraft } from '../data/formEdits';
+import { isObject, NO_VALUES } from '../data/objects';
 import { isEmpty, isSameValue } from '../data/values';
 import type { Values } from '../data/values';
 import { readSchema } from '../fields/schemaField';
@@ -6,6 +7,7 @@ import { isId } from '../model/filterModel';
 import { isSystemAttribute } from '../model/formModel';
 import { parseNumber } from '../model/numberText';
 import { readPolyLookup } from '../model/polyValues';
+import { isBlank } from '../model/schemaValues';
 import type { FieldKind, FieldModel } from '../model/types';
 import type { Texts } from '../texts';
 import { findBrokenLimits, isNumber } from './limits';
@@ -19,19 +21,42 @@ export interface FormValues {
   stored: Values;
 }
 
-/** @param fields - Only those the user can reach; the server checks the rest. */
+/**
+ * @param fields - Only those the user can reach; the server checks the rest.
+ * @returns What is wrong, by the names of the fields.
+ */
 export function checkFields(
   fields: FieldModel[],
   formValues: FormValues,
   texts: Texts,
   locale: string,
 ): Record<string, string[]> {
-  const found = fields
-    .map((field) => readSchema(field)?.field ?? field)
-    .filter((field) => !field.readOnly)
-    .map((field) => [field.logicalName, checkField(field, formValues, texts, locale)] as const)
-    .filter(([, errors]) => errors.length > 0);
-  return Object.fromEntries(found);
+  return Object.fromEntries(
+    fields.flatMap((given): Found => {
+      const field = readSchema(given)?.field ?? given;
+      if (field.readOnly) return [];
+      if (field.parts) return checkParts(field, formValues.values, texts, locale);
+      const errors = checkField(field, formValues, texts, locale);
+      return errors.length > 0 ? [[field.logicalName, errors]] : [];
+    }),
+  );
+}
+
+type Found = Array<[string, string[]]>;
+
+/** What is inside a field is named after it: `place/city`, and `guests/0/name` in a list. */
+function checkParts(field: FieldModel, values: Values, texts: Texts, locale: string): Found {
+  const { logicalName: name, parts = [], kind, required } = field;
+  const value = values[name];
+  const check = (path: string, inner: unknown): Found => {
+    const own = { values: isObject(inner) ? inner : NO_VALUES, stored: NO_VALUES };
+    const found = Object.entries(checkFields(parts, own, texts, locale));
+    return found.map(([part, errors]) => [`${path}/${part}`, errors]);
+  };
+  if (kind === 'list') {
+    return (Array.isArray(value) ? value : []).flatMap((item, at) => check(`${name}/${at}`, item));
+  }
+  return required || !isBlank(value) ? check(name, value) : [];
 }
 
 function checkField(

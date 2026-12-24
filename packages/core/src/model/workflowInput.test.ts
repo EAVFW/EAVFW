@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { EntityModel } from './EntityModel';
 import { getFields } from './formModel';
@@ -71,5 +71,91 @@ it('starts with what the row and the schema say, and gives the workflow its own 
     size: 'l',
     way: 7,
     sender: 'office',
+  });
+});
+
+describe('an object with fields of its own', () => {
+  const size = { type: 'string', enum: ['s', 'l'] };
+  const readSchema = (
+    schema: WorkflowMetadata['schema'],
+    uiSchema?: WorkflowMetadata['uiSchema'],
+  ) => {
+    const input = readWorkflowInput(model, { schema, uiSchema }, null);
+    if (!input) throw new Error('It asks for something');
+    return { ...input, fields: getFields(input.form.tabs) };
+  };
+  const guests = { type: 'array', items: { type: 'object', properties: { size } } };
+
+  it('is a group, and an array of them is a list', () => {
+    const { fields, defaults, toPayload } = readSchema({
+      properties: {
+        place: {
+          type: 'object',
+          required: ['city'],
+          properties: { city: { type: 'string' }, size },
+        },
+        guests,
+      },
+    });
+    expect(fields.map(({ kind }) => kind)).toEqual(['group', 'list']);
+    expect(
+      fields[0].parts?.map(({ logicalName, kind, required }) => [logicalName, kind, required]),
+    ).toEqual([
+      ['city', 'text', true],
+      ['size', 'choice', false],
+    ]);
+    expect(defaults).toEqual({ place: null, guests: [] });
+    expect(toPayload({ place: { city: '', size: 1 }, guests: [{ size: 0 }, {}] })).toEqual({
+      place: { size: 'l' },
+      guests: [{ size: 's' }, {}],
+    });
+    expect(toPayload(defaults)).toEqual({ guests: [] });
+  });
+
+  it('starts with the defaults inside it', () => {
+    const properties = { city: { type: 'string', default: 'Aarhus' }, size };
+    const { defaults } = readSchema({ properties: { place: { type: 'object', properties } } });
+    expect(defaults).toEqual({ place: { city: 'Aarhus', size: null } });
+  });
+
+  it('can be described elsewhere in the schema', () => {
+    const { fields } = readSchema({
+      definitions: {
+        Place: {
+          type: 'object',
+          properties: { city: { type: 'string' }, near: { $ref: '#/definitions/Place' } },
+        },
+      },
+      properties: {
+        from: { title: 'From', oneOf: [{ type: 'null' }, { $ref: '#/definitions/Place' }] },
+        stops: { type: 'array', items: { $ref: '#/definitions/Place' } },
+      },
+    });
+    expect(fields.map(({ label, kind }) => [label, kind])).toEqual([
+      ['From', 'group'],
+      ['stops', 'list'],
+    ]);
+    expect(fields[1].parts?.map(({ logicalName }) => logicalName)).toEqual(['city', 'near']);
+  });
+
+  it('is locked with all that is in it', () => {
+    const { fields } = readSchema({ properties: { guests: { ...guests, readOnly: true } } });
+    expect(fields[0].parts?.[0].readOnly).toBe(true);
+  });
+
+  it('is left to a control of the app that is named for it', () => {
+    const { fields, toPayload } = readSchema(
+      { properties: { guests } },
+      { guests: { 'ui:widget': 'GuestPicker' } },
+    );
+    expect(fields[0]).toMatchObject({ control: 'GuestPicker', kind: 'unsupported' });
+    expect(toPayload({ guests: [{ size: 's' }] })).toEqual({ guests: [{ size: 's' }] });
+  });
+
+  it('is not made of other lists', () => {
+    const { fields } = readSchema({
+      properties: { tags: { type: 'array', items: { type: 'string' } } },
+    });
+    expect(fields[0].kind).toBe('unsupported');
   });
 });

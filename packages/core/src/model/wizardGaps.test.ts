@@ -6,7 +6,19 @@ import { findWizardGaps } from './wizardGaps';
 
 const section = {
   html: '<p>Hello</p>',
-  schema: { properties: { name: { type: 'string' }, place: { type: 'object' } } },
+  schema: {
+    properties: {
+      name: { type: 'string' },
+      place: { type: 'object' },
+      size: {
+        type: 'object',
+        properties: {
+          width: { type: 'number' },
+          tags: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    },
+  },
   columns: { C: { sections: { S: { control: 'Map' } } } },
   fields: { Name: { visible: '@isLate()' }, Hours: { control: 'Stars' }, Unknown: {} },
 };
@@ -32,6 +44,7 @@ it('names what a wizard asks for and does not get', () => {
     ['wizard', 'onNew'],
     ['control', 'Map'],
     ['wizard', 'place'],
+    ['wizard', 'tags'],
     ['expression', 'visible'],
     ['control', 'Stars'],
     ['wizard', 'Unknown'],
@@ -49,6 +62,7 @@ it('says nothing about what the app has registered', () => {
   expect(find(extensions, { iconNames: [] })).toEqual([
     ['wizard', 'onNew'],
     ['wizard', 'place'],
+    ['wizard', 'tags'],
     ['wizard', 'Unknown'],
   ]);
 });

@@ -4,9 +4,11 @@ import { useEav } from '../EavProvider';
 import { PERCENT_CONTROL } from '../model/builtInControls';
 import { toCulture } from '../model/formatValue';
 import { ChoicesControl } from './ChoicesControl';
-import type { FieldControlProps } from './controlProps';
+import type { FieldControlProps } from './fieldControlProps';
 import { FileControl } from './FileControl';
+import { GroupControl } from './GroupControl';
 import { HtmlControl } from './HtmlControl';
+import { ListControl } from './ListControl';
 import { LookupControl } from './LookupControl';
 import { NumberControl, PercentControl } from './NumberControl';
 import { PolyLookupControl } from './PolyLookupControl';
@@ -18,10 +20,16 @@ export interface KindControlProps {
   getProps: <T>() => FieldControlProps<T>;
 }
 
+function ChoiceControl({ field, shared }: FieldControlProps<number>) {
+  const { kit, preset, texts } = useEav();
+  const placeholder = shared.placeholder ?? (preset.showChoiceHint ? texts.choose : null);
+  return <kit.ChoiceField {...shared} options={field.options} placeholder={placeholder} />;
+}
+
 /** The usual control for each kind of field. */
 export function KindControl({ getProps }: KindControlProps) {
-  const { kit, model, preset, texts } = useEav();
-  const { field, shared } = getProps();
+  const { kit, model, texts } = useEav();
+  const { field } = getProps();
   if (field.control === PERCENT_CONTROL) return <PercentControl {...getProps()} />;
   if (field.format === 'html') return <HtmlControl {...getProps()} />;
 
@@ -36,13 +44,7 @@ export function KindControl({ getProps }: KindControlProps) {
     case 'boolean':
       return <kit.BooleanField {...getProps<boolean>().shared} />;
     case 'choice':
-      return (
-        <kit.ChoiceField
-          {...getProps<number>().shared}
-          options={field.options}
-          placeholder={shared.placeholder ?? (preset.showChoiceHint ? texts.choose : null)}
-        />
-      );
+      return <ChoiceControl {...getProps()} />;
     case 'choices':
       return <ChoicesControl {...getProps()} />;
     case 'time':
@@ -64,6 +66,10 @@ export function KindControl({ getProps }: KindControlProps) {
       return <LookupControl {...getProps()} entityName={field.lookupEntity} />;
     case 'polylookup':
       return <PolyLookupControl {...getProps()} />;
+    case 'group':
+      return <GroupControl {...getProps()} />;
+    case 'list':
+      return <ListControl {...getProps()} />;
     case 'unsupported':
       return <Missing name={field.logicalName} label={field.label} />;
     default: {

@@ -107,6 +107,10 @@ export interface Texts {
   /** Names the new records that are saved together with the one on the page. */
   savedTogether: (entities: string) => string;
   remove: string;
+  /** Puts one more in a list of a form. */
+  add: string;
+  /** The name of one in a list of a form. */
+  itemOf: (list: string, at: number) => string;
 
   choose: string;
   clear: string;
@@ -253,6 +257,8 @@ const english: Texts = {
   saveFirst: 'Save the record first, then you can add related records.',
   savedTogether: (entities) => `${entities} that are not saved yet`,
   remove: 'Remove',
+  add: 'Add',
+  itemOf: (list, at) => `${list} ${at}`,
 
   choose: 'Choose…',
   clear: 'Clear',
@@ -331,6 +337,8 @@ const danish: Texts = {
   saveFirst: 'Gem posten først, så kan du tilføje relaterede poster.',
   savedTogether: (entities) => `${entities}, der ikke er gemt endnu`,
   remove: 'Fjern',
+  add: 'Tilføj',
+  itemOf: (list, at) => `${list} ${at}`,
 
   choose: 'Vælg…',
   clear: 'Ryd',

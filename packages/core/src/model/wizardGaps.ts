@@ -3,7 +3,9 @@ import { FIELD_EXPRESSIONS, findControl, findUnknownExpressions } from './gapPar
 import type { Attributes, KnownNames, LocalGap } from './gapParts';
 import type { Settings } from './types';
 import { isKnownTrigger } from './wizardTriggers';
-import { getWidget, isKnownProperty } from './workflowInput';
+import { getInnerUi, getParts, getWidget, readProperties } from './schemaProperties';
+import type { Property } from './schemaProperties';
+import { isKnownProperty } from './workflowInput';
 import type { WorkflowMetadata } from './workflowInput';
 
 /** What the wizards of an entity ask for that nothing handles. */
@@ -69,11 +71,24 @@ const findSectionGaps = (
 ];
 
 function findSchemaGaps(path: string[], section: Settings, known: KnownNames): LocalGap[] {
-  const { schema, uiSchema = {} } = section as WorkflowMetadata;
-  return Object.entries(schema?.properties ?? {}).flatMap(([key, property]): LocalGap[] => {
-    const place = [...path, 'schema', key];
-    const control = getWidget(uiSchema[key]);
-    if (control) return findControl(place, { control }, known.controls);
-    return isKnownProperty(property) ? [] : [{ kind: 'wizard', path: place, detail: key }];
-  });
+  const { schema = {}, uiSchema } = section as WorkflowMetadata;
+  return findPropertyGaps([...path, 'schema'], readProperties(schema), uiSchema, known);
 }
+
+const findPropertyGaps = (
+  path: string[],
+  properties: Record<string, Property>,
+  uiSchema: Settings | undefined,
+  known: KnownNames,
+): LocalGap[] =>
+  Object.entries(properties).flatMap(([key, property]): LocalGap[] => {
+    const place = [...path, key];
+    const ui = getInnerUi(uiSchema, key);
+    const control = getWidget(ui);
+    if (control) return findControl(place, { control }, known.controls);
+    const parts = getParts(property);
+    if (!parts)
+      return isKnownProperty(property) ? [] : [{ kind: 'wizard', path: place, detail: key }];
+    const innerUi = parts.isList ? getInnerUi(ui, 'items') : ui;
+    return findPropertyGaps(place, parts.inner.properties ?? {}, innerUi, known);
+  });

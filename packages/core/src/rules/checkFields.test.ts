@@ -29,6 +29,27 @@ it('wants what the schema of the field asks for', () => {
   expect(check(whole, { name: 7 })).toEqual({});
 });
 
+describe('fields inside a field', () => {
+  const address = { ...name, logicalName: 'address', kind: 'group' as const, parts: [required] };
+  const people = { ...address, logicalName: 'people', kind: 'list' as const };
+
+  it('are checked once something in it is filled in, or it is required', () => {
+    const parts = [required, amount];
+    expect(check({ ...address, parts }, { address: { name: '' } })).toEqual({});
+    expect(check({ ...address, parts }, { address: { amount: 2 } })).toEqual({
+      'address/name': [texts.required],
+    });
+    expect(check({ ...address, required: true }, {})).toEqual({ 'address/name': [texts.required] });
+  });
+
+  it('are checked in each of a list', () => {
+    expect(check({ ...people, required: true }, { people: [] })).toEqual({});
+    expect(check(people, { people: [{ name: 'Ida' }, {}] })).toEqual({
+      'people/1/name': [texts.required],
+    });
+  });
+});
+
 it('leaves alone what the user cannot fill in', () => {
   expect(check({ ...required, readOnly: true }, {})).toEqual({});
   expect(check({ ...required, kind: 'boolean' }, {})).toEqual({});

@@ -20,6 +20,10 @@ export type FieldKind =
   | 'lookup'
   /** One of several lookups, one for each kind of record. See `FieldModel.targets`. */
   | 'polylookup'
+  /** An object with fields of its own, see `FieldModel.parts`. Only in what a schema asks for. */
+  | 'group'
+  /** Any number of those. */
+  | 'list'
   | 'unsupported';
 
 /** What a text stands for, when it is more than a text. */
@@ -48,6 +52,8 @@ export interface FieldModel {
   lookupEntity?: string;
   /** The lookups a polymorphic lookup chooses between. Empty for other fields. */
   targets: FieldModel[];
+  /** The fields inside a group, or in each of a list. Their names are those of its properties. */
+  parts?: FieldModel[];
   /** Custom control named in the manifest. */
   control?: string;
   attribute: AttributeDefinition;

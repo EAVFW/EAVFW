@@ -41,6 +41,8 @@ export function getOperators(field: FieldModel): FilterOperator[] {
     case 'choices':
     case 'time':
     case 'file':
+    case 'group':
+    case 'list':
     case 'unsupported':
       return [];
   }

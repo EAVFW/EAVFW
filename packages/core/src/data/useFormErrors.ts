@@ -25,11 +25,14 @@ export function useFormErrors({ openTabs, values, stored }: FormErrorsOptions) {
   const [found, setFound] = useState(NO_ERRORS);
   const find = (tabs: TabModel[], now: Values) =>
     checkFields(getFields(tabs), { values: now, stored }, texts, model.locale);
-  const live = Object.fromEntries(
-    Object.entries(find(openTabs, values)).filter(([name]) => left.has(name)),
+  const now = Object.entries(find(openTabs, values));
+  const live = now.filter(([name]) => left.has(name));
+  // `forget` is told of the field around those inside it, not of which of them has changed.
+  const lasting = Object.entries(found.fields).filter(
+    ([name]) => !name.includes('/') || now.some(([wrong]) => wrong === name),
   );
   return {
-    errors: { ...found, fields: { ...live, ...found.fields } },
+    errors: { ...found, fields: Object.fromEntries([...live, ...lasting]) },
     /** What is missing or wrong on some tabs. */
     find,
     setFound,

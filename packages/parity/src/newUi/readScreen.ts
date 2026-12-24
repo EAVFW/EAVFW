@@ -26,7 +26,8 @@ export const getScope = (): ParentNode => getDialog() ?? getMain();
 const findControl = (label: HTMLLabelElement) =>
   label.control ??
   document.getElementById(label.htmlFor) ??
-  document.querySelector<HTMLElement>(`[aria-labelledby~="${label.id || '-'}"]`);
+  // Around other fields there is a section.
+  document.querySelector<HTMLElement>(`[aria-labelledby~="${label.id || '-'}"]:not(section)`);
 
 const FORM_PICKER = 'Formular';
 

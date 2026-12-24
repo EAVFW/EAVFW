@@ -131,3 +131,57 @@ describe('a command that starts a workflow', () => {
     await expect.element(button('Send')).toBeDisabled();
   });
 });
+
+describe('what a workflow asks for inside a field', () => {
+  const text = (title: string) => ({ type: 'string', title });
+  const place = {
+    type: 'object',
+    title: 'Place',
+    description: 'Where it is',
+    required: ['city'],
+    properties: { city: text('City'), floor: { type: 'integer', title: 'Floor' } },
+  };
+  const items = { type: 'object', required: ['name'], properties: { name: text('Name') } };
+  const guests = { type: 'array', title: 'Guests', items };
+  const box = dialog('Send a task');
+  const inside = (name: string) => box.getByRole('region', { name, exact: true });
+
+  it('is checked and sent as it is drawn: a group and a list', async () => {
+    serve({ metadata: { schema: { properties: { place, guests } } } });
+    await open('/task/t1', { manifest: form });
+    await button('Send').click();
+    await inside('Place').getByRole('textbox', { name: 'Floor' }).fill('x');
+    await inside('Guests').getByRole('button', { name: 'Add' }).click();
+    await box.getByRole('button', { name: 'Start' }).click();
+    await expect.element(inside('Place').getByText('Fill in this field')).toBeVisible();
+    await expect.element(inside('Place').getByText('Enter a whole number')).toBeVisible();
+    await expect.element(inside('Guests 1').getByText('Fill in this field')).toBeVisible();
+    expect(started()).toEqual([]);
+
+    await inside('Place').getByRole('textbox', { name: 'Floor' }).fill('2');
+    await expect.element(inside('Place').getByText('Fill in this field')).toBeVisible();
+    await inside('Place').getByRole('textbox', { name: 'City' }).fill('Aarhus');
+    await inside('Guests 1').getByRole('textbox', { name: 'Name' }).fill('Ida');
+    await box.getByRole('button', { name: 'Start' }).click();
+    await expect.element(box).not.toBeInTheDocument();
+    const payload = { place: { city: 'Aarhus', floor: 2 }, guests: [{ name: 'Ida' }] };
+    expect(started()[0][1]).toMatchObject({ payload });
+  });
+
+  it('stays in its place in a list when another goes away, and the focus stays in the dialog', async () => {
+    serve({ metadata: { schema: { properties: { guests } } } });
+    await open('/task/t1', { manifest: form });
+    await button('Send').click();
+    const add = inside('Guests').getByRole('button', { name: 'Add' });
+    await add.click();
+    await add.click();
+    await inside('Guests 1').getByRole('textbox', { name: 'Name' }).fill('Ida');
+    await inside('Guests 2').getByRole('textbox', { name: 'Name' }).fill('Bo');
+    await inside('Guests 1').getByRole('button', { name: 'Remove' }).click();
+    await expect
+      .element(inside('Guests 1').getByRole('textbox', { name: 'Name' }))
+      .toHaveValue('Bo');
+    await expect.element(inside('Guests 2')).not.toBeInTheDocument();
+    await expect.element(add).toHaveFocus();
+  });
+});

@@ -43,6 +43,7 @@ const showSteps = () =>
     >
       <kit.Section title={null} toolbar={null} fillsHeight={false}>
         <p>Vælg en bog</p>
+        <kit.Section title="Bøger" toolbar={null} fillsHeight={false} />
       </kit.Section>
     </kit.Steps>,
   );
@@ -62,6 +63,14 @@ describe('the steps of a wizard', () => {
     expect(boxOf('Bog').left).toBe(boxOf('Låner').left);
     expect(content().left).toBeGreaterThanOrEqual(boxOf('Kvittering').right);
     expect(content().top).toBeLessThan(boxOf('Låner').bottom);
+  });
+
+  it('are not cards, but what is grouped inside them is', async () => {
+    await showSteps();
+    const shadows = [...document.querySelectorAll('section')].map(
+      (section) => getComputedStyle(section).boxShadow !== 'none',
+    );
+    expect(shadows).toEqual([false, true]);
   });
 
   it('make its drawer wide, and no other', async () => {

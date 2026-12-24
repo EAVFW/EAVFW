@@ -183,7 +183,7 @@ export function Columns({ columns }: ColumnsProps) {
   );
 }
 
-export function Section({ title, toolbar, fillsHeight, css, children }: SectionProps) {
+export function Section({ title, labelledBy, toolbar, fillsHeight, css, children }: SectionProps) {
   const styles = useStyles();
   const shared = useSharedStyles();
   const titleId = useId();
@@ -191,7 +191,7 @@ export function Section({ title, toolbar, fillsHeight, css, children }: SectionP
   return (
     <section
       data-region="section"
-      aria-labelledby={title ? titleId : undefined}
+      aria-labelledby={title ? titleId : labelledBy}
       className={useContext(IsInStepsContext) ? styles.plainSection : card}
       style={css}
     >
@@ -201,7 +201,7 @@ export function Section({ title, toolbar, fillsHeight, css, children }: SectionP
         </h2>
       )}
       <IsInToolbarContext.Provider value>{toolbar}</IsInToolbarContext.Provider>
-      {children}
+      <IsInStepsContext.Provider value={false}>{children}</IsInStepsContext.Provider>
     </section>
   );
 }

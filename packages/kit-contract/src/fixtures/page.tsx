@@ -2,7 +2,7 @@ import type { SectionProps, TabItem, UiKit } from '@eavfw/core/kit';
 
 import type { Fixture, Recorder } from '../types';
 import { makeCommand } from './commands';
-import { Box, Keep, LONG_TEXT, LONG_WORD } from './shared';
+import { Box, Keep, LONG_TEXT, LONG_WORD, makeField } from './shared';
 import { drawTable, makeRows, PAGER } from './table';
 
 const tab = (title: string, changes: Partial<TabItem> = {}): TabItem => ({
@@ -117,6 +117,14 @@ const card = (
 export const section: Fixture[] = [
   { name: 'Med titel', render: (kit) => card(kit, 'Udgivelse', 'Udgivet i 1987.') },
   { name: 'Uden titel', render: (kit) => card(kit, null, 'Udgivet i 1987.') },
+  {
+    name: 'Med navn udenfor',
+    render: (kit) => (
+      <kit.FieldFrame {...makeField('udgave', 'Udgave', null, () => undefined)}>
+        {card(kit, null, 'Udgivet i 1987.', { labelledBy: 'udgave-label' })}
+      </kit.FieldFrame>
+    ),
+  },
   {
     name: 'Tom',
     render: (kit) => <kit.Section title={null} fillsHeight={false} toolbar={null} />,

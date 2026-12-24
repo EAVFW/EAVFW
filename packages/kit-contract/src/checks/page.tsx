@@ -158,6 +158,13 @@ export const columns: Check[] = [
 
 export const section: Check[] = [
   {
+    name: 'can be named by something outside it',
+    run: async ({ show }) => {
+      await show('Med navn udenfor');
+      await expectVisible(page.getByRole('region', { name: 'Udgave' }), 'the section has no name');
+    },
+  },
+  {
     name: 'has a heading only when it has a title',
     run: async ({ show }) => {
       await show('Med titel');

@@ -19,7 +19,8 @@ export const textOf = (element: Element | null | undefined): string =>
 export const nameOf = (element: Element): string =>
   textOf(element) ||
   element.getAttribute('aria-label') ||
-  textOf(document.getElementById(element.getAttribute('aria-labelledby') ?? ''));
+  textOf(document.getElementById(element.getAttribute('aria-labelledby') ?? '')) ||
+  (element.getAttribute('title') ?? '');
 
 export const isOff = (element: Element): boolean =>
   element.getAttribute('aria-disabled') === 'true' || element.matches(':disabled');

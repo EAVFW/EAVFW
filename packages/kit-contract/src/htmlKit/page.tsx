@@ -79,12 +79,13 @@ export function Columns({ columns }: ColumnsProps) {
   );
 }
 
-export function Section({ title, toolbar, fillsHeight, css, children }: SectionProps) {
+export function Section(props: SectionProps) {
+  const { title, labelledBy, toolbar, fillsHeight, css, children } = props;
   const id = useId();
   return (
     <section
       data-region="section"
-      aria-labelledby={title ? id : undefined}
+      aria-labelledby={title ? id : labelledBy}
       style={{ ...(fillsHeight && fillStyle), ...css }}
     >
       {title && <h2 id={id}>{title}</h2>}
