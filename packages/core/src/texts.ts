@@ -1,4 +1,6 @@
 import type { Preset } from './preset';
+import { danishRules, englishRules } from './words/ruleWords';
+import type { RuleTexts } from './words/ruleWords';
 import { danishWizard, englishWizard } from './words/wizardWords';
 import type { WizardTexts } from './words/wizardWords';
 
@@ -49,6 +51,7 @@ export interface Texts {
   commands: CommandTexts;
   dialog: DialogTexts;
   wizard: WizardTexts;
+  rules: RuleTexts;
 
   home: string;
   openProfile: (name: string) => string;
@@ -186,6 +189,7 @@ const english: Texts = {
   commands: englishCommands,
   dialog: { save: 'Save', delete: 'Delete', discard: 'Cancel' },
   wizard: englishWizard,
+  rules: englishRules,
 
   home: 'Home',
   openProfile: (name) => `Open profile for ${name}`,
@@ -256,6 +260,7 @@ const danish: Texts = {
   commands: danishCommands,
   dialog: { save: 'Gem', delete: 'Slet', discard: 'Annuller' },
   wizard: danishWizard,
+  rules: danishRules,
 
   home: 'Hjem',
   openProfile: (name) => `Åbn profil for ${name}`,

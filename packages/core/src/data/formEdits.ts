@@ -1,13 +1,12 @@
 import type { EntityDefinition, IRecord } from '@eavfw/manifest';
 
-import type { Texts } from '../texts';
 import { getNavigationName } from '../model/EntityModel';
 import type { EntityModel } from '../model/EntityModel';
-import { isSystemAttribute } from '../model/formModel';
 import { parseNumber } from '../model/numberText';
 import type { FieldModel } from '../model/types';
+import { isNumber } from '../rules/limits';
 import { omit } from './omit';
-import { isEmpty, isSameValue } from './values';
+import { isSameValue } from './values';
 import type { Values } from './values';
 
 /** What the user has changed and not saved. */
@@ -22,9 +21,6 @@ export interface FormEdits {
 }
 
 export const NO_EDITS: FormEdits = { changes: {}, typed: {} };
-
-const isNumber = (field: FieldModel): boolean =>
-  field.kind === 'integer' || field.kind === 'decimal';
 
 /**
  * Text that is not a number stays as text, and `checkFields` finds it. In a lookup that started with
@@ -78,30 +74,6 @@ export function editLookupDraft(edits: FormEdits, field: FieldModel, draft: Valu
 export function getLookupDraft(values: Values, field: FieldModel): Values | null {
   const record = values[getNavigationName(field.logicalName)] as IRecord | null | undefined;
   return field.kind === 'lookup' && record && !record.id ? record : null;
-}
-
-/** @param fields - Only those the user can reach; the server checks the rest. */
-export function checkFields(
-  fields: FieldModel[],
-  values: Values,
-  texts: Texts,
-  locale: string,
-): Record<string, string[]> {
-  const errors: Record<string, string[]> = {};
-  for (const field of fields) {
-    const value = values[field.logicalName];
-    if (field.readOnly) continue;
-    if (isNumber(field) && typeof value === 'string') {
-      const parsed = parseNumber(value, locale, field.kind === 'integer');
-      if (!parsed.ok) errors[field.logicalName] = [texts[parsed.reason]];
-    }
-    const isMissing = isEmpty(value) && !getLookupDraft(values, field);
-    const isAsked = field.required && field.kind !== 'boolean' && field.kind !== 'unsupported';
-    if (isMissing && isAsked && !isSystemAttribute(field.logicalName)) {
-      errors[field.logicalName] = [texts.required];
-    }
-  }
-  return errors;
 }
 
 /**

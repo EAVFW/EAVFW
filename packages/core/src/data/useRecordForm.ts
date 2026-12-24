@@ -1,21 +1,19 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useClientContext } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
-import { useExpressionScope } from '../hooks/useExpressionScope';
-import { buildFormModel, getFields } from '../model/formModel';
-import { getStartValues, readAddressValues } from '../model/startValues';
+import { getFields } from '../model/formModel';
 import type { FieldModel, FormModel, TabModel } from '../model/types';
-import { applyRules } from '../rules/applyRules';
-import { checkFields, dropSaved, editField, editFields, editLookupDraft } from './formEdits';
+import { checkFields } from '../rules/checkFields';
+import { dropSaved, editField, editFields, editLookupDraft } from './formEdits';
 import { omit } from './omit';
 import { saveRecord } from './saveRecord';
 import type { SaveResult } from './saveRecord';
 import type { SaveErrors } from './serverErrors';
-import { useEdits } from './useEdits';
 import { useLatestSave } from './useLatestSave';
 import { useOpenTabs } from './useOpenTabs';
-import { useRecord } from './useRecord';
+import { useRecordValues } from './useRecordValues';
+import { useShownForm } from './useShownForm';
 import type { Values } from './values';
 
 const NO_ERRORS: SaveErrors = { fields: {}, general: [] };
@@ -37,39 +35,19 @@ export interface RecordFormOptions {
 /** Load, edit and save one record. Knows nothing about how the form looks. */
 export function useRecordForm(options: RecordFormOptions) {
   const { entityName, recordId, formName, form: given, defaults, isDraft = false } = options;
-  const { model, texts, user, preset, navigation } = useEav();
+  const { model, texts } = useEav();
   const entity = model.get(entityName);
-  const fullForm = useMemo(
-    () =>
-      given ?? buildFormModel(model, entity, { formName, user, defaultForm: preset.defaultForm }),
-    [given, model, entity, formName, user, preset],
-  );
   const { onRequestInit } = useClientContext();
-  /** Set when a new record is saved, so saving once more does not make another one. */
-  const [createdId, setCreatedId] = useState<string | null>(null);
-  const savedId = recordId ?? createdId ?? undefined;
+  const recordValues = useRecordValues({ entity, recordId, defaults, isDraft });
+  const { record, savedId, createdId, initial, values, edits, change } = recordValues;
+  const { getNewest, getNewestValues } = recordValues;
+  const { form, getFormFor } = useShownForm({ entity, formName, form: given }, values);
   const isNew = !savedId;
-  const { record, error, showSaved, reload, reloadLists, baseUrl } = useRecord(entity, savedId);
-  const address = JSON.stringify(
-    recordId || isDraft ? {} : readAddressValues(model, entity, navigation.getParam),
-  );
-  const initial = useMemo<Values>(() => {
-    if (savedId) return record ?? {};
-    return { ...getStartValues(model, entity, JSON.parse(address)), ...defaults };
-  }, [model, entity, savedId, record, address, defaults]);
 
-  const { edits, change, getNewest } = useEdits();
   const [errors, setErrors] = useState<SaveErrors>(NO_ERRORS);
   const [isSaving, setIsSaving] = useState(false);
   /** How the last save went, until the user closes the message or saves again. */
   const [outcome, setOutcome] = useState<'saved' | 'failed' | null>(null);
-  const values = useMemo<Values>(
-    () => ({ ...initial, ...edits.changes }),
-    [initial, edits.changes],
-  );
-
-  const scope = useExpressionScope(values);
-  const form = useMemo(() => applyRules(fullForm, scope), [fullForm, scope]);
   const { tabs, openTabs, findOpenTabs, isTabLocked, openTabsWithErrors } = useOpenTabs(
     form,
     isNew,
@@ -80,12 +58,13 @@ export function useRecordForm(options: RecordFormOptions) {
     setErrors((old) => ({ ...old, fields: omit(old.fields, logicalName) }));
   };
   const check = (only?: TabModel[]): SaveErrors | null => {
-    const newest = { ...initial, ...getNewest().changes };
-    const newestForm = applyRules(fullForm, { ...scope, values: newest });
+    const newest = getNewestValues();
+    const newestForm = getFormFor(newest);
     const checkedTabs = only
       ? newestForm.tabs.filter((tab) => only.some(({ key }) => key === tab.key))
       : findOpenTabs(newestForm);
-    const fields = checkFields(getFields(checkedTabs), newest, texts, model.locale);
+    const formValues = { values: newest, stored: record ?? {} };
+    const fields = checkFields(getFields(checkedTabs), formValues, texts, model.locale);
     const found = { fields, general: [] };
     setErrors(found);
     return Object.keys(fields).length > 0 ? found : null;
@@ -104,7 +83,7 @@ export function useRecordForm(options: RecordFormOptions) {
         entityName,
         recordId: savedId,
         values: savedId ? sent.changes : sentValues,
-        baseUrl,
+        baseUrl: recordValues.baseUrl,
         onRequestInit,
       });
       if (!result.ok) {
@@ -113,10 +92,10 @@ export function useRecordForm(options: RecordFormOptions) {
         openTabsWithErrors(result.errors.fields);
         return result;
       }
-      void showSaved(result.id, sentValues);
-      if (!recordId) setCreatedId(result.id);
+      void recordValues.showSaved(result.id, sentValues);
+      if (!recordId) recordValues.setCreatedId(result.id);
       change((now) => dropSaved(now, sent, initial));
-      await reloadLists();
+      await recordValues.reloadLists();
       setOutcome('saved');
       return result;
     } finally {
@@ -153,7 +132,7 @@ export function useRecordForm(options: RecordFormOptions) {
      */
     check,
     /** Fetches the record again. What the user has changed stays. */
-    reload,
+    reload: recordValues.reload,
     /** Several at once, by logical name, e.g. from a workflow. Other names are kept as they are. */
     setValues: (changes: Values) => {
       const names = Object.keys(changes);
@@ -161,12 +140,12 @@ export function useRecordForm(options: RecordFormOptions) {
       change((old) => editFields(old, initial, model, entity, changes));
     },
     /** What a new record would be saved with. */
-    getNewRecord: () => ({ ...initial, ...getNewest().changes }),
+    getNewRecord: getNewestValues,
     save,
     createdId,
     errors,
-    loadError: error,
-    isLoading: !!recordId && !record && !error,
+    loadError: recordValues.error,
+    isLoading: !!recordId && !record && !recordValues.error,
     isDirty: Object.keys(edits.changes).length > 0,
     isSaving,
     outcome,

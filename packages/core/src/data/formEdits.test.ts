@@ -1,20 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { danishModel, permission, rolePermission } from '../model/testManifest';
-import { getTexts } from '../texts';
-import {
-  checkFields,
-  dropSaved,
-  editField,
-  editLookupDraft,
-  getLookupDraft,
-  NO_EDITS,
-} from './formEdits';
+import { dropSaved, editField, editLookupDraft, getLookupDraft, NO_EDITS } from './formEdits';
 
 const name = danishModel.field('Name', permission.attributes.Name);
 const amount = { ...name, logicalName: 'amount', kind: 'decimal' as const };
 const lookup = danishModel.field('Permission', rolePermission.attributes.Permission);
-const texts = getTexts('1030', 'app');
 
 describe('editField', () => {
   it('forgets a change back to what was there', () => {
@@ -54,25 +45,6 @@ describe('a new record in a lookup', () => {
 
   it('is not the same as the loaded record behind the id', () => {
     expect(getLookupDraft({ permission: { id: 'p1', name: 'A' } }, lookup)).toBeNull();
-  });
-});
-
-describe('checkFields', () => {
-  const required = { ...name, required: true };
-  const check = (field: typeof name, values: Record<string, unknown>) =>
-    checkFields([field], values, texts, '1030');
-
-  it('wants required fields and real numbers', () => {
-    expect(check(required, {})).toEqual({ name: [texts.required] });
-    expect(check(required, { name: 'A' })).toEqual({});
-    expect(check(amount, { amount: 'x' })).toEqual({ amount: [texts.notANumber] });
-    expect(check(lookup, { permission: { name: 'A' } })).toEqual({});
-  });
-
-  it('leaves alone what the user cannot fill in', () => {
-    expect(check({ ...required, readOnly: true }, {})).toEqual({});
-    expect(check({ ...required, kind: 'boolean' }, {})).toEqual({});
-    expect(check({ ...required, logicalName: 'ownerid' }, {})).toEqual({});
   });
 });
 

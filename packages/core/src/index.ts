@@ -49,4 +49,5 @@ export * from './components/RecordList';
 export * from './components/RecordTable';
 export * from './components/RelatedList';
 export * from './wizards/WizardPanel';
+export * from './words/ruleWords';
 export * from './words/wizardWords';

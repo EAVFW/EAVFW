@@ -39,20 +39,10 @@ function findAttributeGaps(
       ),
     );
   } else {
-    gaps.push(...findSettings('fieldOption', path, props, LIMITS));
+    gaps.push(...findSettings('fieldOption', path, props, ['format']));
   }
   return gaps;
 }
-
-const LIMITS = [
-  'format',
-  'minLength',
-  'maxLength',
-  'minimum',
-  'maximum',
-  'exclusiveMinimum',
-  'exclusiveMaximum',
-];
 
 function findViewGaps(
   entity: EntityDefinition,

@@ -21,6 +21,7 @@ const manifest = {
         Shape: { logicalName: 'shape', type: 'polygon' },
         Owner: { logicalName: 'ownerid', type: { type: 'lookup', split: true } },
         Speed: { logicalName: 'speed', type: { type: 'integer', maximum: 130 } },
+        Mail: { logicalName: 'mail', type: { type: 'string', maxLength: 50, format: 'email' } },
       },
       wizards: { Import: { triggers: { onNew: {} } } },
       views: {
@@ -58,7 +59,7 @@ describe('findGaps', () => {
         'attributeType attributes/Shape/polygon',
         'attributeType attributes/Owner/lookup',
         'lookupOption attributes/Owner/split',
-        'fieldOption attributes/Speed/maximum',
+        'fieldOption attributes/Mail/format',
         'control forms/Main/layout/tabs/T/columns/C/sections/X/Map',
         'control forms/Main/columns/Shape/Drawing',
         'expression forms/Main/columns/Speed/visible',

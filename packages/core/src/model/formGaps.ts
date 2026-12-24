@@ -24,7 +24,6 @@ const FIELD_OPTIONS = [
   'default',
   'disableCreate',
   'searchForLabel',
-  'minLength',
   'query',
 ];
 

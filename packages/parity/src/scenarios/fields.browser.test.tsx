@@ -54,7 +54,6 @@ describeParity([
   {
     name: 'a text is not longer than the manifest allows',
     setup: withOrderFields([attribute('Code', { type: 'string', maxLength: 5 })]),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       await user.fill('Code', 'abcdefghij');
