@@ -44,9 +44,12 @@ export function readPolyLookup(field: FieldModel, values: Values): PolyValue {
 /** The rows of a table for one kind of record, changed to hold only what is chosen. */
 function changeRows(values: Values, target: FieldModel, row: Values | null): Values {
   const name = getRowsName(target);
-  const rows = (values[name] as IRecord[] | undefined) ?? [];
+  const rows = (values[name] as Array<IRecord & Values> | undefined) ?? [];
   const ids = rows.flatMap(({ id }) => id ?? []);
-  if (row) return { [name]: [{ ...(ids[0] && { id: ids[0] }), ...row }] };
+  if (row) {
+    const [{ id, $type } = {} as Values] = rows;
+    return { [name]: [{ ...row, ...(id ? { id } : {}), ...($type ? { $type } : {}) }] };
+  }
   if (rows.length === 0) return {};
   return { [name]: [], ...(ids.length > 0 && { [`${name}@deleted`]: ids }) };
 }

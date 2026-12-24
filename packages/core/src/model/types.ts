@@ -55,13 +55,20 @@ export interface FieldModel {
   settings: Settings;
 }
 
+export interface PointBack {
+  /** Finds those that point at a record. OData. */
+  getFilter: (recordId: string) => string;
+  /** Makes a new one point at it. */
+  getStartValues: (recordId: string) => Record<string, string>;
+}
+
 /** Records of another entity that point back at this one. */
 export interface RelatedModel {
   key: string;
   entityName: string;
   title: string;
-  /** Lookup attribute on the related entity holding this record's id. */
-  lookupName: string;
+  /** How they point at a record. */
+  pointBack: PointBack;
   viewName?: string;
   filter?: string;
   /** Settings for the commands of this list. The view's are used when it has none. */

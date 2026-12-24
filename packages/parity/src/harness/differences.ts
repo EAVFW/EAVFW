@@ -30,6 +30,8 @@ export const DIFFERENCES = {
   percentCanBeWritten: 'A share can be changed, and has its percent sign beside it.',
   oneKindAtATime: 'A lookup that can point at several kinds points at one record.',
   aboutNamesField: 'The button for a description names its field.',
+  valuesOfTheRowAlone: 'Another choice in a table of its own is sent without the rest of the row.',
+  columnsOfAnyKind: 'A column shows what is pointed at, wherever the lookup keeps it.',
   formPicker: 'The form picker shows the chosen form.',
   createCanBeOff: 'A lookup can say that nothing is created from it.',
   columnsInSections: 'A section can have columns of its own, with fields in them.',

@@ -1,7 +1,8 @@
 import type { AttributeDefinition, EntityDefinition, FormDefinition } from '@eavfw/manifest';
 
 import type { Preset } from '../preset';
-import { entriesOf, EntityModel, getFieldKind, getTypeInfo, localize } from './EntityModel';
+import { entriesOf, EntityModel, getTypeInfo, localize } from './EntityModel';
+import { getPointBack } from './pointBack';
 import { isAllowed } from './roles';
 import type { RoleRule } from './roles';
 import type {
@@ -58,7 +59,7 @@ export function findRelatedForms(
     Object.entries(candidate.attributes).flatMap(([attributeKey, attribute]) => {
       const { name, props } = getTypeInfo(attribute);
       const references = (props.referenceTypes as unknown[] | undefined) ?? [props.referenceType];
-      if (name !== 'lookup' || !references.some(isTarget)) return [];
+      if (!['lookup', 'polylookup'].includes(name) || !references.some(isTarget)) return [];
       return entriesOf(props.forms)
         .filter(([key, form]) => key === formName || form.name === formName)
         .filter(([, form]) => form.type === 'Main')
@@ -78,20 +79,24 @@ const getRelated = (
   entity: EntityDefinition,
   formName: string,
 ): Array<RelatedModel & Placement> =>
-  findRelatedForms(model, entity, formName)
-    .filter(({ attribute }) => getFieldKind(attribute) === 'lookup')
-    .map(({ entity: candidate, attribute, form }) => ({
-      key: `${candidate.logicalName}.${attribute.logicalName}`,
-      entityName: candidate.logicalName,
-      title: model.title(candidate, true),
-      lookupName: attribute.logicalName,
-      viewName: form.view as string | undefined,
-      filter: form.filter as string | undefined,
-      ribbon: form.ribbon,
-      tab: form.tab as string,
-      column: form.column as string,
-      section: form.section as string,
-    }));
+  findRelatedForms(model, entity, formName).flatMap(
+    ({ entity: candidate, attributeKey, attribute, form }) => {
+      const pointBack = getPointBack(model, entity, model.field(attributeKey, attribute));
+      if (!pointBack) return [];
+      return {
+        key: `${candidate.logicalName}.${attribute.logicalName}`,
+        entityName: candidate.logicalName,
+        title: model.title(candidate, true),
+        pointBack,
+        viewName: form.view as string | undefined,
+        filter: form.filter as string | undefined,
+        ribbon: form.ribbon,
+        tab: form.tab as string,
+        column: form.column as string,
+        section: form.section as string,
+      };
+    },
+  );
 
 type Attributes = Array<[key: string, attribute: AttributeDefinition]>;
 

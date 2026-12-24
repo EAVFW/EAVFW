@@ -25,11 +25,11 @@ export interface RelatedListProps {
  */
 export function RelatedList({ related, recordId }: RelatedListProps) {
   const { kit, model, preset, texts, session } = useEav();
-  const { entityName, lookupName, viewName, title } = related;
+  const { entityName, pointBack, viewName, title } = related;
   const list = useRecordList({
     entityName,
     viewName,
-    filter: joinFilters([`${lookupName} eq ${recordId}`, related.filter]),
+    filter: joinFilters([pointBack.getFilter(recordId ?? ''), related.filter]),
     isPaused: !recordId,
   });
   const { entity, isBusy } = list;
@@ -39,7 +39,7 @@ export function RelatedList({ related, recordId }: RelatedListProps) {
   const { create, remove, messages, dialog } = useListActions(
     list,
     words.createOf(model.title(entity)),
-    { [lookupName]: recordId ?? '' },
+    pointBack.getStartValues(recordId ?? ''),
     quick.formName ? quick.open : undefined,
   );
   useEffect(() => (isBusy ? session.startTask() : undefined), [isBusy, session]);

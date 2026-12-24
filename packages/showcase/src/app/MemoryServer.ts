@@ -1,39 +1,14 @@
-import { EntityModel, getNavigationName } from '@eavfw/core';
+import { EntityModel, getNavigationName, getPolyStorage, getTypeInfo } from '@eavfw/core';
+import type { FieldModel, PolyStorage } from '@eavfw/core';
 import type { IRecord, ManifestDefinition } from '@eavfw/manifest';
 
-type Row = IRecord & Record<string, unknown>;
-type Tables = Record<string, IRecord[]>;
+import { compareValues, readValue, toPredicate } from './odataFilter';
+import type { Row } from './odataFilter';
 
-const CLAUSE =
-  /contains\(([\w/]+), ?'((?:[^']|'')*)'\)|([\w/]+) (eq|ne|ge|lt) (?:'((?:[^']|'')*)'|([^\s()]+))/g;
+type Tables = Record<string, IRecord[]>;
 
 const reply = (status: number, body: unknown = {}): Response =>
   new Response(JSON.stringify(body), { status });
-
-/** `author/name` reads the name of the expanded author. */
-const read = (row: Row, path: string): unknown =>
-  path.split('/').reduce<unknown>((value, name) => (value as Row | null | undefined)?.[name], row);
-
-/** Compares as OData does: dates as moments, the rest as text without regard to case. */
-function compare(value: unknown, wanted: string): number {
-  if (typeof value === 'number') return value - Number(wanted);
-  const text = String(value);
-  if (/^\d{4}-\d\d-\d\d/.test(text)) return Date.parse(text) - Date.parse(wanted);
-  return text.localeCompare(wanted, 'da', { sensitivity: 'accent' });
-}
-
-function isMatch(row: Row, [, inName, inText, name, operator, text, word]: RegExpMatchArray) {
-  const unquote = (quoted: string) => quoted.replace(/''/g, "'");
-  if (inName) {
-    const value = String(read(row, inName) ?? '').toLowerCase();
-    return value.includes(unquote(inText).toLowerCase());
-  }
-  const value = read(row, name) ?? null;
-  if (word === 'null') return (value === null) === (operator === 'eq');
-  if (value === null) return operator === 'ne';
-  const order = compare(value, text === undefined ? word : unquote(text));
-  return { eq: order === 0, ne: order !== 0, ge: order >= 0, lt: order < 0 }[operator];
-}
 
 /** Answers what core asks for: all the filters it writes, sorting, paging and saving. */
 export class MemoryServer {
@@ -66,21 +41,24 @@ export class MemoryServer {
       table.splice(table.indexOf(row), 1);
     }
     if (init?.method === 'PATCH') {
-      Object.assign(row, this.withRelated(collection, values), {
+      const { own, lists } = this.splitLists(values);
+      Object.assign(row, this.withRelated(collection, own), {
         modifiedon: new Date().toISOString(),
       });
+      this.saveLists(collection, id, lists);
     }
     return reply(200, { value: this.expand(collection, row) });
   };
 
   private list(collection: string, query: URLSearchParams) {
-    const clauses = [...(query.get('$filter') ?? '').matchAll(CLAUSE)];
     const rows = this.tables[collection]
       .map((row) => this.expand(collection, row))
-      .filter((row) => clauses.every((clause) => isMatch(row, clause)));
+      .filter(toPredicate(query.get('$filter') ?? ''));
     const [name, direction] = (query.get('$orderby') ?? '').split(' ');
     if (name) {
-      rows.sort((a, b) => compare(a[name] ?? '', String(b[name] ?? '')));
+      rows.sort((a, b) =>
+        compareValues(readValue(a, name) ?? '', String(readValue(b, name) ?? '')),
+      );
       if (direction === 'desc') rows.reverse();
     }
     const skip = Number(query.get('$skip') ?? 0);
@@ -91,9 +69,39 @@ export class MemoryServer {
   private create(collection: string, values: object): string {
     const now = new Date().toISOString();
     const id = crypto.randomUUID();
-    const row = { ...this.withRelated(collection, values), id, createdon: now, modifiedon: now };
+    const { own, lists } = this.splitLists(values);
+    const row = { ...this.withRelated(collection, own), id, createdon: now, modifiedon: now };
     (this.tables[collection] ??= []).unshift(row);
+    this.saveLists(collection, id, lists);
     return id;
+  }
+
+  /** Rows of other tables are sent as `extras`, and the ids of those to remove as `extras@deleted`. */
+  private splitLists(values: object) {
+    const isList = ([, value]: [string, unknown]) => Array.isArray(value);
+    const entries = Object.entries(values);
+    const own = Object.fromEntries(entries.filter((entry) => !isList(entry)));
+    return { own, lists: entries.filter(isList) as Array<[string, Array<string | Row>]> };
+  }
+
+  private saveLists(collection: string, id: string, lists: Array<[string, Array<string | Row>]>) {
+    const ownerId = `${this.model.getByCollection(collection)?.logicalName}id`;
+    for (const [key, rows] of lists) {
+      const [name, isDeleted] = key.split('@');
+      const other = this.model.entities.find(
+        ({ collectionSchemaName }) => collectionSchemaName.toLowerCase() === name,
+      )?.collectionSchemaName;
+      if (!other) continue;
+      const table = (this.tables[other] ??= []);
+      if (isDeleted) this.tables[other] = table.filter((row) => !rows.includes(row.id));
+      else {
+        for (const row of rows as Row[]) {
+          const saved = table.find((candidate) => candidate.id === row.id);
+          if (saved) Object.assign(saved, row);
+          else this.create(other, { ...row, [ownerId]: id });
+        }
+      }
+    }
   }
 
   /** Creates the new records that were sent along, and points at them. */
@@ -102,6 +110,10 @@ export class MemoryServer {
     for (const { logicalName, target } of this.lookups(collection)) {
       const related = row[getNavigationName(logicalName)] as Row | null | undefined;
       if (related && !related.id) row[logicalName] = this.create(target, related);
+    }
+    for (const { logicalName, target, kinds } of this.betweenTables(collection)) {
+      const id = row[logicalName];
+      if (id && !this.has(target, id)) row[logicalName] = this.createBetween(target, kinds, id);
     }
     return row;
   }
@@ -130,14 +142,63 @@ export class MemoryServer {
     }, 0);
   }
 
-  /** The record with its kind, and with the records its lookups point at. */
-  private expand(collection: string, record: IRecord): Row {
+  private has(collection: string, id: unknown): boolean {
+    return !!this.tables[collection]?.some((row) => row.id === id);
+  }
+
+  /** What is sent is the record to point at. It gets a record that points at it. */
+  private createBetween(target: string, kinds: FieldModel[], id: unknown): string {
+    const kind = kinds.find(({ lookupEntity = '' }) =>
+      this.has(this.model.get(lookupEntity).collectionSchemaName, id),
+    );
+    return this.create(target, kind ? { [kind.logicalName.split('/')[1]]: id } : {});
+  }
+
+  /** The record with its kind, and with the records its lookups point at, two steps away. */
+  private expand(collection: string, record: IRecord, steps = 2): Row {
     const row = this.withKind(collection, record);
+    if (steps === 0) return row;
     for (const { logicalName, target } of this.lookups(collection)) {
       const related = this.tables[target]?.find(({ id }) => id === row[logicalName]);
-      row[getNavigationName(logicalName)] = related && this.withKind(target, related);
+      row[getNavigationName(logicalName)] = related && this.expand(target, related, steps - 1);
+    }
+    for (const { logicalName, target } of this.betweenTables(collection)) {
+      const between = this.tables[target]?.find(({ id }) => id === row[logicalName]);
+      row[getNavigationName(logicalName)] = between && this.expand(target, between, steps - 1);
+    }
+    for (const { name, target, ownerId } of this.splitTables(collection)) {
+      const rows = (this.tables[target] ?? []).filter((row) => (row as Row)[ownerId] === record.id);
+      row[name] = rows.map((other) => this.expand(target, other, steps - 1));
     }
     return row;
+  }
+
+  /** The lookups that point at several kinds, and are kept in a certain way. */
+  private polyLookups(collection: string, storage: PolyStorage): FieldModel[] {
+    const entity = this.model.getByCollection(collection);
+    if (!entity) return [];
+    return Object.entries(this.model.attributes(entity))
+      .map(([key, attribute]) => this.model.field(key, attribute))
+      .filter(({ targets }) => targets.length > 0)
+      .filter(({ attribute }) => getPolyStorage(attribute) === storage);
+  }
+
+  private betweenTables(collection: string) {
+    return this.polyLookups(collection, 'between').map(({ logicalName, attribute, targets }) => {
+      const between = this.model.get(String(getTypeInfo(attribute).props.referenceType));
+      return { logicalName, target: between.collectionSchemaName, kinds: targets };
+    });
+  }
+
+  private splitTables(collection: string) {
+    const ownerId = `${this.model.getByCollection(collection)?.logicalName}id`;
+    return this.polyLookups(collection, 'split')
+      .flatMap(({ targets }) => targets)
+      .map(({ logicalName }) => {
+        const [name] = logicalName.split('/');
+        const target = this.model.get(name.slice(0, -1)).collectionSchemaName;
+        return { name, target, ownerId };
+      });
   }
 
   private withKind(collection: string, record: IRecord): Row {

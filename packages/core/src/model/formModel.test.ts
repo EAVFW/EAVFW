@@ -21,7 +21,9 @@ describe('buildFormModel', () => {
 
   it('places related lists where the lookup asks for them', () => {
     const [related] = form.tabs[1].columns[0].sections[0].related;
-    expect(related).toMatchObject({ entityName: 'rolepermission', lookupName: 'permissionid' });
+    expect(related.entityName).toBe('rolepermission');
+    expect(related.pointBack.getFilter('p1')).toBe('permissionid eq p1');
+    expect(related.pointBack.getStartValues('p1')).toEqual({ permissionid: 'p1' });
   });
 
   it('hides fields from users without an allowed role', () => {

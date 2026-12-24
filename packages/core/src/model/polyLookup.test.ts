@@ -6,6 +6,7 @@ import { findColumnField } from './columnField';
 import { buildColumnFilter, getOperators, isStored } from './filterModel';
 import { formatValue } from './formatValue';
 import { buildListColumns, buildListQuery } from './listModel';
+import { getPointBack } from './pointBack';
 import { getPointedAt } from './polyLookup';
 
 const words = { yes: 'Yes', no: 'No' };
@@ -97,6 +98,23 @@ describe('a column through a lookup', () => {
     expect(queryOf('Boat', 'Boat/Harbour', 'Boat/Harbour/City')).toEqual([
       'id,boatid',
       'boat($select=name,harbourid;$expand=harbour($select=name,city))',
+    ]);
+  });
+});
+
+describe('getPointBack', () => {
+  const find = (key: string, id: string) => {
+    const pointBack = getPointBack(model, model.get('crew'), tripField(key));
+    return [pointBack?.getFilter(id), pointBack?.getStartValues(id)];
+  };
+
+  it('finds the records that point at one, and starts a new one that does', () => {
+    expect(find('Crew', 'c1')).toEqual(['crewid eq c1', { crewid: 'c1' }]);
+    expect(find('Inline', 'c1')).toEqual(['crewid eq c1', { crewid: 'c1' }]);
+    expect(find('Between', 'c1')).toEqual(['between/crewid eq c1', { betweenid: 'c1' }]);
+    expect(find('Split', 'c1')).toEqual([
+      'tripcrewreferences/any(ref: ref/crewid eq c1)',
+      { splitid: 'crew:c1' },
     ]);
   });
 });
