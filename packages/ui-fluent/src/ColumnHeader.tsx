@@ -64,7 +64,7 @@ const useStyles = makeStyles({
     justifyContent: 'space-between',
     minHeight: '48px',
   },
-  panelTitle: { margin: '2px 0 0' },
+  panelTitle: { margin: 0, fontWeight: tokens.fontWeightBold },
   panelClose: { color: tokens.colorBrandForeground1 },
 });
 
