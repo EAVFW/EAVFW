@@ -41,19 +41,38 @@ export const need = <T>(what: string, find: () => T | null | undefined): Promise
 
 const TARGET = 'parity-target';
 
+/** Returns what takes the mark off again. */
+function mark(element: Element): () => void {
+  const before = element.getAttribute('data-testid');
+  element.setAttribute('data-testid', TARGET);
+  return () => {
+    if (before === null) element.removeAttribute('data-testid');
+    else element.setAttribute('data-testid', before);
+  };
+}
+
 /**
  * The element is marked while it is used. Otherwise the browser is told where on the page it is,
- * and that can be another place a moment later.
+ * and that can be another place a moment later. One that is drawn anew meanwhile gets the mark, and
+ * the browser, which looks for the mark, goes on with that one.
  */
 async function withTarget(what: string, find: () => Element | null | undefined, act: Act) {
   const element = await need(what, find);
-  const before = element.getAttribute('data-testid');
-  element.setAttribute('data-testid', TARGET);
+  let marked = element;
+  let unmark = mark(element);
+  const observer = new MutationObserver(() => {
+    const next = marked.isConnected ? null : find();
+    if (!next) return;
+    unmark();
+    marked = next;
+    unmark = mark(next);
+  });
+  observer.observe(document, { childList: true, subtree: true });
   try {
     await act(element, { timeout: patience.step });
   } finally {
-    if (before === null) element.removeAttribute('data-testid');
-    else element.setAttribute('data-testid', before);
+    observer.disconnect();
+    unmark();
   }
 }
 

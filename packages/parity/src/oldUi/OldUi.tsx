@@ -114,7 +114,10 @@ const steps: Omit<Steps, 'open'> = {
   pressOn: makePressOn('.fui-Card'),
   keys: pressKeys,
   answer: (button) =>
-    click(`button ${button}`, () => byName(findAll('button', getDialog()), button)),
+    click(`button ${button}`, () => {
+      const dialog = getDialog();
+      return dialog && byName(findAll('button', dialog), button);
+    }),
 };
 
 /** The address of a place in an app made from the template. */
