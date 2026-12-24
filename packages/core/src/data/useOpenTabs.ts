@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { getFields } from '../model/formModel';
 import type { FormModel, TabModel } from '../model/types';
-import type { FieldErrors } from './saveRecord';
+import type { FieldErrors } from './serverErrors';
 
 export interface OpenTabs {
   /** In the order of the form. */

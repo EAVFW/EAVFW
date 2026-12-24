@@ -252,7 +252,7 @@ describe('record', () => {
     await textbox('Name').fill('Much too long');
     await button('Save').click();
     await expect.element(page.getByText('Too long')).toBeVisible();
-    await expect.element(page.getByRole('alert')).toHaveTextContent('id: Is in use');
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Id: Is in use');
   });
 
   it('starts on the tab in the address', async () => {

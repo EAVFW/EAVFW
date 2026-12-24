@@ -6,8 +6,8 @@ import { isSystemAttribute } from '../model/formModel';
 import { parseNumber } from '../model/numberText';
 import type { FieldModel } from '../model/types';
 import { omit } from './omit';
-import { isEmpty, isSameValue } from './saveRecord';
-import type { Values } from './saveRecord';
+import { isEmpty, isSameValue } from './values';
+import type { Values } from './values';
 
 /** What the user has changed and not saved. */
 export interface FormEdits {

@@ -4,6 +4,7 @@ import { useRecordForm } from '../data/useRecordForm';
 import type { RecordFormOptions, RecordFormState } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
 import { buildCommands, buildSaveCommand } from '../model/commands';
+import type { EntityModel } from '../model/EntityModel';
 import { getFields } from '../model/formModel';
 import { readAddressValues } from '../model/startValues';
 import type { TabModel } from '../model/types';
@@ -132,7 +133,7 @@ interface SaveMessagesProps {
 }
 
 function SaveMessages({ state, tab, pending, onDismissPending }: SaveMessagesProps) {
-  const { kit, texts } = useEav();
+  const { kit, model, texts } = useEav();
   const { errors, outcome, isDirty, loadError, record } = state;
   const closeOutcome = { label: texts.close, onClose: state.dismissOutcome };
   return (
@@ -144,7 +145,7 @@ function SaveMessages({ state, tab, pending, onDismissPending }: SaveMessagesPro
       )}
       {outcome === 'failed' && (
         <kit.Message intent="error" title={texts.notSaved} close={closeOutcome}>
-          {[...errors.general, ...getUnseenErrors(state, tab, texts)].join(' ')}
+          {[...errors.general, ...getUnseenErrors(state, tab, texts, model)].join(' ')}
         </kit.Message>
       )}
       {outcome === 'saved' && (
@@ -163,9 +164,10 @@ function SaveMessages({ state, tab, pending, onDismissPending }: SaveMessagesPro
 
 /** What is wrong with fields that are on another tab, or not on the form at all. */
 function getUnseenErrors(
-  { errors, openTabs }: RecordFormState,
+  { entity, errors, openTabs }: RecordFormState,
   tab: TabModel | null,
   texts: Texts,
+  model: EntityModel,
 ) {
   return Object.entries(errors.fields).flatMap(([name, messages]) => {
     const places = openTabs.flatMap((place) =>
@@ -174,7 +176,10 @@ function getUnseenErrors(
         .map((field) => ({ field, place })),
     );
     if (places.some(({ place }) => place === tab)) return [];
-    if (places.length === 0) return messages.map((message) => `${name}: ${message}`);
+    if (places.length === 0) {
+      const label = model.findField(entity, name)?.label ?? name;
+      return messages.map((message) => `${label}: ${message}`);
+    }
     const [{ field, place }] = places;
     return messages.map((message) => texts.errorInTab(field.label, place.title, message));
   });

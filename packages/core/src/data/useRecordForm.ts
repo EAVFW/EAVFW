@@ -16,9 +16,11 @@ import {
 } from './formEdits';
 import { omit } from './omit';
 import { saveRecord } from './saveRecord';
-import type { SaveErrors, SaveResult, Values } from './saveRecord';
+import type { SaveResult } from './saveRecord';
+import type { SaveErrors } from './serverErrors';
 import { useOpenTabs } from './useOpenTabs';
 import { useRecord } from './useRecord';
+import type { Values } from './values';
 
 const NO_ERRORS: SaveErrors = { fields: {}, general: [] };
 

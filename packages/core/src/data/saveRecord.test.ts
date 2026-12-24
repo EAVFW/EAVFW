@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ManifestDefinition } from '@eavfw/manifest';
 
 import { EntityModel } from '../model/EntityModel';
-import { danishModel } from '../model/testManifest';
-import { isSameValue, mapServerErrors, saveRecord } from './saveRecord';
+import { saveRecord } from './saveRecord';
 
 const manifest = {
   entities: {
@@ -63,23 +62,5 @@ describe('saveRecord', () => {
     expect(await saveRecord(request)).toMatchObject({ errors: { general: ['HTTP 500'] } });
     vi.mocked(fetch).mockRejectedValue(new Error('offline'));
     expect(await saveRecord(request)).toMatchObject({ errors: { general: ['offline'] } });
-  });
-});
-
-describe('isSameValue', () => {
-  it('treats empty values alike but keeps false and 0', () => {
-    expect(isSameValue('', null)).toBe(true);
-    expect(isSameValue(false, null)).toBe(false);
-    expect(isSameValue(0, undefined)).toBe(false);
-  });
-});
-
-describe('mapServerErrors', () => {
-  it('translates and attaches errors to their field', () => {
-    const errors = mapServerErrors(danishModel, 'permission', [
-      { Code: 'err-max', ErrorArgs: [5], AttributeSchemaName: 'Name' },
-      { Error: 'No access' },
-    ]);
-    expect(errors).toEqual({ fields: { name: ['Højst 5 tegn'] }, general: ['No access'] });
   });
 });

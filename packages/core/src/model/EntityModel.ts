@@ -126,6 +126,15 @@ export class EntityModel {
     return { ...base, ...entity.attributes };
   }
 
+  /** By logical name or schema name, whatever the case. */
+  findField(entity: EntityDefinition, name: string): FieldModel | undefined {
+    const wanted = name.toLowerCase();
+    const found = Object.entries(this.attributes(entity)).find(([, { logicalName, schemaName }]) =>
+      [logicalName, schemaName].some((candidate) => candidate?.toLowerCase() === wanted),
+    );
+    return found && this.field(...found);
+  }
+
   primaryField(entity: EntityDefinition): string {
     const attributes = Object.values(this.attributes(entity));
     return attributes.find((a) => a.isPrimaryField)?.logicalName ?? 'id';

@@ -1,5 +1,5 @@
 import { useRecordForm } from '../data/useRecordForm';
-import type { Values } from '../data/saveRecord';
+import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
 import { getDialogFormName } from '../model/formModel';
 import { FormContent } from './FormContent';
