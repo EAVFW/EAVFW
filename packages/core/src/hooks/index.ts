@@ -1,3 +1,4 @@
+export * from './useAddedRecords';
 export * from './useAppInfo';
 export * from './useApps';
 export * from './useCommand';

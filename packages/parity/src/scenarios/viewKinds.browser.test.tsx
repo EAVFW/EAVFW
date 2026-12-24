@@ -138,7 +138,6 @@ describeParity([
   {
     name: 'New of a list in a form can open a small form',
     setup: { manifest: withQuickCreate('ORDERS') },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open(ORDERS);
       await user.listCommand('New Order');
@@ -153,7 +152,6 @@ describeParity([
   {
     name: 'a new record can have others with it from the start',
     setup: { manifest: withQuickCreate('GENERAL') },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('customer/new');
       await user.fill('Name', 'Dune Hotel');

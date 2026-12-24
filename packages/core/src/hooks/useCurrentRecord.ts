@@ -18,6 +18,8 @@ export interface CurrentRecord {
   isDirty: boolean;
   /** Like typing in the field. The name is a logical name; the attribute need not be on the form. */
   setValue: (name: string, value: unknown) => void;
+  /** Several at once. A name that is no attribute is kept as it is, and `undefined` drops it. */
+  setValues: (changes: Values) => void;
   /** Checks first, and sends what was set just before. The fields and the page show what is wrong. */
   save: () => Promise<SaveResult>;
   /** Fetches the record again. What the user has changed stays. */
@@ -54,6 +56,7 @@ export function toCurrentRecord(model: EntityModel, form: RecordFormState): Curr
       if (!field) throw new Error(`"${entity.logicalName}" has no attribute named "${name}"`);
       form.setValue(field, value);
     },
+    setValues: form.setValues,
     save,
     reload,
   };

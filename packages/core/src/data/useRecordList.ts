@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import { useJsonFetcher } from '@eavfw/manifest';
 import type { IRecord } from '@eavfw/manifest';
@@ -23,6 +23,8 @@ export interface RecordListOptions {
   pageSize?: number;
   /** Attribute to leave out, e.g. the parent in a related list. */
   hideColumn?: string;
+  /** Fetches nothing, e.g. until the record the list belongs to is saved. */
+  isPaused?: boolean;
 }
 
 const SWR_OPTIONS = {
@@ -51,6 +53,7 @@ export function useRecordList(options: RecordListOptions) {
   const viewName = pickView(entity, user, options.viewName);
   const pageSize = options.pageSize ?? getPageSize(getView(entity, viewName), preset.rowsPerPage);
   const isHidden = isListHidden(entity, user);
+  const isFetched = !isHidden && !options.isPaused;
   const columns = useMemo(
     () =>
       buildListColumns(model, entity, { viewName, user, showSystemColumns }).filter(
@@ -89,18 +92,25 @@ export function useRecordList(options: RecordListOptions) {
   const [baseUrl, fetcher] = useJsonFetcher();
   const url = `${baseUrl}/entities/${entity.collectionSchemaName}`;
   const swr = { ...SWR_OPTIONS, fetcher };
-  const count = useSWR<{ count?: number }>(isHidden ? null : `${url}?${buildQuery(0).count}`, swr);
+  const count = useSWR<{ count?: number }>(isFetched ? `${url}?${buildQuery(0).count}` : null, swr);
   const total = count.data?.count;
   // Deleting the last rows can leave us on a page that no longer exists.
   const lastPage =
     total === undefined ? Infinity : Math.max(0, Math.ceil(total / (pageSize ?? Infinity)) - 1);
   const page = Math.min(wantedPage, lastPage);
   const rows = useSWR<{ items: IRecord[] }>(
-    isHidden ? null : `${url}?${buildQuery(page).rows}`,
+    isFetched ? `${url}?${buildQuery(page).rows}` : null,
     swr,
   );
   // `keepPreviousData` still holds the page before one that failed.
   const records = (!rows.error && rows.data?.items) || NO_RECORDS;
+
+  const { mutate: fetchRows } = rows;
+  const { mutate: fetchCount } = count;
+  const reload = useCallback(
+    async () => void (await Promise.all([fetchRows(), fetchCount()])),
+    [fetchRows, fetchCount],
+  );
 
   return {
     entity,
@@ -114,7 +124,7 @@ export function useRecordList(options: RecordListOptions) {
     isLoading: rows.isLoading,
     isBusy: rows.isValidating || count.isValidating,
     /** Fetches the rows and their number again. */
-    reload: async () => void (await Promise.all([rows.mutate(), count.mutate()])),
+    reload,
     page,
     /** Null when the view has no pages. */
     pageSize,

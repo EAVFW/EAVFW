@@ -71,7 +71,7 @@ interface FormSectionProps extends Omit<FormColumnsProps, 'tab'> {
 
 /** A card with fields, then one for each related list. An empty section is an empty card. */
 function FormSection({ section, recordId, ...body }: FormSectionProps) {
-  const { kit, preset, texts } = useEav();
+  const { kit, preset } = useEav();
   const { fields, related, title, settings } = section;
   const hasBody = fields.length > 0 || !!settings.control || !!settings.html;
   return (
@@ -85,15 +85,9 @@ function FormSection({ section, recordId, ...body }: FormSectionProps) {
           <SectionBody section={section} {...body} />
         </kit.Section>
       )}
-      {related.map((list) =>
-        recordId ? (
-          <RelatedList key={list.key} related={list} recordId={recordId} />
-        ) : (
-          <kit.Message key={list.key} intent="info" title={list.title} close={null}>
-            {texts.saveFirst}
-          </kit.Message>
-        ),
-      )}
+      {related.map((list) => (
+        <RelatedList key={list.key} related={list} recordId={recordId} />
+      ))}
     </>
   );
 }

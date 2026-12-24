@@ -106,8 +106,5 @@ export const findCommands = (path: string[], ribbon: unknown, known: KnownNames)
       known.commands.includes(key) ||
       readManifestCommand(command) !== null;
     if (!isKnown) return [{ kind: 'command', path: place, detail: key }];
-    return [
-      ...findUnknownExpressions(place, command, ['visible', 'disabled'], known),
-      ...findSettings('command', place, command, ['supportQuickCreate']),
-    ];
+    return findUnknownExpressions(place, command, ['visible', 'disabled'], known);
   });

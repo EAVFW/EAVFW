@@ -104,6 +104,9 @@ export interface Texts {
   errorInTab: (field: string, tab: string, error: string) => string;
   saveFirst: string;
 
+  /** Names the new records that are saved together with the one on the page. */
+  savedTogether: (entities: string) => string;
+  remove: string;
   choose: string;
   clear: string;
   noMatches: string;
@@ -248,6 +251,8 @@ const english: Texts = {
   saveFirst: 'Save the record first, then you can add related records.',
 
   choose: 'Choose…',
+  savedTogether: (entities) => `${entities} that are not saved yet`,
+  remove: 'Remove',
   clear: 'Clear',
   noMatches: 'No matches',
 
@@ -324,6 +329,8 @@ const danish: Texts = {
 
   choose: 'Vælg…',
   clear: 'Ryd',
+  savedTogether: (entities) => `${entities}, der ikke er gemt endnu`,
+  remove: 'Fjern',
   noMatches: 'Ingen fundet',
 
   openCalendar: 'Åbn kalender',

@@ -49,7 +49,10 @@ export function editField(
   return { changes, typed };
 }
 
-/** Several at once, by logical name. A name the entity does not have is kept as it is. */
+/**
+ * Several at once, by logical name. A name the entity does not have is kept as it is, and
+ * `undefined` drops it.
+ */
 export const editFields = (
   edits: FormEdits,
   initial: Values,
@@ -60,7 +63,8 @@ export const editFields = (
   Object.entries(changes).reduce((edited, [name, value]) => {
     const field = model.findField(entity, name);
     if (field) return editField(edited, initial, field, value, model.locale);
-    return { ...edited, changes: { ...edited.changes, [name]: value } };
+    const others = omit(edited.changes, name);
+    return { ...edited, changes: value === undefined ? others : { ...others, [name]: value } };
   }, edits);
 
 /** Point a lookup at a new record that is saved together with this one, instead of the chosen id. */

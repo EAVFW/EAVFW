@@ -7,16 +7,22 @@ import { CurrentListContext, toCurrentList } from '../hooks/useCurrentList';
 import { useCurrentRecord } from '../hooks/useCurrentRecord';
 import { joinFilters } from '../model/listModel';
 import type { RelatedModel } from '../model/types';
+import { getView } from '../model/viewSettings';
 import { GapMessage } from './GapMessage';
 import { ListContent } from './ListContent';
 import { useListActions } from './useListActions';
+import { useQuickCreate } from './useQuickCreate';
 
 export interface RelatedListProps {
   related: RelatedModel;
-  recordId: string;
+  /** Null until it is saved. */
+  recordId: string | null;
 }
 
-/** Records that point back at this one, with their own commands and selection. */
+/**
+ * Records that point back at this one, with their own commands and selection. New ones can be
+ * filled in here and saved together with it, when the ribbon says `new: { supportQuickCreate }`.
+ */
 export function RelatedList({ related, recordId }: RelatedListProps) {
   const { kit, model, preset, texts, session } = useEav();
   const { entityName, lookupName, viewName, title } = related;
@@ -24,20 +30,28 @@ export function RelatedList({ related, recordId }: RelatedListProps) {
     entityName,
     viewName,
     filter: joinFilters([`${lookupName} eq ${recordId}`, related.filter]),
+    isPaused: !recordId,
   });
   const { entity, isBusy } = list;
+  const ribbon = related.ribbon ?? getView(entity, list.viewName)?.ribbon;
+  const quick = useQuickCreate(list, ribbon);
   const words = texts.commands;
   const { create, remove, messages, dialog } = useListActions(
     list,
     words.createOf(model.title(entity)),
-    { [lookupName]: recordId },
+    { [lookupName]: recordId ?? '' },
+    quick.formName ? quick.open : undefined,
   );
   useEffect(() => (isBusy ? session.startTask() : undefined), [isBusy, session]);
-
-  const ribbon =
-    related.ribbon ?? (list.viewName ? entity.views?.[list.viewName]?.ribbon : undefined);
   const values = useCurrentRecord()?.values;
   const scope = useCommandScope({ standard: [create, remove], ribbon, values });
+  if (!recordId && !quick.formName) {
+    return (
+      <kit.Message intent="info" title={title} close={null}>
+        {texts.saveFirst}
+      </kit.Message>
+    );
+  }
   return (
     <kit.Section
       title={preset.sectionTitles ? title : null}
@@ -63,11 +77,13 @@ export function RelatedList({ related, recordId }: RelatedListProps) {
       ) : (
         <CurrentListContext.Provider value={toCurrentList(list)}>
           <CommandScope scope={scope}>
-            <ListContent list={list} fillsHeight={false} />
+            {quick.records}
+            {recordId && <ListContent list={list} fillsHeight={false} />}
           </CommandScope>
         </CurrentListContext.Provider>
       )}
       {dialog}
+      {quick.dialog}
     </kit.Section>
   );
 }

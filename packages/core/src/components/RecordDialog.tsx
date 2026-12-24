@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useRecordForm } from '../data/useRecordForm';
 import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
+import type { DialogProps } from '../kit';
 import { CurrentRecordContext, toCurrentRecord } from '../hooks/useCurrentRecord';
 import { FormContent } from './FormContent';
 import { FormTabs } from './FormTabs';
@@ -19,11 +20,13 @@ export interface RecordDialogProps {
   /** With the values of a record that is filled in but not saved. */
   onDone: (values: Values) => void;
   onClose: () => void;
+  /** See `DialogProps`. */
+  placement?: DialogProps['placement'];
 }
 
 /** Fill in a new record without leaving the page. Only the cancel button drops it unasked. */
 export function RecordDialog(props: RecordDialogProps) {
-  const { entityName, formName, defaults, onDone, onClose } = props;
+  const { entityName, formName, defaults, onDone, onClose, placement } = props;
   const { kit, model, texts } = useEav();
   const entity = model.get(entityName);
   const state = useRecordForm({ entityName, formName, defaults, isDraft: true });
@@ -42,6 +45,7 @@ export function RecordDialog(props: RecordDialogProps) {
         onClose={() => (state.isDirty ? setIsAsking(true) : onClose())}
         title={texts.newRecord(model.title(entity))}
         size="large"
+        placement={placement}
         isAlert={false}
         footer={
           <kit.Stack direction="row" align="end">

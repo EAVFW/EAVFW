@@ -20,6 +20,8 @@ export function useListActions(
   list: RecordListState,
   createLabel: string,
   startValues: Record<string, string>,
+  /** Instead of the page of a new record. */
+  onCreate?: () => void,
 ): ListActions {
   const { kit, texts, navigation, session } = useEav();
   const name = list.entity.logicalName;
@@ -36,7 +38,7 @@ export function useListActions(
       icon: 'add',
       isDisabled: list.isHidden,
       isBusy: false,
-      onRun: () => navigation.navigate(navigation.createUrl(name, startValues)),
+      onRun: onCreate ?? (() => navigation.navigate(navigation.createUrl(name, startValues))),
       more: null,
     },
     remove: {
