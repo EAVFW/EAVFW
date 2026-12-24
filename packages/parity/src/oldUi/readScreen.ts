@@ -3,7 +3,7 @@ import { toField } from '../harness/fields';
 import type { Field } from '../harness/fields';
 import type { Screen } from '../harness/Ui';
 
-const LIST_BARS = '[role="tabpanel"] [role="menubar"], .gridview [role="menubar"]';
+const LIST_BARS = '.ms-ScrollablePane [role="menubar"]';
 const PAGE = '#web-container';
 
 export const getDialog = () => findAll('[role="dialog"], [role="alertdialog"]').pop();
@@ -20,7 +20,7 @@ const CONTROLS = 'input, textarea, [role="combobox"], [role="spinbutton"], [role
 
 /** The label is the first thing in a field, except beside a checkbox. */
 export const getFieldsIn = (scope: ParentNode): Field[] =>
-  findAll('.fui-Field', scope).flatMap((field) => {
+  findAll('.fui-Field:not(:has(.fui-Field))', scope).flatMap((field) => {
     const control = field.querySelector<HTMLElement>(CONTROLS);
     const label = field.querySelector('label') ?? field.firstElementChild;
     return control && label ? [toField(label, control)] : [];
@@ -48,12 +48,17 @@ const mark = (name: string, isCurrent: boolean): string => (isCurrent ? `> ${nam
 
 export const getViewPicker = () => findAll(`${PAGE} [aria-label="Views"]`)[0];
 
+/** After a new record is saved, the parts of the path are in the query too. */
+const PATH_PARTS = ['appname', 'area', 'entityName', 'formname', 'recordId', 'view'];
+
 /** Both halves of the address: `/apps/A/areas/B/entities/order/records/o1/forms/Main/`. */
 function readPlace(): string {
   const { pathname, search } = window.location;
   const [, entity = '', rest = ''] = /\/entities\/([^/]+)\/(.*)/.exec(pathname) ?? [];
   const [kind, key] = rest.split('/');
-  const query = decodeURIComponent(search);
+  const values = new URLSearchParams(search);
+  PATH_PARTS.forEach((name) => values.delete(name));
+  const query = values.size > 0 ? `?${decodeURIComponent(values.toString())}` : '';
   if (kind === 'records') return `${entity}/${key}${query}`;
   if (kind === 'forms') return `${entity}/new${query}`;
   return kind === 'views' ? `${entity}?view=${key}` : `${entity}${query}`;
@@ -65,7 +70,8 @@ export const read = {
     findAll('.fui-NavSectionHeader, .fui-NavItem').map((item) =>
       mark(textOf(item), item.ariaCurrent === 'page'),
     ),
-  header: () => findAll(`${PAGE} :is(h2, h3):not(.fui-NavSectionHeader)`).map(textOf),
+  header: () =>
+    findAll(`${PAGE} :is(h2, h3):not(.fui-NavSectionHeader)`).map(textOf).filter(Boolean),
   commands: () => describeCommands(getCommands()),
   listCommands: () => describeCommands(getListCommands()),
   view: () => textOf(getViewPicker()) || null,

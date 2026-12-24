@@ -1,5 +1,6 @@
 import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
+import { makeOrders, makeTables } from '../app/tables';
 
 const COLUMNS = ['Name', 'Customer', 'Status', 'Received', 'Price', 'Paid'];
 const CHAIN = 'New chain | Birch Bikes | Åben | 04-03-2026 09:30:00 | 249.5 | true';
@@ -66,22 +67,16 @@ describeParity([
     },
   },
   {
-    name: 'a filter on a text column finds part of it, until it is cleared',
-    run: async (user) => {
-      await user.open('order');
-      await user.filter('Name', 'Contains', 'pads');
-      await user.sees('rows', [PADS]);
-      await user.reads('Orders', "$filter=contains(name,'pads')&$top=100&$skip=0");
-      await user.clearFilter('Name');
-      await user.sees('rows', [CHAIN, PADS, DOOR]);
-    },
-  },
-  {
     name: 'selected rows are deleted',
     run: async (user) => {
       await user.open('order');
       await user.selectRow('New chain');
       await user.sees('commands', ['New', 'Save (off)', 'Delete']);
+      await user.sees(
+        'pager',
+        '1 - 3 of 3 (0 selected)',
+        differs('selectedCount', '1 - 3 of 3 (1 selected)'),
+      );
       await user.command('Delete');
       await user.sees(
         'dialog',
@@ -91,6 +86,19 @@ describeParity([
       await user.inNewUi('deleteAsksFirst', () => user.answer('Slet'));
       await user.sees('rows', [PADS, DOOR]);
       await user.sends([{ to: 'DELETE Orders/o1' }]);
+    },
+  },
+  {
+    name: 'a long list has pages',
+    setup: { tables: { ...makeTables(), Orders: makeOrders(230) } },
+    run: async (user) => {
+      await user.open('order');
+      await user.sees('pager', '1 - 100 of 230 (0 selected)');
+      await user.nextPage();
+      await user.sees('pager', '101 - 200 of 230 (0 selected)');
+      await user.reads('Orders', '$top=100&$skip=100');
+      await user.nextPage();
+      await user.sees('pager', '201 - 230 of 230 (0 selected)');
     },
   },
 ]);

@@ -34,6 +34,15 @@ const openColumn = (column: string) =>
 const pressInColumn = (name: string) =>
   click(`button ${name}`, () => byName(findAll('button', getColumnPanel()), name));
 
+/** Types the value, chooses it, or turns the switch on when it is `true`. */
+async function fillInColumn(value: string) {
+  const [, choices] = findAll('.ms-Dropdown', getColumnPanel());
+  const [turnOn] = findAll('[role="switch"]', getColumnPanel());
+  if (choices) await chooseIn('value', () => choices, value);
+  else if (turnOn) await click('value', () => turnOn);
+  else await fill('value', () => findAll('input', getColumnPanel())[0], value);
+}
+
 async function command(name: string) {
   if (name === 'Save and Close') {
     await click('menu of Save', () => findAll('.ms-CommandBar .ms-Button-menuIcon')[0]);
@@ -45,6 +54,7 @@ const steps: Omit<Steps, 'open'> = {
   ...form.steps,
   back: async () => window.history.back(),
   follow: (text) => click(`link ${text}`, () => byName(findAll('a'), text)),
+  chooseArea: (name) => chooseIn('area picker', () => findAll('#AreaSelector')[0], name),
   command,
   listCommand: (name) => click(`command ${name}`, () => byName(getListCommands(), name)),
   chooseView: (name) => chooseIn('view picker', getViewPicker, name),
@@ -61,14 +71,23 @@ const steps: Omit<Steps, 'open'> = {
   filter: async (column, operator, value) => {
     await openColumn(column);
     await chooseIn('operator', () => findAll('.ms-Dropdown', getColumnPanel())[0], operator);
-    if (value) await fill('value', () => findAll('input', getColumnPanel())[0], value);
+    if (value) await fillInColumn(value);
     await pressInColumn('Apply');
   },
   clearFilter: async (column) => {
     await openColumn(column);
     await pressInColumn('Clear');
   },
+  /** The label of a checkbox covers it. */
+  toggle: (label) =>
+    click(`field ${label}`, () =>
+      findAll('.fui-Field label').find((element) => textOf(element) === label),
+    ),
   openTab: (title) => click(`tab ${title}`, () => byName(findAll('[role="tab"]'), title)),
+  createFor: async (label) => {
+    await form.steps.openChoices(label);
+    await click('New', () => byName(findAll('[role="listbox"] button'), 'New'));
+  },
   answer: (button) =>
     click(`button ${button}`, () => byName(findAll('button', getDialog()), button)),
 };

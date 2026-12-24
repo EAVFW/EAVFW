@@ -15,7 +15,7 @@ import Router, { makePublicRouterInstance, useRouter } from 'next/router';
 import type { NextRouter } from 'next/router';
 import { SWRConfig } from 'swr';
 
-import { onPageLoad } from './onPageLoad';
+import { ignoreHeldNavigation, onPageLoad } from './onPageLoad';
 import { ListPage, NewRecordPage, RecordPage } from './pages';
 
 function Page() {
@@ -74,6 +74,7 @@ export function OldApp({ manifest }: { manifest: ManifestDefinition }) {
       }),
     [],
   );
+  useEffect(ignoreHeldNavigation, []);
   return (
     <RouterContext.Provider value={router}>
       <App key={loads} manifest={manifest} />

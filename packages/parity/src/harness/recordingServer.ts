@@ -15,6 +15,8 @@ export interface SentRequest {
 export class RecordingServer {
   private readonly server: MemoryServer;
   private readonly createdIds: string[] = [];
+  /** Whether the last save sent values along that were on the server already. */
+  sentUnchanged = false;
   private pending = 0;
   private changes: SentRequest[] = [];
   private reads: URL[] = [];
@@ -34,7 +36,7 @@ export class RecordingServer {
     try {
       const address = url.pathname.slice(API.length).replace('/records', '').replace(/\/$/, '');
       if (UNCHANGED.includes(init?.method)) this.reads.push(url);
-      else this.note(`${init?.method} ${address}`, init?.body);
+      else await this.note(init?.method ?? '', url.pathname, address, init?.body);
       const response = await this.server.fetch(input, init);
       if (init?.method === 'POST' && response.ok) {
         this.createdIds.push((await response.clone().json()).id);
@@ -79,8 +81,21 @@ export class RecordingServer {
     );
   }
 
-  private note(to: string, body: BodyInit | null | undefined): void {
-    this.changes.push({ to, ...(body ? { body: JSON.parse(String(body)) } : {}) });
+  /** Of a changed record, only what differs from the one on the server. */
+  private async note(method: string, path: string, address: string, body?: BodyInit | null) {
+    const to = `${method} ${address}`;
+    if (!body) {
+      this.changes.push({ to });
+      return;
+    }
+    const values: object = JSON.parse(String(body));
+    const { value: stored = {} } =
+      method === 'PATCH' ? await (await this.server.fetch(path)).json() : {};
+    const isNew = ([name, value]: [string, unknown]) =>
+      JSON.stringify(value) !== JSON.stringify(stored[name]);
+    const changed = Object.entries(values).filter(isNew);
+    this.sentUnchanged = changed.length < Object.keys(values).length;
+    this.changes.push({ to, body: Object.fromEntries(changed) });
   }
 
   private describeUser(): Response {

@@ -25,6 +25,12 @@ const customer = defineEntity('Customer', 'Customers', {
         Notes: { ...place('GENERAL', 'RIGHT'), rows: 4 },
       },
     },
+    Quick: {
+      type: 'Modal',
+      name: 'Quick',
+      layout: { tabs: { GENERAL: tab('General', 'LEFT') } },
+      columns: { Name: place('GENERAL'), City: place('GENERAL') },
+    },
   },
 });
 
@@ -44,6 +50,7 @@ const order = defineEntity('Order', 'Orders', {
       required: true,
       forms: {
         Main: { type: 'Main', name: 'Main', ...place('ORDERS') },
+        Quick: { type: 'Modal' },
       },
     }),
     attribute('Status', status),

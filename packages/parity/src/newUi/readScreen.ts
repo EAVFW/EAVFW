@@ -26,13 +26,12 @@ export const getScope = (): ParentNode => getDialog() ?? getMain();
 const findControl = (label: HTMLLabelElement) =>
   label.control ??
   document.getElementById(label.htmlFor) ??
-  document.querySelector<HTMLElement>(`[aria-labelledby~="${label.id || '-'}"]`) ??
-  label.querySelector('select');
+  document.querySelector<HTMLElement>(`[aria-labelledby~="${label.id || '-'}"]`);
 
 export const getFieldsIn = (scope: ParentNode): Field[] =>
   findAll('label', scope).flatMap((label) => {
     const control = findControl(label as HTMLLabelElement);
-    return control && textOf(label) ? [toField(label, control)] : [];
+    return control && !label.contains(control) && textOf(label) ? [toField(label, control)] : [];
   });
 
 const buttonsIn = (bars: ParentNode[]) => bars.flatMap((bar) => findAll('button', bar));
@@ -57,7 +56,11 @@ const readCells = (row: HTMLElement): string =>
     .join(' | ');
 
 /** Fluent draws the title of a tab twice, to keep its width when it turns bold. */
-export const nameOfTab = (tab: HTMLElement): string => nameOf(tab).replace(/^(.+) \1$/, '$1');
+export const nameOfTab = (tab: HTMLElement): string =>
+  nameOf(tab)
+    .replace('Har fejl', '')
+    .trim()
+    .replace(/^(.+) \1$/, '$1');
 
 const mark = (name: string, isCurrent: boolean): string => (isCurrent ? `> ${name}` : name);
 

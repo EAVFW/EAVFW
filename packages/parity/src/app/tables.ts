@@ -35,3 +35,9 @@ export const makeTables = (): Record<string, IRecord[]> => ({
     makeRow('o3', 'Oven door', 6, { customerid: 'c2', status: 2, received: moment(6) }),
   ],
 });
+
+/** Enough orders for more than one page: `Order 1`, `Order 2` and so on. */
+export const makeOrders = (count: number): IRecord[] =>
+  Array.from({ length: count }, (_, index) =>
+    makeRow(`n${index + 1}`, `Order ${index + 1}`, 1, { customerid: 'c1' }),
+  );

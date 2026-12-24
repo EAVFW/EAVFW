@@ -4,7 +4,7 @@ import { classicPreset } from '@eavfw/core';
 import { KITS, SampleApp } from '@eavfw/showcase/app';
 import type { LoadedKit } from '@eavfw/showcase/app';
 
-import { byName, click, findAll, need, textOf } from '../harness/dom';
+import { byName, click, fill, findAll, need, textOf } from '../harness/dom';
 import { chooseIn, makeFields } from '../harness/fields';
 import type { AppSetup, Driver, RunningUi, Steps } from '../harness/Ui';
 import {
@@ -28,16 +28,24 @@ const form = makeFields(
   () => getFieldsIn(getScope()),
   (control) => textOf(document.getElementById(`${control.id}-errors`)),
 );
-const panel = makeFields(
-  () => getFieldsIn(getColumnPanel()),
-  () => '',
-);
 
 const openColumn = (column: string) =>
   click(`column ${column}`, () => byName(findAll('thead button'), column));
 
 const pressInColumn = (name: string) =>
   click(`button ${name}`, () => byName(findAll('button', getColumnPanel()), name));
+
+const findColumnValue = () =>
+  getFieldsIn(getColumnPanel())[0]?.control ?? findAll('[aria-label="Value"]', getColumnPanel())[0];
+
+/** Types the value, chooses it, or turns the switch on when it is `true`. */
+async function fillInColumn(value: string) {
+  const control = await need('field Value', findColumnValue);
+  if (control.matches('select, [role="combobox"]')) await chooseIn('value', () => control, value);
+  else if (control.matches('[role="switch"], [type="checkbox"]'))
+    await click('value', () => control);
+  else await fill('value', () => control, value);
+}
 
 /** From the menu beside Save when it is there. */
 async function command(name: string) {
@@ -51,6 +59,7 @@ const steps: Omit<Steps, 'open'> = {
   ...form.steps,
   back: async () => window.history.back(),
   follow: (text) => click(`link ${text}`, () => byName(findAll('a'), text)),
+  chooseArea: (name) => chooseIn('area picker', () => getPicker('Område', document), name),
   command,
   listCommand: (name) => click(`command ${name}`, () => byName(getListCommands(), name)),
   chooseView: (name) => chooseIn('view picker', getViewPicker, name),
@@ -68,7 +77,7 @@ const steps: Omit<Steps, 'open'> = {
   filter: async (column, operator, value) => {
     await openColumn(column);
     await chooseIn('condition', () => getPicker('Condition', getColumnPanel()), operator);
-    if (value) await panel.steps.fill('Value', value);
+    if (value) await fillInColumn(value);
     await pressInColumn('Apply');
   },
   clearFilter: async (column) => {
@@ -77,6 +86,10 @@ const steps: Omit<Steps, 'open'> = {
   },
   openTab: (title) =>
     click(`tab ${title}`, () => findAll('[role="tab"]').find((tab) => nameOfTab(tab) === title)),
+  createFor: async (label) => {
+    await form.steps.openChoices(label);
+    await click('New', () => byName(findAll('[role="tabpanel"] button'), 'New'));
+  },
   answer: (button) =>
     click(`button ${button}`, () => byName(findAll('button', getDialog()), button)),
 };

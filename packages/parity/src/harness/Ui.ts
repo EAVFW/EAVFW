@@ -52,6 +52,8 @@ export interface Steps {
   back: () => Promise<void>;
   /** Follows a link by its text: in the navigation, a list or a header. */
   follow: (text: string) => Promise<void>;
+  /** Goes to another part of the app, below the navigation. */
+  chooseArea: (name: string) => Promise<void>;
   command: (name: string) => Promise<void>;
   listCommand: (name: string) => Promise<void>;
   chooseView: (name: string) => Promise<void>;
@@ -68,6 +70,8 @@ export interface Steps {
   toggle: (label: string) => Promise<void>;
   openChoices: (label: string) => Promise<void>;
   choose: (label: string, option: string) => Promise<void>;
+  /** Presses `New` in the choices of a lookup. */
+  createFor: (label: string) => Promise<void>;
   /** Presses a button in the open dialog. */
   answer: (button: string) => Promise<void>;
 }

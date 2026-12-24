@@ -41,7 +41,7 @@ export async function chooseIn(
   const control = await need(what, find);
   if (control instanceof HTMLSelectElement) await userEvent.selectOptions(control, option);
   else {
-    await click(what, () => control);
+    if (getOptions().length === 0) await click(what, () => control);
     await click(`choice ${option}`, () => byName(getOptions(), option));
   }
 }
@@ -75,7 +75,7 @@ export function makeFields(
 
   const openChoices = async (label: string) => {
     const control = await need(`field ${label}`, find(label));
-    if (!(control instanceof HTMLSelectElement)) await userEvent.click(control);
+    if (!(control instanceof HTMLSelectElement)) await click(label, () => control);
   };
 
   return {

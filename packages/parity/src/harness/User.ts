@@ -9,7 +9,11 @@ const WAIT = { timeout: 2000, interval: 25 };
 const STAYS_MS = 60;
 
 /** Someone in front of one of the UIs: the steps, and what they expect to find. */
-export interface User extends Steps {
+export interface User extends Omit<Steps, 'answer' | 'fill'> {
+  /** Presses a button in the open dialog. */
+  answer: (button: string, difference?: Difference<string>) => Promise<void>;
+  /** Types in a field, in the open dialog if there is one. */
+  fill: (label: string, value: string, difference?: Difference<string>) => Promise<void>;
   /**
    * Waits until a part of the screen is as expected, and checks that it stays so.
    *
@@ -21,8 +25,13 @@ export interface User extends Steps {
     expected: Screen[P],
     difference?: Difference<Screen[P]>,
   ) => Promise<void>;
-  /** The changes sent to the server since the last time. */
+  /**
+   * The requests that changed something since the last time. The body of a changed record is what
+   * differs from the record on the server.
+   */
   sends: (expected: SentRequest[], difference?: Difference<SentRequest[]>) => Promise<void>;
+  /** Whether the last save sent values along that nobody had changed. */
+  sendsUnchanged: (expected: boolean, difference?: Difference<boolean>) => Promise<void>;
   /** Filter, order and page of the rows last asked for. */
   reads: (collection: string, expected: string, difference?: Difference<string>) => Promise<void>;
   /** Steps that only the new UI needs. */
@@ -31,6 +40,8 @@ export interface User extends Steps {
 
 export function makeUser(key: UiKey, ui: RunningUi, server: RecordingServer): User {
   const isOld = key === 'old';
+  const pick = <T>(expected: T, difference: Difference<T> | undefined): T =>
+    difference && !isOld ? difference.instead : expected;
 
   async function expectToStay<T>(
     what: string,
@@ -41,7 +52,7 @@ export function makeUser(key: UiKey, ui: RunningUi, server: RecordingServer): Us
     if (difference) {
       expect(difference.instead, `${difference.name} is no difference`).not.toEqual(expected);
     }
-    const wanted = difference && !isOld ? difference.instead : expected;
+    const wanted = pick(expected, difference);
     const check = () => {
       if (server.isBusy) throw new Error('The server is still working');
       expect(read(), what).toEqual(wanted);
@@ -59,12 +70,16 @@ export function makeUser(key: UiKey, ui: RunningUi, server: RecordingServer): Us
 
   return {
     ...ui.steps,
+    answer: (button, difference) => ui.steps.answer(pick(button, difference)),
+    fill: (label, value, difference) => ui.steps.fill(label, pick(value, difference)),
     sees: (part, expected, difference) =>
       expectToStay(part, () => readPart(part), expected, difference),
     sends: async (expected, difference) => {
       await expectToStay('requests', () => server.changesSoFar, expected, difference);
       server.takeChanges();
     },
+    sendsUnchanged: (expected, difference) =>
+      expectToStay('unchanged values', () => server.sentUnchanged, expected, difference),
     reads: (collection, expected, difference) =>
       expectToStay(
         `rows asked for in ${collection}`,

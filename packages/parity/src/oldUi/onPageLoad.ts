@@ -20,3 +20,19 @@ export function onPageLoad(load: (address: string) => void): () => void {
   navigation.addEventListener('navigate', hold);
   return () => navigation.removeEventListener('navigate', hold);
 }
+
+/**
+ * A page with unsaved changes stops the router by throwing. In an app nobody sees that; here it
+ * would fail the test.
+ *
+ * @returns Stops listening.
+ */
+export function ignoreHeldNavigation(): () => void {
+  const ignore = (event: PromiseRejectionEvent) => {
+    if (!String(event.reason).includes('routeChange aborted')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  window.addEventListener('unhandledrejection', ignore, { capture: true });
+  return () => window.removeEventListener('unhandledrejection', ignore, { capture: true });
+}
