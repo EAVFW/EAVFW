@@ -55,6 +55,20 @@ describe('buildNavigation', () => {
     });
   });
 
+  it('takes the title of an item from its place, then from the entity', () => {
+    const locale = { '1033': { displayName: 'Fleet' } };
+    const model = modelOf(
+      entity('Car', {
+        named: at('Work', 'A', 1, { locale, title: 'My cars' }),
+        plural: at('Work', 'A', 2, { locale: { '1033': { pluralName: 'Fleets' } } }),
+        single: at('Work', 'A', 3, { locale }),
+        other: at('Work', 'A', 4, { locale: { '1030': { displayName: 'Flåde' } } }),
+      }),
+    );
+    const [group] = buildNavigation(model, { user: nobody }).groups;
+    expect(group.items.map((item) => item.title)).toEqual(['My cars', 'Fleets', 'Fleet', 'Cars']);
+  });
+
   it('sorts items and takes the title of the group', () => {
     const model = modelOf(
       entity('Boat', at('Work', 'Daily', 2)),

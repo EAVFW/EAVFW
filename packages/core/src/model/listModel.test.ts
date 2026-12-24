@@ -32,6 +32,18 @@ describe('buildListColumns', () => {
     const withView = { ...permission, views: { All: { columns: { Name: {} } } } };
     expect(keysOf(withView as unknown as EntityDefinition, true)).toEqual(['Name']);
   });
+
+  it("takes a title from the view, then the attribute's in the app's language, then its own", () => {
+    const inDanish = { locale: { '1030': { displayName: 'Trin' } }, displayName: 'Step' };
+    const columns = { Name: { displayName: 'Titel' }, Level: inDanish, Description: {} };
+    const titlesOf = (view: object) =>
+      buildListColumns(danishModel, {
+        ...permission,
+        views: { All: { columns: view } },
+      } as unknown as EntityDefinition).map((column) => column.label);
+    expect(titlesOf(columns)).toEqual(['Titel', 'Trin', 'description']);
+    expect(titlesOf({ Name: {} })).toEqual(['Navn']);
+  });
 });
 
 describe('roles', () => {
