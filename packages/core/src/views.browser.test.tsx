@@ -3,10 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { RecordTable } from './components/RecordTable';
-import { useRecordList } from './data/useRecordList';
 import type { Extensions, ListViewProps } from './extensions';
 import { testAppManifest, testRecords, withTask } from './testAppManifest';
-import { button, open, row, server, textbox } from './testPage';
+import { button, open, row, server } from './testPage';
 
 const { views } = testAppManifest.entities.Task;
 const withView = (change: ViewDefinition) =>
@@ -82,28 +81,4 @@ describe('the pages of a view', () => {
     expect(server.lists('Tasks').at(-1)?.has('$top')).toBe(false);
     expect(pager('of 130').elements()).toEqual([]);
   });
-});
-
-it('has a panel for another filter where a link has filtered by an id', async () => {
-  const garden = '0f8fad5b-d9cb-469f-a165-70867728950e';
-  const filters = { 'Project Id': { operator: 'equals', value: garden, isId: true } } as const;
-  function OfGarden() {
-    return (
-      <RecordTable
-        list={useRecordList({ entityName: 'task', viewName: 'All', start: { filters } })}
-        fillsHeight={false}
-      />
-    );
-  }
-  await open('/task', {
-    extensions: { views: { OfGarden } },
-    manifest: withView({ control: 'OfGarden' }),
-  });
-  const asked = () => server.lists('Tasks').at(-1)?.get('$filter');
-  await expect.poll(asked).toBe(`projectid eq ${garden}`);
-  await button('Filter Project Id').click();
-  await expect.element(textbox('Value')).toHaveValue('');
-  await textbox('Value').fill('House');
-  await button('Apply').click();
-  await expect.poll(asked).toBe("contains(project/name,'House')");
 });

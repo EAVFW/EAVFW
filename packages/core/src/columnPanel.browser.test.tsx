@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { testAppManifest, withTask } from './testAppManifest';
+import { RecordTable } from './components/RecordTable';
+import { useRecordList } from './data/useRecordList';
+import { testAppManifest, withTask, withTaskView } from './testAppManifest';
 import { dialog, open, PRESETS, row, server } from './testPage';
 
 const { attributes } = testAppManifest.entities.Task;
@@ -69,4 +71,25 @@ describe.each(PRESETS)('the column panel with the %s preset', (_, preset) => {
     await expect.poll(lastFilter).toBe("contains(name,'Task')");
     await expect.element(panel).not.toBeInTheDocument();
   });
+});
+
+it('starts afresh where a link has filtered by an id', async () => {
+  const garden = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  const filters = { 'Project Id': { operator: 'equals', value: garden, isId: true } } as const;
+  function OfGarden() {
+    const list = useRecordList({ entityName: 'task', start: { filters } });
+    return <RecordTable list={list} fillsHeight={false} />;
+  }
+  await open('/task', {
+    extensions: { views: { OfGarden } },
+    manifest: withTaskView({ control: 'OfGarden' }),
+  });
+  // The page around it asks too, without a filter.
+  const asked = () => server.lists('Tasks').map((query) => query.get('$filter'));
+  await expect.poll(asked).toContain(`projectid eq ${garden}`);
+  await openPanel('Project');
+  await expect.element(value).toHaveValue('');
+  await value.fill('House');
+  await apply.click();
+  await expect.poll(asked).toContain("contains(project/name,'House')");
 });
