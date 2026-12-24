@@ -118,19 +118,24 @@ export const testAppManifest = {
   },
 } as unknown as ManifestDefinition;
 
-const { Project } = testAppManifest.entities;
+/** The same with something changed in some of its entities. */
+export const withEntities = (
+  changes: Record<string, object>,
+  { entities, ...rest }: ManifestDefinition = testAppManifest,
+): ManifestDefinition => ({
+  ...rest,
+  entities: {
+    ...entities,
+    ...Object.fromEntries(
+      Object.entries(changes).map(([key, change]) => [key, { ...entities[key], ...change }]),
+    ),
+  },
+});
 
 /** The same with projects in an area of their own, `Office`. */
-export const twoAreaManifest = {
-  ...testAppManifest,
-  entities: {
-    ...testAppManifest.entities,
-    Project: {
-      ...Project,
-      sitemap: { app: 'DefaultApp', area: 'Office', group: 'Planning', order: 9 },
-    },
-  },
-} as unknown as ManifestDefinition;
+export const twoAreaManifest = withEntities({
+  Project: { sitemap: { app: 'DefaultApp', area: 'Office', group: 'Planning', order: 9 } },
+});
 
 const project = (id: string, title: string) => ({ id, name: title });
 

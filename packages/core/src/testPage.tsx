@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
-import { classicPreset } from './preset';
+import { classicPreset, modernPreset } from './preset';
 import { TestApp, TestServer } from './testApp';
 import type { TestAppProps } from './testApp';
 import { testAppManifest, testRecords } from './testAppManifest';
@@ -35,6 +35,12 @@ export const open = (start: string, props: Partial<TestAppProps> = {}) =>
   );
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** For what must be the same in both. */
+export const PRESETS = [
+  ['classic', classicPreset],
+  ['modern', modernPreset],
+] as const;
+
 
 export const button = (name: string) => page.getByRole('button', { name, exact: true });
 export const textbox = (name: string) => page.getByRole('textbox', { name });
