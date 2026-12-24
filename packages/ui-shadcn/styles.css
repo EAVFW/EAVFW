@@ -90,23 +90,24 @@
 }
 
 /* The part of Tailwind's reset the components rely on, kept inside the kit.
-   :where() has no specificity, so every utility wins over it. */
-:where(.eavfw-shadcn) :where(*, *::before, *::after) {
+   One class: enough to win over an app's own reset of `div`, `textarea` and the like, and still
+   less than every utility, which has two. */
+.eavfw-shadcn :where(*) {
   box-sizing: border-box;
   border: 0 solid hsl(var(--border));
 }
-:where(.eavfw-shadcn) :where(h1, h2, p) {
+.eavfw-shadcn :where(h1, h2, p) {
   margin: 0;
   font-size: inherit;
   font-weight: inherit;
 }
-:where(.eavfw-shadcn) :where(button, input, select, textarea) {
+.eavfw-shadcn :where(button, input, select, textarea) {
   margin: 0;
   padding: 0;
   background: transparent;
   color: inherit;
   font: inherit;
 }
-:where(.eavfw-shadcn) :where(table) {
+.eavfw-shadcn :where(table) {
   border-collapse: collapse;
 }
