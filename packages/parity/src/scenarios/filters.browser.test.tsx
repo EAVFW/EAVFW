@@ -1,10 +1,7 @@
+import { CHAIN, DOOR, PADS } from '../app/shownRows';
 import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
 import type { User } from '../harness/User';
-
-const CHAIN = 'New chain | Birch Bikes | Åben | 04-03-2026 09:30:00 | 249.5 | true';
-const PADS = 'Brake pads | Birch Bikes | Klar |  | 180 | ';
-const DOOR = 'Oven door | Alder Inn | Closed | 06-03-2026 09:30:00 |  | ';
 
 const readsOrders = (user: User, filter: string) =>
   user.reads('Orders', `$filter=${filter}&$top=100&$skip=0`);

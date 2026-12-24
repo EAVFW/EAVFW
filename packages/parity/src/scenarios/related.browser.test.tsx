@@ -1,8 +1,6 @@
+import { CHAIN, PADS } from '../app/shownRows';
 import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
-
-const CHAIN = 'New chain | Birch Bikes | Åben | 04-03-2026 09:30:00 | 249.5 | true';
-const PADS = 'Brake pads | Birch Bikes | Klar |  | 180 | ';
 
 describeParity([
   {

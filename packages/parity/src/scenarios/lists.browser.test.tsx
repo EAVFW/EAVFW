@@ -1,11 +1,9 @@
+import { CHAIN, DOOR, PADS } from '../app/shownRows';
+import { makeOrders, makeTables } from '../app/tables';
 import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
-import { makeOrders, makeTables } from '../app/tables';
 
 const COLUMNS = ['Name', 'Customer', 'Status', 'Received', 'Price', 'Paid'];
-const CHAIN = 'New chain | Birch Bikes | Åben | 04-03-2026 09:30:00 | 249.5 | true';
-const PADS = 'Brake pads | Birch Bikes | Klar |  | 180 | ';
-const DOOR = 'Oven door | Alder Inn | Closed | 06-03-2026 09:30:00 |  | ';
 
 describeParity([
   {
