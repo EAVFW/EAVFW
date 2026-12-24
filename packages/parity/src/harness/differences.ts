@@ -49,6 +49,19 @@ export const DIFFERENCES = {
   deleteAsksFirst: 'Delete cannot be undone, so the new UI asks before it sends anything.',
   buttonsRunTheirWorkflow:
     'A button of a wizard that names a workflow runs that one in place of the one of its step.',
+  deleteAsksFirst: 'Delete cannot be undone, so the new UI asks before it sends anything.',
+} as const;
+
+/**
+ * What `@eavfw/apps` works out in an expression engine that each app brings along. It is not in this
+ * repository, so these are held to the definition of the language, in tests of the new UI alone.
+ */
+export const TESTED_IN_NEW_UI_ALONE = {
+  'src/expressions/functions/functions.test.ts':
+    'What the functions of expressions return, for texts, lists, numbers and base64.',
+  'src/rules/findWarnings.test.ts': 'Which warnings there are about a value.',
+  'src/formRules.browser.test.tsx':
+    'Labels made by an expression, warnings at a field, and errors once the user has left it.',
   lastWordsAreShown: 'What the last workflow of a wizard says is shown when the wizard has closed.',
 } as const;
 
