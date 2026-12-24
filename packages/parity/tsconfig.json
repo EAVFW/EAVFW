@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.next.json",
+  "compilerOptions": {
+    "paths": {
+      "@eavfw/apps": ["./src/oldUi/types/apps.d.ts"],
+      "@eavfw/next": ["./src/oldUi/types/next.d.ts"]
+    }
+  },
+  "include": ["src/**/*"]
+}

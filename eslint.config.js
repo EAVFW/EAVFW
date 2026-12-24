@@ -6,7 +6,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 /* Rules for the new packages (ADR-0007) */
 
 const NEW_FILES = [
-  'packages/{core,ui-fluent,ui-shadcn,kit-contract,showcase}/**/*.{ts,tsx}',
+  'packages/{core,ui-fluent,ui-shadcn,kit-contract,showcase,parity}/**/*.{ts,tsx}',
   'eslint.config.test.ts',
 ];
 
@@ -102,7 +102,7 @@ const newPackages = [
   },
   {
     files: ['**/*.test.{ts,tsx}', '**/testPage.tsx'],
-    ignores: ['packages/!(core|ui-fluent|ui-shadcn|kit-contract|showcase)/**'],
+    ignores: ['packages/!(core|ui-fluent|ui-shadcn|kit-contract|showcase|parity)/**'],
     rules: { ...errorOn(noDefaultExport, noModuleState), 'max-lines-per-function': 'off' },
   },
   {

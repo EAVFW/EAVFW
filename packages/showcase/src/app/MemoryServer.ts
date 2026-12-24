@@ -5,7 +5,7 @@ type Row = IRecord & Record<string, unknown>;
 type Tables = Record<string, IRecord[]>;
 
 const CLAUSE =
-  /contains\(([\w/]+),'((?:[^']|'')*)'\)|([\w/]+) (eq|ne|ge|lt) (?:'((?:[^']|'')*)'|([^\s()]+))/g;
+  /contains\(([\w/]+), ?'((?:[^']|'')*)'\)|([\w/]+) (eq|ne|ge|lt) (?:'((?:[^']|'')*)'|([^\s()]+))/g;
 
 const reply = (status: number, body: unknown = {}): Response =>
   new Response(JSON.stringify(body), { status });
@@ -100,8 +100,8 @@ export class MemoryServer {
   private withRelated(collection: string, values: object): Record<string, unknown> {
     const row = { ...values } as Record<string, unknown>;
     for (const { logicalName, target } of this.lookups(collection)) {
-      const related = row[getNavigationName(logicalName)];
-      if (related) row[logicalName] = this.create(target, related);
+      const related = row[getNavigationName(logicalName)] as Row | null | undefined;
+      if (related && !related.id) row[logicalName] = this.create(target, related);
     }
     return row;
   }
@@ -112,8 +112,8 @@ export class MemoryServer {
       (row) => row.id !== id && row.name !== undefined && row.name === values.name,
     );
     const related = this.lookups(collection).flatMap(({ logicalName, target }) => {
-      const draft = values[getNavigationName(logicalName)];
-      return draft ? this.findErrors(target, draft as Record<string, unknown>) : [];
+      const draft = values[getNavigationName(logicalName)] as Record<string, unknown> | undefined;
+      return draft && !draft.id ? this.findErrors(target, draft) : [];
     });
     if (!isTaken) return related;
     const place = { EntityCollectionSchemaName: collection, AttributeSchemaName: 'name' };
@@ -130,15 +130,18 @@ export class MemoryServer {
     }, 0);
   }
 
-  /** The record with the records its lookups point at. */
+  /** The record with its kind, and with the records its lookups point at. */
   private expand(collection: string, record: IRecord): Row {
-    const row = { ...record } as Row;
+    const row = this.withKind(collection, record);
     for (const { logicalName, target } of this.lookups(collection)) {
-      row[getNavigationName(logicalName)] = this.tables[target]?.find(
-        ({ id }) => id === row[logicalName],
-      );
+      const related = this.tables[target]?.find(({ id }) => id === row[logicalName]);
+      row[getNavigationName(logicalName)] = related && this.withKind(target, related);
     }
     return row;
+  }
+
+  private withKind(collection: string, record: IRecord): Row {
+    return { ...record, $type: this.model.getByCollection(collection)?.logicalName } as Row;
   }
 
   private lookups(collection: string): Array<{ logicalName: string; target: string }> {

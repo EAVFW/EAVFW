@@ -1,0 +1,117 @@
+import { userEvent } from 'vitest/browser';
+import { cleanup, render } from 'vitest-browser-react';
+import { classicPreset } from '@eavfw/core';
+import { KITS, SampleApp } from '@eavfw/showcase/app';
+import type { LoadedKit } from '@eavfw/showcase/app';
+
+import { byName, click, findAll, need, textOf } from '../harness/dom';
+import { chooseIn, makeFields } from '../harness/fields';
+import type { AppSetup, Driver, RunningUi, Steps } from '../harness/Ui';
+import {
+  getColumnPanel,
+  getCommands,
+  getDialog,
+  getFieldsIn,
+  getListCommands,
+  getPicker,
+  getRow,
+  getScope,
+  getViewPicker,
+  nameOfTab,
+  read,
+  SAVE_MENU,
+} from './readScreen';
+
+const CHECKBOX = '[type="checkbox"], [role="checkbox"]';
+
+const form = makeFields(
+  () => getFieldsIn(getScope()),
+  (control) => textOf(document.getElementById(`${control.id}-errors`)),
+);
+const panel = makeFields(
+  () => getFieldsIn(getColumnPanel()),
+  () => '',
+);
+
+const openColumn = (column: string) =>
+  click(`column ${column}`, () => byName(findAll('thead button'), column));
+
+const pressInColumn = (name: string) =>
+  click(`button ${name}`, () => byName(findAll('button', getColumnPanel()), name));
+
+/** From the menu beside Save when it is there. */
+async function command(name: string) {
+  if (name === 'Save and Close') {
+    await click('menu of Save', () => byName(getCommands(), SAVE_MENU));
+    await click(name, () => byName(findAll('[role="menuitem"]'), name));
+  } else await click(`command ${name}`, () => byName(getCommands(), name));
+}
+
+const steps: Omit<Steps, 'open'> = {
+  ...form.steps,
+  back: async () => window.history.back(),
+  follow: (text) => click(`link ${text}`, () => byName(findAll('a'), text)),
+  command,
+  listCommand: (name) => click(`command ${name}`, () => byName(getListCommands(), name)),
+  chooseView: (name) => chooseIn('view picker', getViewPicker, name),
+  openRow: async (text) => {
+    const row = await need(`row ${text}`, () => getRow(text));
+    row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  },
+  selectRow: (text) => click(`row ${text}`, () => getRow(text)?.querySelector(CHECKBOX)),
+  nextPage: () => click('next page', () => byName(findAll('button'), 'Next page')),
+  sort: async (column, direction) => {
+    await openColumn(column);
+    await pressInColumn(direction);
+    await userEvent.keyboard('{Escape}');
+  },
+  filter: async (column, operator, value) => {
+    await openColumn(column);
+    await chooseIn('condition', () => getPicker('Condition', getColumnPanel()), operator);
+    if (value) await panel.steps.fill('Value', value);
+    await pressInColumn('Apply');
+  },
+  clearFilter: async (column) => {
+    await openColumn(column);
+    await pressInColumn('Clear');
+  },
+  openTab: (title) =>
+    click(`tab ${title}`, () => findAll('[role="tab"]').find((tab) => nameOfTab(tab) === title)),
+  answer: (button) =>
+    click(`button ${button}`, () => byName(findAll('button', getDialog()), button)),
+};
+
+function start(setup: AppSetup, loaded: LoadedKit): RunningUi {
+  const open = async (place: string) => {
+    await cleanup();
+    window.history.pushState(null, '', `#/${place}`);
+    await render(
+      <SampleApp
+        loaded={loaded}
+        preset={classicPreset}
+        theme="light"
+        manifest={setup.manifest}
+        appName="Workshop"
+        logo={null}
+        roles={setup.roles}
+        controls={setup.controls}
+      />,
+    );
+  };
+  return { steps: { ...steps, open }, read: { ...read, ...form.read } };
+}
+
+/** The new UI in one of its kits, with the habits of apps built on `@eavfw/apps`. */
+export function makeNewUi(key: 'fluent' | 'shadcn'): Driver {
+  let loaded: LoadedKit | undefined;
+  return {
+    key,
+    load: async () => {
+      loaded = await KITS.find((kit) => kit.key === key)?.load();
+    },
+    start: (setup) => {
+      if (!loaded) throw new Error('Load the kit first');
+      return start(setup, loaded);
+    },
+  };
+}

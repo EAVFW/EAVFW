@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const packages = join(__dirname, '../..');
 const kits = readdirSync(packages).filter((name) => name.startsWith('ui-'));
-const newPackages = ['core', ...kits, 'kit-contract', 'showcase'];
+const newPackages = ['core', ...kits, 'kit-contract', 'showcase', 'parity'];
 
 function filesIn(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true })

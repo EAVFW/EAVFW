@@ -1,0 +1,22 @@
+{
+  "name": "@eavfw/parity",
+  "description": "Scenarios that run in @eavfw/apps and in every UI kit",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@eavfw/apps": "*",
+    "@eavfw/core": "*",
+    "@eavfw/manifest": "*",
+    "@eavfw/next": "*",
+    "@eavfw/showcase": "*",
+    "@fluentui/react": "^8.118.7",
+    "@fluentui/react-components": "^9.54.0",
+    "next": "^14.2.4",
+    "react": "^18.2.0",
+    "swr": "^2.2.5",
+    "vitest": "4.0.18",
+    "vitest-browser-react": "^2.3.0"
+  }
+}

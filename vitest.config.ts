@@ -4,6 +4,9 @@ import { defineConfig } from 'vitest/config';
 
 /** Path of a Chromium to use instead of the one Playwright installs. */
 const executablePath = process.env.EAVFW_CHROMIUM || undefined;
+const gridViewerCss = fileURLToPath(
+  new URL('packages/parity/src/oldUi/gridViewer.module.css', import.meta.url),
+);
 
 export default defineConfig({
   test: {
@@ -25,8 +28,20 @@ export default defineConfig({
           // The example's router ends its addresses with a slash, as the template's apps do.
           'process.env.__NEXT_TRAILING_SLASH': 'true',
         },
+        // Sass is not installed here, so the one stylesheet of `@eavfw/apps` that needs it is CSS.
+        resolve: {
+          alias: [
+            { find: /^.*\/ModelDrivenGridViewer\.module\.scss$/, replacement: gridViewerCss },
+          ],
+        },
         // Not found by the scan; found late, it reloads the page in the middle of a test.
-        optimizeDeps: { include: ['react/jsx-dev-runtime', 'next/router'] },
+        optimizeDeps: {
+          include: [
+            'react/jsx-dev-runtime',
+            'next/router',
+            'next/dist/shared/lib/router-context.shared-runtime',
+          ],
+        },
         // Tailwind for the shadcn kit's styles.
         css: { postcss: fileURLToPath(new URL('packages/showcase', import.meta.url)) },
         test: {
