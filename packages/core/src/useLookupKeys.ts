@@ -89,6 +89,8 @@ export function useLookupKeys(lookup: LookupFieldProps) {
       id: optionId(option),
       role: 'option',
       'aria-selected': option.id === lookup.value,
+      // Focus stays in the field, or leaving it would close the list before the click.
+      onMouseDown: (event: MouseEvent) => event.preventDefault(),
       onClick: () => onSelect(option),
     }),
     active,

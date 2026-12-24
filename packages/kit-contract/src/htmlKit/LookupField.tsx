@@ -30,12 +30,7 @@ function LookupList({ keys, options, isLoading, texts }: LookupFieldProps & { ke
     <div>
       <ul {...keys.listProps}>
         {options.map((option) => (
-          <li
-            key={option.id}
-            {...keys.optionProps(option)}
-            data-active={option === keys.active}
-            onMouseDown={(event) => event.preventDefault()}
-          >
+          <li key={option.id} {...keys.optionProps(option)} data-active={option === keys.active}>
             {option.label}
           </li>
         ))}
