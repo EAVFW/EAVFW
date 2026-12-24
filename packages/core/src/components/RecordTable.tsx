@@ -119,8 +119,8 @@ function ListPager({ list }: { list: RecordListState }) {
   const words = texts.commands;
   const first = page * pageSize;
   const summary = words.pageSummary(
-    total === 0 ? 0 : first + 1,
-    Math.min(first + records.length, total),
+    records.length === 0 ? 0 : first + 1,
+    records.length === 0 ? 0 : Math.min(first + records.length, total),
     total,
     list.selectedIds.length,
   );

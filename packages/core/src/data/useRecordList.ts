@@ -96,7 +96,8 @@ export function useRecordList(options: RecordListOptions) {
     isHidden ? null : `${url}?${buildQuery(page).rows}`,
     swr,
   );
-  const records = rows.data?.items ?? NO_RECORDS;
+  // `keepPreviousData` still holds the page before one that failed.
+  const records = (!rows.error && rows.data?.items) || NO_RECORDS;
 
   return {
     entity,
