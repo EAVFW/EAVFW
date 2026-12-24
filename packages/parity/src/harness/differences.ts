@@ -62,7 +62,8 @@ export const TESTED_IN_NEW_UI_ALONE = {
     'What the functions of expressions return, for texts, lists, numbers and base64.',
   'src/rules/findWarnings.test.ts': 'Which warnings there are about a value.',
   'src/formRules.browser.test.tsx':
-    'Labels made by an expression, warnings at a field, and errors once the user has left it.',
+    'Labels made by an expression, warnings at a field, and errors once the user has left it. ' +
+    'Help that is kept in records. A field in two places, which takes columns in a section.',
   'src/layouts.browser.test.tsx':
     'What is around a page, the page of an area, the choice of an app, and waiting for the user.',
 } as const;
