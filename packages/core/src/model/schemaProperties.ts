@@ -78,7 +78,8 @@ function resolve(property: Property, definitions: Definitions, outer: string[]):
   if ($ref) {
     const name = $ref.split('/').at(-1) ?? '';
     const target = definitions[name];
-    if (!target || outer.includes(name)) return own;
+    // Without its type it would be taken for a text.
+    if (!target || outer.includes(name)) return { ...own, type: target?.type ?? 'object' };
     return resolve({ ...target, ...own }, definitions, [...outer, name]);
   }
   const only = getOnlyChoice(property);

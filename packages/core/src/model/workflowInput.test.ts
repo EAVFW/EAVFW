@@ -135,7 +135,15 @@ describe('an object with fields of its own', () => {
       ['From', 'group'],
       ['stops', 'list'],
     ]);
-    expect(fields[1].parts?.map(({ logicalName }) => logicalName)).toEqual(['city', 'near']);
+    expect(fields[1].parts?.map(({ logicalName, kind }) => [logicalName, kind])).toEqual([
+      ['city', 'text'],
+      ['near', 'unsupported'],
+    ]);
+  });
+
+  it('is no text when what it points at is not in the schema', () => {
+    const { fields } = readSchema({ properties: { from: { $ref: '#/definitions/Place' } } });
+    expect(fields[0].kind).toBe('unsupported');
   });
 
   it('is locked with all that is in it', () => {
