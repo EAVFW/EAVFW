@@ -38,22 +38,21 @@ export function useRecordValues(options: RecordValuesOptions) {
     return { ...start, ...defaults };
   }, [model, entity, savedId, record, address, entries, scope, defaults]);
 
-  const { edits, change, getNewest } = useEdits();
+  const editsState = useEdits();
+  const { edits, getNewest } = editsState;
   const values = useMemo<Values>(
     () => ({ ...initial, ...edits.changes }),
     [initial, edits.changes],
   );
   return {
     ...loaded,
+    ...editsState,
     savedId,
     createdId,
     setCreatedId,
     initial,
     /** As drawn. */
     values,
-    edits,
-    change,
-    getNewest,
     /** With changes made since the page was drawn. */
     getNewestValues: (): Values => ({ ...initial, ...getNewest().changes }),
   };

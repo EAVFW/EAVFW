@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { danishModel, permission, rolePermission } from '../model/testManifest';
-import { dropSaved, editField, editLookupDraft, getLookupDraft, NO_EDITS } from './formEdits';
+import {
+  dropSaved,
+  editField,
+  editLookupDraft,
+  getLookupDraft,
+  NO_EDITS,
+  undoEdits,
+} from './formEdits';
 
 const name = danishModel.field('Name', permission.attributes.Name);
 const amount = { ...name, logicalName: 'amount', kind: 'decimal' as const };
@@ -45,6 +52,33 @@ describe('a new record in a lookup', () => {
 
   it('is not the same as the loaded record behind the id', () => {
     expect(getLookupDraft({ permission: { id: 'p1', name: 'A' } }, lookup)).toBeNull();
+  });
+});
+
+describe('undoEdits', () => {
+  const rows = [{ id: 'r1', boatid: 'b2' }];
+  const before = { changes: { name: 'A', rows, amount: 1 }, typed: { amount: '1,' } };
+  const after = { changes: { name: 'A', rows: [], 'rows@deleted': ['r1'] }, typed: {} };
+  const undo = { before, after, saved: null };
+
+  it('puts back what was changed, and leaves later changes alone', () => {
+    expect(undoEdits(after, undo)).toEqual(before);
+    const now = { ...after, changes: { ...after.changes, name: 'B' } };
+    expect(undoEdits(now, undo)).toEqual({
+      ...before,
+      changes: { ...before.changes, name: 'B' },
+    });
+  });
+
+  it('is too late when the same has been changed again, or saved', () => {
+    const again = { ...after, changes: { ...after.changes, rows: [{ boatid: 'b3' }] } };
+    expect(undoEdits(again, undo)).toBeNull();
+    expect(undoEdits(NO_EDITS, undo)).toBeNull();
+  });
+
+  it('makes no change of what was saved meanwhile', () => {
+    const saved = { changes: { rows: structuredClone(rows) }, typed: {} };
+    expect(undoEdits(after, { ...undo, saved })?.changes).toEqual({ name: 'A', amount: 1 });
   });
 });
 

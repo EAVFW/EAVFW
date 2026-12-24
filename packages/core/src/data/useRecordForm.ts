@@ -7,7 +7,6 @@ import { getFields, getFormName } from '../model/formModel';
 import { getRowCollections, isRowsName } from '../model/rowNames';
 import type { FormModel, Settings, TabModel } from '../model/types';
 import { getEditActions } from './editActions';
-import { dropSaved } from './formEdits';
 import { NO_VALUES } from './objects';
 import { saveRecord } from './saveRecord';
 import type { SaveResult } from './saveRecord';
@@ -132,7 +131,7 @@ export function useRecordForm(options: RecordFormOptions) {
       }
       void recordValues.showSaved(result.id, sentValues);
       if (!recordId) recordValues.setCreatedId(result.id);
-      change((now) => dropSaved(now, sent, initial, (name) => isRowsName(model, entity, name)));
+      recordValues.forgetSaved(sent, initial, (name) => isRowsName(model, entity, name));
       await recordValues.reloadLists(getRowCollections(model, entity, Object.keys(sent.changes)));
       setOutcome('saved');
       return result;
@@ -164,6 +163,8 @@ export function useRecordForm(options: RecordFormOptions) {
     /** Numbers as typed. */
     typed: edits.typed,
     ...actions,
+    /** See `EditsState`. */
+    changeForNow: recordValues.changeForNow,
     /**
      * Marks what is missing or wrong, and returns it. Null when nothing is. Saving checks by itself.
      * Give some tabs to check only those.

@@ -5,7 +5,7 @@ import type { EntityModel } from '../model/EntityModel';
 import { parseNumber } from '../model/numberText';
 import type { FieldModel } from '../model/types';
 import { isNumber } from '../rules/limits';
-import { isObject, omit } from './objects';
+import { isObject, omit, pick } from './objects';
 import { isSameValue } from './values';
 import type { Values } from './values';
 
@@ -98,6 +98,33 @@ const getUnsent = (rows: unknown[], sent: unknown[]): unknown[] =>
  */
 export const isDraftSent = (draft: Values | null, stored: Values | null, isSaving: boolean) =>
   draft !== null && (isSaving || draft === stored);
+
+export interface Undo {
+  before: FormEdits;
+  after: FormEdits;
+  /** What a save has sent since, when it went well. */
+  saved: FormEdits | null;
+}
+
+/**
+ * Takes one change back and leaves the others alone. What has been saved since is no change.
+ *
+ * @returns Null when what it changed has been changed again, or saved.
+ */
+export function undoEdits(now: FormEdits, { before, after, saved }: Undo): FormEdits | null {
+  const isLike = (one: Values, other: Values) => (name: string) =>
+    name in one === name in other && isSame(one[name], other[name]);
+  const names = Object.keys({ ...before.changes, ...after.changes }).filter(
+    (name) => !isLike(before.changes, after.changes)(name),
+  );
+  if (!names.every(isLike(now.changes, after.changes))) return null;
+  const isSaved = isLike(saved?.changes ?? {}, before.changes);
+  const back = names.filter((name) => name in before.changes && !isSaved(name));
+  return {
+    changes: { ...omit(now.changes, ...names), ...pick(before.changes, back) },
+    typed: { ...omit(now.typed, ...names), ...pick(before.typed, back) },
+  };
+}
 
 /**
  * After a save: keep what the user changed while it was running. What was changed back is a change

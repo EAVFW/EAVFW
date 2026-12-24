@@ -29,6 +29,7 @@ export function LookupControl({ entityName, field, state, shared }: LookupContro
       canCreate={field.settings.disableCreate !== true}
       formNames={getDialogFormNames(model.get(entityName), field.attribute)}
       onDraft={(draft) => state.setDraft(field, draft)}
+      changeForNow={state.changeForNow}
     />
   );
 }

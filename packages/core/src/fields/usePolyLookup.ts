@@ -61,13 +61,13 @@ export function usePolyLookup(field: FieldModel, form: RecordFormState): PolyLoo
     choose: (id) => {
       if (!target) return;
       setChosen(target.logicalName);
-      setPicked({ id, kind: target.logicalName });
-      form.setValues(choosePolyRecord(field, form.values, target, id));
+      if (id) setPicked({ id, kind: target.logicalName });
+      form.setValues(choosePolyRecord(field, form.getNewRecord(), target, id));
     },
     setDraft: (draft) => {
       if (!target) return;
       setChosen(target.logicalName);
-      form.setValues(choosePolyDraft(field, form.values, target, draft));
+      form.setValues(choosePolyDraft(field, form.getNewRecord(), target, draft));
     },
   };
 }

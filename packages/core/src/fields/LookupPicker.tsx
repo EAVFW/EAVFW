@@ -3,6 +3,7 @@ import type { IRecord } from '@eavfw/manifest';
 
 import { RecordDialog } from '../components/RecordDialog';
 import { useLookup } from '../data/useLookup';
+import type { RecordFormState } from '../data/useRecordForm';
 import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
 import type { FieldProps, LookupOption } from '../kit';
@@ -27,6 +28,12 @@ export interface LookupPickerProps extends FieldProps<string> {
   /** Forms a new record can be made with. Leave empty for the entity's first form. */
   formNames: string[];
   onDraft: (draft: Values) => void;
+  changeForNow: RecordFormState['changeForNow'];
+}
+
+/** What the field pointed at before its name was erased. */
+interface Erased extends Pick<LookupPickerProps, 'value' | 'draft'> {
+  undo: () => boolean;
 }
 
 /** Where the making of a new record has come to. */
@@ -35,41 +42,48 @@ type Creation = 'none' | 'choosingForm' | { formName: string | undefined };
 /** Search, choose or clear a record, open it, or make a new one that is saved with this one. */
 export function LookupPicker(props: LookupPickerProps) {
   const { entityName, record, draft, filter, canCreate, formNames, onDraft, ...rest } = props;
-  const { isLinkHidden, ...field } = rest;
+  const { isLinkHidden, changeForNow, ...field } = rest;
   const { kit, model, texts } = useEav();
   const entity = model.get(entityName);
   const [creation, setCreation] = useState<Creation>('none');
   const id = draft ? null : field.value;
   const lookup = useLookup({ entityName, selectedId: id, selectedRecord: record, filter });
 
-  /** What the field pointed at before its name was erased. */
-  const [erased, setErased] = useState<Pick<LookupPickerProps, 'value' | 'draft'> | null>(null);
+  const [erased, setErased] = useState<Erased | null>(null);
   const undoErase = () => {
-    if (erased?.draft) onDraft(erased.draft);
-    else if (erased) field.onChange(erased.value);
+    if (erased && !erased.undo()) {
+      if (erased.draft) onDraft(erased.draft);
+      else field.onChange(erased.value);
+    }
     setErased(null);
   };
   const search = (text: string) => {
     lookup.setSearch(text);
     if (text.trim() !== '') undoErase();
     else if (!erased && (id !== null || draft)) {
-      setErased({ value: id, draft });
-      field.onChange(null);
+      const undo = changeForNow(() => field.onChange(null));
+      setErased({ value: id, draft, undo });
     }
   };
   const close = () => {
     undoErase();
     lookup.setIsOpen(false);
   };
-  const choose = (option: LookupOption | null) => {
-    if (option) lookup.remember(option);
+  /** What is chosen takes the place of what was erased. */
+  const choose = (option: LookupOption) => {
+    undoErase();
+    lookup.remember(option);
+    lookup.setIsOpen(false);
+    field.onChange(option.id);
+  };
+  const clear = () => {
+    if (!erased) field.onChange(null);
     setErased(null);
     lookup.setIsOpen(false);
-    field.onChange(option?.id ?? null);
   };
   /** An erased name clears the field, and does so at once. Anything else that was not chosen is forgotten. */
   const leave = () => {
-    if (lookup.search?.trim() === '') choose(null);
+    if (lookup.search?.trim() === '') clear();
     else close();
   };
   const create = () => {
@@ -93,7 +107,7 @@ export function LookupPicker(props: LookupPickerProps) {
         onLeave={leave}
         search={lookup.search}
         onSearch={search}
-        onSelect={choose}
+        onSelect={(option) => (option ? choose(option) : clear())}
         onCreate={canCreate ? create : null}
         texts={{
           search: texts.search(model.title(entity, true)),

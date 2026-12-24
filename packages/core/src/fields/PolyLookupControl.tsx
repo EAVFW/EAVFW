@@ -51,6 +51,7 @@ export function PolyLookupControl({ field, state, shared }: FieldControlProps<st
           canCreate={field.settings.disableCreate !== true}
           formNames={getDialogFormNames(model.get(entityName), field.attribute)}
           onDraft={poly.setDraft}
+          changeForNow={state.changeForNow}
         />
       </kit.Stack>
     </kit.FieldFrame>
