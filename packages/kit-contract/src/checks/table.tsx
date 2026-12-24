@@ -128,11 +128,21 @@ const gestureChecks: Check[] = [
         [{ kind: 'all' }],
         [{ kind: 'clear' }],
       ]);
+    },
+  },
+  {
+    name: 'opens its rows when nothing can be selected',
+    run: async ({ show, callsTo }) => {
       await show('Kun visning');
       expect(
         page.getByRole('checkbox').elements(),
         'a table without selection has checkboxes',
       ).toEqual([]);
+      await cell('Reol 4').dblClick();
+      expect(callsTo('onOpen'), 'a table without selection does not open its rows').toEqual([
+        ['4'],
+      ]);
+      expect(callsTo('onGesture'), 'a table without selection selects').toEqual([]);
     },
   },
 ];

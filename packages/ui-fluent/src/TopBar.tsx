@@ -59,6 +59,7 @@ const useStyles = makeStyles({
     textDecorationLine: 'none',
     ':hover': { textDecorationLine: 'underline' },
   },
+  name: { ...typographyStyles.body2, margin: 0, overflowWrap: 'anywhere' },
   roles: {
     ...typographyStyles.body2,
     margin: '20px 0 0',
@@ -155,6 +156,7 @@ function Profile({ user, texts, isAtEnd }: ProfileProps) {
                 <a href={user.signOutHref} className={styles.signOut}>
                   {texts.signOut}
                 </a>
+                <p className={styles.name}>{user.name}</p>
                 {user.roles.length > 0 && (
                   <ul className={styles.roles}>
                     {user.roles.map((role) => (

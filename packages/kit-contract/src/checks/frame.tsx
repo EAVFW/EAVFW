@@ -183,6 +183,10 @@ export const topBar: Check[] = [
         await click(badge);
         await expectVisible(profile, 'the profile does not open');
         await expectVisible(
+          profile.getByText('Mikkel Lund', { exact: true }),
+          "the profile does not show the user's name",
+        );
+        await expectVisible(
           profile.getByText('Bibliotekar'),
           "the profile does not show the user's roles",
         );

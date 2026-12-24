@@ -141,6 +141,10 @@ function FiveColumnTable(props: TableProps) {
   return <sound.Table {...props} columns={props.columns.slice(0, 5)} />;
 }
 
+function LockedTable(props: TableProps) {
+  return <sound.Table {...props} onOpen={props.selection ? props.onOpen : () => undefined} />;
+}
+
 function MouseTable(props: TableProps) {
   return (
     <div onKeyDownCapture={(event) => event.stopPropagation()}>
@@ -216,6 +220,10 @@ function AppLinkTopBar(props: TopBarProps) {
       <sound.TopBar {...props} />
     </div>
   );
+}
+
+function NamelessTopBar({ user, ...props }: TopBarProps) {
+  return <sound.TopBar {...props} user={user && { ...user, name: '' }} />;
 }
 
 const FAULTS: Fault[] = [
@@ -319,6 +327,13 @@ const FAULTS: Fault[] = [
     complaint: /Space does not select the focused row/,
   },
   {
+    fault: 'rows that only open when they can be selected',
+    part: 'Table',
+    Broken: LockedTable,
+    check: 'opens its rows when nothing can be selected',
+    complaint: /does not open its rows/,
+  },
+  {
     fault: 'a locked tab that opens',
     part: 'Tabs',
     Broken: OpenTabs,
@@ -366,6 +381,13 @@ const FAULTS: Fault[] = [
     Broken: AppLinkTopBar,
     check: 'links to the start page and explains the link',
     complaint: /the title cannot open in a new tab/,
+  },
+  {
+    fault: 'a profile that does not say whose it is',
+    part: 'TopBar',
+    Broken: NamelessTopBar,
+    check: 'shows the profile and gives focus back',
+    complaint: /the profile does not show the user's name/,
   },
 ];
 
