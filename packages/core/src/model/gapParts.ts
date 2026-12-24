@@ -82,6 +82,11 @@ export const findUnknownExpressions = (
 
 export function getControlName(settings: Settings): string | null {
 export function findControl(
+  const { control } = settings;
+  const name = typeof control === 'object' ? (control as { type?: unknown } | null)?.type : control;
+  return typeof name === 'string' && name ? name : null;
+}
+
   path: string[],
   settings: Settings,
   known: readonly string[],

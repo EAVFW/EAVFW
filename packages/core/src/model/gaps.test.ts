@@ -132,6 +132,13 @@ it('reports a view only when nothing draws it, and knows its pages', () => {
   expect(find({ views: { Board: nothing, Map: nothing } })).toEqual([]);
 });
 it('reports a dashboard until the app has a panel for it', () => {
+  const dashboards = { Overview: {}, Sales: { control: 'Chart' } };
+  const find = (panels: string[]) =>
+    findGaps({ entities: {}, dashboards } as unknown as ManifestDefinition, { ...known, panels })
+      .map(({ detail }) => detail);
+  expect(find([])).toEqual(['Overview', 'Sales']);
+  expect(find(['Overview', 'Chart'])).toEqual([]);
+});
 
   expect(getPageGaps(gaps, 'car', ['views', 'All'])).toEqual(['export', 'Shape', 'Nothing']);
   expect(getPageGaps(gaps, 'car', ['forms', 'Main'])).toContain('Speed: visible');
