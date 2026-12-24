@@ -181,6 +181,18 @@ describe('list', () => {
     await isAt('/task?view=Late');
     await expect.poll(() => server.lists('Tasks').at(-1)?.get('$filter')).toBe('status eq 0');
   });
+
+  it('shows the first view the user may see at the address of one they may not', async () => {
+    const columns = () => page.getByRole('columnheader').elements().length;
+    const manager = { name: 'Bo', email: 'bo@planner.test', roles: ['Manager'] };
+    const app = await open('/task?view=Managed', { user: manager });
+    await expect.element(row('Task 1')).toBeVisible();
+    const inManaged = columns();
+    await app.unmount();
+    await open('/task?view=Managed');
+    await expect.element(row('Task 1')).toBeVisible();
+    expect(columns()).toBe(inManaged + 3);
+  });
 });
 
 const lockedTabs = () =>
