@@ -12,21 +12,29 @@ export interface LeftFields {
   left: ReadonlySet<string>;
 }
 
+interface Visits {
+  focused: string | null;
+  /** Logical names of the fields the user has been in. */
+  visited: string[];
+}
+
+const NO_VISITS: Visits = { focused: null, visited: [] };
+
 export function useLeftFields(): LeftFields {
-  const [focused, setFocused] = useState<string | null>(null);
-  const settled = useDebounced(focused, SETTLE_TIME);
-  const [last, setLast] = useState(settled);
+  const [visits, setVisits] = useState(NO_VISITS);
+  const settled = useDebounced(visits, SETTLE_TIME);
+  const [seen, setSeen] = useState(settled);
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
-  if (settled !== last) {
-    setLast(settled);
-    if (last) setLeft(new Set([...left, last]));
+  if (settled !== seen) {
+    setSeen(settled);
+    setLeft(new Set([...left, ...settled.visited.filter((name) => name !== settled.focused)]));
   }
   return {
     left,
-    setFocus: ({ logicalName }, hasFocus) =>
-      setFocused((old) => {
-        if (hasFocus) return logicalName;
-        return old === logicalName ? null : old;
+    setFocus: ({ logicalName: name }, hasFocus) =>
+      setVisits(({ focused, visited }) => {
+        if (hasFocus) return { focused: name, visited: [...new Set([...visited, name])] };
+        return { focused: focused === name ? null : focused, visited };
       }),
   };
 }

@@ -152,6 +152,7 @@ export interface TestAppProps {
   isUserKnown?: boolean;
   locale?: string;
   extensions?: Extensions;
+  descriptionEntity?: string;
   logo?: { src: string; alt: string } | null;
   /** What the page shows besides what the address says. */
   page?: EavPageProps;
