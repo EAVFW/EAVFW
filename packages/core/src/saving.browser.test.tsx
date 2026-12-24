@@ -179,6 +179,50 @@ describe.each(PRESETS)('after a save with the %s preset', (_, preset) => {
     await expect.element(saved).not.toBeInTheDocument();
   });
 
+  it('keeps what is typed while the address follows a new record', async () => {
+    await open('/task/new?budget=1', { preset });
+    await textbox('Name').fill('Paint');
+    const notes = textbox('Notes').element();
+    await button('Save').click();
+    await isAt('/task/created-4');
+    expect(textbox('Notes').element()).toBe(notes);
+  });
+
+  it('starts an empty record with New, also when the last one was created on the same page', async () => {
+    const { release, isAsked } = holdFirst('POST');
+    await open('/task/new?budget=1', { preset });
+    await textbox('Name').fill('Paint');
+    await button('Save').click();
+    await isAsked();
+    await textbox('Notes').fill('x');
+    release();
+    await expect.element(page.getByText('Saved', { exact: true })).toBeVisible();
+
+    await button('New').click();
+    await question.getByRole('button', { name: 'Save and continue' }).click();
+    await expect.element(textbox('Name')).toHaveValue('');
+    await textbox('Name').fill('Second');
+    await button('Save').click();
+    await isAt('/task/created-5');
+    expect(bodies('POST')).toEqual([
+      { name: 'Paint', budget: 1 },
+      { name: 'Second', budget: 1 },
+    ]);
+    expect(bodies('PATCH')).toEqual([{ notes: 'x' }]);
+  });
+
+  it('asks before New drops what is typed', async () => {
+    await open('/task/new', { preset });
+    await textbox('Name').fill('Paint');
+    await button('New').click();
+    await question.getByRole('button', { name: 'Stay here' }).click();
+    await expect.element(textbox('Name')).toHaveValue('Paint');
+    await button('New').click();
+    await question.getByRole('button', { name: 'Leave page' }).click();
+    await expect.element(textbox('Name')).toHaveValue('');
+    expect(server.sent('POST')).toEqual([]);
+  });
+
   it('says at the field when a number cannot be read, and sends nothing', async () => {
     await open('/task/t1', { preset });
     await textbox('Hours').fill('12a');

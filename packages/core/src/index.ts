@@ -6,7 +6,6 @@ export * from './navigation';
 export * from './session';
 export * from './signOut';
 export * from './useSession';
-export * from './usePendingMessage';
 export * from './EavProvider';
 export * from './model/types';
 export * from './model/EntityModel';

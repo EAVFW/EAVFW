@@ -36,15 +36,6 @@ describe('createSession', () => {
     expect(session.getState().page).toBeNull();
   });
 
-  it('keeps a pending message when the page changes', () => {
-    const session = createSession();
-    const leave = session.showPage(page('first'));
-    session.setPendingMessage({ intent: 'success', title: 'Saved' });
-    leave();
-    session.showPage(page('second'));
-    expect(session.getState().pendingMessage?.title).toBe('Saved');
-  });
-
   it('counts running tasks and ignores a second stop', () => {
     const session = createSession();
     const stopFirst = session.startTask();

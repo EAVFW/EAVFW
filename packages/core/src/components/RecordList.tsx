@@ -5,7 +5,6 @@ import { buildCommands, buildSaveCommand } from '../model/commands';
 import type { SaveState } from '../model/commands';
 import { getViews } from '../model/listModel';
 import { readAddressValues } from '../model/startValues';
-import { usePendingMessage } from '../usePendingMessage';
 import { usePageContent } from '../useSession';
 import { GapMessage } from './GapMessage';
 import { RecordTable } from './RecordTable';
@@ -23,7 +22,6 @@ function ListPage(props: RecordListOptions) {
   const { entity, viewName, isHidden } = list;
   const name = entity.logicalName;
   const title = model.title(entity, true);
-  const [pending, dismissPending] = usePendingMessage();
   const actions = useListActions(
     list,
     texts.commands.create,
@@ -41,13 +39,6 @@ function ListPage(props: RecordListOptions) {
     header: <kit.PageHeader title={title} subtitle={null} isTitleHidden={!preset.showListTitle} />,
     messages: (
       <>
-        {pending && (
-          <kit.Message
-            intent={pending.intent}
-            title={pending.title}
-            close={{ label: texts.close, onClose: dismissPending }}
-          />
-        )}
         {isHidden && <kit.Message intent="warning" title={texts.noAccess} close={null} />}
         {actions.messages}
         <GapMessage entityName={name} part="views" name={viewName} />

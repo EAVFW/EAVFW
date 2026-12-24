@@ -8,41 +8,78 @@ import type { EntityModel } from '../model/EntityModel';
 import { getFields } from '../model/formModel';
 import { readAddressValues } from '../model/startValues';
 import type { TabModel } from '../model/types';
-import type { PendingMessage } from '../session';
 import type { Texts } from '../texts';
-import { usePendingMessage } from '../usePendingMessage';
 import { usePageContent } from '../useSession';
 import { FormContent } from './FormContent';
 import { FormTabs } from './FormTabs';
 import { GapMessage } from './GapMessage';
+import { UnsavedDialog } from './UnsavedDialog';
 import { useFormTabs } from './useFormTabs';
 
 export type RecordFormProps = Omit<RecordFormOptions, 'isDraft'>;
 
-/** The page of one record. Another record is another page, so nothing is carried over. */
+/**
+ * The page of one record. Another record is another page, so nothing is carried over. A record that
+ * has just been created keeps its page when the address follows, so nothing typed is lost.
+ */
 export function RecordForm(props: RecordFormProps) {
-  const { entityName, recordId = 'new', formName = '' } = props;
-  return <RecordPage key={`${entityName}/${recordId}/${formName}`} {...props} />;
+  const { entityName, recordId = NEW, formName = '' } = props;
+  const [page, setPage] = useState({ number: 0, entityName, recordId, formName });
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const isSameForm = page.entityName === entityName && page.formName === formName;
+  const startOver = () => {
+    setCreatedId(null);
+    setPage((old) => ({ number: old.number + 1, entityName, recordId, formName }));
+  };
+  if (!isSameForm || page.recordId !== recordId) {
+    if (isSameForm && page.recordId === NEW && recordId === createdId) {
+      setPage({ ...page, recordId });
+    } else {
+      startOver();
+    }
+  }
+  return (
+    <RecordPage key={page.number} {...props} onCreated={setCreatedId} onStartOver={startOver} />
+  );
 }
+
+const NEW = 'new';
 
 const TAB_PARAM = 'tabName';
 
 /** Where to go when a save went well. Null to stay. */
-type Goal = 'back' | 'record' | null;
+type Goal = 'back' | 'record' | 'new' | null;
 
-function RecordPage(props: RecordFormProps) {
+interface RecordPageProps extends RecordFormProps {
+  /** Before the address changes to the one of the new record. */
+  onCreated: (id: string) => void;
+  /** Shows an empty form at the address of new records. */
+  onStartOver: () => void;
+}
+
+function RecordPage({ onCreated, onStartOver, ...props }: RecordPageProps) {
   const { kit, model, texts, navigation } = useEav();
   const state = useRecordForm(props);
   const tabs = useFormTabs(state, navigation.getParam(TAB_PARAM));
-  const [pending, dismissPending] = usePendingMessage();
   const [goal, setGoal] = useState<Goal>(null);
+  const [isAskingToStartOver, setIsAskingToStartOver] = useState(false);
   const { entity, record, form, isLoading, isSaving, isDirty } = state;
   const name = entity.logicalName;
   const entityTitle = model.title(entity);
   const saveAndGo = (next: Goal) => {
-    dismissPending();
     setGoal(next);
     return state.save();
+  };
+  const createAnother = () => {
+    if (props.recordId) {
+      navigation.navigate(
+        navigation.createUrl(name, readAddressValues(model, entity, navigation.getParam)),
+      );
+    } else if (isDirty) {
+      setIsAskingToStartOver(true);
+    } else {
+      onStartOver();
+    }
   };
   const recordTitle = record && String(record[model.primaryField(entity)] || texts.unnamed);
 
@@ -57,10 +94,7 @@ function RecordPage(props: RecordFormProps) {
           icon: 'add',
           isDisabled: false,
           isBusy: false,
-          onRun: () =>
-            navigation.navigate(
-              navigation.createUrl(name, readAddressValues(model, entity, navigation.getParam)),
-            ),
+          onRun: createAnother,
           more: null,
         },
         buildSaveCommand(texts.commands, {
@@ -87,12 +121,7 @@ function RecordPage(props: RecordFormProps) {
     ),
     messages: (
       <>
-        <SaveMessages
-          state={state}
-          tab={tabs.selected}
-          pending={pending}
-          onDismissPending={dismissPending}
-        />
+        <SaveMessages state={state} tab={tabs.selected} />
         <GapMessage entityName={name} part="forms" name={form.name} />
       </>
     ),
@@ -100,19 +129,38 @@ function RecordPage(props: RecordFormProps) {
     isBusy: isLoading || isSaving,
     unsaved: isDirty ? { save: async () => (await saveAndGo(null)).ok } : null,
   });
-  useGoWhenSaved(state, goal, setGoal);
+  useGoWhenSaved(state, goal, setGoal, { onCreated, onStartOver });
 
   if (isLoading) return <kit.Loading label={texts.loading} shape="form" />;
   if (props.recordId && !record) return null;
-  return <FormContent state={state} tabs={tabs} recordId={record?.id ?? null} />;
+  return (
+    <>
+      <FormContent state={state} tabs={tabs} recordId={record?.id ?? null} />
+      <UnsavedDialog
+        isOpen={isAskingToStartOver}
+        isSaving={false}
+        onSave={() => {
+          setIsAskingToStartOver(false);
+          void saveAndGo('new');
+        }}
+        onLeave={onStartOver}
+        onStay={() => setIsAskingToStartOver(false)}
+      />
+    </>
+  );
 }
 
 /**
  * Goes on once the save is over, unless it failed or more was typed while it was running. Call it
  * after `usePageContent`: the frame must know that nothing is unsaved, or it asks the user.
  */
-function useGoWhenSaved(state: RecordFormState, goal: Goal, setGoal: (goal: Goal) => void) {
-  const { navigation, session, texts } = useEav();
+function useGoWhenSaved(
+  state: RecordFormState,
+  goal: Goal,
+  setGoal: (goal: Goal) => void,
+  { onCreated, onStartOver }: Pick<RecordPageProps, 'onCreated' | 'onStartOver'>,
+) {
+  const { navigation } = useEav();
   const { createdId, entity, isDirty, isSaving, outcome } = state;
   useEffect(() => {
     if (!goal || isSaving || !outcome) return;
@@ -120,22 +168,33 @@ function useGoWhenSaved(state: RecordFormState, goal: Goal, setGoal: (goal: Goal
     if (outcome === 'failed' || isDirty) return;
     if (goal === 'back') {
       navigation.back();
+    } else if (goal === 'new') {
+      onStartOver();
     } else if (createdId) {
-      session.setPendingMessage({ intent: 'success', title: texts.saved });
+      onCreated(createdId);
       navigation.navigate(navigation.recordUrl(entity.logicalName, createdId), { replace: true });
     }
-  }, [goal, setGoal, outcome, isSaving, isDirty, createdId, entity, navigation, session, texts]);
+  }, [
+    goal,
+    setGoal,
+    outcome,
+    isSaving,
+    isDirty,
+    createdId,
+    entity,
+    navigation,
+    onCreated,
+    onStartOver,
+  ]);
 }
 
 interface SaveMessagesProps {
   state: RecordFormState;
   /** The one that is shown. */
   tab: TabModel | null;
-  pending: PendingMessage | null;
-  onDismissPending: () => void;
 }
 
-function SaveMessages({ state, tab, pending, onDismissPending }: SaveMessagesProps) {
+function SaveMessages({ state, tab }: SaveMessagesProps) {
   const { kit, model, texts } = useEav();
   const { errors, outcome, loadError, record } = state;
   const closeOutcome = { label: texts.close, onClose: state.dismissOutcome };
@@ -153,13 +212,6 @@ function SaveMessages({ state, tab, pending, onDismissPending }: SaveMessagesPro
       )}
       {outcome === 'saved' && (
         <kit.Message intent="success" title={texts.saved} close={closeOutcome} />
-      )}
-      {pending && !outcome && (
-        <kit.Message
-          intent={pending.intent}
-          title={pending.title}
-          close={{ label: texts.close, onClose: onDismissPending }}
-        />
       )}
     </>
   );

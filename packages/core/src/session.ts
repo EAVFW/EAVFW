@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { Command, MessageProps } from './kit';
+import type { Command } from './kit';
 
 /** What the current page hands to the frame above it. */
 export interface PageContent {
@@ -16,15 +16,8 @@ export interface PageContent {
   unsaved: { save: () => Promise<boolean> } | null;
 }
 
-/** A message that outlives the page that wrote it, e.g. "Saved" after creating. */
-export interface PendingMessage {
-  intent: MessageProps['intent'];
-  title: string;
-}
-
 export interface SessionState {
   page: PageContent | null;
-  pendingMessage: PendingMessage | null;
   isNavigationOpen: boolean;
   /** The area shown last. Null before the navigation has been shown. */
   area: string | null;
@@ -38,7 +31,6 @@ export interface Session {
   subscribe: (listener: () => void) => () => void;
   /** Returns a function that removes the page, unless another page has taken over. */
   showPage: (page: PageContent) => () => void;
-  setPendingMessage: (message: PendingMessage | null) => void;
   setNavigationOpen: (isOpen: boolean) => void;
   setArea: (area: string | null) => void;
   /** Returns the function to call when the work is done. */
@@ -48,7 +40,6 @@ export interface Session {
 export function createSession(): Session {
   let state: SessionState = {
     page: null,
-    pendingMessage: null,
     isNavigationOpen: true,
     area: null,
     runningTasks: 0,
@@ -71,7 +62,6 @@ export function createSession(): Session {
         if (state.page === page) update({ page: null });
       };
     },
-    setPendingMessage: (pendingMessage) => update({ pendingMessage }),
     setNavigationOpen: (isNavigationOpen) => update({ isNavigationOpen }),
     setArea: (area) => {
       if (state.area !== area) update({ area });
