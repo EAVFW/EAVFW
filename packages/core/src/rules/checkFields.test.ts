@@ -1,6 +1,7 @@
 import type { AttributeDefinition } from '@eavfw/manifest';
 import { describe, expect, it } from 'vitest';
 
+import { tripField } from '../fields/testPoly';
 import { danishModel, permission, rolePermission } from '../model/testManifest';
 import type { FieldModel, Settings } from '../model/types';
 import { getTexts } from '../texts';
@@ -26,6 +27,19 @@ it('leaves alone what the user cannot fill in', () => {
   expect(check({ ...required, readOnly: true }, {})).toEqual({});
   expect(check({ ...required, kind: 'boolean' }, {})).toEqual({});
   expect(check({ ...required, logicalName: 'ownerid' }, {})).toEqual({});
+});
+
+it('finds what a lookup of several kinds points at, wherever it is kept', () => {
+  const about = { ...tripField('Inline'), required: true };
+  expect(check(about, {})).toEqual({ inlineid: [texts.required] });
+  expect(check(about, { crewid: 'c1' })).toEqual({});
+  expect(check(about, { crew: { name: 'Ann' } })).toEqual({});
+});
+
+it('wants whole ids', () => {
+  const id = { ...name, format: 'id' as const };
+  expect(check(id, { name: '0f8fad5b' })).toEqual({ name: [texts.notAnId] });
+  expect(check(id, { name: '0f8fad5b-d9cb-469f-a165-70867728950e' })).toEqual({});
 });
 
 describe('limits', () => {

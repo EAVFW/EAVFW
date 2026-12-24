@@ -1,38 +1,20 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { EAVClientProvider } from '@eavfw/manifest';
-import { SWRConfig } from 'swr';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { render } from 'vitest-browser-react';
 
 import {
-  classicPreset,
   CommandScope,
-  EavProvider,
   useCommand,
   useCommandScope,
   useNavigation,
   useRecordForm,
   useRecordList,
 } from './index';
-import type { FieldModel, Navigation } from './index';
+import type { FieldModel } from './index';
 import { testAppManifest } from './testAppManifest';
+import { openOwnUi } from './testOwnUi';
 import { button, row, server } from './testPage';
-
-/** The shortest that works for a page that shows one thing. */
-const navigation: Navigation = {
-  homeUrl: '#',
-  areaUrl: (area) => `#area/${area}`,
-  listUrl: (entity) => `#${entity}`,
-  recordUrl: (entity, id) => `#${entity}/${id}`,
-  createUrl: (entity) => `#${entity}/new`,
-  navigate: vi.fn(),
-  back: vi.fn(),
-  getParam: () => null,
-  setParam: vi.fn(),
-  guard: () => () => undefined,
-};
 
 /** A list, drawn with nothing from a kit. */
 function MyTasks({ onOpen }: { onOpen: (id: string) => void }) {
@@ -105,22 +87,7 @@ function Archive() {
 }
 
 const show = (children: ReactNode) =>
-  render(
-    <SWRConfig value={{ provider: () => new Map() }}>
-      <EAVClientProvider baseUrl="/api">
-        <EavProvider
-          manifest={testAppManifest}
-          preset={classicPreset}
-          navigation={navigation}
-          appName="DefaultApp"
-          user={{ name: 'Test User', email: null, roles: ['Editor'] }}
-          extensions={{ commands: { archive: Archive } }}
-        >
-          {children}
-        </EavProvider>
-      </EAVClientProvider>
-    </SWRConfig>,
-  );
+  openOwnUi(children, testAppManifest, { commands: { archive: Archive } });
 
 it('gives a page without a kit the records, the checks and the save', async () => {
   await show(<MyApp />);

@@ -1,0 +1,123 @@
+import type { ManifestDefinition } from '@eavfw/manifest';
+import { expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+
+import { polyManifest } from './fields/testPoly';
+import { useChoices, useLookup, usePolyLookup, useRecordForm } from './index';
+import type { FieldModel, RecordFormState } from './index';
+import { openOwnUi } from './testOwnUi';
+import { button, server } from './testPage';
+
+const { Trip, Boat } = polyManifest.entities;
+const attribute = (logicalName: string, type: object) => ({
+  logicalName,
+  displayName: logicalName,
+  type,
+});
+const meals = { type: 'choices', logicalName: 'meal', options: { Lunch: 0, Dinner: 1 } };
+
+/** A trip about a boat or its crew, with one or more meals. */
+const manifest = {
+  entities: {
+    ...polyManifest.entities,
+    Trip: { ...Trip, attributes: { ...Trip.attributes, Meals: attribute('meals', meals) } },
+    Meal: {
+      ...Boat,
+      logicalName: 'meal',
+      collectionSchemaName: 'Meals',
+      attributes: { Meal: attribute('meal', { ...meals, type: 'choice' }) },
+    },
+  },
+} as unknown as ManifestDefinition;
+
+interface PartProps {
+  field: FieldModel;
+  form: RecordFormState;
+}
+
+function About({ field, form }: PartProps) {
+  const { targets, target, setTarget, id, choose } = usePolyLookup(field, form);
+  const entityName = target?.lookupEntity ?? '';
+  const { options, selectedLabel, search, setSearch, setIsOpen } = useLookup({
+    entityName,
+    selectedId: id,
+  });
+  return (
+    <>
+      <p>{`About ${entityName} ${selectedLabel}`}</p>
+      {targets.map((kind) => (
+        <button key={kind.key} onClick={() => setTarget(kind)}>
+          {kind.lookupEntity}
+        </button>
+      ))}
+      <input
+        aria-label="Find"
+        value={search ?? ''}
+        onFocus={() => setIsOpen(true)}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      {options.map((option) => (
+        <button key={option.id} onClick={() => choose(option.id)}>
+          {option.label}
+        </button>
+      ))}
+    </>
+  );
+}
+
+function Meals({ field, form }: PartProps) {
+  const { chosen, choose } = useChoices(field, form);
+  return field.options.map(({ value, label }) => (
+    <label key={value}>
+      <input
+        type="checkbox"
+        checked={chosen.includes(value)}
+        onChange={({ target }) =>
+          choose(target.checked ? [...chosen, value] : chosen.filter((other) => other !== value))
+        }
+      />
+      {label}
+    </label>
+  ));
+}
+
+function MyTrip() {
+  const form = useRecordForm({ entityName: 'trip', recordId: 't1' });
+  const fields = form.tabs.flatMap(({ columns }) =>
+    columns.flatMap(({ sections }) => sections.flatMap((section) => section.fields)),
+  );
+  const find = (name: string) => fields.find(({ logicalName }) => logicalName === name);
+  const about = find('inlineid');
+  const eaten = find('meals');
+  if (form.isLoading || !about || !eaten) return null;
+  return (
+    <>
+      <About field={about} form={form} />
+      <Meals field={eaten} form={form} />
+      <button onClick={() => void form.save()}>Save</button>
+    </>
+  );
+}
+
+it('gives a page without a kit a lookup of several kinds, and several choices', async () => {
+  server.reset({
+    Trips: [{ id: 't1', name: 'Out', boatid: 'b1' }],
+    Boats: [{ id: 'b1', name: 'Marie' }],
+    Crews: [{ id: 'c1', name: 'Anders' }],
+    Meals: [{ id: 'm1', tripid: 't1', meal: 1 }],
+  });
+  await openOwnUi(<MyTrip />, manifest);
+  await expect.element(page.getByText('About boat Marie')).toBeVisible();
+  await button('crew').click();
+  await page.getByRole('textbox', { name: 'Find' }).fill('And');
+  await button('Anders').click();
+  await expect.element(page.getByText('About crew Anders')).toBeVisible();
+  const dinner = page.getByRole('checkbox', { name: 'Dinner' });
+  await expect.element(dinner).toBeChecked();
+  await dinner.click();
+  await page.getByRole('checkbox', { name: 'Lunch' }).click();
+  await button('Save').click();
+  await expect
+    .poll(() => server.sent('PATCH')[0]?.body)
+    .toEqual({ boatid: null, crewid: 'c1', meals: [{ meal: 0 }], 'meals@deleted': ['m1'] });
+});
