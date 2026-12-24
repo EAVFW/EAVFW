@@ -30,8 +30,9 @@ export const metrics = {
   /** The width of the window, also when the navigation takes some of it. */
   stackColumnsUpTo: '599px',
 
-  dialogSmall: '480px',
-  dialogLarge: 'min(90vw, max(60vw, 600px))',
+  /** Room for three buttons. */
+  dialogSmall: '380px',
+  dialogLarge: '90vw',
   shimmerTitleWidth: '180px',
   shimmerTitleHeight: '50px',
   shimmerLineWidth: '70px',

@@ -12,7 +12,7 @@ const TestRoot = makeTestRoot(referencePageTheme, referenceTopBarTheme);
 /** How far a part may be from where it is in the demo app at 1280x800. */
 const TOLERANCE = 4;
 
-const show = (part: 'Frame' | 'Button' | 'Columns', name: string) =>
+const show = (part: 'Frame' | 'Button' | 'Columns' | 'Dialog', name: string) =>
   render(<TestRoot>{getFixture(part, name).render(fluentKit, () => vi.fn())}</TestRoot>);
 
 function find(selector: string): Element {
@@ -165,6 +165,44 @@ describe('places', () => {
     expect(region('section').getBoundingClientRect().bottom).toBeGreaterThan(800);
     expectEdges(find('tbody tr'), { top: 165, bottom: 208 });
     expectEdges(find('thead th:nth-child(2)'), { left: 403, right: 573 });
+  });
+});
+
+describe('dialogs', () => {
+  it('have the width of the window less a tenth when large', async () => {
+    await show('Dialog', 'Stor med felter');
+    expectEdges(page.getByRole('dialog').element(), { left: 64, right: 1216 });
+  });
+
+  it('have three buttons on one line when small', async () => {
+    const buttons = ['Gem og fortsæt', 'Forlad siden', 'Bliv her'];
+    await render(
+      <TestRoot>
+        <kit.Dialog
+          isOpen
+          onClose={vi.fn()}
+          title="Data er ikke gemt"
+          size="small"
+          isAlert
+          footer={
+            <kit.Stack direction="row" align="end">
+              {buttons.map((label) => (
+                <kit.Button key={label} onClick={vi.fn()}>
+                  {label}
+                </kit.Button>
+              ))}
+            </kit.Stack>
+          }
+          texts={{ close: null }}
+        />
+      </TestRoot>,
+    );
+    expectEdges(page.getByRole('alertdialog').element(), { left: 450, right: 830 });
+    const tops = page
+      .getByRole('button')
+      .elements()
+      .map((it) => it.getBoundingClientRect().top);
+    expect(new Set(tops).size).toBe(1);
   });
 });
 
