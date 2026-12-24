@@ -90,6 +90,38 @@ export const lookupField: Check[] = [
     },
   },
   {
+    name: 'is left before the click outside does anything',
+    run: async ({ show, callsTo }) => {
+      const outside = document.createElement('button');
+      const callsAtClick: number[] = [];
+      outside.textContent = 'Udenfor';
+      outside.onclick = () => callsAtClick.push(callsTo('onLeave').length);
+      document.body.append(outside);
+      try {
+        await show('Udfyldt');
+        await click(combobox());
+        await expectVisible(option('Anna Holm'), 'the options are not shown');
+        outside.style.cssText = 'position: fixed; right: 0; bottom: 0; z-index: 9999';
+        await userEvent.click(outside);
+        expect(callsAtClick, 'the click acts before the field is left').toEqual([1]);
+      } finally {
+        outside.remove();
+      }
+    },
+  },
+  {
+    name: 'can be left with Tab',
+    run: async ({ show, callsTo }) => {
+      await show('Udfyldt');
+      await click(combobox());
+      await expectVisible(option('Anna Holm'), 'the options are not shown');
+      for (let step = 0; step < 4 && callsTo('onLeave').length === 0; step++) {
+        await userEvent.keyboard('{Tab}');
+      }
+      expect(callsTo('onLeave'), 'Tab never gets out of the list').toEqual([[]]);
+    },
+  },
+  {
     name: 'clears a choice, also of a record that is not saved',
     run: async ({ show, callsTo }) => {
       await show('Ny post, der ikke er gemt');
@@ -115,6 +147,7 @@ export const lookupField: Check[] = [
       await show('Åben');
       await click(create);
       expect(callsTo('onCreate'), 'creating a new record is not reported').toHaveLength(1);
+      expect(document.activeElement, 'focus is lost with the list').toBe(control());
     },
   },
   {

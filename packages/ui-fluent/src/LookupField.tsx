@@ -54,7 +54,7 @@ const useStyles = makeStyles({
 
 /** Shows the chosen name until something is typed. */
 export function LookupField(props: LookupFieldProps) {
-  const { options, isOpen, onOpenChange, onLeave, onSelect, readOnly, texts } = props;
+  const { options, isOpen, onOpenChange, onLeave, onSelect, onCreate, readOnly, texts } = props;
   const styles = useStyles();
   const [box, setBox] = useState<HTMLElement | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -85,6 +85,11 @@ export function LookupField(props: LookupFieldProps) {
   };
   const onBlur = (event: FocusEvent) => {
     if (isOpen && !event.currentTarget.contains(event.relatedTarget)) onLeave();
+  };
+  /** The button goes away with the list, so focus has to be somewhere it can come back to. */
+  const create = () => {
+    input.current?.focus();
+    onCreate?.();
   };
   return (
     <FieldShell field={props}>
@@ -141,8 +146,17 @@ export function LookupField(props: LookupFieldProps) {
             matchTargetSize: 'width',
           }}
         >
-          <PopoverSurface className={styles.surface}>
-            <LookupList {...props} listId={listId} activeId={active?.id ?? null} />
+          <PopoverSurface
+            className={styles.surface}
+            // Focus stays in the field.
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <LookupList
+              {...props}
+              onCreate={onCreate && create}
+              listId={listId}
+              activeId={active?.id ?? null}
+            />
           </PopoverSurface>
         </Popover>
       </div>
@@ -176,8 +190,6 @@ function LookupList(props: LookupListProps) {
             role="option"
             aria-selected={option.id === value}
             className={mergeClasses(styles.option, option.id === activeId && styles.active)}
-            // Focus stays in the field.
-            onMouseDown={(event) => event.preventDefault()}
             onClick={() => onSelect(option)}
           >
             <span className={styles.mark}>

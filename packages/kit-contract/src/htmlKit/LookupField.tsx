@@ -7,7 +7,7 @@ import { FieldShell } from './FieldShell';
 
 /** Shows the chosen name until something is typed. */
 export function LookupField(props: LookupFieldProps) {
-  const { options, isOpen, onOpenChange, onLeave, onSelect, readOnly, texts } = props;
+  const { options, isOpen, onOpenChange, onLeave, onSelect, onCreate, readOnly, texts } = props;
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const listId = `${props.id}-list`;
@@ -26,6 +26,11 @@ export function LookupField(props: LookupFieldProps) {
     }
     if (event.key === 'ArrowUp') setActive(Math.max(active - 1, 0));
     if (event.key === 'Enter' && isOpen && activeOption) onSelect(activeOption);
+  };
+  /** The button goes away with the list, so focus has to be somewhere it can come back to. */
+  const create = () => {
+    input.current?.focus();
+    onCreate?.();
   };
   return (
     <FieldShell field={props}>
@@ -62,7 +67,14 @@ export function LookupField(props: LookupFieldProps) {
             {texts.clear}
           </button>
         )}
-        {isOpen && <LookupList {...props} listId={listId} activeId={activeOption?.id ?? null} />}
+        {isOpen && (
+          <LookupList
+            {...props}
+            onCreate={onCreate && create}
+            listId={listId}
+            activeId={activeOption?.id ?? null}
+          />
+        )}
       </div>
     </FieldShell>
   );
