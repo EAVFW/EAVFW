@@ -28,7 +28,9 @@ export function ManifestCommand({ name, settings, ...props }: ManifestCommandPro
   const icon = props.icon ?? getIconName(settings);
   switch (command?.kind) {
     case 'actions':
-      return <ActionsCommand {...{ name, settings, icon }} actions={command.actions} />;
+      return (
+        <ActionsCommand name={name} settings={settings} icon={icon} actions={command.actions} />
+      );
     case 'workflow':
       return (
         <WorkflowCommand

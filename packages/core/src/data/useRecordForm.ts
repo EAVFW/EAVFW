@@ -8,6 +8,7 @@ import { getRowCollections, isRowsName } from '../model/rowNames';
 import type { FormModel, Settings, TabModel } from '../model/types';
 import { getEditActions } from './editActions';
 import { dropSaved } from './formEdits';
+import { NO_VALUES } from './objects';
 import { saveRecord } from './saveRecord';
 import type { SaveResult } from './saveRecord';
 import type { SaveErrors } from './serverErrors';
@@ -18,8 +19,6 @@ import { useOpenTabs } from './useOpenTabs';
 import { useRecordValues } from './useRecordValues';
 import { useShownForm } from './useShownForm';
 import type { Values } from './values';
-
-const NOTHING: Values = {};
 
 /** Whose form it is when it is nobody's. */
 const NO_ENTITY: EntityDefinition = {
@@ -83,7 +82,7 @@ export function useRecordForm(options: RecordFormOptions) {
   const { errors, find, setFound, forget, setFocus } = useFormErrors({
     openTabs,
     values,
-    stored: record ?? NOTHING,
+    stored: record ?? NO_VALUES,
   });
   const askApp = useSaveChecks(entity.logicalName);
 

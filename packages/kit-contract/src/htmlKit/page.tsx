@@ -176,7 +176,6 @@ export function Pager({ summary, current, onFirst, onPrevious, onNext, texts }: 
 export function Steps({ label, items, currentKey, onSelect, doneLabel, children }: StepsProps) {
   return (
     <>
-      {' '}
       <ol aria-label={label}>
         {items.map((step) => (
           <li key={step.key}>

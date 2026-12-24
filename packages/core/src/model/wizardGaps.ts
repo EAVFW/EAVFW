@@ -87,8 +87,9 @@ const findPropertyGaps = (
     const control = getWidget(ui);
     if (control) return findControl(place, { control }, known.controls);
     const parts = getParts(property);
-    if (!parts)
+    if (!parts) {
       return isKnownProperty(property) ? [] : [{ kind: 'wizard', path: place, detail: key }];
+    }
     const innerUi = parts.isList ? getInnerUi(ui, 'items') : ui;
     return findPropertyGaps(place, parts.inner.properties ?? {}, innerUi, known);
   });

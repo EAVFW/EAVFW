@@ -49,8 +49,9 @@ export function readPolyLookup(field: FieldModel, values: Values): PolyValue {
   for (const target of field.targets) {
     const id = readPath(values, target.logicalName);
     const record = readRecord(values, getNavigationName(target.logicalName));
-    if (id)
+    if (id) {
       return { ...NOTHING, target, id: String(id), record, unsaved: findNewRow(values, target) };
+    }
     if (record && !record.id) return { ...NOTHING, target, draft: record, unsaved: record };
   }
   return NOTHING;
