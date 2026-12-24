@@ -9,6 +9,8 @@ import { buildNavigation } from '../model/navigationModel';
 import { getSignOutHref } from '../signOut';
 import { useSessionState } from '../useSession';
 import { LeaveGuard } from './LeaveGuard';
+import { MessageArea, ToastArea } from './MessageArea';
+import { SessionDialogs } from './SessionDialogs';
 
 export interface AppFrameProps {
   children: ReactNode;
@@ -31,13 +33,20 @@ export function AppFrame({ children }: AppFrameProps) {
         topBar={<AppBar size={size} isOpen={isOpen} onOpenChange={setIsOpen} />}
         navigation={user && <AppNavigation size={size} isOpen={isOpen} onOpenChange={setIsOpen} />}
         commands={page && <PageCommands />}
-        messages={page?.messages}
+        messages={
+          <>
+            <MessageArea />
+            {page?.messages}
+          </>
+        }
         progress={<kit.Progress label={texts.loading} isActive={isProgressShown} />}
         header={page?.header}
         contentFillsHeight={page?.contentFillsHeight ?? false}
       >
         {children}
       </kit.Frame>
+      <ToastArea />
+      <SessionDialogs />
       <LeaveGuard />
     </>
   );

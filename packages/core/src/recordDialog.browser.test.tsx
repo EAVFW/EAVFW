@@ -27,7 +27,7 @@ const withDialogForm = (formName: string): ManifestDefinition =>
         ...Project.forms,
         Short: modal({ Name: place }),
         Coded: modal(
-          { Name: place, Code: { ...place, visible: '@equals(1, 1)' } },
+          { Name: place, Code: { ...place, visible: '@isLate()' } },
           { buttons: { save: { text: 'Add project' }, cancel: { text: 'Never mind' } } },
         ),
       },

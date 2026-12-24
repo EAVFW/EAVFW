@@ -4,7 +4,7 @@ import { classicPreset } from '@eavfw/core';
 import { KITS, SampleApp } from '@eavfw/showcase/app';
 import type { LoadedKit } from '@eavfw/showcase/app';
 
-import { byName, click, fill, findAll, need, textOf } from '../harness/dom';
+import { byName, click, fill, findAll, need, press, textOf } from '../harness/dom';
 import { chooseIn, makeFields } from '../harness/fields';
 import type { AppSetup, Driver, RunningUi, Steps } from '../harness/Ui';
 import {
@@ -90,6 +90,7 @@ const steps: Omit<Steps, 'open'> = {
     await form.steps.openChoices(label);
     await click('New', () => byName(findAll('[role="tabpanel"] button'), 'New'));
   },
+  press,
   answer: (button) =>
     click(`button ${button}`, () => byName(findAll('button', getDialog()), button)),
 };
@@ -107,7 +108,7 @@ function start(setup: AppSetup, loaded: LoadedKit): RunningUi {
         appName="Workshop"
         logo={null}
         roles={setup.roles}
-        controls={setup.controls}
+        extensions={setup.extensions}
       />,
     );
   };

@@ -1,8 +1,9 @@
 import type { AttributeDefinition, EntityDefinition, ManifestDefinition } from '@eavfw/manifest';
 
 import { entriesOf, EntityModel, getFieldKind, getTypeInfo } from './EntityModel';
-import type { Settings } from './EntityModel';
+import type { Settings } from './types';
 import { findFormGaps } from './formGaps';
+import { findWizardGaps } from './wizardGaps';
 import { findRelatedForms } from './formModel';
 import { findCommands, findControl, findExpressions, findSettings } from './gapParts';
 import type { Attributes, Gap, GapKind, KnownNames, LocalGap } from './gapParts';
@@ -33,7 +34,9 @@ function findAttributeGaps(
     if (dialogs.length > 1) gaps.push({ kind: 'lookupOption', path, detail: 'forms' });
     const lists = entriesOf(props.forms).filter(([, form]) => form.type === 'Main');
     gaps.push(
-      ...lists.flatMap(([formKey, form]) => findCommands([...path, 'forms', formKey], form.ribbon)),
+      ...lists.flatMap(([formKey, form]) =>
+        findCommands([...path, 'forms', formKey], form.ribbon, known),
+      ),
     );
   } else {
     gaps.push(...findSettings('fieldOption', path, props, LIMITS));
@@ -64,7 +67,7 @@ function findViewGaps(
       const isShown = attribute && getFieldKind(attribute) !== 'unsupported';
       return [
         ...(isShown ? [] : [{ kind: 'viewColumn', path: place, detail: key } as const]),
-        ...findControl(place, column, known),
+        ...findControl(place, column, known.cells),
         ...findIcon(place, column, known),
         ...findExpressions(place, column, ['visible']),
       ];
@@ -74,7 +77,7 @@ function findViewGaps(
       ...findSettings('view', path, view, typeof view.paging === 'object' ? ['paging'] : []),
       ...(view.paging === false ? [{ kind: 'view', path, detail: 'paging' } as const] : []),
       ...findExpressions(path, view, ['filter']),
-      ...findCommands(path, view.ribbon),
+      ...findCommands(path, view.ribbon, known),
       ...columns,
     ];
   });
@@ -92,9 +95,7 @@ function findEntityGaps(
     ),
     ...findFormGaps(entity, attributes, known),
     ...findViewGaps(entity, attributes, known),
-    ...entriesOf(entity.wizards).map(
-      ([key]): LocalGap => ({ kind: 'wizard', path: ['wizards', key], detail: key }),
-    ),
+    ...findWizardGaps(entity.wizards, attributes, known),
   ];
 }
 

@@ -110,6 +110,8 @@ export function useRecordList(options: RecordListOptions) {
     error: (rows.error ?? count.error) as Error | undefined,
     isLoading: rows.isLoading,
     isBusy: rows.isValidating || count.isValidating,
+    /** Fetches the rows and their number again. */
+    reload: async () => void (await Promise.all([rows.mutate(), count.mutate()])),
     page,
     pageSize,
     setPage: goToPage,

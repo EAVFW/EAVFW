@@ -2,7 +2,7 @@ import type { ManifestDefinition } from '@eavfw/manifest';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
-import type { CustomControlProps } from './EavProvider';
+import type { CustomControlProps } from './extensions';
 import { classicPreset, modernPreset } from './preset';
 import { testAppManifest, testRecords } from './testAppManifest';
 import { button, dialog, isAt, open, row, server, tab, textbox } from './testPage';
@@ -344,13 +344,14 @@ it('draws a control the app has registered, and says so when one is missing', as
       <button onClick={() => onChange(`${String(value)}!`)}>{String(value)}</button>
     ),
   };
-  const { unmount } = await open('/task/t1', { manifest: withControl('Shout'), controls });
+  const extensions = { controls };
+  const { unmount } = await open('/task/t1', { manifest: withControl('Shout'), extensions });
   await button('Task 1').click();
   await expect.element(button('Task 1!')).toBeVisible();
   await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
   await unmount();
 
-  await open('/task/t1', { manifest: withControl('Whisper'), controls });
+  await open('/task/t1', { manifest: withControl('Whisper'), extensions });
   await expect.element(page.getByRole('tabpanel').getByRole('alert')).toBeVisible();
   await expect.element(page.getByText('Name: Whisper')).toBeVisible();
 });

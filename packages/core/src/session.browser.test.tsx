@@ -42,6 +42,7 @@ it('hands every render of the page to the frame, without drawing an empty frame 
     pageRendered();
     usePageContent({
       entityName: `page ${count}`,
+      recordId: null,
       viewName: null,
       commands: [],
       header: null,

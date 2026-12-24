@@ -48,7 +48,7 @@ const restrictedSyntax = [noDefaultExport, noModuleState, noSideEffects];
 const errorOn = (...selectors) => ({ 'no-restricted-syntax': ['error', ...selectors] });
 
 const TIMERS = ['setTimeout', 'setInterval', 'requestAnimationFrame'];
-const noTimers = 'No timers, except in useDebounced.ts and useProgress.ts.';
+const noTimers = 'No timers. Use wait or useAfter from data/timers.ts.';
 
 const newPackages = [
   {
@@ -97,7 +97,7 @@ const newPackages = [
     rules: errorOn(...restrictedSyntax, ...noLiteralColours),
   },
   {
-    files: ['packages/core/src/data/{useDebounced,useProgress}.ts'],
+    files: ['packages/core/src/data/{timers,useDebounced,useProgress}.ts'],
     rules: { 'no-restricted-globals': 'off', 'no-restricted-properties': 'off' },
   },
   {

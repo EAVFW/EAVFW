@@ -1,4 +1,6 @@
 import type { Preset } from './preset';
+import { danishWizard, englishWizard } from './words/wizardWords';
+import type { WizardTexts } from './words/wizardWords';
 
 /** Commands, pager and column panel. Their language follows `Preset.commandWords`. */
 export interface CommandTexts {
@@ -46,6 +48,7 @@ export interface DialogTexts {
 export interface Texts {
   commands: CommandTexts;
   dialog: DialogTexts;
+  wizard: WizardTexts;
 
   home: string;
   openProfile: (name: string) => string;
@@ -182,6 +185,7 @@ const danishCommands: CommandTexts = {
 const english: Texts = {
   commands: englishCommands,
   dialog: { save: 'Save', delete: 'Delete', discard: 'Cancel' },
+  wizard: englishWizard,
 
   home: 'Home',
   openProfile: (name) => `Open profile for ${name}`,
@@ -251,6 +255,7 @@ const english: Texts = {
 const danish: Texts = {
   commands: danishCommands,
   dialog: { save: 'Gem', delete: 'Slet', discard: 'Annuller' },
+  wizard: danishWizard,
 
   home: 'Hjem',
   openProfile: (name) => `Åbn profil for ${name}`,

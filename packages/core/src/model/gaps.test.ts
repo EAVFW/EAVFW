@@ -1,12 +1,13 @@
 import type { ManifestDefinition } from '@eavfw/manifest';
 import { describe, expect, it } from 'vitest';
 
+import { knownNames } from '../extensions';
 import { testAppManifest } from '../testAppManifest';
 import { findGaps, getPageGaps } from './gaps';
 import type { Gap } from './gaps';
 import { testManifest } from './testManifest';
 
-const known = { controls: ['Stars'], icons: ['add'] };
+const known = knownNames({ controls: { Stars: () => null } }, { iconNames: ['add'] });
 const place = { tab: 'T', column: 'C', section: 'S' };
 
 const manifest = {
@@ -20,7 +21,7 @@ const manifest = {
         Owner: { logicalName: 'ownerid', type: { type: 'lookup', split: true } },
         Speed: { logicalName: 'speed', type: { type: 'integer', maximum: 130 } },
       },
-      wizards: { Import: {} },
+      wizards: { Import: { triggers: { onNew: {} } } },
       views: {
         All: {
           columns: { Name: { iconName: 'add' }, Shape: {}, Nothing: {} },
@@ -36,7 +37,7 @@ const manifest = {
           columns: {
             Name: { ...place, control: 'Stars' },
             Shape: { ...place, control: 'Drawing' },
-            Speed: { ...place, visible: '@equals(1, 2)' },
+            Speed: { ...place, visible: '@isLate()' },
             Owner: { ...place, section: 'Elsewhere' },
           },
         },
@@ -64,7 +65,7 @@ describe('findGaps', () => {
         'viewColumn views/All/columns/Shape/Shape',
         'viewColumn views/All/columns/Nothing/Nothing',
         'command views/All/ribbon/export/export',
-        'wizard wizards/Import/Import',
+        'wizard wizards/Import/triggers/onNew',
         'dashboard dashboards/Overview/Overview',
       ].sort(),
     );
@@ -90,10 +91,26 @@ describe('findGaps', () => {
     expect(find({ Quick: quick, Full: quick })).toEqual(['lookupOption attributes/Owner/forms']);
   });
 
-  it('reports expressions instead of ignoring them', () => {
+  it('reports only expressions that cannot be worked out', () => {
     expect(findGaps(testManifest, known).map(toText)).toEqual([
       'expression forms/Main/columns/Description/visible',
     ]);
+    const f = () => true;
+    expect(findGaps(testManifest, knownNames({ functions: { f } }, { iconNames: [] }))).toEqual([]);
+    const withFunction = knownNames(
+      { functions: { isLate: () => true }, controls: { Stars: () => null } },
+      { iconNames: ['add'] },
+    );
+    expect(findGaps(manifest, withFunction).map(toText)).not.toContain(
+      'expression forms/Main/columns/Speed/visible',
+    );
+  });
+
+  it('knows what the app has registered', () => {
+    const nothing = () => null;
+    const extensions = { commands: { export: nothing }, panels: { Map: nothing } };
+    const found = findGaps(manifest, knownNames(extensions, { iconNames: ['add'] })).map(toText);
+    expect(found.filter((text) => /export|Map/.test(text))).toEqual([]);
   });
 });
 

@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
+import { CommandScope, useCommandScope } from '../commands/useCommandScope';
 import { useRecordForm } from '../data/useRecordForm';
 import type { RecordFormOptions, RecordFormState } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
-import { buildCommands, buildSaveCommand } from '../model/commands';
+import { PageInfoContext } from '../hooks/useAppInfo';
+import { CurrentRecordContext, toCurrentRecord } from '../hooks/useCurrentRecord';
+import { buildSaveCommand } from '../model/commands';
 import type { EntityModel } from '../model/EntityModel';
 import { getFields } from '../model/formModel';
 import { readAddressValues } from '../model/startValues';
@@ -83,29 +86,35 @@ function RecordPage({ onCreated, onStartOver, ...props }: RecordPageProps) {
   };
   const recordTitle = record && String(record[model.primaryField(entity)] || texts.unnamed);
 
+  const save = () => saveAndGo(props.recordId ? null : 'record');
+  const scope = useCommandScope({
+    standard: [
+      {
+        key: 'new',
+        label: texts.commands.create,
+        icon: 'add',
+        isDisabled: false,
+        isBusy: false,
+        onRun: createAnother,
+        more: null,
+      },
+      buildSaveCommand(texts.commands, {
+        isDisabled: !isDirty || isSaving,
+        isBusy: isSaving,
+        onSave: () => void save(),
+        onSaveAndClose: () => void saveAndGo('back'),
+      }),
+    ],
+    ribbon: form.ribbon,
+    values: state.values,
+  });
+  const info = useMemo(
+    () => ({ entityName: name, recordId: state.recordId, viewName: null }),
+    [name, state.recordId],
+  );
   usePageContent({
-    entityName: name,
-    viewName: null,
-    commands: buildCommands(
-      [
-        {
-          key: 'new',
-          label: texts.commands.create,
-          icon: 'add',
-          isDisabled: false,
-          isBusy: false,
-          onRun: createAnother,
-          more: null,
-        },
-        buildSaveCommand(texts.commands, {
-          isDisabled: !isDirty || isSaving,
-          isBusy: isSaving,
-          onSave: () => void saveAndGo(props.recordId ? null : 'record'),
-          onSaveAndClose: () => void saveAndGo('back'),
-        }),
-      ],
-      form.ribbon,
-    ),
+    ...info,
+    commands: scope.commands,
     header: (
       <kit.PageHeader
         title={recordTitle ?? entityTitle}
@@ -134,8 +143,12 @@ function RecordPage({ onCreated, onStartOver, ...props }: RecordPageProps) {
   if (isLoading) return <kit.Loading label={texts.loading} shape="form" />;
   if (props.recordId && !record) return null;
   return (
-    <>
-      <FormContent state={state} tabs={tabs} recordId={record?.id ?? null} />
+    <PageInfoContext.Provider value={info}>
+      <CurrentRecordContext.Provider value={{ ...toCurrentRecord(model, state), save }}>
+        <CommandScope scope={scope}>
+          <FormContent state={state} tabs={tabs} recordId={record?.id ?? null} />
+        </CommandScope>
+      </CurrentRecordContext.Provider>
       <UnsavedDialog
         isOpen={isAskingToStartOver}
         isSaving={false}
@@ -146,7 +159,7 @@ function RecordPage({ onCreated, onStartOver, ...props }: RecordPageProps) {
         onLeave={onStartOver}
         onStay={() => setIsAskingToStartOver(false)}
       />
-    </>
+    </PageInfoContext.Provider>
   );
 }
 

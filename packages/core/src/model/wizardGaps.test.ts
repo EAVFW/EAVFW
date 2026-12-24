@@ -1,0 +1,52 @@
+import { expect, it } from 'vitest';
+
+import { knownNames } from '../extensions';
+import { testAppManifest } from '../testAppManifest';
+import { findWizardGaps } from './wizardGaps';
+
+const section = {
+  html: '<p>Hello</p>',
+  schema: {},
+  fields: { Name: { visible: '@isLate()' }, Hours: { control: 'Stars' }, Unknown: {} },
+};
+const wizards = {
+  Plan: {
+    triggers: { onNew: {} },
+    tabs: {
+      A: { onTransitionOut: { workflow: 'Send' }, columns: { C: { sections: { S: section } } } },
+      B: { control: 'Summary', actions: { send: { text: 'Send', workflow: 'Send' } } },
+    },
+  },
+};
+const { attributes } = testAppManifest.entities.Task;
+
+const find = (...given: Parameters<typeof knownNames>) =>
+  findWizardGaps(wizards, attributes, knownNames(...given)).map(({ kind, detail }) => [
+    kind,
+    detail,
+  ]);
+
+it('names what a wizard asks for and does not get', () => {
+  expect(find({}, { iconNames: [] })).toEqual([
+    ['wizard', 'onNew'],
+    ['wizard', 'onTransitionOut'],
+    ['wizard', 'schema'],
+    ['expression', 'visible'],
+    ['control', 'Stars'],
+    ['wizard', 'Unknown'],
+    ['control', 'Summary'],
+    ['wizard', 'workflow'],
+  ]);
+});
+
+it('says nothing about what the app has registered', () => {
+  const nothing = () => null;
+  const extensions = {
+    controls: { Stars: nothing },
+    panels: { Summary: nothing },
+    functions: { isLate: () => true },
+  };
+  expect(find(extensions, { iconNames: [] }).map(([kind]) => kind)).toEqual(
+    Array.from({ length: 5 }, () => 'wizard'),
+  );
+});

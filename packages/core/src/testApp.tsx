@@ -6,7 +6,8 @@ import type { IRecord, ManifestDefinition } from '@eavfw/manifest';
 
 import { EavPage } from './components/EavPage';
 import { EavProvider } from './EavProvider';
-import type { ControlRegistry, EavUser } from './EavProvider';
+import type { EavUser } from './EavProvider';
+import type { Extensions } from './extensions';
 import type { UiKit } from './kit';
 import type { Navigation, NavigationAttempt } from './navigation';
 import type { Preset } from './preset';
@@ -139,7 +140,7 @@ export interface TestAppProps {
   manifest: ManifestDefinition;
   user?: EavUser | null;
   locale?: string;
-  controls?: ControlRegistry;
+  extensions?: Extensions;
   logo?: { src: string; alt: string } | null;
   /** Draws the address, so a test can see where it is. */
   renderAddress: (address: string) => ReactNode;

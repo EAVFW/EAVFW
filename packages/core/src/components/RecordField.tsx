@@ -1,11 +1,14 @@
 import type { RecordFormState } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
+import type { CustomControlProps } from '../extensions';
 import type { FieldProps } from '../kit';
 import { toCulture } from '../model/formatValue';
 import { toNumberText } from '../model/numberText';
 import type { FieldModel } from '../model/types';
 import { getDateTexts } from './dateTexts';
 import { LookupControl } from './LookupControl';
+import { Missing } from './Missing';
+import { Registered } from './Registered';
 
 export interface RecordFieldProps {
   /** Makes the field's id unique on the page. */
@@ -16,7 +19,7 @@ export interface RecordFieldProps {
 
 /** Pick the kit's control for a field. */
 export function RecordField({ idBase, field, state }: RecordFieldProps) {
-  const { kit, model, preset, controls, texts } = useEav();
+  const { kit, model, preset, texts } = useEav();
   const { values, errors, typed } = state;
   const name = field.logicalName;
   const value = values[name] ?? null;
@@ -37,9 +40,9 @@ export function RecordField({ idBase, field, state }: RecordFieldProps) {
   });
 
   if (field.control) {
-    const Custom = controls[field.control];
-    if (Custom) return <Custom {...props<unknown>()} field={field} values={values} />;
-    return <Missing name={field.control} label={field.label} />;
+    return (
+      <CustomControl {...props<unknown>()} name={field.control} field={field} values={values} />
+    );
   }
 
   switch (field.kind) {
@@ -97,12 +100,13 @@ export function RecordField({ idBase, field, state }: RecordFieldProps) {
   }
 }
 
-/** A gap must be visible: a silently missing field looks like missing data. */
-function Missing({ name, label }: { name: string; label: string }) {
-  const { kit, texts } = useEav();
+/** The control the app has registered under the name, or a message that there is none. */
+function CustomControl({ name, ...props }: CustomControlProps & { name: string }) {
+  const Control = useEav().extensions.controls?.[name];
+  if (!Control) return <Missing name={name} label={props.label} />;
   return (
-    <kit.Message intent="warning" title={label} close={null}>
-      {texts.missingControl(name)}
-    </kit.Message>
+    <Registered>
+      <Control {...props} />
+    </Registered>
   );
 }

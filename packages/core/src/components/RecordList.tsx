@@ -1,7 +1,12 @@
+import { useMemo } from 'react';
+
+import { CommandScope, useCommandScope } from '../commands/useCommandScope';
 import { useRecordList } from '../data/useRecordList';
 import type { RecordListOptions } from '../data/useRecordList';
 import { useEav } from '../EavProvider';
-import { buildCommands, buildSaveCommand } from '../model/commands';
+import { PageInfoContext } from '../hooks/useAppInfo';
+import { CurrentListContext, toCurrentList } from '../hooks/useCurrentList';
+import { buildSaveCommand } from '../model/commands';
 import type { SaveState } from '../model/commands';
 import { getViews } from '../model/listModel';
 import { readAddressValues } from '../model/startValues';
@@ -29,13 +34,18 @@ function ListPage(props: RecordListOptions) {
   );
   const hasPicker = getViews(entity, user).length > 1;
 
+  const scope = useCommandScope({
+    standard: [actions.create, buildSaveCommand(texts.commands, NOTHING_TO_SAVE), actions.remove],
+    ribbon: viewName && entity.views?.[viewName]?.ribbon,
+  });
+  const wantedView = props.viewName ?? null;
+  const info = useMemo(
+    () => ({ entityName: name, recordId: null, viewName: wantedView }),
+    [name, wantedView],
+  );
   usePageContent({
-    entityName: name,
-    viewName: props.viewName ?? null,
-    commands: buildCommands(
-      [actions.create, buildSaveCommand(texts.commands, NOTHING_TO_SAVE), actions.remove],
-      viewName && entity.views?.[viewName]?.ribbon,
-    ),
+    ...info,
+    commands: scope.commands,
     header: <kit.PageHeader title={title} subtitle={null} isTitleHidden={!preset.showListTitle} />,
     messages: (
       <>
@@ -69,7 +79,13 @@ function ListPage(props: RecordListOptions) {
         )
       }
     >
-      <RecordTable list={list} fillsHeight />
+      <PageInfoContext.Provider value={info}>
+        <CurrentListContext.Provider value={toCurrentList(list)}>
+          <CommandScope scope={scope}>
+            <RecordTable list={list} fillsHeight />
+          </CommandScope>
+        </CurrentListContext.Provider>
+      </PageInfoContext.Provider>
       {actions.dialog}
     </kit.Section>
   );

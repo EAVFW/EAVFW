@@ -51,7 +51,7 @@ describe.each(PRESETS)('a related list with the %s preset', (_, preset) => {
   });
 
   it("names the lookup's commands that are not supported on the page of the parent", async () => {
-    const ribbon = { new: { visible: '@equals(1, 2)' }, export: {} };
+    const ribbon = { new: { visible: '@isLate()' }, export: {} };
     await open('/project/p1', { preset, manifest: withLookup({ ribbon }) });
     await expect.element(warning).toBeVisible();
     await expect.element(page.getByText('Tasks: new: visible, Tasks: export')).toBeVisible();

@@ -1,25 +1,17 @@
 import { createContext, useContext, useMemo, useState } from 'react';
-import type { ComponentType, PropsWithChildren } from 'react';
+import type { PropsWithChildren } from 'react';
 import type { ManifestDefinition } from '@eavfw/manifest';
 
-import type { FieldProps, UiKit } from './kit';
+import type { Extensions } from './extensions';
+import type { UiKit } from './kit';
 import { withManifestWords } from './model/commands';
 import { EntityModel } from './model/EntityModel';
-import type { FieldModel } from './model/types';
 import type { Navigation } from './navigation';
 import type { Preset } from './preset';
 import { createSession } from './session';
 import type { Session } from './session';
 import { getTexts } from './texts';
 import type { Texts } from './texts';
-
-export interface CustomControlProps extends FieldProps<unknown> {
-  field: FieldModel;
-  values: Record<string, unknown>;
-}
-
-/** Controls named in the manifest, by name. */
-export type ControlRegistry = Record<string, ComponentType<CustomControlProps>>;
 
 export interface EavUser {
   name: string;
@@ -30,7 +22,8 @@ export interface EavUser {
 
 export interface EavProviderProps {
   manifest: ManifestDefinition;
-  kit: UiKit;
+  /** Draws the components of core. Leave out when the app draws everything itself. */
+  kit?: UiKit;
   preset: Preset;
   navigation: Navigation;
   /** Key of the app in the manifest. */
@@ -43,7 +36,8 @@ export interface EavProviderProps {
   logo?: { src: string; alt: string } | null;
   /** Windows LCID as used in the manifest, e.g. `1030`. */
   locale?: string;
-  controls?: ControlRegistry;
+  /** What the app adds, by the name the manifest uses. Make the object once, outside a component. */
+  extensions?: Extensions;
 }
 
 interface EavContextValue extends Required<Omit<EavProviderProps, 'manifest' | 'locale' | 'area'>> {
@@ -56,14 +50,23 @@ interface EavContextValue extends Required<Omit<EavProviderProps, 'manifest' | '
 
 const EavContext = createContext<EavContextValue | null>(null);
 
-const NO_CONTROLS: ControlRegistry = {};
+const NO_EXTENSIONS: Extensions = {};
+
+const NO_KIT = new Proxy({} as UiKit, {
+  get: (_, part) => {
+    throw new Error(
+      `Give <EavProvider> a kit to use components from @eavfw/core. "${String(part)}" is a part of it.`,
+    );
+  },
+});
 
 const DEFAULT_LOGO = { src: '/logo.png', alt: 'Logo' };
 
 /** Mount once, above the frame and the pages, so the session survives navigation. */
 export function EavProvider(props: PropsWithChildren<EavProviderProps>) {
-  const { manifest, kit, preset, navigation, appName, user, children } = props;
-  const { area = null, locale = '1033', controls = NO_CONTROLS, logo = DEFAULT_LOGO } = props;
+  const { manifest, kit = NO_KIT, preset, navigation, appName, user, children } = props;
+  const { area = null, locale = '1033', logo = DEFAULT_LOGO } = props;
+  const { extensions = NO_EXTENSIONS } = props;
   const [session] = useState(createSession);
   const model = useMemo(() => new EntityModel(manifest, locale), [manifest, locale]);
   const texts = useMemo(
@@ -80,11 +83,11 @@ export function EavProvider(props: PropsWithChildren<EavProviderProps>) {
       area,
       user,
       logo,
-      controls,
+      extensions,
       texts,
       session,
     }),
-    [model, kit, preset, navigation, appName, area, user, logo, controls, texts, session],
+    [model, kit, preset, navigation, appName, area, user, logo, extensions, texts, session],
   );
   return <EavContext.Provider value={value}>{children}</EavContext.Provider>;
 }

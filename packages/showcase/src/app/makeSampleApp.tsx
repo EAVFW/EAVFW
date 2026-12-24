@@ -5,6 +5,7 @@ import { drawWhenLoaded } from '../Example';
 import type { KitEntry } from '../kits';
 import { MemoryServer } from './MemoryServer';
 import { SampleApp } from './SampleApp';
+import { sampleExtensions } from './sampleExtensions';
 import { sampleManifest } from './sampleManifest';
 import { makeSampleTables } from './sampleTables';
 
@@ -26,6 +27,7 @@ export function makeSampleApp({ load, preset }: KitEntry, { theme }: View) {
           theme={theme}
           manifest={sampleManifest}
           appName="Library"
+          extensions={sampleExtensions}
           logo={{ src: LOGO, alt: 'Biblioteket' }}
         />
       ),

@@ -1,12 +1,18 @@
 import type { EntityDefinition } from '@eavfw/manifest';
 
 import { entriesOf } from './EntityModel';
-import type { Settings } from './EntityModel';
+import type { Settings } from './types';
 import { matches } from './formModel';
-import { findCommands, findControl, findExpressions, findSettings } from './gapParts';
+import {
+  findCommands,
+  findControl,
+  findExpressions,
+  findSettings,
+  findUnknownExpressions,
+} from './gapParts';
 import type { Attributes, KnownNames, LocalGap } from './gapParts';
 
-const FIELD_EXPRESSIONS = ['visible', 'readonly', 'disabled', 'required', 'label', 'default'];
+const FIELD_EXPRESSIONS = ['visible', 'readonly', 'disabled', 'required', 'label'];
 
 const FIELD_OPTIONS = [
   'schema',
@@ -22,7 +28,7 @@ const FIELD_OPTIONS = [
   'query',
 ];
 
-const SECTION_FEATURES = ['columns', 'html', 'form', 'fields', 'schema'];
+const SECTION_FEATURES = ['columns', 'form', 'fields', 'schema'];
 
 interface FormSection {
   tab: string;
@@ -39,20 +45,25 @@ function getSections(tabs: unknown): FormSection[] {
   );
 }
 
-function findLayoutGaps(path: string[], tabs: unknown, sections: FormSection[]): LocalGap[] {
-  const none: KnownNames = { controls: [], icons: [] };
+function findLayoutGaps(
+  path: string[],
+  tabs: unknown,
+  sections: FormSection[],
+  known: KnownNames,
+): LocalGap[] {
   const inTabs = entriesOf(tabs).flatMap(([key, tab]) => {
     const place = [...path, 'layout', 'tabs', key];
     return [
-      ...findExpressions(place, tab, ['visible']),
-      ...findControl(place, tab, none),
-      ...findCommands(place, tab.ribbon),
+      ...findUnknownExpressions(place, tab, ['visible', 'title'], known),
+      ...findControl(place, tab, known.panels),
+      ...findCommands(place, tab.ribbon, { ...known, commands: [] }),
     ];
   });
   const inSections = sections.flatMap(({ tab, column, section, settings }) => {
     const place = [...path, 'layout', 'tabs', tab, 'columns', column, 'sections', section];
     return [
-      ...findControl(place, settings, none),
+      ...findUnknownExpressions(place, settings, ['visible', 'title', 'html'], known),
+      ...findControl(place, settings, known.panels),
       ...findSettings('layout', place, settings, SECTION_FEATURES),
     ];
   });
@@ -69,9 +80,10 @@ function findFieldGaps(
   const isPlaced = sections.some((s) => matches(field, s.tab, s.column, s.section));
   return [
     ...(isPlaced ? [] : [{ kind: 'fieldPlacement', path, detail: 'not in the layout' } as const]),
-    ...findExpressions(path, field, FIELD_EXPRESSIONS),
+    ...findUnknownExpressions(path, field, FIELD_EXPRESSIONS, known),
+    ...findExpressions(path, field, ['default']),
     ...findSettings('fieldOption', path, field, FIELD_OPTIONS),
-    ...findControl(path, field, known),
+    ...findControl(path, field, known.controls),
   ];
 }
 
@@ -92,8 +104,8 @@ export function findFormGaps(
     });
     return [
       ...findSettings('command', path, form, ['scripts']),
-      ...findCommands(path, form.ribbon),
-      ...findLayoutGaps(path, tabs, sections),
+      ...findCommands(path, form.ribbon, known),
+      ...findLayoutGaps(path, tabs, sections, known),
       ...fields,
     ];
   });

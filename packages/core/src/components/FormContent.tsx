@@ -1,8 +1,10 @@
 import type { RecordFormState } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
-import type { SectionModel } from '../model/types';
-import { RecordField } from './RecordField';
+import type { SectionModel, TabModel } from '../model/types';
+import { getControlName, PanelSlot } from '../panels/PanelSlot';
 import { RelatedList } from './RelatedList';
+import { SectionBody } from './SectionBody';
+import type { SectionBodyProps } from './SectionBody';
 import type { FormTabsState } from './useFormTabs';
 
 export interface FormContentProps {
@@ -16,25 +18,18 @@ export interface FormContentProps {
 
 /** The selected tab. The others are not drawn, so their lists are not fetched. */
 export function FormContent({ state, tabs, recordId, hasStrip = true }: FormContentProps) {
-  const { kit } = useEav();
   const { selected, idBase } = tabs;
   if (!selected) return null;
-  const content = (
-    <kit.Columns
-      key={selected.key}
-      columns={selected.columns.map((column) => ({
-        key: column.key,
-        content: column.sections.map((section) => (
-          <FormSection
-            key={section.key}
-            section={section}
-            state={state}
-            idBase={idBase}
-            recordId={recordId}
-          />
-        )),
-      }))}
+  const panel = getControlName(selected.settings);
+  const content = panel ? (
+    <PanelSlot
+      name={panel}
+      place="tab"
+      settings={selected.settings}
+      entityName={state.entity.logicalName}
     />
+  ) : (
+    <FormColumns tab={selected} state={state} idBase={idBase} recordId={recordId} place="section" />
   );
   if (!hasStrip) return content;
   return (
@@ -44,28 +39,49 @@ export function FormContent({ state, tabs, recordId, hasStrip = true }: FormCont
   );
 }
 
-interface FormSectionProps {
-  section: SectionModel;
+export interface FormColumnsProps {
+  tab: TabModel;
   state: RecordFormState;
+  /** Makes the ids of the fields unique on the page. */
   idBase: string;
   recordId: string | null;
+  place: SectionBodyProps['place'];
+}
+
+/** The columns of a tab or of a wizard's step, with their sections. */
+export function FormColumns({ tab, ...rest }: FormColumnsProps) {
+  const { kit } = useEav();
+  return (
+    <kit.Columns
+      key={tab.key}
+      columns={tab.columns.map((column) => ({
+        key: column.key,
+        content: column.sections.map((section) => (
+          <FormSection key={section.key} section={section} {...rest} />
+        )),
+      }))}
+    />
+  );
+}
+
+interface FormSectionProps extends Omit<FormColumnsProps, 'tab'> {
+  section: SectionModel;
 }
 
 /** A card with fields, then one for each related list. An empty section is an empty card. */
-function FormSection({ section, state, idBase, recordId }: FormSectionProps) {
+function FormSection({ section, recordId, ...body }: FormSectionProps) {
   const { kit, preset, texts } = useEav();
-  const { fields, related, title } = section;
+  const { fields, related, title, settings } = section;
+  const hasBody = fields.length > 0 || !!settings.control || !!settings.html;
   return (
     <>
-      {(fields.length > 0 || related.length === 0) && (
+      {(hasBody || related.length === 0) && (
         <kit.Section
           title={(preset.sectionTitles && title) || null}
           fillsHeight={false}
           toolbar={null}
         >
-          {fields.map((field) => (
-            <RecordField key={field.key} idBase={idBase} field={field} state={state} />
-          ))}
+          <SectionBody section={section} {...body} />
         </kit.Section>
       )}
       {related.map((list) =>

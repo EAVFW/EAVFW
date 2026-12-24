@@ -81,7 +81,7 @@ const publisher = {
       layout: { tabs: { GENERAL: { title: 'Generelt', columns: { FIRST: column } } } },
       columns: { Name: place('GENERAL', 'FIRST'), City: place('GENERAL', 'FIRST') },
     },
-    Dialog: dialogForm({ City: place('ONLY', 'FIRST', { visible: '@equals(1, 1)' }) }),
+    Dialog: dialogForm({ City: place('ONLY', 'FIRST', { visible: '@isCapital()' }) }),
   },
 };
 
@@ -186,6 +186,45 @@ const branch = {
   attributes: { Name: name, Position: attribute('Placering', 'position', 'point'), ...common },
 };
 
+const SMALL = 'Forsamling';
+
+/** Shows what an app can register: a control, a command and a panel. See `sampleExtensions.tsx`. */
+const event = {
+  ...entity('Event', 'Arrangement', 'Arrangementer', 10),
+  attributes: {
+    Name: name,
+    Kind: attribute('Form', 'kind', 'string'),
+    Stars: attribute('Stjerner', 'stars', 'integer'),
+    Room: attribute('Lokale', 'room', 'string'),
+    ...common,
+  },
+  forms: {
+    Main: {
+      type: 'Main',
+      layout: { tabs: { GENERAL: { title: 'Generelt', columns: { FIRST: column } } } },
+      ribbon: { plan: {} },
+      columns: {
+        Name: place('GENERAL', 'FIRST'),
+        Kind: place('GENERAL', 'FIRST'),
+        Room: place('GENERAL', 'FIRST', { visible: `@equals(formvalue('kind'), '${SMALL}')` }),
+        Stars: place('GENERAL', 'FIRST', { control: 'Stars' }),
+      },
+    },
+  },
+  wizards: {
+    Plan: {
+      title: 'Planlæg arrangement',
+      tabs: {
+        WHAT: {
+          title: 'Hvad',
+          columns: { FIRST: { sections: { MAIN: { fields: { Name: {}, Kind: {} } } } } },
+        },
+        CHECK: { title: 'Se efter', control: 'EventSummary' },
+      },
+    },
+  },
+};
+
 /** Invented. A library, with books that have loans. */
 export const sampleManifest = {
   apps: { Library: { title: 'Biblioteket' } },
@@ -210,6 +249,6 @@ export const sampleManifest = {
         }),
       },
     },
-    Event: entity('Event', 'Arrangement', 'Arrangementer', 10),
+    Event: event,
   },
 } as unknown as ManifestDefinition;

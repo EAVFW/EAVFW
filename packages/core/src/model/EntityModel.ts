@@ -1,10 +1,7 @@
 import type { AttributeDefinition, EntityDefinition, ManifestDefinition } from '@eavfw/manifest';
 
 import type { ChoiceOption } from '../kit';
-import type { FieldKind, FieldModel } from './types';
-
-/** One entry in the manifest, before anyone has looked at what is in it. */
-export type Settings = Record<string, unknown>;
+import type { FieldKind, FieldModel, Settings } from './types';
 
 /** The named entries of a part of the manifest. Empty when the part is missing. */
 export const entriesOf = (part: unknown): Array<[string, Settings]> =>
@@ -59,11 +56,13 @@ type Localized = Record<string, Record<string, unknown> | undefined> | undefined
 
 /** Read a localized property, falling back to the definition's own value. */
 export function localize(
-  definition: { locale?: unknown } | undefined,
+  definition: object | undefined,
   property: string,
   locale: string,
 ): string | undefined {
-  const translated = (definition?.locale as Localized)?.[locale]?.[property];
+  const translated = (definition as { locale?: Localized } | undefined)?.locale?.[locale]?.[
+    property
+  ];
   const own = (definition as Record<string, unknown> | undefined)?.[property];
   const value = translated ?? own;
   return value === undefined || value === null ? undefined : String(value);
@@ -152,11 +151,7 @@ export class EntityModel {
   }
 
   /** @param overrides - Settings from the form or view that win over the attribute. */
-  field(
-    key: string,
-    attribute: AttributeDefinition,
-    overrides: Record<string, unknown> = {},
-  ): FieldModel {
+  field(key: string, attribute: AttributeDefinition, overrides: Settings = {}): FieldModel {
     const { props } = getTypeInfo(attribute);
     const kind = getFieldKind(attribute);
     const control = overrides.control as string | { type?: string } | undefined;
@@ -178,6 +173,7 @@ export class EntityModel {
       lookupEntity: kind === 'lookup' ? this.target(attribute) : undefined,
       control: typeof control === 'object' ? control?.type : control,
       attribute,
+      settings: overrides,
     };
   }
 }

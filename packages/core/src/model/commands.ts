@@ -1,23 +1,42 @@
+import { resolveFlag } from '../expressions';
+import type { ExpressionScope } from '../expressions';
 import type { Command } from '../kit';
 import type { CommandTexts, Texts } from '../texts';
+import { entriesOf } from './EntityModel';
 import type { EntityModel } from './EntityModel';
+import { isAllowed } from './roles';
+import type { RoleRule } from './roles';
+import type { Settings } from './types';
 
 /** Commands the core supplies itself. The manifest can hide or disable them by key. */
 export type StandardCommand = Command & { key: 'new' | 'save' | 'delete' };
 
-interface CommandSettings {
-  visible?: unknown;
-  disabled?: unknown;
-}
+/**
+ * The entries of a ribbon the user may see, in the order of the manifest. An entry is hidden by
+ * `visible` and by `roles`.
+ */
+export const getShownEntries = (
+  ribbon: unknown,
+  scope: ExpressionScope,
+): Array<[string, Settings]> =>
+  entriesOf(ribbon).filter(
+    ([, { visible, roles }]) =>
+      isAllowed(roles as RoleRule | undefined, scope.user) && resolveFlag(visible, scope, true),
+  );
 
 /** @param ribbon - `ribbon` of the view or form in the manifest. */
-export function buildCommands(standard: StandardCommand[], ribbon: unknown): Command[] {
-  const settings = (ribbon ?? {}) as Record<string, CommandSettings | undefined>;
+export function buildCommands(
+  standard: StandardCommand[],
+  ribbon: unknown,
+  scope: ExpressionScope,
+): Command[] {
+  const all = Object.fromEntries(entriesOf(ribbon));
+  const shown = Object.fromEntries(getShownEntries(ribbon, scope));
   return standard
-    .filter((command) => settings[command.key]?.visible !== false)
+    .filter(({ key }) => !all[key] || shown[key])
     .map((command) => ({
       ...command,
-      isDisabled: command.isDisabled || settings[command.key]?.disabled === true,
+      isDisabled: command.isDisabled || resolveFlag(all[command.key]?.disabled, scope, false),
     }));
 }
 

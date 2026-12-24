@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { useEav } from '../EavProvider';
+import { knownNames } from '../extensions';
 import { findGaps, getDefaultListGaps, getPageGaps, getRelatedGaps } from '../model/gaps';
 
 /**
@@ -15,13 +16,12 @@ export function useGaps(
   key: string | null,
   unused?: string,
 ): string[] {
-  const { model, controls, kit } = useEav();
+  const { model, extensions, kit } = useEav();
   return useMemo(() => {
     // A default form says at each field what it cannot draw.
     if (key === null) return part === 'views' ? getDefaultListGaps(model, entityName) : [];
-    const known = { controls: Object.keys(controls), icons: kit.iconNames };
-    const gaps = findGaps(model.manifest, known);
+    const gaps = findGaps(model.manifest, knownNames(extensions, kit));
     const own = getPageGaps(gaps, entityName, [part, key], unused);
     return part === 'forms' ? [...own, ...getRelatedGaps(model, gaps, entityName, key)] : own;
-  }, [model, controls, kit, entityName, part, key, unused]);
+  }, [model, extensions, kit, entityName, part, key, unused]);
 }

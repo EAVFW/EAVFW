@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 
+import { CommandScope, useCommandScope } from '../commands/useCommandScope';
 import { useRecordList } from '../data/useRecordList';
 import { useEav } from '../EavProvider';
-import { buildCommands } from '../model/commands';
+import { CurrentListContext, toCurrentList } from '../hooks/useCurrentList';
+import { useCurrentRecord } from '../hooks/useCurrentRecord';
 import { joinFilters } from '../model/listModel';
 import type { RelatedModel } from '../model/types';
 import { GapMessage } from './GapMessage';
@@ -34,6 +36,8 @@ export function RelatedList({ related, recordId }: RelatedListProps) {
 
   const ribbon =
     related.ribbon ?? (list.viewName ? entity.views?.[list.viewName]?.ribbon : undefined);
+  const values = useCurrentRecord()?.values;
+  const scope = useCommandScope({ standard: [create, remove], ribbon, values });
   return (
     <kit.Section
       title={preset.sectionTitles ? title : null}
@@ -42,7 +46,7 @@ export function RelatedList({ related, recordId }: RelatedListProps) {
         <kit.CommandBar
           label={`${title}: ${words.commands}`}
           back={null}
-          commands={buildCommands([create, remove], ribbon)}
+          commands={scope.commands}
           texts={{ overflow: words.moreCommands }}
         />
       }
@@ -57,7 +61,11 @@ export function RelatedList({ related, recordId }: RelatedListProps) {
       {list.isHidden ? (
         <kit.Message intent="warning" title={texts.noAccess} close={null} />
       ) : (
-        <RecordTable list={list} fillsHeight={false} />
+        <CurrentListContext.Provider value={toCurrentList(list)}>
+          <CommandScope scope={scope}>
+            <RecordTable list={list} fillsHeight={false} />
+          </CommandScope>
+        </CurrentListContext.Provider>
       )}
       {dialog}
     </kit.Section>

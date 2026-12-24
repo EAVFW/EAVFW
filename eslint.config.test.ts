@@ -123,7 +123,7 @@ describe('rules for the new packages', () => {
       ],
       ['packages/ui-fluent/src/metrics.ts', "export const link = '#0078d4';"],
       [
-        'packages/core/src/data/useDebounced.ts',
+        'packages/core/src/data/timers.ts',
         'export const wait = (go: () => void) => setTimeout(go, 1);',
       ],
       ['packages/showcase/vite.config.ts', 'export default {};'],

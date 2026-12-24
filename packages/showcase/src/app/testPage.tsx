@@ -6,6 +6,7 @@ import { KITS } from '../kits';
 import type { KitEntry, LoadedKit } from '../kits';
 import { MemoryServer } from './MemoryServer';
 import { SampleApp } from './SampleApp';
+import { sampleExtensions } from './sampleExtensions';
 import { sampleManifest } from './sampleManifest';
 import { makeSampleTables } from './sampleTables';
 
@@ -38,6 +39,7 @@ export function prepareSampleApp(key: 'fluent' | 'shadcn') {
         theme="light"
         manifest={manifest}
         appName="Library"
+        extensions={sampleExtensions}
         logo={null}
       />,
     );

@@ -34,7 +34,7 @@ const packageOf = (imported: string): string =>
 /** A second UI library is only possible while these hold. */
 describe('package boundaries', () => {
   it('core depends on no UI library, router or form library', () => {
-    expect(importsOf('core')).toEqual(['@eavfw/manifest', 'react', 'swr']);
+    expect(importsOf('core')).toEqual(['@eavfw/manifest', 'dompurify', 'react', 'swr']);
   });
 
   it('manifest stays free of UI libraries', () => {

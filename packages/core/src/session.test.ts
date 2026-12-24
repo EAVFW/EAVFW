@@ -5,6 +5,7 @@ import type { PageContent } from './session';
 
 const page = (entityName: string): PageContent => ({
   entityName,
+  recordId: null,
   viewName: null,
   commands: [],
   header: null,

@@ -15,6 +15,9 @@ export type FieldKind =
   | 'lookup'
   | 'unsupported';
 
+/** An entry as it is written in the manifest, for what the model does not say. */
+export type Settings = Record<string, unknown>;
+
 /** One attribute, resolved for a locale. */
 export interface FieldModel {
   /** Key in the manifest, e.g. `Security Role`. */
@@ -34,6 +37,8 @@ export interface FieldModel {
   /** Custom control named in the manifest. */
   control?: string;
   attribute: AttributeDefinition;
+  /** What the form or view says about the attribute. */
+  settings: Settings;
 }
 
 /** Records of another entity that point back at this one. */
@@ -54,6 +59,7 @@ export interface SectionModel {
   title?: string;
   fields: FieldModel[];
   related: RelatedModel[];
+  settings: Settings;
 }
 
 export interface ColumnModel {
@@ -67,6 +73,7 @@ export interface TabModel {
   /** False: left out until the record is saved the first time. */
   visibleOnCreate: boolean;
   columns: ColumnModel[];
+  settings: Settings;
 }
 
 export interface FormModel {
@@ -77,6 +84,7 @@ export interface FormModel {
   ribbon: unknown;
   /** Words for the buttons when the form is shown in a dialog. */
   buttons: { save: string | null; cancel: string | null };
+  settings: Settings;
 }
 
 export interface ListColumnModel {

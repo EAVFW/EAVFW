@@ -1,11 +1,12 @@
 import type { ManifestDefinition } from '@eavfw/manifest';
 import { describe, expect, it } from 'vitest';
 
+import { knownNames } from '../extensions';
 import { EntityModel } from './EntityModel';
 import { findRelatedForms } from './formModel';
 import { findGaps, getDefaultListGaps, getRelatedGaps } from './gaps';
 
-const known = { controls: [], icons: [] };
+const known = knownNames({}, { iconNames: [] });
 const form = (more: object = {}) => ({ Main: { type: 'Main', ...more } });
 const lookup = (logicalName: string, type: object) => ({
   logicalName,

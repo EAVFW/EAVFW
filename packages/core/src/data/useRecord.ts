@@ -23,7 +23,11 @@ export function useRecord(entity: EntityDefinition, recordId: string | undefined
   const list = `${baseUrl}/entities/${entity.collectionSchemaName}`;
   const getKey = (id: string) => `${list}/records/${encodeURIComponent(id)}${query}`;
   const { mutate } = useSWRConfig();
-  const { data, error } = useSWR<{ value: IRecord }>(recordId ? getKey(recordId) : null, {
+  const {
+    data,
+    error,
+    mutate: fetchAgain,
+  } = useSWR<{ value: IRecord }>(recordId ? getKey(recordId) : null, {
     fetcher,
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
@@ -33,6 +37,8 @@ export function useRecord(entity: EntityDefinition, recordId: string | undefined
     error: error as Error | undefined,
     /** Shows a record as it was saved, and fetches it again for what the server adds. */
     showSaved: (id: string, values: Values) => mutate(getKey(id), { value: { ...values, id } }),
+    /** Fetches the record again. */
+    reload: async () => void (await fetchAgain()),
     /** Fetches the lists of the entity again. */
     reloadLists: () => mutate((key) => typeof key === 'string' && key.startsWith(`${list}?`)),
     baseUrl,

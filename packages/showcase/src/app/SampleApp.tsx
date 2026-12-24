@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { EavPage, EavProvider } from '@eavfw/core';
-import type { ControlRegistry, EavUser, Preset } from '@eavfw/core';
+import type { Extensions, EavUser, Preset } from '@eavfw/core';
 import { EAVClientProvider } from '@eavfw/manifest';
 import type { ManifestDefinition } from '@eavfw/manifest';
 import { SWRConfig } from 'swr';
@@ -19,7 +19,7 @@ export interface SampleAppProps {
   appName: string;
   logo: { src: string; alt: string } | null;
   roles?: string[];
-  controls?: ControlRegistry;
+  extensions?: Extensions;
 }
 
 /** A whole app: core and a kit, put together as an app would do it. */

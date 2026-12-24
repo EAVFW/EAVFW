@@ -2,10 +2,17 @@ import type { AttributeDefinition, EntityDefinition } from '@eavfw/manifest';
 
 import type { Preset } from '../preset';
 import { entriesOf, EntityModel, getFieldKind, getTypeInfo, localize } from './EntityModel';
-import type { Settings } from './EntityModel';
 import { isAllowed } from './roles';
 import type { RoleRule } from './roles';
-import type { ColumnModel, FieldModel, FormModel, RelatedModel, TabModel } from './types';
+import type {
+  ColumnModel,
+  FieldModel,
+  FormModel,
+  RelatedModel,
+  SectionModel,
+  Settings,
+  TabModel,
+} from './types';
 
 export interface Placement {
   tab?: string;
@@ -90,14 +97,15 @@ type Attributes = Array<[key: string, attribute: AttributeDefinition]>;
 
 const oneTab = (title: string, columns: ColumnModel[]): FormModel => ({
   name: null,
-  tabs: [{ key: 'default', title, visibleOnCreate: true, columns }],
+  tabs: [{ key: 'default', title, visibleOnCreate: true, columns, settings: {} }],
   ribbon: undefined,
   buttons: { save: null, cancel: null },
+  settings: {},
 });
 
 const oneSection = (key: string, fields: FieldModel[]): ColumnModel => ({
   key,
-  sections: [{ key: 'default', fields, related: [] }],
+  sections: [{ key: 'default', fields, related: [], settings: {} }],
 });
 
 /** Entities without a form still get one. */
@@ -171,31 +179,51 @@ export function buildFormModel(
     }));
   const related = getRelated(model, entity, formName);
 
-  const tabs = entriesOf(form.layout?.tabs)
-    .filter(([, tab]) => tab.visible !== false)
-    .map(([tabKey, tab]) => ({
-      key: tabKey,
-      title: localize(tab, 'title', model.locale) ?? tabKey,
-      visibleOnCreate: tab.visibleOnCreate !== false,
-      columns: entriesOf(tab.columns).map(([columnKey, column]) => ({
-        key: columnKey,
-        sections: entriesOf(column.sections).map(([sectionKey, section]) => ({
-          key: sectionKey,
-          title: localize(section, 'title', model.locale),
-          fields: placed
-            .filter((f) => matches(f.placement, tabKey, columnKey, sectionKey))
-            .map((f) => f.field),
-          related: related.filter((r) => matches(r, tabKey, columnKey, sectionKey)),
-        })),
-      })),
-    }));
+  const tabs = buildTabs(model, form.layout?.tabs, (tab, column, section) => ({
+    fields: placed
+      .filter(({ placement }) => matches(placement, tab, column, section))
+      .map(({ field }) => field),
+    related: related.filter((list) => matches(list, tab, column, section)),
+  }));
   return {
     name: formName,
     tabs,
     ribbon: form.ribbon,
     buttons: { save: form.buttons?.save?.text ?? null, cancel: form.buttons?.cancel?.text ?? null },
+    settings: form,
   };
 }
+
+type SectionContent = Pick<SectionModel, 'fields' | 'related'>;
+
+/**
+ * Tabs of a form or steps of a wizard.
+ *
+ * @param tabs - From the manifest.
+ * @param getContent - What is in a section, from the names of its tab, column and itself.
+ */
+export const buildTabs = (
+  { locale }: EntityModel,
+  tabs: unknown,
+  getContent: (tab: string, column: string, section: string, settings: Settings) => SectionContent,
+): TabModel[] =>
+  entriesOf(tabs)
+    .filter(([, tab]) => tab.visible !== false)
+    .map(([tabKey, tab]) => ({
+      key: tabKey,
+      title: localize(tab, 'title', locale) ?? tabKey,
+      visibleOnCreate: tab.visibleOnCreate !== false,
+      settings: tab,
+      columns: entriesOf(tab.columns).map(([columnKey, column]) => ({
+        key: columnKey,
+        sections: entriesOf(column.sections).map(([sectionKey, section]) => ({
+          key: sectionKey,
+          title: localize(section, 'title', locale),
+          settings: section,
+          ...getContent(tabKey, columnKey, sectionKey, section),
+        })),
+      })),
+    }));
 
 /** Every field in some tabs. */
 export const getFields = (tabs: TabModel[]): FieldModel[] =>

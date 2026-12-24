@@ -1,6 +1,7 @@
 import type { ManifestDefinition } from '@eavfw/manifest';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { ExpressionScope } from '../expressions';
 import { getTexts } from '../texts';
 import { buildCommands, buildSaveCommand, withManifestWords } from './commands';
 import type { StandardCommand } from './commands';
@@ -16,10 +17,20 @@ const command = (key: StandardCommand['key']): StandardCommand => ({
   more: null,
 });
 
+const scope = (values: object = {}, roles: string[] = []): ExpressionScope => ({
+  values: { ...values },
+  user: { name: 'Test User', roles },
+  functions: {},
+});
+
 describe('buildCommands', () => {
   it('lets the manifest hide and disable the standard commands', () => {
     const ribbon = { new: { visible: false }, delete: { disabled: true } };
-    const commands = buildCommands([command('new'), command('save'), command('delete')], ribbon);
+    const commands = buildCommands(
+      [command('new'), command('save'), command('delete')],
+      ribbon,
+      scope(),
+    );
     expect(commands.map((c) => [c.key, c.isDisabled])).toEqual([
       ['save', false],
       ['delete', true],
@@ -27,7 +38,20 @@ describe('buildCommands', () => {
   });
 
   it('keeps everything without settings', () => {
-    expect(buildCommands([command('new')], undefined)).toHaveLength(1);
+    expect(buildCommands([command('new')], undefined, scope())).toHaveLength(1);
+  });
+
+  it('follows expressions and roles', () => {
+    const ribbon = {
+      new: { visible: "@equals(formvalue('open'), true)" },
+      delete: { roles: { allowed: ['Manager'] } },
+    };
+    const keys = (values: object, roles: string[]) =>
+      buildCommands([command('new'), command('delete')], ribbon, scope(values, roles)).map(
+        (c) => c.key,
+      );
+    expect(keys({ open: true }, ['Manager'])).toEqual(['new', 'delete']);
+    expect(keys({ open: false }, ['Editor'])).toEqual([]);
   });
 });
 

@@ -1,0 +1,60 @@
+import { createContext, useContext } from 'react';
+import type { IRecord } from '@eavfw/manifest';
+
+import type { SaveResult } from '../data/saveRecord';
+import type { RecordFormState } from '../data/useRecordForm';
+import type { Values } from '../data/values';
+import type { EntityModel } from '../model/EntityModel';
+
+/** The record of the form around a component. */
+export interface CurrentRecord {
+  entityName: string;
+  /** Null until it is saved the first time. */
+  recordId: string | null;
+  /** As the server sent it. Null until it is saved the first time. */
+  record: IRecord | null;
+  /** With what the user has changed. By logical name. */
+  values: Values;
+  isDirty: boolean;
+  /** Like typing in the field. The name is a logical name; the attribute need not be on the form. */
+  setValue: (name: string, value: unknown) => void;
+  /** Checks first. The fields and the page show what is wrong. */
+  save: () => Promise<SaveResult>;
+  /** Fetches the record again. What the user has changed stays. */
+  reload: () => Promise<void>;
+}
+
+export const CurrentRecordContext = createContext<CurrentRecord | null>(null);
+
+/**
+ * The record of the form this component is in. Null outside a form, e.g. in a list.
+ *
+ * @example
+ * ```tsx
+ * const record = useCurrentRecord();
+ * const close = async () => {
+ *   record?.setValue('status', 1);
+ *   await record?.save();
+ * };
+ * ```
+ */
+export const useCurrentRecord = (): CurrentRecord | null => useContext(CurrentRecordContext);
+
+/** For a page of your own: `<CurrentRecordContext.Provider value={toCurrentRecord(model, form)}>`. */
+export function toCurrentRecord(model: EntityModel, form: RecordFormState): CurrentRecord {
+  const { entity, record, values, isDirty, save, reload } = form;
+  return {
+    entityName: entity.logicalName,
+    recordId: form.recordId,
+    record: record ?? null,
+    values,
+    isDirty,
+    setValue: (name, value) => {
+      const field = model.findField(entity, name);
+      if (!field) throw new Error(`"${entity.logicalName}" has no attribute named "${name}"`);
+      form.setValue(field, value);
+    },
+    save,
+    reload,
+  };
+}

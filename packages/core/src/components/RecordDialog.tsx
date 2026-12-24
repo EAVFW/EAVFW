@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useRecordForm } from '../data/useRecordForm';
 import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
+import { CurrentRecordContext, toCurrentRecord } from '../hooks/useCurrentRecord';
 import { FormContent } from './FormContent';
 import { FormTabs } from './FormTabs';
 import { GapMessage } from './GapMessage';
@@ -54,7 +55,9 @@ export function RecordDialog(props: RecordDialogProps) {
       >
         <GapMessage entityName={entity.logicalName} part="forms" name={state.form.name} />
         {hasStrip && <FormTabs label={model.title(entity)} state={tabs} />}
-        <FormContent state={state} tabs={tabs} recordId={null} hasStrip={hasStrip} />
+        <CurrentRecordContext.Provider value={toCurrentRecord(model, state)}>
+          <FormContent state={state} tabs={tabs} recordId={null} hasStrip={hasStrip} />
+        </CurrentRecordContext.Provider>
       </kit.Dialog>
       <UnsavedDialog
         isOpen={isAsking}

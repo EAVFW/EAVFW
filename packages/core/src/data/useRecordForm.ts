@@ -2,9 +2,11 @@ import { useMemo, useRef, useState } from 'react';
 import { useClientContext } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
+import { useExpressionScope } from '../hooks/useExpressionScope';
 import { buildFormModel, getFields } from '../model/formModel';
 import { getStartValues, readAddressValues } from '../model/startValues';
-import type { FieldModel } from '../model/types';
+import type { FieldModel, FormModel, TabModel } from '../model/types';
+import { applyRules } from '../rules/applyRules';
 import { checkFields, dropSaved, editField, editLookupDraft, NO_EDITS } from './formEdits';
 import { omit } from './omit';
 import { saveRecord } from './saveRecord';
@@ -20,7 +22,10 @@ export interface RecordFormOptions {
   entityName: string;
   /** Leave out to create a new record. */
   recordId?: string;
+  /** Leave out to use the first form. */
   formName?: string;
+  /** A form that is not among the entity's, e.g. a wizard's. Give the same object every time. */
+  form?: FormModel;
   /** Initial values for a new record. They win over the attributes' defaults and the address. */
   defaults?: Values;
   /** The record is saved together with another one, so every tab is open from the start. */
@@ -29,19 +34,20 @@ export interface RecordFormOptions {
 
 /** Load, edit and save one record. Knows nothing about how the form looks. */
 export function useRecordForm(options: RecordFormOptions) {
-  const { entityName, recordId, formName, defaults, isDraft = false } = options;
+  const { entityName, recordId, formName, form: given, defaults, isDraft = false } = options;
   const { model, texts, user, preset, navigation } = useEav();
   const entity = model.get(entityName);
-  const form = useMemo(
-    () => buildFormModel(model, entity, { formName, user, defaultForm: preset.defaultForm }),
-    [model, entity, formName, user, preset],
+  const fullForm = useMemo(
+    () =>
+      given ?? buildFormModel(model, entity, { formName, user, defaultForm: preset.defaultForm }),
+    [given, model, entity, formName, user, preset],
   );
   const { onRequestInit } = useClientContext();
   /** Set when a new record is saved, so saving once more does not make another one. */
   const [createdId, setCreatedId] = useState<string | null>(null);
   const savedId = recordId ?? createdId ?? undefined;
   const isNew = !savedId;
-  const { record, error, showSaved, reloadLists, baseUrl } = useRecord(entity, savedId);
+  const { record, error, showSaved, reload, reloadLists, baseUrl } = useRecord(entity, savedId);
   const address = JSON.stringify(
     recordId || isDraft ? {} : readAddressValues(model, entity, navigation.getParam),
   );
@@ -60,13 +66,15 @@ export function useRecordForm(options: RecordFormOptions) {
     [initial, edits.changes],
   );
 
+  const scope = useExpressionScope(values);
+  const form = useMemo(() => applyRules(fullForm, scope), [fullForm, scope]);
   const { tabs, openTabs, isTabLocked, openTabsWithErrors } = useOpenTabs(form, isNew, isDraft);
 
   const forgetError = ({ logicalName }: FieldModel) => {
     setErrors((old) => ({ ...old, fields: omit(old.fields, logicalName) }));
   };
-  const check = (): SaveErrors | null => {
-    const fields = checkFields(getFields(openTabs), values, texts, model.locale);
+  const check = (checkedTabs: TabModel[] = openTabs): SaveErrors | null => {
+    const fields = checkFields(getFields(checkedTabs), values, texts, model.locale);
     const found = { fields, general: [] };
     setErrors(found);
     return Object.keys(fields).length > 0 ? found : null;
@@ -111,10 +119,13 @@ export function useRecordForm(options: RecordFormOptions) {
 
   return {
     entity,
+    /** With the manifest's rules applied: what is hidden for these values is not in it. */
     form,
     tabs,
     openTabs,
     isTabLocked,
+    /** Null until it is saved the first time. */
+    recordId: savedId ?? null,
     record,
     values,
     /** Numbers as typed. */
@@ -128,8 +139,26 @@ export function useRecordForm(options: RecordFormOptions) {
       forgetError(field);
       setEdits((old) => editLookupDraft(old, field, draft));
     },
-    /** Marks what is missing or wrong, and returns it. Null when nothing is. */
+    /**
+     * Marks what is missing or wrong, and returns it. Null when nothing is. Saving checks by itself.
+     * Give some tabs to check only those.
+     */
     check,
+    /** Fetches the record again. What the user has changed stays. */
+    reload,
+    /** Several at once, by logical name, e.g. from a workflow. Other names are kept as they are. */
+    setValues: (changes: Values) => {
+      const names = Object.keys(changes);
+      setErrors((old) => ({ ...old, fields: omit(old.fields, ...names) }));
+      setEdits((old) =>
+        names.reduce((edits, name) => {
+          const value = changes[name];
+          const field = model.findField(entity, name);
+          if (field) return editField(edits, initial, field, value, model.locale);
+          return { ...edits, changes: { ...edits.changes, [name]: value } };
+        }, old),
+      );
+    },
     /** What a new record would be saved with. */
     getNewRecord: () => values,
     save,

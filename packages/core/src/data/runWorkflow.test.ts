@@ -1,0 +1,57 @@
+import { afterEach, expect, it, vi } from 'vitest';
+
+import { runWorkflow } from './runWorkflow';
+
+const ask = {
+  workflow: 'Send',
+  trigger: 'Manual',
+  payload: { a: 1 },
+  baseUrl: '/api',
+  interval: 1,
+};
+
+/** Answers in turn, and keeps the addresses. */
+function serve(...answers: { status?: number; body?: object }[]): string[] {
+  const asked: string[] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    asked.push(`${init?.method ?? 'GET'} ${url}`);
+    const { status = 200, body = {} } = answers[asked.length - 1];
+    return new Response(JSON.stringify(body), { status });
+  });
+  return asked;
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+it('waits until the server is done, and gives what it says', async () => {
+  const actions = { show: { type: 'UpdateWizardContext', body: { values: { name: 'New' } } } };
+  const asked = serve(
+    { body: { id: 'r1' } },
+    { body: { completed: false } },
+    { body: { completed: true } },
+    { body: { status: 'Succeded', body: { b: 2 }, actions } },
+  );
+  expect(await runWorkflow(ask)).toEqual({ ok: true, body: { b: 2 }, actions });
+  expect(asked).toEqual([
+    'POST /api/workflows/Send/runs',
+    'GET /api/workflows/Send/runs/r1/status',
+    'GET /api/workflows/Send/runs/r1/status',
+    'GET /api/workflows/Send/runs/r1',
+  ]);
+});
+
+it('starts it for a record', async () => {
+  const asked = serve(
+    { body: { id: 'r1' } },
+    { body: { completed: true } },
+    { body: { status: 'Failed', failedReason: 'No address' } },
+  );
+  const result = await runWorkflow({ ...ask, record: { collection: 'Tasks', id: 't1' } });
+  expect(result).toEqual({ ok: false, reason: 'No address' });
+  expect(asked[0]).toBe('POST /api/entities/Tasks/records/t1/workflows/Send/runs');
+});
+
+it('says so when the server refuses', async () => {
+  serve({ status: 500 });
+  expect(await runWorkflow(ask)).toEqual({ ok: false, reason: 'HTTP 500' });
+});

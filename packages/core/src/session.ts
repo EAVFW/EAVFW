@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 
-import type { Command } from './kit';
+import type { Command, Toast } from './kit';
 
 /** What the current page hands to the frame above it. */
 export interface PageContent {
   entityName: string;
+  /** Null on a list, and until a new record is saved. */
+  recordId: string | null;
   viewName: string | null;
   commands: Command[];
   header: ReactNode;
@@ -16,6 +18,28 @@ export interface PageContent {
   unsaved: { save: () => Promise<boolean> } | null;
 }
 
+/** Stays when the page changes, until it is closed or its time is up. */
+export interface SessionMessage extends Toast {
+  /** Milliseconds. With one it is a short notice over the page. Null: it stays. */
+  timeout: number | null;
+}
+
+/** Something the user must answer before the code that asked goes on. */
+export interface Question {
+  title: string;
+  text: string;
+  confirmLabel: string;
+}
+
+export interface OpenQuestion extends Question {
+  answer: (isConfirmed: boolean) => void;
+}
+
+export interface OpenWizard {
+  entityName: string;
+  wizardName: string;
+}
+
 export interface SessionState {
   page: PageContent | null;
   isNavigationOpen: boolean;
@@ -23,6 +47,10 @@ export interface SessionState {
   area: string | null;
   /** Work not tied to a page. Progress shows while this is above 0 or the page is busy. */
   runningTasks: number;
+  /** In the order they were shown. */
+  messages: SessionMessage[];
+  question: OpenQuestion | null;
+  wizard: OpenWizard | null;
 }
 
 /** Lives as long as the provider. Pages write to it, the frame reads it. */
@@ -35,6 +63,12 @@ export interface Session {
   setArea: (area: string | null) => void;
   /** Returns the function to call when the work is done. */
   startTask: () => () => void;
+  /** Replaces the message with the same key. */
+  showMessage: (message: SessionMessage) => void;
+  closeMessage: (key: string) => void;
+  /** An unanswered question counts as answered with no when another is asked. */
+  ask: (question: Question) => Promise<boolean>;
+  setWizard: (wizard: OpenWizard | null) => void;
 }
 
 export function createSession(): Session {
@@ -43,6 +77,9 @@ export function createSession(): Session {
     isNavigationOpen: true,
     area: null,
     runningTasks: 0,
+    messages: [],
+    question: null,
+    wizard: null,
   };
   const listeners = new Set<() => void>();
   const update = (change: Partial<SessionState>) => {
@@ -75,5 +112,22 @@ export function createSession(): Session {
         update({ runningTasks: state.runningTasks - 1 });
       };
     },
+    showMessage: (message) =>
+      update({ messages: [...withoutMessage(state.messages, message.key), message] }),
+    closeMessage: (key) => update({ messages: withoutMessage(state.messages, key) }),
+    ask: (question) => {
+      state.question?.answer(false);
+      return new Promise((resolve) => {
+        const answer = (isConfirmed: boolean) => {
+          update({ question: null });
+          resolve(isConfirmed);
+        };
+        update({ question: { ...question, answer } });
+      });
+    },
+    setWizard: (wizard) => update({ wizard }),
   };
 }
+
+const withoutMessage = (messages: SessionMessage[], key: string): SessionMessage[] =>
+  messages.filter((message) => message.key !== key);

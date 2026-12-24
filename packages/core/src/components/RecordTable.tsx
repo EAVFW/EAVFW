@@ -7,6 +7,7 @@ import type { TableRow } from '../kit';
 import { formatValue } from '../model/formatValue';
 import type { ListColumnModel } from '../model/types';
 import { ColumnPanel } from './ColumnPanel';
+import { Registered } from './Registered';
 
 export interface RecordTableProps {
   list: RecordListState;
@@ -85,7 +86,17 @@ export function RecordTable({ list, fillsHeight }: RecordTableProps) {
 
 /** The primary cell opens the record, a lookup cell the record it points at. */
 function useRowBuilder({ entity, columns }: RecordListState): (record: IRecord) => TableRow {
-  const { model, texts, preset, navigation } = useEav();
+  const { model, texts, preset, navigation, extensions } = useEav();
+  const drawCell = (column: ListColumnModel, record: IRecord, text: string) => {
+    const Cell = column.field.control && extensions.cells?.[column.field.control];
+    if (!Cell) return undefined;
+    const value = record[column.field.logicalName];
+    return (
+      <Registered>
+        <Cell value={value} text={text} record={record} column={column} />
+      </Registered>
+    );
+  };
   const toText = (column: ListColumnModel, record: IRecord) =>
     formatValue(model, column.field, record, texts, preset.cellFormat);
 
@@ -99,12 +110,14 @@ function useRowBuilder({ entity, columns }: RecordListState): (record: IRecord) 
       cells: columns.map((column) => {
         const { key, field, isPrimary } = column;
         const text = toText(column, record);
-        if (isPrimary) return { key, content: text || texts.unnamed, href };
+        const node = drawCell(column, record, text);
+        if (isPrimary) return { key, content: text || texts.unnamed, href, node };
         const targetId = record[field.logicalName];
         const isLink = field.lookupEntity && targetId && text;
         return {
           key,
           content: text,
+          node,
           href: isLink ? navigation.recordUrl(field.lookupEntity ?? '', String(targetId)) : null,
         };
       }),
