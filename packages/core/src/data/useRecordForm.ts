@@ -163,7 +163,10 @@ export function useRecordForm(options: RecordFormOptions) {
     /** Numbers as typed. */
     typed: edits.typed,
     ...actions,
-    /** See `EditsState`. */
+    /**
+     * Runs what changes the form, and returns a function that takes the change back. That one gives
+     * false when it is too late: the change has been saved, or changed again.
+     */
     changeForNow: recordValues.changeForNow,
     /**
      * Marks what is missing or wrong, and returns it. Null when nothing is. Saving checks by itself.

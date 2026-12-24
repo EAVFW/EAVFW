@@ -3,7 +3,7 @@ import { useClientContext, useJsonFetcher } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
 import { deleteRecords } from './deleteRecords';
-import type { DeleteFailure } from './deleteRecords';
+import type { RecordFailure } from './deleteRecords';
 import { useFetchAgain } from './useFetchAgain';
 
 export interface DeleteState {
@@ -15,7 +15,7 @@ export interface DeleteState {
   confirm: () => Promise<boolean>;
   isDeleting: boolean;
   /** Those that are still there, and why. */
-  failures: DeleteFailure[];
+  failures: RecordFailure[];
   /** Forgets the failures. */
   dismiss: () => void;
 }
@@ -41,7 +41,7 @@ export function useDelete(entityName: string, ids: string[]): DeleteState {
   const fetchAgain = useFetchAgain();
   const [isAsking, setIsAsking] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [failures, setFailures] = useState<DeleteFailure[]>([]);
+  const [failures, setFailures] = useState<RecordFailure[]>([]);
   const list = `${baseUrl}/entities/${model.get(entityName).collectionSchemaName}?`;
 
   return {

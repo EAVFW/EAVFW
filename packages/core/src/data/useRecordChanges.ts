@@ -3,17 +3,13 @@ import { useClientContext, useJsonFetcher } from '@eavfw/manifest';
 import type { IRecord } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
+import type { RecordFailure } from './deleteRecords';
 import { saveRecord } from './saveRecord';
 import type { SaveResult } from './saveRecord';
 import type { SaveErrors } from './serverErrors';
 import { useFetchAgain } from './useFetchAgain';
 import type { RecordListState } from './useRecordList';
 import type { Values } from './values';
-
-export interface ChangeFailure {
-  id: string;
-  message: string;
-}
 
 export interface RecordChanges {
   /** The records of the list, with the changes that are on their way. */
@@ -24,7 +20,7 @@ export interface RecordChanges {
   /** Ids of the records that are being saved. */
   savingIds: string[];
   /** The last one of each record that was not changed, and why. */
-  failures: ChangeFailure[];
+  failures: RecordFailure[];
   /** Forgets the failures. */
   dismiss: () => void;
 }
@@ -51,7 +47,7 @@ export function useRecordChanges(list: Pick<RecordListState, 'entity' | 'records
   const [baseUrl] = useJsonFetcher();
   const fetchAgain = useFetchAgain();
   const [changes, setChanges] = useState<Change[]>([]);
-  const [failures, setFailures] = useState<ChangeFailure[]>([]);
+  const [failures, setFailures] = useState<RecordFailure[]>([]);
   /** The save of each record that was asked for last. The next one waits, so they keep their order. */
   const latest = useRef(new Map<string, Promise<unknown>>());
   const { entity } = list;

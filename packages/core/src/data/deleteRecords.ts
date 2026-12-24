@@ -10,18 +10,19 @@ export interface DeleteRequest {
   onRequestInit?: (init: RequestInit) => RequestInit;
 }
 
-export interface DeleteFailure {
+/** A record that is as it was, and why. */
+export interface RecordFailure {
   id: string;
   message: string;
 }
 
 /** Deletes each record on its own, so one failure does not stop the rest. Returns the failures. */
-export async function deleteRecords(request: DeleteRequest): Promise<DeleteFailure[]> {
+export async function deleteRecords(request: DeleteRequest): Promise<RecordFailure[]> {
   const { model, entityName, ids, baseUrl, onRequestInit } = request;
   const records = `${baseUrl}/entities/${model.get(entityName).collectionSchemaName}/records`;
   const init: RequestInit = { method: 'DELETE', credentials: 'include' };
   const results = await Promise.all(
-    ids.map(async (id): Promise<DeleteFailure | null> => {
+    ids.map(async (id): Promise<RecordFailure | null> => {
       try {
         const response = await fetch(
           `${records}/${encodeURIComponent(id)}`,
@@ -35,5 +36,5 @@ export async function deleteRecords(request: DeleteRequest): Promise<DeleteFailu
       }
     }),
   );
-  return results.filter((result): result is DeleteFailure => result !== null);
+  return results.filter((result): result is RecordFailure => result !== null);
 }
