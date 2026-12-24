@@ -23,6 +23,11 @@ const makeForm = (name: string, field: string) => ({
 
 const CREATE_FORMS = { Person: { type: 'Modal' }, Company: { type: 'Modal' } };
 
+const NUMBER_SCHEMA = {
+  schema: { title: 'Notes', type: 'integer' },
+  uiSchema: { 'ui:field': 'NumberField' },
+};
+
 const nameIs = 'New chain';
 
 describeParity([
@@ -64,6 +69,18 @@ describeParity([
       await user.fill('Pieces', '1.5');
       await user.command('Save');
       const saved = [{ to: 'PATCH Orders/o1', body: { pieces: 1.5 } }];
+      await user.sends(saved, differs('wholeNumbers', []));
+      await user.inNewUi('wholeNumbers', () => user.seesText('Skriv et helt tal'));
+    },
+  },
+  {
+    name: 'a schema can ask for a whole number',
+    setup: withOrder([[attribute('Notes', 'string'), NUMBER_SCHEMA]]),
+    run: async (user) => {
+      await user.open('order/o1');
+      await user.fill('Notes', '1.5');
+      await user.command('Save');
+      const saved = [{ to: 'PATCH Orders/o1', body: { notes: 1.5 } }];
       await user.sends(saved, differs('wholeNumbers', []));
       await user.inNewUi('wholeNumbers', () => user.seesText('Skriv et helt tal'));
     },

@@ -1,6 +1,7 @@
 import { getLookupDraft } from '../data/formEdits';
 import { isEmpty, isSameValue } from '../data/values';
 import type { Values } from '../data/values';
+import { readSchema } from '../fields/schemaField';
 import { isId } from '../model/filterModel';
 import { isSystemAttribute } from '../model/formModel';
 import { parseNumber } from '../model/numberText';
@@ -26,6 +27,7 @@ export function checkFields(
   locale: string,
 ): Record<string, string[]> {
   const found = fields
+    .map((field) => readSchema(field)?.field ?? field)
     .filter((field) => !field.readOnly)
     .map((field) => [field.logicalName, checkField(field, formValues, texts, locale)] as const)
     .filter(([, errors]) => errors.length > 0);

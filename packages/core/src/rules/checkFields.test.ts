@@ -23,6 +23,12 @@ it('wants required fields and real numbers', () => {
   expect(check({ ...lookup, required: true }, { permission: { name: 'A' } })).toEqual({});
 });
 
+it('wants what the schema of the field asks for', () => {
+  const whole = { ...name, settings: { schema: { type: 'integer' } } };
+  expect(check(whole, { name: 'abc' })).toEqual({ name: [texts.notAWholeNumber] });
+  expect(check(whole, { name: 7 })).toEqual({});
+});
+
 it('leaves alone what the user cannot fill in', () => {
   expect(check({ ...required, readOnly: true }, {})).toEqual({});
   expect(check({ ...required, kind: 'boolean' }, {})).toEqual({});
