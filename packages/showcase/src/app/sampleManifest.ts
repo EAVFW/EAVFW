@@ -63,7 +63,14 @@ const author = {
   forms: {
     Main: {
       type: 'Main',
-      layout: { tabs: { GENERAL: { title: 'Generelt', columns: { FIRST: column } } } },
+      layout: {
+        tabs: {
+          GENERAL: {
+            title: 'Generelt',
+            columns: { FIRST: { sections: { MAIN: {}, BOOKS: { title: 'Bøger' } } } },
+          },
+        },
+      },
       columns: { Name: place('GENERAL', 'FIRST'), Country: place('GENERAL', 'FIRST') },
     },
     Full: dialogForm({ Country: place('ONLY', 'FIRST') }),
@@ -90,7 +97,16 @@ const book = {
   attributes: {
     Name: name,
     Description: description,
-    Author: lookup('Forfatter', 'authorid', 'Author', { forms: { Short: { type: 'Modal' } } }),
+    Author: lookup('Forfatter', 'authorid', 'Author', {
+      forms: {
+        Short: { type: 'Modal' },
+        Main: {
+          type: 'Main',
+          ...place('GENERAL', 'FIRST', { section: 'BOOKS' }),
+          ribbon: { new: { supportQuickCreate: true } },
+        },
+      },
+    }),
     Publisher: lookup('Forlag', 'publisherid', 'Publisher'),
     Registered: attribute('Registreret', 'registered', 'date', { readonly: true }),
     Counted: attribute('Senest optalt', 'counted', 'datetime', { readonly: true }),
@@ -120,6 +136,10 @@ const book = {
         Registered: place('GENERAL', 'SECOND'),
         Counted: place('GENERAL', 'SECOND'),
       },
+    },
+    Quick: {
+      ...dialogForm({ Description: place('ONLY', 'FIRST', { rows: 4 }) }),
+      type: 'QuickCreate',
     },
   },
 };
@@ -174,6 +194,7 @@ const loan = {
   views: {
     All: {
       title: 'Alle udlån',
+      mobile: { columns: {} },
       columns: { Name: {}, Borrower: {}, Due: { sorted: 'descending' }, Status: {}, Fee: {} },
     },
     Fees: { title: 'Gebyrer', selection: false, columns: { Name: {}, Fee: {} } },
@@ -214,10 +235,24 @@ const event = {
   wizards: {
     Plan: {
       title: 'Planlæg arrangement',
+      triggers: {
+        planAhead: { visibleForForms: false, ribbon: { iconProps: { iconName: 'add' } } },
+      },
       tabs: {
         WHAT: {
           title: 'Hvad',
-          columns: { FIRST: { sections: { MAIN: { fields: { Name: {}, Kind: {} } } } } },
+          columns: {
+            FIRST: {
+              sections: {
+                MAIN: { fields: { Name: {}, Kind: {} } },
+                GUESTS: {
+                  title: 'Gæster',
+                  logicalName: 'guests',
+                  schema: { properties: { count: { type: 'integer', title: 'Antal' } } },
+                },
+              },
+            },
+          },
         },
         CHECK: { title: 'Se efter', control: 'EventSummary' },
       },
@@ -228,6 +263,10 @@ const event = {
 /** Invented. A library, with books that have loans. */
 export const sampleManifest = {
   apps: { Library: { title: 'Biblioteket' } },
+  localization: { planAhead: { value: 'Planlæg' } },
+  dashboards: {
+    Today: { displayName: 'I dag', control: 'Today', sitemap: { ...loanPlace, order: 0 } },
+  },
   errorMessages: { '1030': { 'in-use': 'Bruges stadig af {0} andre' } },
   entities: {
     Branch: branch,

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { EavPage, EavProvider } from '@eavfw/core';
+import { AppPicker, EavPage, EavProvider } from '@eavfw/core';
 import type { Extensions, EavUser, Preset } from '@eavfw/core';
 import { EAVClientProvider } from '@eavfw/manifest';
 import type { ManifestDefinition } from '@eavfw/manifest';
@@ -41,7 +41,13 @@ export function SampleApp({ loaded, theme, roles = ROLES, ...app }: SampleAppPro
             area={area}
             locale="1030"
           >
-            <EavPage {...page} />
+            {page.entityName === 'apps' ? (
+              <EavPage layout="AppPickerLayout">
+                <AppPicker />
+              </EavPage>
+            ) : (
+              <EavPage {...page} />
+            )}
           </EavProvider>
         </EAVClientProvider>
       </SWRConfig>

@@ -1,4 +1,11 @@
-import { useCommand, useCurrentRecord, useEav, useMessages, useWizard } from '@eavfw/core';
+import {
+  useCommand,
+  useCurrentRecord,
+  useEav,
+  useMessages,
+  useRecordList,
+  useWizard,
+} from '@eavfw/core';
 import type { CustomControlProps, Extensions } from '@eavfw/core';
 
 const HIGHEST = 5;
@@ -34,9 +41,20 @@ function EventSummary() {
   );
 }
 
+/** A dashboard. The hooks give it the numbers, and the kit draws it. */
+function Today() {
+  const { kit } = useEav();
+  const { total = 0 } = useRecordList({ entityName: 'loan', filter: 'status eq 2', pageSize: 1 });
+  return (
+    <kit.Section title="Udlån" toolbar={null}>
+      <p>{`${total} er ikke afleveret til tiden`}</p>
+    </kit.Section>
+  );
+}
+
 /** What the library app adds, by the names its manifest uses. */
 export const sampleExtensions: Extensions = {
   controls: { Stars },
   commands: { plan: PlanCommand },
-  panels: { EventSummary },
+  panels: { EventSummary, Today },
 };
