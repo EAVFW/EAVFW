@@ -36,13 +36,14 @@ const messagesOf = (state: SessionState) => state.messages;
 export function useMessages(): Messages {
   const { session } = useEav();
   const messages = useSessionValue(messagesOf);
-  return useMemo(
+  // The same functions from one message to the next, so an effect can use them.
+  const actions = useMemo(
     () => ({
-      messages,
       show: ({ text, timeout, ...message }: MessageOptions) =>
         session.showMessage({ ...message, text: text ?? null, timeout: timeout ?? null }),
       close: session.closeMessage,
     }),
-    [session, messages],
+    [session],
   );
+  return useMemo(() => ({ messages, ...actions }), [messages, actions]);
 }
