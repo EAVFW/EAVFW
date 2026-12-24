@@ -55,12 +55,16 @@ export class MemoryServer {
     const table = (this.tables[collection] ??= []);
     const row = table.find((candidate) => candidate.id === id);
     const values = init?.body ? JSON.parse(String(init.body)) : {};
+    const errors = this.findErrors(collection, values, id);
+    if (errors.length > 0) return reply(409, { errors });
     if (init?.method === 'POST') return reply(200, { id: this.create(collection, values) });
     if (!id) return reply(200, this.list(collection, url.searchParams));
     if (!row) return reply(404);
     if (init?.method === 'DELETE') table.splice(table.indexOf(row), 1);
     if (init?.method === 'PATCH') {
-      Object.assign(row, values, { modifiedon: new Date().toISOString() });
+      Object.assign(row, this.withRelated(collection, values), {
+        modifiedon: new Date().toISOString(),
+      });
     }
     return reply(200, { value: this.expand(collection, row) });
   };
@@ -83,13 +87,33 @@ export class MemoryServer {
   private create(collection: string, values: object): string {
     const now = new Date().toISOString();
     const id = crypto.randomUUID();
-    const row = { ...values, id, createdon: now, modifiedon: now } as Row;
+    const row = { ...this.withRelated(collection, values), id, createdon: now, modifiedon: now };
+    (this.tables[collection] ??= []).unshift(row);
+    return id;
+  }
+
+  /** Creates the new records that were sent along, and points at them. */
+  private withRelated(collection: string, values: object): Record<string, unknown> {
+    const row = { ...values } as Record<string, unknown>;
     for (const { logicalName, target } of this.lookups(collection)) {
       const related = row[getNavigationName(logicalName)];
       if (related) row[logicalName] = this.create(target, related);
     }
-    (this.tables[collection] ??= []).unshift(row);
-    return id;
+    return row;
+  }
+
+  /** Two records of a kind cannot have the same name, so there is something to refuse. */
+  private findErrors(collection: string, values: Record<string, unknown>, id?: string): object[] {
+    const isTaken = (this.tables[collection] ?? []).some(
+      (row) => row.id !== id && row.name !== undefined && row.name === values.name,
+    );
+    const related = this.lookups(collection).flatMap(({ logicalName, target }) => {
+      const draft = values[getNavigationName(logicalName)];
+      return draft ? this.findErrors(target, draft as Record<string, unknown>) : [];
+    });
+    if (!isTaken) return related;
+    const place = { EntityCollectionSchemaName: collection, AttributeSchemaName: 'name' };
+    return [{ Error: 'Navnet er brugt', ...place }, ...related];
   }
 
   /** The record with the records its lookups point at. */

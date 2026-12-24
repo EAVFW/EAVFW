@@ -97,6 +97,58 @@ describe.each(['fluent', 'shadcn'] as const)('a whole app in %s', (key) => {
     await expect.element(leaveDialog).not.toBeInTheDocument();
   });
 
+  it('keeps what was typed, and asks nothing, while another tab is open', async () => {
+    await open('#/book/book-1');
+    await field('Navn').fill('Rettet');
+    await page.getByRole('tab', { name: 'Udlån' }).click();
+    await isAt('#/book/book-1?tabName=LOANS');
+    await expect.element(link('Udlån 1001')).toBeVisible();
+    await expect.element(leaveDialog).not.toBeInTheDocument();
+    await page.getByRole('tab', { name: 'Generelt' }).click();
+    await expect.element(field('Navn')).toHaveValue('Rettet');
+    await expect.element(button(words.save)).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('makes an author from a book, and shows at the lookup what the server refuses', async () => {
+    await open('#/book/book-1');
+    const lookup = page.getByRole('combobox', { name: 'Forfatter' });
+    const form = page.getByRole('dialog', { name: 'Opret forfatter' });
+    const fillIn = async (name: string) => {
+      await lookup.click();
+      await button(words.create).last().click();
+      await form.getByRole('textbox', { name: 'Navn' }).fill(name);
+      await expect.element(form.getByRole('textbox', { name: 'Land' })).not.toBeInTheDocument();
+      await form.getByRole('button', { name: 'Tilføj' }).click();
+      await expect.element(lookup).toHaveValue(name);
+      await button(words.save).click();
+    };
+    await fillIn('Jens Vang');
+    await expect.element(page.getByText('Navn: Navnet er brugt')).toBeVisible();
+    await expect.element(lookup).toHaveAttribute('aria-invalid', 'true');
+    await fillIn('Jens Vang den yngre');
+    await expect.element(page.getByText('Gemt', { exact: true })).toBeVisible();
+    await expect.element(lookup).toHaveValue('Jens Vang den yngre');
+  });
+
+  it('names what a form in a dialog asks for and does not get', async () => {
+    await open('#/book/book-1');
+    await page.getByRole('combobox', { name: 'Forlag' }).click();
+    await button(words.create).last().click();
+    const form = page.getByRole('dialog', { name: 'Opret forlag' });
+    await expect.element(form.getByText('City: visible')).toBeVisible();
+  });
+
+  it('draws a form as the manifest and the preset say', async () => {
+    await open('#/book/new');
+    const calculated = page.getByPlaceholder('Beregnes automatisk ved gem');
+    await expect.poll(() => calculated.elements().length).toBe(2);
+    await expect.element(field('Beskrivelse')).toBeVisible();
+    await expect.element(page.getByRole('tab', { name: 'Generelt' })).toBeVisible();
+    await expect.element(page.getByRole('tab', { name: 'Udlån' })).not.toBeInTheDocument();
+    const title = page.getByRole('heading', { name: 'Udgivelse' });
+    await expect.poll(() => title.query() !== null).toBe(key === 'shadcn');
+  });
+
   it('asks before a link leaves unsaved changes', async () => {
     await open('#/book/book-1');
     await field('Navn').fill('Rettet');

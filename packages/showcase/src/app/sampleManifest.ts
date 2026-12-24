@@ -49,20 +49,77 @@ const place = (tab: string, column: string, more: object = {}) => ({
 
 const column = { sections: { MAIN: {} } };
 
+const dialogForm = (columns: object, more: object = {}) => ({
+  type: 'Modal',
+  layout: { tabs: { ONLY: { title: 'Generelt', columns: { FIRST: column } } } },
+  columns: { Name: place('ONLY', 'FIRST'), ...columns },
+  ...more,
+});
+
+/** Has two forms for dialogs. The lookup on a book names the short one. */
+const author = {
+  ...entity('Author', 'Forfatter', 'Forfattere', 4),
+  attributes: { Name: name, Country: attribute('Land', 'country', 'string'), ...common },
+  forms: {
+    Main: {
+      type: 'Main',
+      layout: { tabs: { GENERAL: { title: 'Generelt', columns: { FIRST: column } } } },
+      columns: { Name: place('GENERAL', 'FIRST'), Country: place('GENERAL', 'FIRST') },
+    },
+    Full: dialogForm({ Country: place('ONLY', 'FIRST') }),
+    Short: dialogForm({}, { buttons: { save: { text: 'Tilføj' }, cancel: { text: 'Fortryd' } } }),
+  },
+};
+
+/** Its form for dialogs asks for something the core does not do yet, and says so. */
+const publisher = {
+  ...entity('Publisher', 'Forlag', 'Forlag', 3),
+  attributes: { Name: name, City: attribute('By', 'city', 'string'), ...common },
+  forms: {
+    Main: {
+      type: 'Main',
+      layout: { tabs: { GENERAL: { title: 'Generelt', columns: { FIRST: column } } } },
+      columns: { Name: place('GENERAL', 'FIRST'), City: place('GENERAL', 'FIRST') },
+    },
+    Dialog: dialogForm({ City: place('ONLY', 'FIRST', { visible: '@equals(1, 1)' }) }),
+  },
+};
+
 const book = {
   ...entity('Book', 'Bog', 'Bøger', 5),
-  attributes: { Name: name, Description: description, ...common },
+  attributes: {
+    Name: name,
+    Description: description,
+    Author: lookup('Forfatter', 'authorid', 'Author', { forms: { Short: { type: 'Modal' } } }),
+    Publisher: lookup('Forlag', 'publisherid', 'Publisher'),
+    Registered: attribute('Registreret', 'registered', 'date', { readonly: true }),
+    Counted: attribute('Senest optalt', 'counted', 'datetime', { readonly: true }),
+    ...common,
+  },
   forms: {
     Main: {
       type: 'Main',
       name: 'Main',
       layout: {
         tabs: {
-          GENERAL: { title: 'Generelt', columns: { FIRST: column, SECOND: column } },
-          LOANS: { title: 'Udlån', columns: { FIRST: column } },
+          GENERAL: {
+            title: 'Generelt',
+            columns: {
+              FIRST: { sections: { MAIN: { title: 'Om bogen' } } },
+              SECOND: { sections: { MAIN: { title: 'Udgivelse' } } },
+            },
+          },
+          LOANS: { title: 'Udlån', visibleOnCreate: false, columns: { FIRST: column } },
         },
       },
-      columns: { Name: place('GENERAL', 'FIRST'), Description: place('GENERAL', 'FIRST') },
+      columns: {
+        Name: place('GENERAL', 'FIRST'),
+        Description: place('GENERAL', 'FIRST', { label: false, rows: 4 }),
+        Author: place('GENERAL', 'SECOND'),
+        Publisher: place('GENERAL', 'SECOND'),
+        Registered: place('GENERAL', 'SECOND'),
+        Counted: place('GENERAL', 'SECOND'),
+      },
     },
   },
 };
@@ -101,8 +158,8 @@ export const sampleManifest = {
   entities: {
     Branch: entity('Branch', 'Afdeling', 'Afdelinger', 1),
     Shelf: entity('Shelf', 'Reol', 'Reoler', 2),
-    Publisher: entity('Publisher', 'Forlag', 'Forlag', 3),
-    Author: entity('Author', 'Forfatter', 'Forfattere', 4),
+    Publisher: publisher,
+    Author: author,
     Book: book,
     Loan: loan,
     Borrower: entity('Borrower', 'Låner', 'Lånere', 7),
