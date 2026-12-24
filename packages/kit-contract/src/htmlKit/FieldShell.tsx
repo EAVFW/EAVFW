@@ -1,20 +1,35 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import type { AnyField } from '@eavfw/core/kit';
+import { followLink } from '@eavfw/core/kit';
+import type { AnyField, FieldLink } from '@eavfw/core/kit';
 
 import { hiddenStyle } from './shared';
 
 export function FieldShell({ field, children }: { field: AnyField; children: ReactNode }) {
   return (
-    <div>
-      <label htmlFor={field.id} style={field.isLabelHidden ? hiddenStyle : undefined}>
+    <div style={field.css}>
+      <label
+        id={`${field.id}-label`}
+        htmlFor={field.id}
+        style={field.isLabelHidden ? hiddenStyle : undefined}
+      >
         {field.label}
         {field.required && <span aria-hidden> *</span>}
       </label>
       {field.description && <Description {...field.description} />}
+      {field.link && <Link {...field.link} />}
       {children}
       {field.errors.length > 0 && <p id={`${field.id}-errors`}>{field.errors.join(' ')}</p>}
+      {!!field.warnings?.length && <p id={`${field.id}-warnings`}>{field.warnings.join(' ')}</p>}
     </div>
+  );
+}
+
+function Link({ href, label, onNavigate }: FieldLink) {
+  return (
+    <a href={href} onClick={onNavigate && followLink(() => onNavigate(href))}>
+      {label}
+    </a>
   );
 }
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import type { Command } from './commands';
 import type { IconName, NavigateProps } from './shared';
 
 /** Choose one of a few: view, area, filter operator. Not a record field. */
@@ -27,12 +28,20 @@ export interface TableColumn {
   filterHint: string | null;
 }
 
+export interface TableCell {
+  key: string;
+  content: string;
+  href: string | null;
+  /** Drawn instead of the content, which is still its text. */
+  node?: ReactNode;
+}
+
 export interface TableRow {
   id: string;
   /** Names the row for screen readers and its checkbox. */
   label: string;
   href: string;
-  cells: Array<{ key: string; content: string; href: string | null }>;
+  cells: TableCell[];
 }
 
 /** What the user did to the selection. Core works out the result. */
@@ -104,4 +113,26 @@ export interface PagerProps {
   onPrevious: (() => void) | null;
   onNext: (() => void) | null;
   texts: { first: string; previous: string; next: string };
+}
+
+export interface CardItem {
+  id: string;
+  title: string;
+  href: string;
+  lines: Array<{ key: string; label: string; content: string }>;
+  /** Accessible name of its commands. */
+  commandsLabel: string;
+  commands: Command[];
+}
+
+/** A list for a narrow window. The title of a card is a link to the record. */
+export interface CardsProps extends NavigateProps {
+  /** Accessible name of the list. */
+  label: string;
+  items: CardItem[];
+  isLoading: boolean;
+  loadingLabel: string;
+  emptyText: string;
+  pager: ReactNode;
+  texts: { overflow: string };
 }

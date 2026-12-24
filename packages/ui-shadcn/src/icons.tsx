@@ -3,6 +3,8 @@ import {
   ArrowRightFromLine,
   Funnel,
   LayoutList,
+  Paperclip,
+  Play,
   Plus,
   Save,
   Trash2,
@@ -22,6 +24,8 @@ const ICONS: Record<KnownIcon, LucideIcon> = {
   close: X,
   filter: Funnel,
   entity: LayoutList,
+  run: Play,
+  attach: Paperclip,
 };
 
 export const iconNames = Object.keys(ICONS) as KnownIcon[];

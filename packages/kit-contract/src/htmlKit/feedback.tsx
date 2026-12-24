@@ -5,6 +5,7 @@ import type {
   LoadingProps,
   MessageProps,
   ProgressProps,
+  ToastsProps,
 } from '@eavfw/core/kit';
 
 export function Message({ intent, title, close, children }: MessageProps) {
@@ -18,6 +19,27 @@ export function Message({ intent, title, close, children }: MessageProps) {
           {close.label}
         </button>
       )}
+    </div>
+  );
+}
+
+export function Toasts({ items, closeLabel, onClose }: ToastsProps) {
+  return (
+    <div
+      data-region="toasts"
+      aria-live="polite"
+      style={{ position: 'fixed', right: 8, bottom: 8, zIndex: 1 }}
+    >
+      {items.map(({ key, intent, title, text }) => (
+        <Message
+          key={key}
+          intent={intent}
+          title={title}
+          close={{ label: closeLabel, onClose: () => onClose(key) }}
+        >
+          {text}
+        </Message>
+      ))}
     </div>
   );
 }
@@ -49,6 +71,8 @@ export function Button({ children, onClick, intent = 'secondary', disabled, busy
   );
 }
 
+const endStyle = { margin: '0 0 0 auto', height: '100%', maxHeight: '100%' };
+
 export function Dialog({ isOpen, ...props }: DialogProps) {
   return isOpen ? <OpenDialog {...props} /> : null;
 }
@@ -58,6 +82,7 @@ function OpenDialog({
   onClose,
   title,
   size,
+  placement = 'center',
   isAlert,
   closesOnClickOutside,
   footer,
@@ -76,7 +101,11 @@ function OpenDialog({
       ref={dialog}
       role={isAlert ? 'alertdialog' : 'dialog'}
       aria-labelledby={titleId}
-      style={{ width: size === 'large' ? 800 : 400, padding: 0 }}
+      style={{
+        width: size === 'large' ? 800 : 400,
+        padding: 0,
+        ...(placement === 'end' && endStyle),
+      }}
       onKeyDown={(event) => {
         event.stopPropagation();
         if (event.key !== 'Escape') return;

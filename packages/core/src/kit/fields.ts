@@ -1,3 +1,15 @@
+import type { ReactNode } from 'react';
+
+import type { ManifestCss } from './shared';
+
+/** Beside the label, e.g. to write to the address in the field. */
+export interface FieldLink {
+  href: string;
+  label: string;
+  /** Leave out when it leaves the app. */
+  onNavigate?: (href: string) => void;
+}
+
 export interface FieldProps<T> {
   /** Unique on the page. Belongs on the element that takes focus. */
   id: string;
@@ -11,18 +23,31 @@ export interface FieldProps<T> {
   required: boolean;
   readOnly: boolean;
   errors: string[];
+  /** Worth noticing, but the record can be saved. */
+  warnings?: string[];
+  link?: FieldLink;
+  css?: ManifestCss;
   value: T | null;
   onChange: (value: T | null) => void;
 }
 
+export interface TextFieldProps extends FieldProps<string> {
+  /** Chooses the keyboard on a phone. Core checks the text. */
+  format?: 'text' | 'email' | 'tel' | 'url';
+}
+
 export interface MultilineFieldProps extends FieldProps<string> {
   rows: number;
+  /** Every letter has the same width, and nothing is corrected. */
+  isCode?: boolean;
 }
 
 /** The value is the text as typed. Core reads and checks it. */
 export interface NumberFieldProps extends FieldProps<string> {
   /** Only a hint for the keyboard on a phone. */
   integer: boolean;
+  /** Drawn after the number, e.g. `%`. */
+  suffix?: string;
 }
 
 export interface ChoiceOption {
@@ -82,4 +107,35 @@ export interface LookupFieldProps extends FieldProps<string> {
     choose: string;
     create: string;
   };
+}
+
+export interface ChoicesFieldProps extends FieldProps<number[]> {
+  options: ChoiceOption[];
+}
+
+/** The value is `HH:MM` or `HH:MM:SS`. */
+export interface TimeFieldProps extends FieldProps<string> {
+  withSeconds: boolean;
+}
+
+export interface StoredFile {
+  name: string;
+  /** Null when it is not stored yet. */
+  href: string | null;
+}
+
+/** `onChange(null)` takes the file away. */
+export interface FileFieldProps extends FieldProps<StoredFile> {
+  /** As in the `accept` of an input. Null for every kind. */
+  accept: string | null;
+  onPick: (file: File) => void;
+  texts: { choose: string; remove: string };
+}
+
+/**
+ * The label, help, warnings and errors of a field, around a control that is not the kit's own. The
+ * control uses `controlProps`, or `aria-labelledby={`${id}-label`}` when it is not an input.
+ */
+export interface FieldFrameProps extends Omit<FieldProps<unknown>, 'value' | 'onChange'> {
+  children: ReactNode;
 }

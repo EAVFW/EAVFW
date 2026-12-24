@@ -9,6 +9,20 @@ export interface MessageProps {
   children?: ReactNode;
 }
 
+export interface Toast {
+  key: string;
+  intent: MessageProps['intent'];
+  title: string;
+  text: string | null;
+}
+
+/** Short notices over the page. Core takes them away again. Always drawn, also without any. */
+export interface ToastsProps {
+  items: Toast[];
+  closeLabel: string;
+  onClose: (key: string) => void;
+}
+
 /** Takes no space, active or not, so nothing jumps. Core decides how long it shows. */
 export interface ProgressProps {
   label: string;
@@ -28,6 +42,8 @@ export interface DialogProps {
   onClose: () => void;
   title: string;
   size: 'small' | 'large';
+  /** `end`: a drawer along the side, as high as the window. */
+  placement?: 'center' | 'end';
   /** An alert demands an answer. */
   isAlert: boolean;
   /** Off unless nothing can be lost. */

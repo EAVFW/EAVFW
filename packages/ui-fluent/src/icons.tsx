@@ -1,11 +1,13 @@
 import {
   Add20Regular,
   ArrowLeft20Regular,
+  Attach20Regular,
   Board20Filled,
   Board20Regular,
   createFluentIcon,
   Dismiss20Regular,
   Filter20Regular,
+  Play20Regular,
   Save20Regular,
   SaveArrowRight20Regular,
 } from '@fluentui/react-icons';
@@ -34,6 +36,8 @@ const icons: Record<KnownIcon, FluentIcon> = {
   close: Dismiss20Regular,
   filter: Filter20Regular,
   entity: Board20Regular,
+  run: Play20Regular,
+  attach: Attach20Regular,
 };
 
 export const iconNames = Object.keys(icons) as KnownIcon[];

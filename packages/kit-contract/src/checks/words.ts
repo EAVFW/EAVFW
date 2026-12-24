@@ -10,7 +10,7 @@ const DRAWN = ['title', 'alt', 'placeholder', 'aria-placeholder'];
 
 /** Props that steer a part and are never read by anyone. */
 const NOT_WORDS = new Set(
-  'key id idBase icon href src size direction align intent shape sort openOn kind openKey'.split(
+  'key id idBase icon href src size direction align intent shape sort openOn kind openKey currentKey placement format accept css'.split(
     ' ',
   ),
 );
@@ -54,6 +54,7 @@ function collectObject(value: object, given: Set<string>): void {
   for (const [key, item] of Object.entries(value)) {
     if (!NOT_WORDS.has(key)) collect(item, given);
   }
+  if ('html' in value) addWords(String(value.html).replace(/<[^>]*>/g, ' '), given);
   if ('signOutHref' in value && 'name' in value) addInitials(String(value.name), given);
   if ('culture' in value) addDateWords(String(value.culture), given);
   if ('rows' in value && 'columns' in value) collectTable(value as TableTexts, given);

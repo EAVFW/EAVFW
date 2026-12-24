@@ -13,7 +13,7 @@ import {
 } from './queries';
 import type { Check } from './stage';
 
-type FieldPart = Extract<KitPart, `${string}Field`>;
+type FieldPart = Extract<KitPart, `${string}Field` | 'FieldFrame'>;
 
 const LABELS: Record<FieldPart, string> = {
   TextField: 'Titel',
@@ -23,6 +23,10 @@ const LABELS: Record<FieldPart, string> = {
   ChoiceField: 'Genre',
   DateField: 'Udgivet',
   LookupField: 'Forfatter',
+  ChoicesField: 'Emner',
+  TimeField: 'Åbner',
+  FileField: 'Forside',
+  FieldFrame: 'Stregkode',
 };
 
 /** The element with the field's id, which is the one that takes focus. */
@@ -77,6 +81,32 @@ export const sharedChecks = (part: FieldPart): Check[] => [
         control(),
         'the error does not belong to the control',
       ).toHaveAccessibleDescription(expect.stringContaining(text));
+    },
+  },
+  {
+    name: 'shows a warning without calling the field invalid',
+    run: async ({ show }) => {
+      await show('Med advarsel');
+      const text = 'Kontrollér lige denne';
+      await expectVisible(page.getByText(text), 'the warning is not shown');
+      expect(
+        control().getAttribute('aria-invalid') ?? 'false',
+        'a warning makes the field invalid',
+      ).toBe('false');
+      await expectElement(
+        control(),
+        'the warning does not belong to the control',
+      ).toHaveAccessibleDescription(expect.stringContaining(text));
+    },
+  },
+  {
+    name: 'has its link beside it',
+    run: async ({ show }) => {
+      await show('Med link');
+      await expectElement(
+        page.getByRole('link', { name: 'Åbn stedet' }),
+        'the link of the field does not lead to its address',
+      ).toHaveAttribute('href', '/hjem');
     },
   },
   {

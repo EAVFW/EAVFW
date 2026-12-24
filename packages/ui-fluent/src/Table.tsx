@@ -256,19 +256,20 @@ interface CellProps extends Pick<RowProps, 'row' | 'behaviour'> {
 function Cell({ column, row, behaviour }: CellProps) {
   const styles = useStyles();
   const shared = useSharedStyles();
-  const { content = '', href = null } = row.cells.find(({ key }) => key === column.key) ?? {};
+  const { content = '', href = null, node } = row.cells.find(({ key }) => key === column.key) ?? {};
   return (
     <td
       title={content}
       className={mergeClasses(shared.cutText, styles.cell, column.isNumeric && styles.numeric)}
     >
-      {href ? (
-        <a {...behaviour.linkProps(row, href)} className={styles.link}>
-          {content}
-        </a>
-      ) : (
-        content
-      )}
+      {node ??
+        (href ? (
+          <a {...behaviour.linkProps(row, href)} className={styles.link}>
+            {content}
+          </a>
+        ) : (
+          content
+        ))}
     </td>
   );
 }

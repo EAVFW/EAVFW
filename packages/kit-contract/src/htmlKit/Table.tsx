@@ -136,11 +136,11 @@ function Row({ row, table, behaviour }: RowProps) {
           />
         </td>
       )}
-      {row.cells.map(({ key, content, href }) => {
+      {row.cells.map(({ key, content, href, node }) => {
         const isNumeric = columns.find((column) => column.key === key)?.isNumeric;
         return (
           <td key={key} title={content} style={isNumeric ? { textAlign: 'right' } : undefined}>
-            {href ? <a {...behaviour.linkProps(row, href)}>{content}</a> : content}
+            {node ?? (href ? <a {...behaviour.linkProps(row, href)}>{content}</a> : content)}
           </td>
         );
       })}

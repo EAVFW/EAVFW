@@ -121,7 +121,7 @@ function Row({ row, table, behaviour }: RowProps) {
           />
         </td>
       )}
-      {row.cells.map(({ key, content, href }, index) => (
+      {row.cells.map(({ key, content, href, node }, index) => (
         <td
           key={key}
           title={content}
@@ -135,21 +135,22 @@ function Row({ row, table, behaviour }: RowProps) {
             cellColor,
           )}
         >
-          {href ? (
-            <a
-              {...behaviour.linkProps(row, href)}
-              className={cn(
-                'rounded-sm text-primary no-underline hover:underline',
-                index === 0 && 'font-medium',
-                focusRing,
-                'focus-visible:ring-offset-0',
-              )}
-            >
-              {content}
-            </a>
-          ) : (
-            content
-          )}
+          {node ??
+            (href ? (
+              <a
+                {...behaviour.linkProps(row, href)}
+                className={cn(
+                  'rounded-sm text-primary no-underline hover:underline',
+                  index === 0 && 'font-medium',
+                  focusRing,
+                  'focus-visible:ring-offset-0',
+                )}
+              >
+                {content}
+              </a>
+            ) : (
+              content
+            ))}
         </td>
       ))}
     </tr>

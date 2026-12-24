@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import {
   Button,
   Label,
+  Link,
   makeStyles,
   mergeClasses,
   Popover,
@@ -12,8 +13,8 @@ import {
   typographyStyles,
 } from '@fluentui/react-components';
 import { Info16Regular } from '@fluentui/react-icons';
-import { controlProps } from '@eavfw/core/kit';
-import type { AnyField } from '@eavfw/core/kit';
+import { controlProps, followLink } from '@eavfw/core/kit';
+import type { AnyField, FieldFrameProps, FieldLink } from '@eavfw/core/kit';
 
 import { metrics } from './metrics';
 import { useSharedStyles } from './shared';
@@ -51,6 +52,8 @@ const useStyles = makeStyles({
     color: tokens.colorPaletteRedForeground1,
     overflowWrap: 'anywhere',
   },
+  warnings: { color: tokens.colorPaletteDarkOrangeForeground1 },
+  link: { ...typographyStyles.caption1, marginLeft: tokens.spacingHorizontalS },
   /** Greyed, but still a tab stop so that the value can be read and copied. */
   readOnly: {
     borderTopColor: tokens.colorNeutralStrokeDisabled,
@@ -84,9 +87,18 @@ export function FieldShell({ field, hasOwnLabel, children }: FieldShellProps) {
   const styles = useStyles();
   const shared = useSharedStyles();
   const { label, isLabelHidden, description, errors } = field;
-  const info = description && <Description label={label} {...description} />;
+  const info = (
+    <>
+      {description && <Description label={label} {...description} />}
+      {field.link && <LinkBeside {...field.link} />}
+    </>
+  );
+  const isTopHidden = isLabelHidden && !description && !field.link;
   return (
-    <div className={mergeClasses(styles.field, isLabelHidden && styles.withoutLabel)}>
+    <div
+      className={mergeClasses(styles.field, isLabelHidden && styles.withoutLabel)}
+      style={field.css}
+    >
       {hasOwnLabel ? (
         <div className={shared.plainRow}>
           {children}
@@ -94,7 +106,7 @@ export function FieldShell({ field, hasOwnLabel, children }: FieldShellProps) {
         </div>
       ) : (
         <>
-          <div className={isLabelHidden && !info ? shared.hidden : styles.top}>
+          <div className={isTopHidden ? shared.hidden : styles.top}>
             <Label
               id={`${field.id}-label`}
               htmlFor={field.id}
@@ -115,7 +127,27 @@ export function FieldShell({ field, hasOwnLabel, children }: FieldShellProps) {
           ))}
         </div>
       )}
+      {!!field.warnings?.length && (
+        <div id={`${field.id}-warnings`} className={mergeClasses(styles.errors, styles.warnings)}>
+          {field.warnings.map((warning) => (
+            <div key={warning}>{warning}</div>
+          ))}
+        </div>
+      )}
     </div>
+  );
+}
+
+function LinkBeside({ href, label, onNavigate }: FieldLink) {
+  const styles = useStyles();
+  return (
+    <Link
+      href={href}
+      className={styles.link}
+      onClick={onNavigate && followLink(() => onNavigate(href))}
+    >
+      {label}
+    </Link>
   );
 }
 
@@ -177,4 +209,8 @@ function Description({ label, text, buttonLabel }: DescriptionProps) {
       </Popover>
     </>
   );
+}
+
+export function FieldFrame({ children, ...field }: FieldFrameProps) {
+  return <FieldShell field={field}>{children}</FieldShell>;
 }

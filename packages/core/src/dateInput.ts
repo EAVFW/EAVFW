@@ -1,4 +1,4 @@
-import type { DateFieldProps } from './kit';
+import type { FieldProps } from './kit';
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 
@@ -22,6 +22,7 @@ export function fromDateInput(text: string, withTime: boolean): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-/** The browser's own date inputs draw no placeholder, so a text input takes their place. */
-export const isPlaceholderOnly = ({ value, readOnly, placeholder }: DateFieldProps): boolean =>
-  readOnly && !value && !!placeholder;
+/** The browser's own date and time inputs draw no placeholder, so a text input takes their place. */
+export const isPlaceholderOnly = (
+  field: Pick<FieldProps<string>, 'value' | 'readOnly' | 'placeholder'>,
+): boolean => field.readOnly && !field.value && !!field.placeholder;

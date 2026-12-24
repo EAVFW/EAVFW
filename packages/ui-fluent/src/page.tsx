@@ -169,7 +169,7 @@ export function Columns({ columns }: ColumnsProps) {
   return (
     <div className={styles.columns}>
       {columns.map((column) => (
-        <div key={column.key} className={styles.column}>
+        <div key={column.key} className={styles.column} style={column.css}>
           {column.content}
         </div>
       ))}
@@ -177,7 +177,7 @@ export function Columns({ columns }: ColumnsProps) {
   );
 }
 
-export function Section({ title, toolbar, fillsHeight, children }: SectionProps) {
+export function Section({ title, toolbar, fillsHeight, css, children }: SectionProps) {
   const styles = useStyles();
   const shared = useSharedStyles();
   const titleId = useId();
@@ -186,6 +186,7 @@ export function Section({ title, toolbar, fillsHeight, children }: SectionProps)
       data-region="section"
       aria-labelledby={title ? titleId : undefined}
       className={mergeClasses(shared.card, styles.section, fillsHeight && styles.fills)}
+      style={css}
     >
       {title && (
         <h2 id={titleId} className={styles.sectionTitle}>

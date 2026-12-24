@@ -6,12 +6,14 @@ import { fixtures } from '../fixtures';
 import { commandBar } from './commands';
 import * as feedback from './feedback';
 import * as fields from './fields';
+import * as moreFields from './moreFields';
 import { frame, navigation, topBar } from './frame';
 import { pager, picker, search } from './lists';
 import { lookupField } from './lookup';
 import { columns, pageHeader, section, stack, tabs } from './page';
 import { expectAccessible, NARROW } from './stage';
 import type { Check } from './stage';
+import { cards, htmlContent, steps, tiles, toasts } from './steps';
 import { table } from './table';
 
 const behaviour: Record<KitPart, Check[]> = {
@@ -24,7 +26,11 @@ const behaviour: Record<KitPart, Check[]> = {
   Columns: columns,
   Section: section,
   Stack: stack,
+  Steps: steps,
+  Tiles: tiles,
+  HtmlContent: htmlContent,
   Message: feedback.message,
+  Toasts: toasts,
   Progress: feedback.progress,
   Loading: feedback.loading,
   Dialog: feedback.dialog,
@@ -33,6 +39,7 @@ const behaviour: Record<KitPart, Check[]> = {
   Search: search,
   Table: table,
   Pager: pager,
+  Cards: cards,
   TextField: fields.textField,
   MultilineField: fields.multilineField,
   NumberField: fields.numberField,
@@ -40,6 +47,10 @@ const behaviour: Record<KitPart, Check[]> = {
   ChoiceField: fields.choiceField,
   DateField: fields.dateField,
   LookupField: lookupField,
+  ChoicesField: moreFields.choicesField,
+  TimeField: moreFields.timeField,
+  FileField: moreFields.fileField,
+  FieldFrame: moreFields.fieldFrame,
 };
 
 /** Every fixture can be drawn, is accessible and makes the page no wider. */

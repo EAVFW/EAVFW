@@ -48,6 +48,26 @@ export const message: Fixture[] = [
   },
 ];
 
+export const toasts: Fixture[] = [
+  {
+    name: 'To beskeder',
+    render: (kit, record) => (
+      <kit.Toasts
+        closeLabel="Luk"
+        onClose={record('onClose')}
+        items={[
+          { key: 'a', intent: 'success', title: 'Udlånt', text: 'Afleveres om en måned.' },
+          { key: 'b', intent: 'error', title: LONG_TEXT, text: null },
+        ]}
+      />
+    ),
+  },
+  {
+    name: 'Ingen',
+    render: (kit, record) => <kit.Toasts closeLabel="Luk" items={[]} onClose={record('onClose')} />,
+  },
+];
+
 export const progress: Fixture[] = [true, false].map((isActive) => ({
   name: isActive ? 'I gang' : 'Ikke i gang',
   render: (kit) => (
@@ -69,7 +89,10 @@ function drawDialog(
   {
     hasNoCross,
     ...props
-  }: Pick<DialogProps, 'title' | 'size' | 'isAlert' | 'closesOnClickOutside' | 'children'> & {
+  }: Pick<
+    DialogProps,
+    'placement' | 'title' | 'size' | 'isAlert' | 'closesOnClickOutside' | 'children'
+  > & {
     hasNoCross?: boolean;
   },
   action: { label: string; intent: 'primary' | 'danger' },
@@ -187,6 +210,22 @@ export const dialog: Fixture[] = [
               />
             </>
           ),
+        },
+        { label: 'Gem', intent: 'primary' },
+      ),
+  },
+  {
+    name: 'Langs siden',
+    render: (kit, record) =>
+      drawDialog(
+        kit,
+        record,
+        {
+          title: 'Nyt udlån',
+          size: 'small',
+          placement: 'end',
+          isAlert: false,
+          children: LONG_TEXT,
         },
         { label: 'Gem', intent: 'primary' },
       ),

@@ -78,7 +78,11 @@ export function Columns({ columns }: ColumnsProps) {
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-5">
       {columns.map((column) => (
-        <div key={column.key} className="flex min-w-0 flex-col gap-5 [&>*:last-child]:grow">
+        <div
+          key={column.key}
+          className="flex min-w-0 flex-col gap-5 [&>*:last-child]:grow"
+          style={column.css}
+        >
           {column.content}
         </div>
       ))}
@@ -87,7 +91,7 @@ export function Columns({ columns }: ColumnsProps) {
 }
 
 /** `--card-inset` lets a Table reach the edges of the card. */
-export function Section({ title, toolbar, fillsHeight, children }: SectionProps) {
+export function Section({ title, toolbar, fillsHeight, css, children }: SectionProps) {
   const id = useId();
   return (
     <section
@@ -97,6 +101,7 @@ export function Section({ title, toolbar, fillsHeight, children }: SectionProps)
         'flex min-w-0 flex-col gap-4 overflow-clip rounded-lg border border-border bg-card p-5 [--card-inset:1.25rem] [&_[role=toolbar]]:-mx-3',
         fillsHeight && 'min-h-64 flex-1',
       )}
+      style={css}
     >
       {title && (
         <h2 id={id} className="m-0 text-base font-semibold leading-tight">

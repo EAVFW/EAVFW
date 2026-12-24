@@ -34,6 +34,8 @@ export const metrics = {
   /** As wide as its buttons need, up to this. */
   dialogSmallMax: 'min(480px, 100vw)',
   dialogLarge: '90vw',
+  dialogDrawer: 'min(600px, 100vw)',
+  toastWidth: 'min(400px, 100vw)',
   shimmerTitleWidth: '180px',
   shimmerTitleHeight: '50px',
   shimmerLineWidth: '70px',
@@ -58,6 +60,7 @@ export const metrics = {
   descriptionButtonHeight: '22px',
   descriptionMaxWidth: '400px',
   lookupListHeight: '320px',
+  tileWidth: '160px',
 } as const;
 
 /** Used in calculations, in pixels. */

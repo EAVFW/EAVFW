@@ -1,6 +1,7 @@
 import type { UiKit } from '@eavfw/core/kit';
 
 import { CommandBar } from './CommandBar';
+import { Cards } from './Cards';
 import * as feedback from './feedback';
 import * as fields from './fields';
 import * as frame from './frame';
@@ -16,12 +17,24 @@ export { HtmlRoot } from './HtmlRoot';
  */
 export const htmlKit: UiKit = {
   name: 'html',
-  iconNames: ['add', 'save', 'saveAndClose', 'delete', 'back', 'close', 'filter', 'entity'],
+  iconNames: [
+    'add',
+    'save',
+    'saveAndClose',
+    'delete',
+    'back',
+    'close',
+    'filter',
+    'entity',
+    'run',
+    'attach',
+  ],
   ...frame,
   CommandBar,
   ...page,
   ...feedback,
   Table,
+  Cards,
   ...fields,
   LookupField,
 };

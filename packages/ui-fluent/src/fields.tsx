@@ -1,3 +1,4 @@
+import type { HTMLAttributes } from 'react';
 import {
   Checkbox,
   Dropdown,
@@ -14,6 +15,7 @@ import type {
   FieldProps,
   MultilineFieldProps,
   NumberFieldProps,
+  TextFieldProps,
 } from '@eavfw/core/kit';
 
 import { FieldShell, labelledBy, RequiredMark, useReadOnlyClass } from './FieldShell';
@@ -23,26 +25,34 @@ import { useSharedStyles } from './shared';
 const useStyles = makeStyles({
   input: { width: '100%', minWidth: 0 },
   checkbox: { alignItems: 'center', minHeight: metrics.boxRowHeight, overflowWrap: 'anywhere' },
+  code: { fontFamily: tokens.fontFamilyMonospace },
   box: { margin: 0 },
   boxInput: { width: metrics.boxSize },
   boxLabel: { padding: '0 0 0 4px' },
   boxLabelOn: { color: tokens.colorNeutralForeground1 },
 });
 
-export function TextField(props: FieldProps<string>) {
-  return <TextInput field={props} />;
+export function TextField(props: TextFieldProps) {
+  return <TextInput field={props} inputMode={props.format} />;
 }
 
 export function NumberField(props: NumberFieldProps) {
-  return <TextInput field={props} inputMode={props.integer ? 'numeric' : 'decimal'} />;
+  return (
+    <TextInput
+      field={props}
+      inputMode={props.integer ? 'numeric' : 'decimal'}
+      suffix={props.suffix}
+    />
+  );
 }
 
 interface TextInputProps {
   field: FieldProps<string>;
-  inputMode?: 'numeric' | 'decimal';
+  inputMode?: HTMLAttributes<HTMLInputElement>['inputMode'];
+  suffix?: string;
 }
 
-function TextInput({ field, inputMode }: TextInputProps) {
+function TextInput({ field, inputMode, suffix }: TextInputProps) {
   const styles = useStyles();
   const readOnly = useReadOnlyClass(field);
   return (
@@ -51,6 +61,7 @@ function TextInput({ field, inputMode }: TextInputProps) {
         {...controlProps(field)}
         className={mergeClasses(styles.input, readOnly)}
         inputMode={inputMode}
+        contentAfter={suffix}
         value={field.value ?? ''}
         placeholder={field.placeholder ?? undefined}
         readOnly={field.readOnly}
@@ -70,7 +81,11 @@ export function MultilineField(props: MultilineFieldProps) {
         {...controlProps(props)}
         className={mergeClasses(styles.input, readOnly)}
         style={{ height }}
-        textarea={{ style: { height: '100%', maxHeight: 'none' } }}
+        spellCheck={props.isCode ? false : undefined}
+        textarea={{
+          className: props.isCode ? styles.code : undefined,
+          style: { height: '100%', maxHeight: 'none' },
+        }}
         rows={props.rows}
         resize="none"
         value={props.value ?? ''}

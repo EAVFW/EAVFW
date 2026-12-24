@@ -2,8 +2,10 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { Info } from 'lucide-react';
-import type { AnyField } from '@eavfw/core/kit';
+import { followLink } from '@eavfw/core/kit';
+import type { AnyField, FieldFrameProps, FieldLink } from '@eavfw/core/kit';
 
+import { cn, focusRing } from './cn';
 import { IconButton } from './ui/button';
 import { PopoverBox, PopoverRoot } from './ui/popover';
 
@@ -18,12 +20,13 @@ export function FieldShell({ field, isInline = false, children }: FieldShellProp
   const label = (
     <div
       className={
-        field.isLabelHidden && !field.description
+        field.isLabelHidden && !field.description && !field.link
           ? 'sr-only'
           : 'flex min-h-6 min-w-0 items-center gap-1'
       }
     >
       <label
+        id={`${field.id}-label`}
         htmlFor={field.id}
         className={field.isLabelHidden ? 'sr-only' : 'min-w-0 break-words text-sm font-medium'}
       >
@@ -35,10 +38,11 @@ export function FieldShell({ field, isInline = false, children }: FieldShellProp
         )}
       </label>
       {field.description && <Description {...field.description} />}
+      {field.link && <LinkBeside {...field.link} />}
     </div>
   );
   return (
-    <div className="relative w-full max-w-2xl">
+    <div className="relative w-full max-w-2xl" style={field.css}>
       {isInline ? (
         <div className="flex min-h-9 items-center gap-3">
           {children}
@@ -57,7 +61,33 @@ export function FieldShell({ field, isInline = false, children }: FieldShellProp
           ))}
         </div>
       )}
+      {!!field.warnings?.length && (
+        <div id={`${field.id}-warnings`} className="mt-1.5 text-sm text-warning">
+          {field.warnings.map((warning) => (
+            <p key={warning}>{warning}</p>
+          ))}
+        </div>
+      )}
     </div>
+  );
+}
+
+export function FieldFrame({ children, ...field }: FieldFrameProps) {
+  return <FieldShell field={field}>{children}</FieldShell>;
+}
+
+function LinkBeside({ href, label, onNavigate }: FieldLink) {
+  return (
+    <a
+      href={href}
+      onClick={onNavigate && followLink(() => onNavigate(href))}
+      className={cn(
+        'ml-auto rounded-sm text-sm text-primary no-underline hover:underline',
+        focusRing,
+      )}
+    >
+      {label}
+    </a>
   );
 }
 

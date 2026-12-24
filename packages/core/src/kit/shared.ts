@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 /** Icons every kit must be able to draw. */
 export type KnownIcon =
   | 'add'
@@ -7,7 +9,9 @@ export type KnownIcon =
   | 'back'
   | 'close'
   | 'filter'
-  | 'entity';
+  | 'entity'
+  | 'run'
+  | 'attach';
 
 /** Manifest icon names pass through. A kit draws nothing for a name outside its `iconNames`. */
 export type IconName = KnownIcon | (string & {});
@@ -27,7 +31,11 @@ export type KitRegion =
   | 'progress'
   | 'header'
   | 'content'
+  | 'toasts'
   | 'section';
+
+/** CSS written in the manifest, for the outermost element of a part. */
+export type ManifestCss = CSSProperties;
 
 export interface NavigateProps {
   onNavigate: (href: string) => void;

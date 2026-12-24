@@ -5,17 +5,19 @@ import type {
   FieldProps,
   MultilineFieldProps,
   NumberFieldProps,
+  TextFieldProps,
 } from '@eavfw/core/kit';
 
 import { cn, control, focusRing } from './cn';
 import { FieldShell } from './FieldShell';
 import { Select } from './ui/select';
 
-export function TextField(props: FieldProps<string>) {
+export function TextField(props: TextFieldProps) {
   return (
     <FieldShell field={props}>
       <input
         {...controlProps(props)}
+        inputMode={props.format}
         className={control}
         value={props.value ?? ''}
         placeholder={props.placeholder ?? undefined}
@@ -32,7 +34,8 @@ export function MultilineField(props: MultilineFieldProps) {
       <textarea
         {...controlProps(props)}
         rows={props.rows}
-        className={cn(control, 'h-auto resize-y py-2')}
+        spellCheck={props.isCode ? false : undefined}
+        className={cn(control, 'h-auto resize-y py-2', props.isCode && 'font-mono')}
         value={props.value ?? ''}
         placeholder={props.placeholder ?? undefined}
         readOnly={props.readOnly}
@@ -45,15 +48,18 @@ export function MultilineField(props: MultilineFieldProps) {
 export function NumberField(props: NumberFieldProps) {
   return (
     <FieldShell field={props}>
-      <input
-        {...controlProps(props)}
-        inputMode={props.integer ? 'numeric' : 'decimal'}
-        className={cn(control, 'tabular-nums')}
-        value={props.value ?? ''}
-        placeholder={props.placeholder ?? undefined}
-        readOnly={props.readOnly}
-        onChange={(event) => props.onChange(event.target.value || null)}
-      />
+      <div className="flex items-center gap-2">
+        <input
+          {...controlProps(props)}
+          inputMode={props.integer ? 'numeric' : 'decimal'}
+          className={cn(control, 'tabular-nums')}
+          value={props.value ?? ''}
+          placeholder={props.placeholder ?? undefined}
+          readOnly={props.readOnly}
+          onChange={(event) => props.onChange(event.target.value || null)}
+        />
+        {props.suffix && <span className="text-sm text-muted-foreground">{props.suffix}</span>}
+      </div>
     </FieldShell>
   );
 }

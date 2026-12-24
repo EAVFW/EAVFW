@@ -21,6 +21,17 @@ const useStyles = makeStyles({
     maxWidth: metrics.dialogSmallMax,
   },
   large: { width: metrics.dialogLarge, maxWidth: metrics.dialogLarge },
+  drawer: {
+    inset: '0 0 0 auto',
+    boxSizing: 'border-box',
+    width: metrics.dialogDrawer,
+    maxWidth: metrics.dialogDrawer,
+    height: '100%',
+    maxHeight: '100%',
+    margin: 0,
+    borderRadius: 0,
+  },
+  drawerBody: { height: '100%', maxHeight: '100%', gridTemplateRows: 'auto 1fr auto' },
   title: { overflowWrap: 'anywhere' },
   footer: { gridColumn: '1 / -1' },
 });
@@ -31,6 +42,7 @@ const keepFocus = (event: MouseEvent) => event.preventDefault();
 export function Dialog(props: DialogProps) {
   const { isOpen, onClose, title, size, closesOnClickOutside, footer, texts, children } = props;
   const styles = useStyles();
+  const isDrawer = props.placement === 'end';
   return (
     <FluentDialog
       open={isOpen}
@@ -39,11 +51,15 @@ export function Dialog(props: DialogProps) {
     >
       <DialogSurface
         role={props.isAlert ? 'alertdialog' : 'dialog'}
-        className={mergeClasses(styles.surface, size === 'large' && styles.large)}
+        className={mergeClasses(
+          styles.surface,
+          size === 'large' && styles.large,
+          isDrawer && styles.drawer,
+        )}
         backdrop={{ onMouseDown: keepFocus }}
       >
         <FocusReturn />
-        <DialogBody>
+        <DialogBody className={isDrawer ? styles.drawerBody : undefined}>
           <DialogTitle
             className={styles.title}
             action={texts.close ? <CloseButton label={texts.close} onClick={onClose} /> : null}

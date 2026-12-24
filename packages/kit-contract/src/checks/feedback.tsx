@@ -234,6 +234,22 @@ export const dialog: Check[] = [
     },
   },
   {
+    name: 'stands along the side when it is asked to',
+    run: async ({ show }) => {
+      await show('Langs siden');
+      const drawer = page.getByRole('dialog', { name: 'Nyt udlån' });
+      await expect
+        .poll(() => Math.round(drawer.element().getBoundingClientRect().right), {
+          message: 'the drawer is not at the edge of the window',
+        })
+        .toBe(window.innerWidth);
+      expect(
+        Math.round(drawer.element().getBoundingClientRect().height),
+        'the drawer is not as high as the window',
+      ).toBe(window.innerHeight);
+    },
+  },
+  {
     name: 'stays inside the window when the content is long',
     run: async ({ show, callsTo }) => {
       await show('Langt indhold');

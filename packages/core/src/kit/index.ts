@@ -17,18 +17,33 @@ import type {
   LoadingProps,
   MessageProps,
   ProgressProps,
+  ToastsProps,
 } from './feedback';
 import type {
   ChoiceFieldProps,
+  ChoicesFieldProps,
   DateFieldProps,
+  FieldFrameProps,
   FieldProps,
+  FileFieldProps,
   LookupFieldProps,
   MultilineFieldProps,
   NumberFieldProps,
+  TextFieldProps,
+  TimeFieldProps,
 } from './fields';
 import type { FrameProps, NavigationProps, TopBarProps } from './frame';
-import type { PagerProps, PickerProps, SearchProps, TableProps } from './lists';
-import type { ColumnsProps, PageHeaderProps, SectionProps, StackProps, TabsProps } from './page';
+import type { CardsProps, PagerProps, PickerProps, SearchProps, TableProps } from './lists';
+import type {
+  ColumnsProps,
+  HtmlContentProps,
+  PageHeaderProps,
+  SectionProps,
+  StackProps,
+  StepsProps,
+  TabsProps,
+  TilesProps,
+} from './page';
 import type { IconName } from './shared';
 
 export * from './shared';
@@ -55,25 +70,34 @@ export interface UiKit {
   Columns: ComponentType<ColumnsProps>;
   Section: ComponentType<SectionProps>;
   Stack: ComponentType<StackProps>;
+  Steps: ComponentType<StepsProps>;
+  Tiles: ComponentType<TilesProps>;
+  HtmlContent: ComponentType<HtmlContentProps>;
 
   Message: ComponentType<MessageProps>;
   Progress: ComponentType<ProgressProps>;
   Loading: ComponentType<LoadingProps>;
   Dialog: ComponentType<DialogProps>;
   Button: ComponentType<ButtonProps>;
+  Toasts: ComponentType<ToastsProps>;
 
   Picker: ComponentType<PickerProps>;
   Search: ComponentType<SearchProps>;
   Table: ComponentType<TableProps>;
   Pager: ComponentType<PagerProps>;
+  Cards: ComponentType<CardsProps>;
 
-  TextField: ComponentType<FieldProps<string>>;
+  TextField: ComponentType<TextFieldProps>;
   MultilineField: ComponentType<MultilineFieldProps>;
   NumberField: ComponentType<NumberFieldProps>;
   BooleanField: ComponentType<FieldProps<boolean>>;
   ChoiceField: ComponentType<ChoiceFieldProps>;
   DateField: ComponentType<DateFieldProps>;
   LookupField: ComponentType<LookupFieldProps>;
+  ChoicesField: ComponentType<ChoicesFieldProps>;
+  TimeField: ComponentType<TimeFieldProps>;
+  FileField: ComponentType<FileFieldProps>;
+  FieldFrame: ComponentType<FieldFrameProps>;
 }
 
 /** Every member that has a component; fixtures and tests are keyed by this. */

@@ -13,6 +13,7 @@ export function Dialog(props: DialogProps) {
   const container = useKitContainer();
   const [box, setBox] = useState<HTMLElement | null>(null);
   const opener = useRef<Element | null>(null);
+  const isDrawer = props.placement === 'end';
   const bodyId = useId();
   return (
     <DialogPrimitive.Root
@@ -20,7 +21,12 @@ export function Dialog(props: DialogProps) {
       onOpenChange={(open) => !open && onClose()}
     >
       <DialogPrimitive.Portal container={container}>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/50 p-4">
+        <DialogPrimitive.Overlay
+          className={cn(
+            'fixed inset-0 z-50 flex items-center justify-center bg-overlay/50 p-4',
+            isDrawer && 'justify-end p-0',
+          )}
+        >
           <DialogPrimitive.Content
             ref={setBox}
             role={isAlert ? 'alertdialog' : 'dialog'}
@@ -40,6 +46,7 @@ export function Dialog(props: DialogProps) {
             className={cn(
               'relative flex max-h-full w-full flex-col rounded-lg border border-border bg-background text-foreground shadow-lg outline-none',
               size === 'large' ? 'max-w-3xl' : 'max-w-md',
+              isDrawer && 'h-full max-w-xl rounded-none',
             )}
           >
             <KitContainerProvider value={box}>

@@ -1,18 +1,22 @@
+import { followLink } from '@eavfw/core/kit';
 import type {
   ColumnsProps,
+  HtmlContentProps,
   PageHeaderProps,
   PagerProps,
   PickerProps,
   SearchProps,
   SectionProps,
   StackProps,
+  StepsProps,
   TabItem,
   TabsProps,
+  TilesProps,
 } from '@eavfw/core/kit';
 import { useId } from 'react';
 import type { KeyboardEvent } from 'react';
 
-import { hiddenStyle } from './shared';
+import { hiddenStyle, Icon } from './shared';
 
 export function PageHeader({ title, subtitle, isTitleHidden, children }: PageHeaderProps) {
   return (
@@ -67,7 +71,7 @@ export function Columns({ columns }: ColumnsProps) {
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
       <style>{columnStyle}</style>
       {columns.map((column) => (
-        <div key={column.key} className="eavfw-html-column">
+        <div key={column.key} className="eavfw-html-column" style={column.css}>
           {column.content}
         </div>
       ))}
@@ -75,13 +79,13 @@ export function Columns({ columns }: ColumnsProps) {
   );
 }
 
-export function Section({ title, toolbar, fillsHeight, children }: SectionProps) {
+export function Section({ title, toolbar, fillsHeight, css, children }: SectionProps) {
   const id = useId();
   return (
     <section
       data-region="section"
       aria-labelledby={title ? id : undefined}
-      style={fillsHeight ? fillStyle : undefined}
+      style={{ ...(fillsHeight && fillStyle), ...css }}
     >
       {title && <h2 id={id}>{title}</h2>}
       {toolbar}
@@ -153,4 +157,43 @@ export function Pager({ summary, current, onFirst, onPrevious, onNext, texts }: 
       {button(texts.next, onNext)}
     </div>
   );
+}
+
+export function Steps({ label, items, currentKey, onSelect, doneLabel }: StepsProps) {
+  return (
+    <ol aria-label={label}>
+      {items.map((step) => (
+        <li key={step.key}>
+          <button
+            type="button"
+            aria-current={step.key === currentKey ? 'step' : undefined}
+            disabled={step.isDisabled}
+            onClick={() => onSelect(step.key)}
+          >
+            {step.title}
+            {step.isDone && <span> {doneLabel}</span>}
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function Tiles({ label, items, onNavigate }: TilesProps) {
+  return (
+    <ul aria-label={label}>
+      {items.map((tile) => (
+        <li key={tile.key}>
+          <a href={tile.href} onClick={followLink(() => onNavigate(tile.href))}>
+            <Icon name={tile.icon} />
+            {tile.title}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function HtmlContent({ html }: HtmlContentProps) {
+  return <div dangerouslySetInnerHTML={{ __html: html }} />;
 }

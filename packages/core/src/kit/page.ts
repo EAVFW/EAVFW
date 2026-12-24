@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import type { IconName, ManifestCss, NavigateProps } from './shared';
+
 export interface PageHeaderProps {
   title: string;
   subtitle: string | null;
@@ -32,7 +34,7 @@ export interface TabsProps {
  * Stacked when there is no room. The last card of a column fills it.
  */
 export interface ColumnsProps {
-  columns: Array<{ key: string; content: ReactNode }>;
+  columns: Array<{ key: string; content: ReactNode; css?: ManifestCss }>;
 }
 
 /** A card. */
@@ -42,6 +44,7 @@ export interface SectionProps {
   fillsHeight: boolean;
   /** Above the content: a CommandBar, Picker or Search. */
   toolbar: ReactNode;
+  css?: ManifestCss;
   children?: ReactNode;
 }
 
@@ -50,4 +53,41 @@ export interface StackProps {
   direction: 'row' | 'column';
   align: 'start' | 'end' | 'between';
   children: ReactNode;
+}
+
+export interface StepItem {
+  key: string;
+  title: string;
+  isDone: boolean;
+  /** Cannot be opened now. */
+  isDisabled: boolean;
+}
+
+/** The way through a wizard, as a list. The current one has `aria-current="step"`. */
+export interface StepsProps {
+  label: string;
+  items: StepItem[];
+  currentKey: string;
+  onSelect: (key: string) => void;
+  /** Said with a step that is done. */
+  doneLabel: string;
+}
+
+export interface Tile {
+  key: string;
+  title: string;
+  href: string;
+  icon: IconName | null;
+}
+
+/** Large links to choose between, such as apps. */
+export interface TilesProps extends NavigateProps {
+  /** Accessible name of the list. */
+  label: string;
+  items: Tile[];
+}
+
+/** Already made safe by core. A kit gives it the look of the page's text, and nothing else. */
+export interface HtmlContentProps {
+  html: string;
 }
