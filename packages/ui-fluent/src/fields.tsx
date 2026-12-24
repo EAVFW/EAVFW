@@ -7,6 +7,7 @@ import {
   Option,
   Textarea,
 } from '@fluentui/react-components';
+import { controlProps } from '@eavfw/core/kit';
 import type {
   ChoiceFieldProps,
   FieldProps,
@@ -14,7 +15,7 @@ import type {
   NumberFieldProps,
 } from '@eavfw/core/kit';
 
-import { controlProps, FieldShell, labelledBy, RequiredMark, useReadOnlyClass } from './FieldShell';
+import { FieldShell, labelledBy, RequiredMark, useReadOnlyClass } from './FieldShell';
 import { multilineMetrics } from './metrics';
 import { useSharedStyles } from './shared';
 

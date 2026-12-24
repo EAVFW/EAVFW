@@ -284,8 +284,12 @@ export interface TableRow {
 
 /** What the user did to the selection. Core works out the result. */
 export type SelectionGesture =
-  /** `toggle`: checkbox, Ctrl+click, Space. `range`: Shift+click. `only`: click on the row. */
-  | { kind: 'toggle' | 'range' | 'only'; id: string }
+  /**
+   * `only`: click on the row. `toggle`: checkbox, Ctrl+click. `range`: Shift with a click or a key
+   * that moves, from the anchor to here. `anchor`: a move that leaves the selection alone; the
+   * next range starts here. What Space and a plain move mean is the kit's choice (`RowKeyboard`).
+   */
+  | { kind: 'only' | 'toggle' | 'range' | 'anchor'; id: string }
   /** `all`: the header's checkbox, Ctrl+A. `clear`: that checkbox when all are chosen, Escape. */
   | { kind: 'all' | 'clear' };
 
@@ -319,7 +323,7 @@ export interface TableProps extends NavigateProps {
   selection: TableSelection | null;
   /**
    * Enter opens the focused row in both modes. With `doubleClick`, one click on a row reports the
-   * gesture `only`, or `toggle` or `range` with Ctrl or Shift.
+   * gesture `only`, or `toggle` or `range` with Ctrl or Shift. `useTableRows` does all of this.
    */
   openOn: 'click' | 'doubleClick';
   onOpen: (id: string) => void;
@@ -328,7 +332,8 @@ export interface TableProps extends NavigateProps {
   emptyText: string;
   /**
    * Scrolls inside the height it is given, under a header that stays. False: grows.
-   * Without room for every column a kit scrolls sideways or leaves out columns from the end.
+   * Without room for every column a kit scrolls sideways or leaves out columns from the end, and
+   * tells the contract tests which.
    */
   fillsHeight: boolean;
   /** Follows the last row. The kit decides whether it scrolls with the rows. */

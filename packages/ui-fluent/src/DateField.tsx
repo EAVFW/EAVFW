@@ -2,10 +2,10 @@ import { useMemo } from 'react';
 import { Input, makeStyles, mergeClasses } from '@fluentui/react-components';
 import { DatePicker } from '@fluentui/react-datepicker-compat';
 import type { CalendarStrings } from '@fluentui/react-datepicker-compat';
-import { fromDateInput, toDateInput } from '@eavfw/core/kit';
+import { controlProps, fromDateInput, toDateInput } from '@eavfw/core/kit';
 import type { DateFieldProps } from '@eavfw/core/kit';
 
-import { controlProps, FieldShell, useReadOnlyClass } from './FieldShell';
+import { FieldShell, useReadOnlyClass } from './FieldShell';
 
 const useStyles = makeStyles({ input: { width: '100%', minWidth: 0 } });
 

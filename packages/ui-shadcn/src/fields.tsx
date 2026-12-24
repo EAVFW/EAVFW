@@ -1,4 +1,5 @@
 import * as SwitchPrimitive from '@radix-ui/react-switch';
+import { controlProps } from '@eavfw/core/kit';
 import type {
   ChoiceFieldProps,
   FieldProps,
@@ -7,7 +8,7 @@ import type {
 } from '@eavfw/core/kit';
 
 import { cn, control, focusRing } from './cn';
-import { controlProps, FieldShell } from './FieldShell';
+import { FieldShell } from './FieldShell';
 import { Select } from './ui/select';
 
 export function TextField(props: FieldProps<string>) {

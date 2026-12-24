@@ -18,6 +18,7 @@ import type { Check, Stage } from './stage';
 
 const DOUBLE_CLICK = 'Dobbeltklik åbner, overskriften åbner panelet';
 const CLICK = 'Klik åbner, overskriften sorterer';
+const SHELVES = ['Reol 1', 'Reol 2', 'Reol 3', 'Reol 4', 'Reol 5'];
 const header = (name: string) => page.getByRole('columnheader', { name });
 const headerText = (name: string) => header(name).getByText(name, { exact: true }).first();
 const cell = (text: string) => page.getByText(text, { exact: true }).first();
@@ -28,6 +29,14 @@ function rowOf(text: string): HTMLElement {
   if (!row) throw new Error(`"${text}" is not in a row`);
   return row;
 }
+
+const expectSelected = (shelves: string[], message: string) =>
+  expect
+    .poll(() => SHELVES.filter((shelf) => rowOf(shelf).ariaSelected === 'true'), {
+      message,
+      timeout: 2000,
+    })
+    .toEqual(shelves);
 
 /** Shelf 1 to 5 stand in rows 1 to 5, in a cell without a link. */
 const gestureChecks: Check[] = [
@@ -58,21 +67,42 @@ const gestureChecks: Check[] = [
     },
   },
   {
+    // Whether moving selects, and what Space does to the other rows, is up to the kit.
     name: 'works from the keyboard',
     run: async ({ show, callsTo }) => {
       await show(DOUBLE_CLICK);
       rowOf('Reol 2').focus();
-      expect(document.activeElement).toBe(rowOf('Reol 2'));
+      expect(document.activeElement, 'a row cannot take focus').toBe(rowOf('Reol 2'));
       await userEvent.keyboard(' ');
+      await expectSelected(['Reol 2'], 'Space does not select the focused row');
       await userEvent.keyboard('{Control>}a{/Control}');
+      await expectSelected(SHELVES, 'Ctrl+A does not select every row');
       await userEvent.keyboard('{Escape}');
-      expect(callsTo('onGesture')).toEqual([
-        [{ kind: 'toggle', id: '2' }],
-        [{ kind: 'all' }],
-        [{ kind: 'clear' }],
-      ]);
+      await expectSelected([], 'Escape does not clear the selection');
       await userEvent.keyboard('{Enter}');
-      expect(callsTo('onOpen')).toEqual([['2']]);
+      expect(callsTo('onOpen'), 'Enter does not open the focused row').toEqual([['2']]);
+    },
+  },
+  {
+    name: 'moves from row to row with the keys, as one tab stop',
+    run: async ({ show }) => {
+      await show(DOUBLE_CLICK);
+      const stops = SHELVES.map(rowOf).filter((row) => row.tabIndex === 0);
+      expect(stops, 'the rows are not one tab stop').toHaveLength(1);
+      rowOf('Reol 1').focus();
+      for (const [keys, shelf] of [
+        ['{ArrowDown}', 'Reol 2'],
+        ['{End}', 'Reol 5'],
+        ['{ArrowUp}', 'Reol 4'],
+        ['{Home}', 'Reol 1'],
+        ['{Control>}{ArrowDown}{ArrowDown}{/Control}', 'Reol 3'],
+      ]) {
+        await userEvent.keyboard(keys);
+        expect(document.activeElement, `${keys} does not move to ${shelf}`).toBe(rowOf(shelf));
+      }
+      expect(rowOf('Reol 3').tabIndex, 'the tab stop does not follow the focus').toBe(0);
+      await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
+      await expectSelected(['Reol 3', 'Reol 4'], 'Shift does not extend from the focused row');
     },
   },
   {

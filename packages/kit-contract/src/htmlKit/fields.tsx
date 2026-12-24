@@ -1,4 +1,4 @@
-import { fromDateInput, toDateInput } from '@eavfw/core/kit';
+import { controlProps, fromDateInput, toDateInput } from '@eavfw/core/kit';
 import type {
   ChoiceFieldProps,
   DateFieldProps,
@@ -7,7 +7,7 @@ import type {
   NumberFieldProps,
 } from '@eavfw/core/kit';
 
-import { controlProps, FieldShell } from './FieldShell';
+import { FieldShell } from './FieldShell';
 
 export function TextField(props: FieldProps<string>) {
   return (

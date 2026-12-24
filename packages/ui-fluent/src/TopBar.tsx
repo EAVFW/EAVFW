@@ -14,11 +14,12 @@ import {
   typographyStyles,
 } from '@fluentui/react-components';
 import { Navigation20Regular } from '@fluentui/react-icons';
+import { followLink } from '@eavfw/core/kit';
 import type { TopBarProps, UserInfo } from '@eavfw/core/kit';
 
 import { CloseButton } from './CloseButton';
 import { metrics } from './metrics';
-import { followLink, ThemesContext, FocusReturn, useSharedStyles } from './shared';
+import { ThemesContext, FocusReturn, useSharedStyles } from './shared';
 
 const useStyles = makeStyles({
   bar: {

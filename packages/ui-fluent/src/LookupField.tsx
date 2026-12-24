@@ -17,9 +17,10 @@ import {
   ChevronDown20Regular,
   Dismiss16Regular,
 } from '@fluentui/react-icons';
+import { controlProps } from '@eavfw/core/kit';
 import type { LookupFieldProps } from '@eavfw/core/kit';
 
-import { controlProps, FieldShell } from './FieldShell';
+import { FieldShell } from './FieldShell';
 import { metrics } from './metrics';
 import { useSharedStyles } from './shared';
 

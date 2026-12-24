@@ -280,7 +280,7 @@ const FAULTS: Fault[] = [
     part: 'Table',
     Broken: MouseTable,
     check: 'works from the keyboard',
-    complaint: /to deeply equal/,
+    complaint: /Space does not select the focused row/,
   },
   {
     fault: 'a locked tab that opens',

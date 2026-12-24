@@ -1,11 +1,9 @@
-import type { KeyboardEvent, MouseEvent } from 'react';
-import { clickGesture, keyGesture } from '@eavfw/core/kit';
-import type { TableProps, TableRow } from '@eavfw/core/kit';
+import { useTableRows } from '@eavfw/core/kit';
+import type { TableProps, TableRow, TableRows } from '@eavfw/core/kit';
 
 import { cn, focusRing } from './cn';
 import { ColumnHeader } from './ColumnHeader';
 import { Bone } from './feedback';
-import { followLink } from './followLink';
 import { Checkbox } from './ui/checkbox';
 
 /** The first column stays when the table scrolls sideways, beside the checkboxes. */
@@ -14,6 +12,8 @@ const stickyColumn = (index: number, table: TableProps): string | false =>
 
 export function Table(props: TableProps) {
   const { columns, rows, selection, isLoading, fillsHeight } = props;
+  // The checkboxes are always visible, so moving need not select.
+  const behaviour = useTableRows(props, 'focus');
   return (
     <div
       className={cn(
@@ -55,7 +55,7 @@ export function Table(props: TableProps) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <Row key={row.id} row={row} table={props} />
+              <Row key={row.id} row={row} table={props} behaviour={behaviour} />
             ))}
           </tbody>
         </table>
@@ -99,43 +99,25 @@ function SelectAll({ rows, selection }: SelectAllProps) {
   );
 }
 
-function Row({ row, table }: { row: TableRow; table: TableProps }) {
-  const { columns, selection, openOn, onOpen, onNavigate } = table;
+interface RowProps {
+  row: TableRow;
+  table: TableProps;
+  behaviour: TableRows;
+}
+
+function Row({ row, table, behaviour }: RowProps) {
+  const { columns, selection } = table;
   const isSelected = selection?.selectedIds.includes(row.id) ?? false;
   const cellColor = isSelected ? 'bg-accent' : 'bg-card group-hover:bg-muted';
 
-  const onClick = (event: MouseEvent<HTMLElement>) => {
-    if (isOnControl(event)) return;
-    const gesture = clickGesture(event, row.id);
-    if (openOn === 'click' && gesture.kind === 'only') onOpen(row.id);
-    else selection?.onGesture(gesture);
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.target !== event.currentTarget) return;
-    if (event.key === 'Enter') onOpen(row.id);
-    const gesture = keyGesture(event, row.id);
-    if (!gesture || !selection) return;
-    event.preventDefault();
-    selection.onGesture(gesture);
-  };
   return (
-    <tr
-      tabIndex={0}
-      aria-selected={selection ? isSelected : undefined}
-      // Shift+click selects rows, not text.
-      onMouseDown={(event) => event.shiftKey && event.preventDefault()}
-      onClick={onClick}
-      onDoubleClick={(event) => {
-        if (openOn === 'doubleClick' && !isOnControl(event)) onOpen(row.id);
-      }}
-      onKeyDown={onKeyDown}
-      className="group cursor-pointer outline-none"
-    >
+    <tr {...behaviour.rowProps(row)} className="group cursor-pointer scroll-mt-10 outline-none">
       {selection && (
         <td className={cn(CELL, 'sticky left-0 z-[1] w-12 p-0', cellColor)}>
           <Checkbox
             label={selection.texts.selectRow(row.label)}
             checked={isSelected}
+            tabIndex={behaviour.tabIndexOf(row)}
             onChange={() => selection.onGesture({ kind: 'toggle', id: row.id })}
           />
         </td>
@@ -156,8 +138,7 @@ function Row({ row, table }: { row: TableRow; table: TableProps }) {
         >
           {href ? (
             <a
-              href={href}
-              onClick={followLink(() => (href === row.href ? onOpen(row.id) : onNavigate(href)))}
+              {...behaviour.linkProps(row, href)}
               className={cn(
                 'rounded-sm text-primary no-underline hover:underline',
                 index === 0 && 'font-medium',
@@ -179,6 +160,3 @@ function Row({ row, table }: { row: TableRow; table: TableProps }) {
 /** The focus mark of a row is drawn by its cells, as they cover the row itself. */
 const CELL =
   'border-b border-border group-focus-visible:border-b-2 group-focus-visible:border-ring group-focus-visible:bg-accent';
-
-const isOnControl = (event: MouseEvent): boolean =>
-  event.target instanceof Element && event.target.closest('a, button, input') !== null;

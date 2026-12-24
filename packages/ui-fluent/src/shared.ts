@@ -1,8 +1,6 @@
 import { createContext, useLayoutEffect } from 'react';
-import type { MouseEvent } from 'react';
 import { makeStyles, tokens } from '@fluentui/react-components';
 import type { Theme } from '@fluentui/react-components';
-import { isPlainClick } from '@eavfw/core/kit';
 
 import { metrics } from './metrics';
 
@@ -45,13 +43,6 @@ export const useSharedStyles = makeStyles({
     cursor: 'pointer',
   },
 });
-
-/** Follow a link inside the app, unless the user asked for a new tab. */
-export const followLink = (go: () => void) => (event: MouseEvent) => {
-  if (!isPlainClick(event)) return;
-  event.preventDefault();
-  go();
-};
 
 /**
  * Gives focus back to what had it. Belongs inside what opens: there it runs before the focus

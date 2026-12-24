@@ -72,17 +72,6 @@ const date = (changes: Partial<DateFieldProps>): DateFieldProps => ({
 });
 
 describe('Table', () => {
-  it('goes from row to row with the arrows and opens with Enter', async () => {
-    const onOpen = vi.fn();
-    await show(<fluentKit.Table {...table({ onOpen })} />);
-    const rows = document.querySelectorAll<HTMLElement>('tbody tr');
-    rows[0].focus();
-    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}');
-    expect(document.activeElement).toBe(rows[1]);
-    await userEvent.keyboard('{Enter}');
-    expect(onOpen.mock.calls).toEqual([['2']]);
-  });
-
   it('makes a column wider when its edge is dragged', async () => {
     await show(<fluentKit.Table {...table()} />);
     const header = page.getByRole('columnheader', { name: 'Titel' }).element();

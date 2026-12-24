@@ -20,7 +20,23 @@ it('keeps the start of a range, in both directions', () => {
   expect(
     after({ kind: 'only', id: 'b' }, { kind: 'range', id: 'd' }, { kind: 'range', id: 'a' }),
   ).toEqual(['a', 'b']);
-  expect(after({ kind: 'range', id: 'c' })).toEqual(['c']);
+});
+
+it('starts a range at the first row when nothing has been chosen', () => {
+  expect(after({ kind: 'range', id: 'c' })).toEqual(['a', 'b', 'c']);
+});
+
+it('moves the start of a range without changing the selection', () => {
+  const moved = [{ kind: 'only', id: 'a' } as const, { kind: 'anchor', id: 'c' } as const];
+  expect(after(...moved)).toEqual(['a']);
+  expect(after(...moved, { kind: 'range', id: 'd' })).toEqual(['c', 'd']);
+});
+
+it('remembers the start of a range when the selection is cleared', () => {
+  expect(after({ kind: 'only', id: 'c' }, { kind: 'clear' }, { kind: 'range', id: 'd' })).toEqual([
+    'c',
+    'd',
+  ]);
 });
 
 it('starts over when the start of the range has left the page', () => {

@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { followLink } from '@eavfw/core/kit';
 import type { NavigationItem, NavigationProps } from '@eavfw/core/kit';
 
 import { cn, insetFocusRing } from './cn';
-import { followLink } from './followLink';
+
 import { Icon } from './icons';
 import { Picker } from './listTools';
 import { IconButton } from './ui/button';

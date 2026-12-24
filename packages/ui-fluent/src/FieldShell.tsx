@@ -12,12 +12,11 @@ import {
   typographyStyles,
 } from '@fluentui/react-components';
 import { Info16Regular } from '@fluentui/react-icons';
-import type { FieldProps } from '@eavfw/core/kit';
+import { controlProps } from '@eavfw/core/kit';
+import type { AnyField } from '@eavfw/core/kit';
 
 import { metrics } from './metrics';
 import { useSharedStyles } from './shared';
-
-export type AnyField = Omit<FieldProps<unknown>, 'onChange'>;
 
 const useStyles = makeStyles({
   field: { display: 'flex', flexDirection: 'column', marginBottom: metrics.fieldGap, minWidth: 0 },
@@ -52,14 +51,6 @@ const useStyles = makeStyles({
     '& input, & textarea': { color: tokens.colorNeutralForegroundDisabled },
     '::after': { display: 'none' },
   },
-});
-
-/** What the control needs to belong to its label and its errors. */
-export const controlProps = (field: AnyField) => ({
-  id: field.id,
-  'aria-required': field.required || undefined,
-  'aria-invalid': field.errors.length > 0 || undefined,
-  'aria-describedby': field.errors.length > 0 ? `${field.id}-errors` : undefined,
 });
 
 /** For a control that is a button, which a `<label>` cannot name on its own. */

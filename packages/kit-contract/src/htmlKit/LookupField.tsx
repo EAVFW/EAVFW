@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { FocusEvent, KeyboardEvent } from 'react';
+import { controlProps } from '@eavfw/core/kit';
 import type { LookupFieldProps } from '@eavfw/core/kit';
 
-import { controlProps, FieldShell } from './FieldShell';
+import { FieldShell } from './FieldShell';
 
 /** Shows the chosen name when closed and the search text when open. */
 export function LookupField(props: LookupFieldProps) {

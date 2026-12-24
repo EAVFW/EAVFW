@@ -6,15 +6,17 @@ import { cn, insetFocusRing } from '../cn';
 export interface CheckboxProps {
   label: string;
   checked: boolean | 'indeterminate';
+  tabIndex?: number;
   onChange: () => void;
 }
 
 /** The button is as wide as its column, so it is easy to hit. The box is drawn inside. */
-export function Checkbox({ label, checked, onChange }: CheckboxProps) {
+export function Checkbox({ label, checked, tabIndex, onChange }: CheckboxProps) {
   return (
     <CheckboxPrimitive.Root
       aria-label={label}
       checked={checked}
+      tabIndex={tabIndex}
       onCheckedChange={onChange}
       className={cn(
         'group/box flex h-10 w-12 cursor-pointer items-center justify-center rounded-sm',

@@ -1,3 +1,7 @@
 /** `@eavfw/core/kit`: all a UI kit may import from the core. */
 export * from './src/kit';
-export * from './src/kitUtils';
+export * from './src/controlProps';
+export * from './src/dateInput';
+export * from './src/links';
+export type { RowKeyboard } from './src/rowGestures';
+export * from './src/useTableRows';

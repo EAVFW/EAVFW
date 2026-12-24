@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { Check, ChevronDown, Plus, X } from 'lucide-react';
+import { controlProps } from '@eavfw/core/kit';
 import type { LookupFieldProps } from '@eavfw/core/kit';
 
 import { cn, control, insetFocusRing } from './cn';
-import { controlProps, FieldShell } from './FieldShell';
+import { FieldShell } from './FieldShell';
 import { IconButton } from './ui/button';
 import { PopoverBox } from './ui/popover';
 

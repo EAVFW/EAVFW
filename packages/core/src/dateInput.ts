@@ -1,0 +1,18 @@
+const pad = (value: number): string => String(value).padStart(2, '0');
+
+/** Stored value to what `<input type="date">` and `datetime-local` accept. */
+export function toDateInput(value: string | null, withTime: boolean): string {
+  if (!value) return '';
+  if (!withTime) return value.slice(0, 10);
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  // The browser empties the field while a year is typed if it is not four digits.
+  const year = String(date.getFullYear()).padStart(4, '0');
+  const day = `${year}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function fromDateInput(text: string, withTime: boolean): string | null {
+  if (!text) return null;
+  return withTime ? new Date(text).toISOString() : text;
+}

@@ -1,20 +1,10 @@
 import type { ReactNode } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { Info } from 'lucide-react';
-import type { FieldProps } from '@eavfw/core/kit';
+import type { AnyField } from '@eavfw/core/kit';
 
 import { IconButton } from './ui/button';
 import { PopoverBox } from './ui/popover';
-
-export type AnyField = Omit<FieldProps<unknown>, 'onChange'>;
-
-/** What the control needs to belong to its label and its errors. */
-export const controlProps = (field: AnyField) => ({
-  id: field.id,
-  'aria-required': field.required || undefined,
-  'aria-invalid': field.errors.length > 0 || undefined,
-  'aria-describedby': field.errors.length > 0 ? `${field.id}-errors` : undefined,
-});
 
 export interface FieldShellProps {
   field: AnyField;

@@ -2,7 +2,7 @@ import type { SelectionGesture } from '../kit';
 
 export interface Selection {
   ids: string[];
-  /** Where the next range starts. */
+  /** Where the next range starts; null for the first row. */
   anchorId: string | null;
 }
 
@@ -18,7 +18,9 @@ export function applyGesture(
     case 'all':
       return { ids: rowIds, anchorId: selection.anchorId };
     case 'clear':
-      return NO_SELECTION;
+      return { ids: [], anchorId: selection.anchorId };
+    case 'anchor':
+      return { ids: selection.ids, anchorId: gesture.id };
     case 'only':
       return { ids: [gesture.id], anchorId: gesture.id };
     case 'toggle': {
@@ -27,7 +29,7 @@ export function applyGesture(
       return { ids: isSelected ? others : [...others, gesture.id], anchorId: gesture.id };
     }
     case 'range': {
-      const anchorId = selection.anchorId ?? gesture.id;
+      const anchorId = selection.anchorId ?? rowIds[0];
       const ends = [rowIds.indexOf(anchorId), rowIds.indexOf(gesture.id)];
       if (ends.includes(-1)) return { ids: [gesture.id], anchorId: gesture.id };
       return { ids: rowIds.slice(Math.min(...ends), Math.max(...ends) + 1), anchorId };

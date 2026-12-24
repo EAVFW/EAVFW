@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { followLink } from '@eavfw/core/kit';
 import type { FrameProps, NavigationProps, TopBarProps, UserInfo } from '@eavfw/core/kit';
 
 import { Picker } from './page';
-import { followLink, Icon } from './shared';
+import { Icon } from './shared';
 
 export function Frame(props: FrameProps) {
   const fills = props.contentFillsHeight;

@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
-import type { KeyboardEvent, MouseEvent } from 'react';
-import { clickGesture, keyGesture } from '@eavfw/core/kit';
-import type { ColumnPanel, TableColumn, TableProps, TableRow } from '@eavfw/core/kit';
+import { useTableRows } from '@eavfw/core/kit';
+import type { ColumnPanel, TableColumn, TableProps, TableRow, TableRows } from '@eavfw/core/kit';
 
-import { followLink, Icon } from './shared';
+import { Icon } from './shared';
 
 export function Table(props: TableProps) {
   const { columns, rows, selection, columnPanel, isLoading, fillsHeight } = props;
+  const behaviour = useTableRows(props, 'focus');
   return (
     <div
       aria-busy={isLoading}
@@ -27,7 +27,7 @@ export function Table(props: TableProps) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <Row key={row.id} row={row} table={props} />
+            <Row key={row.id} row={row} table={props} behaviour={behaviour} />
           ))}
         </tbody>
       </table>
@@ -115,40 +115,23 @@ function Panel({ panel }: { panel: ColumnPanel }) {
   );
 }
 
-function Row({ row, table }: { row: TableRow; table: TableProps }) {
-  const { columns, selection, openOn, onOpen, onNavigate } = table;
-  const isSelected = selection?.selectedIds.includes(row.id);
+interface RowProps {
+  row: TableRow;
+  table: TableProps;
+  behaviour: TableRows;
+}
 
-  const onClick = (event: MouseEvent<HTMLElement>) => {
-    if (isOnControl(event)) return;
-    const gesture = clickGesture(event, row.id);
-    if (openOn === 'click' && gesture.kind === 'only') onOpen(row.id);
-    else selection?.onGesture(gesture);
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.target !== event.currentTarget) return;
-    if (event.key === 'Enter') onOpen(row.id);
-    const gesture = keyGesture(event, row.id);
-    if (!gesture || !selection) return;
-    event.preventDefault();
-    selection.onGesture(gesture);
-  };
+function Row({ row, table, behaviour }: RowProps) {
+  const { columns, selection } = table;
   return (
-    <tr
-      tabIndex={0}
-      aria-selected={isSelected}
-      onClick={onClick}
-      onDoubleClick={(event) => {
-        if (openOn === 'doubleClick' && !isOnControl(event)) onOpen(row.id);
-      }}
-      onKeyDown={onKeyDown}
-    >
+    <tr {...behaviour.rowProps(row)}>
       {selection && (
         <td>
           <input
             type="checkbox"
             aria-label={selection.texts.selectRow(row.label)}
-            checked={isSelected}
+            checked={selection.selectedIds.includes(row.id)}
+            tabIndex={behaviour.tabIndexOf(row)}
             onChange={() => selection.onGesture({ kind: 'toggle', id: row.id })}
           />
         </td>
@@ -157,22 +140,10 @@ function Row({ row, table }: { row: TableRow; table: TableProps }) {
         const isNumeric = columns.find((column) => column.key === key)?.isNumeric;
         return (
           <td key={key} title={content} style={isNumeric ? { textAlign: 'right' } : undefined}>
-            {href ? (
-              <a
-                href={href}
-                onClick={followLink(() => (href === row.href ? onOpen(row.id) : onNavigate(href)))}
-              >
-                {content}
-              </a>
-            ) : (
-              content
-            )}
+            {href ? <a {...behaviour.linkProps(row, href)}>{content}</a> : content}
           </td>
         );
       })}
     </tr>
   );
 }
-
-const isOnControl = (event: MouseEvent): boolean =>
-  event.target instanceof Element && event.target.closest('a, button, input') !== null;

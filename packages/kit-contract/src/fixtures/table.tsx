@@ -1,12 +1,6 @@
 import type { ReactNode } from 'react';
-import type {
-  ColumnPanel,
-  SelectionGesture,
-  TableColumn,
-  TableProps,
-  TableRow,
-  UiKit,
-} from '@eavfw/core/kit';
+import type { ColumnPanel, TableColumn, TableProps, TableRow, UiKit } from '@eavfw/core/kit';
+import { applyGesture, NO_SELECTION } from '@eavfw/core/src/model/selection';
 
 import type { Recorder } from '../types';
 import { Keep } from './shared';
@@ -51,22 +45,6 @@ export function makeRows(count: number): TableRow[] {
   });
 }
 
-/** Stands in for the core's own selection; a range is only the row that was clicked. */
-function select(ids: string[], gesture: SelectionGesture, rows: TableRow[]): string[] {
-  switch (gesture.kind) {
-    case 'all':
-      return rows.map((row) => row.id);
-    case 'clear':
-      return [];
-    case 'only':
-      return [gesture.id];
-    default:
-      return ids.includes(gesture.id)
-        ? ids.filter((id) => id !== gesture.id)
-        : [...ids, gesture.id];
-  }
-}
-
 const drawPanel = (
   record: Recorder,
   openKey: string | null,
@@ -106,8 +84,14 @@ export const PAGER: TableOptions['pager'] = (kit, record, selected) => (
 export function drawTable(kit: UiKit, record: Recorder, options: TableOptions = {}) {
   const { hasPanel = true, isSelectable = true, selectedIds = [], pager, ...props } = options;
   const rows = props.rows ?? makeRows(5);
+  const rowIds = rows.map((row) => row.id);
   return (
-    <Keep initial={{ selectedIds, openKey: null as string | null }}>
+    <Keep
+      initial={{
+        selection: { ...NO_SELECTION, ids: selectedIds },
+        openKey: null as string | null,
+      }}
+    >
       {(state, setState) => (
         <kit.Table
           label="Bøger"
@@ -129,10 +113,13 @@ export function drawTable(kit: UiKit, record: Recorder, options: TableOptions = 
           selection={
             isSelectable
               ? {
-                  selectedIds: state.selectedIds,
+                  selectedIds: state.selection.ids,
                   onGesture: (gesture) => {
                     record('onGesture')(gesture);
-                    setState({ ...state, selectedIds: select(state.selectedIds, gesture, rows) });
+                    setState({
+                      ...state,
+                      selection: applyGesture(state.selection, gesture, rowIds),
+                    });
                   },
                   texts: { selectAll: 'Vælg alle', selectRow: (label) => `Vælg ${label}` },
                 }
@@ -145,7 +132,7 @@ export function drawTable(kit: UiKit, record: Recorder, options: TableOptions = 
           loadingLabel="Henter"
           emptyText="Her er ikke noget endnu"
           fillsHeight={false}
-          pager={pager?.(kit, record, state.selectedIds.length)}
+          pager={pager?.(kit, record, state.selection.ids.length)}
           {...props}
         />
       )}

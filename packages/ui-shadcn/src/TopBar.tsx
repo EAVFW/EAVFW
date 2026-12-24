@@ -1,9 +1,10 @@
 import * as Popover from '@radix-ui/react-popover';
 import { Menu, X } from 'lucide-react';
+import { followLink } from '@eavfw/core/kit';
 import type { TopBarProps, UserInfo } from '@eavfw/core/kit';
 
 import { cn, focusRing } from './cn';
-import { followLink } from './followLink';
+
 import { useKitContainer } from './KitRoot';
 import { IconButton } from './ui/button';
 import { PopoverBox } from './ui/popover';

@@ -1,5 +1,5 @@
 export * from './kit';
-export * from './kitUtils';
+export * from './links';
 export * from './preset';
 export * from './texts';
 export * from './navigation';

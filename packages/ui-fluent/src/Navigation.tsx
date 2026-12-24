@@ -9,12 +9,13 @@ import {
   typographyStyles,
 } from '@fluentui/react-components';
 import { ChevronLeft20Regular, ChevronRight20Regular } from '@fluentui/react-icons';
+import { followLink } from '@eavfw/core/kit';
 import type { NavigationItem, NavigationProps } from '@eavfw/core/kit';
 
 import { Icon } from './icons';
 import { Picker } from './listTools';
 import { metrics } from './metrics';
-import { followLink, ThemesContext, useSharedStyles } from './shared';
+import { ThemesContext, useSharedStyles } from './shared';
 
 const useStyles = makeStyles({
   navigation: {
