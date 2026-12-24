@@ -70,7 +70,7 @@ These are not brought along. Write them again, most are a few lines:
 | A function named in `scripts.preSave` of a form     | `checks`: `(values, entityName) => string \| null`, may be async. A text stops the save and is shown                                    |
 | A function named in `scripts.onInit` of a form      | `scripts`: `(record) => void`. It runs once; change the record with `record.setValue`                                                   |
 | `RegisterFeature('useEvaluateFormDefinition', ...)` | Often nothing, as the core works out the expressions in the manifest. `functions` adds one of your own, and `refineForm` changes a form |
-| `RegisterFeature('WizardExpressionsProvider', ...)` | Nothing for the expressions the core knows, also on the steps of a wizard. `functions` adds the others by name                          |
+| `RegisterFeature('WizardExpressionsProvider', ...)` | Often nothing, as the core works out the expressions on the steps of a wizard too. `functions` adds one of your own                     |
 | `RegisterFeature('FormLayout', ...)` and the others | `layouts`, by the same names. Give `<EavPage layout="...">` the one to use. `AppFrame` is the core's own frame                          |
 | `defaultV2Theme` and `topBarV2Theme`                | The props of `FluentRoot`, or the variables in the styles of `ui-shadcn`                                                                |
 
