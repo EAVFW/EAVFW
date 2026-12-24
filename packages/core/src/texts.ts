@@ -82,6 +82,7 @@ export interface Texts {
   required: string;
   notANumber: string;
   notAWholeNumber: string;
+  notAnId: string;
   calculatedOnSave: string;
   about: (attribute: string) => string;
   tabHasErrors: string;
@@ -218,6 +219,7 @@ const english: Texts = {
   required: 'Fill in this field',
   notANumber: 'Enter a number',
   notAWholeNumber: 'Enter a whole number',
+  notAnId: 'Enter a complete id',
   calculatedOnSave: 'Calculated when you save',
   about: (attribute) => `About ${attribute}`,
   tabHasErrors: 'Has errors',
@@ -286,6 +288,7 @@ const danish: Texts = {
   required: 'Udfyld feltet',
   notANumber: 'Skriv et tal',
   notAWholeNumber: 'Skriv et helt tal',
+  notAnId: 'Skriv et helt id',
   calculatedOnSave: 'Beregnes automatisk ved gem',
   about: (attribute) => `Om ${attribute}`,
   tabHasErrors: 'Har fejl',

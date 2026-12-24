@@ -15,20 +15,39 @@ export interface ColumnPanelProps {
   onClose: () => void;
 }
 
-/** Sort by a column and filter it. Opens with the filter that is active. */
+/** Sort by a column and filter it. Stays open until a filter is applied or cleared. */
 export function ColumnPanel({ column, list, onClose }: ColumnPanelProps) {
+  const { kit, texts } = useEav();
+  const words = texts.commands;
+  const operators = getOperators(column.field);
+  const sortBy = (descending: boolean) =>
+    list.setSort({ logicalName: column.field.logicalName, descending });
+  return (
+    <kit.Stack direction="column" align="between">
+      <kit.Stack direction="row" align="between">
+        <kit.Button onClick={() => sortBy(false)}>{words.sortAscending(words.to)}</kit.Button>
+        <kit.Button onClick={() => sortBy(true)}>{words.sortDescending(words.to)}</kit.Button>
+      </kit.Stack>
+      {operators.length > 0 && (
+        <FilterForm column={column} list={list} onClose={onClose} operators={operators} />
+      )}
+    </kit.Stack>
+  );
+}
+
+interface FilterFormProps extends ColumnPanelProps {
+  operators: FilterOperator[];
+}
+
+/** Opens with the filter that is active. */
+function FilterForm({ column, list, onClose, operators }: FilterFormProps) {
   const { kit, model, texts } = useEav();
   const words = texts.commands;
-  const operators = getOperators(column.field.kind);
   const [filter, setFilter] = useState<ColumnFilter>(
     list.filters[column.key] ?? { operator: operators[0], value: null },
   );
   const [errors, setErrors] = useState<string[]>([]);
 
-  const sortBy = (descending: boolean) => {
-    list.setSort({ logicalName: column.field.logicalName, descending });
-    onClose();
-  };
   const apply = () => {
     const built = buildColumnFilter(model, column.field, filter);
     if (!built.ok) {
@@ -36,7 +55,7 @@ export function ColumnPanel({ column, list, onClose }: ColumnPanelProps) {
       return;
     }
     list.setFilter(column.key, built.filter ? filter : null);
-    onClose();
+    if (built.filter) onClose();
   };
   const clear = () => {
     list.setFilter(column.key, null);
@@ -47,11 +66,7 @@ export function ColumnPanel({ column, list, onClose }: ColumnPanelProps) {
     setFilter({ ...filter, ...next });
   };
   return (
-    <kit.Stack direction="column" align="between">
-      <kit.Stack direction="row" align="between">
-        <kit.Button onClick={() => sortBy(false)}>{words.sortAscending(words.to)}</kit.Button>
-        <kit.Button onClick={() => sortBy(true)}>{words.sortDescending(words.to)}</kit.Button>
-      </kit.Stack>
+    <>
       <kit.Picker
         label={words.operator}
         isLabelHidden
@@ -73,7 +88,7 @@ export function ColumnPanel({ column, list, onClose }: ColumnPanelProps) {
         </kit.Button>
         <kit.Button onClick={clear}>{words.clearFilter}</kit.Button>
       </kit.Stack>
-    </kit.Stack>
+    </>
   );
 }
 

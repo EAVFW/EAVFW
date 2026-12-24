@@ -70,7 +70,8 @@ describe('list', () => {
     await page.getByRole('columnheader', { name: 'Name' }).getByRole('button').click();
     await dialog('Filter').getByRole('button', { name: 'A to Z' }).click();
     await expect.poll(() => server.lists('Tasks').at(-1)?.get('$orderby')).toBe('name asc');
-    await expect.element(dialog('Filter')).not.toBeInTheDocument();
+    await expect.element(dialog('Filter')).toBeVisible();
+    await dialog('Filter').getByRole('button', { name: 'Close' }).click();
     await expect
       .element(page.getByRole('columnheader', { name: 'Name' }))
       .toHaveAttribute('aria-sort', 'ascending');

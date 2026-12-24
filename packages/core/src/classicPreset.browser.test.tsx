@@ -37,13 +37,13 @@ it.each([
 it('filters on yes or no once the box has been touched', async () => {
   await open('/task', { manifest: withTask({ views: undefined }) });
   const filters = () => server.lists('Tasks').map((query) => query.get('$filter'));
+  const applyButton = panel.getByRole('button', { name: 'Apply' });
   const apply = async () => {
-    await panel.getByRole('button', { name: 'Apply' }).click();
+    await applyButton.click();
     await expect.element(panel).not.toBeInTheDocument();
   };
   await openPanel('Done');
-  await apply();
-  await openPanel('Done');
+  await applyButton.click();
   await panel.getByRole('checkbox').click();
   await apply();
   await expect.poll(() => filters().at(-1)).toBe('done eq true');

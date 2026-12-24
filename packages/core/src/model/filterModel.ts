@@ -1,8 +1,8 @@
 import type { EntityModel } from './EntityModel';
-import { getNavigationName } from './EntityModel';
+import { getNavigationName, getTypeInfo } from './EntityModel';
 import { quote } from './listModel';
 import { parseNumber } from './numberText';
-import type { FieldKind, FieldModel } from './types';
+import type { FieldModel } from './types';
 
 export type FilterOperator = 'contains' | 'equals' | 'onDay' | 'isEmpty' | 'isNotEmpty';
 
@@ -13,9 +13,15 @@ export interface ColumnFilter {
   value: string | number | boolean | null;
 }
 
-/** What makes sense for a kind of value. The first is what the panel starts with. */
-export function getOperators(kind: FieldKind): FilterOperator[] {
-  switch (kind) {
+const isId = ({ attribute }: FieldModel): boolean => getTypeInfo(attribute).name === 'guid';
+const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/**
+ * What makes sense for a kind of value. The first is what the panel starts with, so it is one that
+ * needs a value. Empty when the column cannot be filtered.
+ */
+export function getOperators(field: FieldModel): FilterOperator[] {
+  switch (field.kind) {
     case 'text':
     case 'multiline':
     case 'lookup':
@@ -29,7 +35,7 @@ export function getOperators(kind: FieldKind): FilterOperator[] {
     case 'datetime':
       return ['onDay', 'isEmpty', 'isNotEmpty'];
     case 'unsupported':
-      return ['isEmpty', 'isNotEmpty'];
+      return isId(field) ? ['equals', 'isEmpty', 'isNotEmpty'] : [];
   }
 }
 
@@ -38,7 +44,7 @@ export const needsValue = (operator: FilterOperator): boolean =>
 
 export type BuiltFilter =
   | { ok: true; filter: string | null }
-  | { ok: false; reason: 'notANumber' | 'notAWholeNumber' };
+  | { ok: false; reason: 'notANumber' | 'notAWholeNumber' | 'notAnId' };
 
 const accept = (filter: string | null): BuiltFilter => ({ ok: true, filter });
 
@@ -67,6 +73,11 @@ export function buildColumnFilter(
     case 'date':
     case 'datetime':
       return accept(onDay(name, text, field.kind === 'datetime'));
+    case 'unsupported': {
+      const id = text.trim();
+      if (id === '') return accept(null);
+      return ID.test(id) ? accept(`${name} eq ${id}`) : { ok: false, reason: 'notAnId' };
+    }
     default:
       return accept(
         operator === 'equals' ? `${name} eq ${quote(text)}` : `contains(${name},${quote(text)})`,

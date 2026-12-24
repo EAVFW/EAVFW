@@ -7,6 +7,7 @@ import type { FieldKind, FieldModel } from './types';
 
 const name = danishModel.field('Name', permission.attributes.Name);
 const lookup = danishModel.field('Permission', rolePermission.attributes.Permission);
+const id = danishModel.field('Id', permission.attributes.Id);
 const ofKind = (kind: FieldKind): FieldModel => ({ ...name, logicalName: 'x', kind });
 const build = (field: FieldModel, operator: FilterOperator, value: ColumnFilter['value']) =>
   buildColumnFilter(danishModel, field, { operator, value });
@@ -35,6 +36,13 @@ describe('buildColumnFilter', () => {
     expect(build(ofKind('boolean'), 'equals', false)).toEqual(filter('x eq false'));
   });
 
+  it('compares an id as it is, and only a whole one', () => {
+    const whole = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    expect(build(id, 'equals', ` ${whole} `)).toEqual(filter(`id eq ${whole}`));
+    expect(build(id, 'equals', '0f8fad5b')).toEqual({ ok: false, reason: 'notAnId' });
+    expect(build(id, 'equals', ' ')).toEqual(filter(null));
+  });
+
   it('covers the whole day', () => {
     expect(build(ofKind('date'), 'onDay', '2026-02-28')).toEqual(
       filter('x ge 2026-02-28T00:00:00.000Z and x lt 2026-03-01T00:00:00.000Z'),
@@ -53,8 +61,9 @@ describe('buildColumnFilter', () => {
 });
 
 it('offers what makes sense for the kind', () => {
-  expect(getOperators('multiline')[0]).toBe('contains');
-  expect(getOperators('choice')[0]).toBe('equals');
-  expect(getOperators('date')).toEqual(['onDay', 'isEmpty', 'isNotEmpty']);
-  expect(getOperators('unsupported')).toEqual(['isEmpty', 'isNotEmpty']);
+  expect(getOperators(ofKind('multiline'))[0]).toBe('contains');
+  expect(getOperators(ofKind('choice'))[0]).toBe('equals');
+  expect(getOperators(ofKind('date'))).toEqual(['onDay', 'isEmpty', 'isNotEmpty']);
+  expect(getOperators(id)).toEqual(['equals', 'isEmpty', 'isNotEmpty']);
+  expect(getOperators(ofKind('unsupported'))).toEqual([]);
 });

@@ -132,8 +132,9 @@ export function useRecordList(options: RecordListOptions) {
     },
     /** By column key. */
     filters,
-    /** Null removes the filter. */
+    /** Null removes the filter. Without one the list stays as it is. */
     setFilter: (columnKey: string, next: ColumnFilter | null) => {
+      if (!next && !filters[columnKey]) return;
       setFilters((old) => (next ? { ...old, [columnKey]: next } : omit(old, columnKey)));
       goToPage(0);
     },
