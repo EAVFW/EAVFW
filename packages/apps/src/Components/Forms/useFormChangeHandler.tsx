@@ -38,7 +38,7 @@ export type FormDataContextProps = {
   addExpand: (str: string) => () => void;
   extraErrors?: FormValidation;
 };
-const FormDataContext = createContext<FormDataContextProps>({
+export const FormDataContext = createContext<FormDataContextProps>({
   mutate: () => {},
   isLoading: false,
   onChangeCallback: (data, ctx) => {},

@@ -1,20 +1,15 @@
 import { useState } from 'react';
 import type { EntityDefinition } from '@eavfw/manifest';
-import { FluentRoot, fluentKit } from '@eavfw/ui-fluent';
 import { DefaultButton } from '@fluentui/react';
-import { webLightTheme } from '@fluentui/react-components';
-import { beforeAll, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { render } from 'vitest-browser-react';
 
-import { mergeExtensions, useCommand } from '../../core/src';
+import { useCommand } from '../../core/src';
 import type { Extensions } from '../../core/src';
-import { classicPreset } from '../../core/src/preset';
-import { TestApp } from '../../core/src/testApp';
 import { testAppManifest, withTask } from '../../core/src/testAppManifest';
 import { button, server, textbox } from '../../core/src/testPage';
-
-type Apps = typeof import('@eavfw/apps');
+import { loadAdapter, openApp } from './testAdapter';
+import type { OldApps } from './testAdapter';
 
 const { forms, views } = testAppManifest.entities.Task;
 const main = { ...forms?.Main, columns: { ...forms?.Main.columns } };
@@ -36,7 +31,7 @@ const manifest = withTask({
 });
 
 /** What the start files of an app register, written for `@eavfw/apps`. */
-function register(apps: Apps) {
+function register(apps: OldApps) {
   const { useAppInfo, useModelDrivenApp, useRibbon } = apps;
 
   function Approve({ name }: { name: string }) {
@@ -66,37 +61,10 @@ function register(apps: Apps) {
   });
 }
 
-async function loadAdapter() {
-  // In place before the packages are imported, as Next puts them there when it builds an app.
-  Object.assign(process, { browser: true });
-  Object.assign(globalThis, { global: globalThis });
-  const apps = await import('@eavfw/apps');
-  Object.assign(globalThis, { require: () => apps });
-  register(apps);
-  return import('./index');
-}
+const adaptRegistrations = await loadAdapter(register);
 
-// The packages take long to load, and that time is not a test's.
-beforeAll(async () => {
-  await loadAdapter();
-}, 60_000);
-
-async function open(start: string, ours: Extensions = {}) {
-  const { adaptRegistrations } = await loadAdapter();
-  return render(
-    <FluentRoot theme={webLightTheme} topBarTheme={webLightTheme}>
-      <TestApp
-        start={start}
-        kit={fluentKit}
-        preset={classicPreset}
-        manifest={manifest}
-        logo={null}
-        extensions={mergeExtensions(adaptRegistrations(), ours)}
-        renderAddress={() => null}
-      />
-    </FluentRoot>,
-  );
-}
+const open = (start: string, ours?: Extensions) =>
+  openApp(start, manifest, adaptRegistrations(), ours);
 
 it('puts an old command in the command bar, with the hooks it was written for', async () => {
   await open('/task/t1');

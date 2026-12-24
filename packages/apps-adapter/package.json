@@ -5,6 +5,7 @@
   "dependencies": {
     "@eavfw/apps": "*",
     "@eavfw/core": "*",
+    "@eavfw/forms": "*",
     "@eavfw/manifest": "*"
   },
   "peerDependencies": {

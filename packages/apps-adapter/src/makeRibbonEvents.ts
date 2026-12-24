@@ -4,6 +4,9 @@ import type { RibbonContext } from '@eavfw/apps';
 /** What `useRibbon` gives. */
 export type OldRibbon = ContextType<typeof RibbonContext>;
 
+/** What old code gives `registerButton`. */
+export type OldButton = OldRibbon['buttons'][number];
+
 type RibbonEventHandler = (...values: unknown[]) => void;
 
 /** The `events` of `useRibbon`. */

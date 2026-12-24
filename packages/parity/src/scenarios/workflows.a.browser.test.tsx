@@ -3,7 +3,7 @@ import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
 import type { AppSetup } from '../harness/Ui';
 
-const archive = { workflow: 'ArchiveOrder', text: 'Archive' };
+const archive = { workflow: 'ArchiveOrder', title: 'Archive', text: 'Archive' };
 
 /** A workflow that asks for nothing, and changes the first order. */
 const archiveOrder: Partial<AppSetup> = {

@@ -17,7 +17,7 @@ function getOldModel(manifest: ManifestDefinition, locale: string): ModelDrivenA
 const NAVIGATION = { toggleNav: () => undefined };
 
 /** Answers `useModelDrivenApp`, `useEAVApp` and `useAppInfo` for a component written for them. */
-export function OldAppContexts({ children }: PropsWithChildren) {
+export function OldInfoContexts({ children }: PropsWithChildren) {
   const { model } = useEav();
   const { appName, title, area, locale, entityName, recordId } = useAppInfo();
   const app = useMemo<ContextType<typeof AppContext>>(

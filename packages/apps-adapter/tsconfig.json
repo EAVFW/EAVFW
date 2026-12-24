@@ -2,7 +2,8 @@
   "extends": "../../tsconfig.next.json",
   "compilerOptions": {
     "paths": {
-      "@eavfw/apps": ["./types/apps.d.ts"]
+      "@eavfw/apps": ["./types/apps.d.ts"],
+      "@eavfw/forms": ["./types/forms.d.ts"]
     }
   },
   "include": ["src/**/*", "types/**/*"]

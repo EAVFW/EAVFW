@@ -25,6 +25,7 @@ export * from './model/selection';
 export * from './model/startValues';
 export * from './model/workflowInput';
 export * from './model/viewSettings';
+export * from './commands/ManifestCommand';
 export * from './commands/useCommandScope';
 export * from './commands/useWorkflowCommand';
 export * from './commands/WorkflowCommand';

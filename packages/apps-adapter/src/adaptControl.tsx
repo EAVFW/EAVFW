@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import { useAppInfo, useCurrentRecord, useEav } from '@eavfw/core';
 import type { CellProps, CustomControlProps } from '@eavfw/core';
 
-import { OldAppContexts } from './OldAppContexts';
+import { OldContexts } from './OldContexts';
 
 type OldControl = ComponentType<Record<string, unknown>>;
 
@@ -15,7 +15,7 @@ export const adaptControl = (Old: OldControl) =>
     const { id, required, readOnly, label } = frame;
     return (
       <kit.FieldFrame {...frame}>
-        <OldAppContexts>
+        <OldContexts>
           <Old
             id={id}
             name={field.logicalName}
@@ -32,7 +32,7 @@ export const adaptControl = (Old: OldControl) =>
             isCreate={record?.recordId === null}
             formData={values}
           />
-        </OldAppContexts>
+        </OldContexts>
       </kit.FieldFrame>
     );
   };
@@ -41,9 +41,9 @@ export const adaptControl = (Old: OldControl) =>
 export const adaptCell = (Old: OldControl) =>
   function AdaptedCell({ value }: CellProps) {
     return (
-      <OldAppContexts>
+      <OldContexts>
         <Old value={value} />
-      </OldAppContexts>
+      </OldContexts>
     );
   };
 
@@ -51,8 +51,8 @@ export const adaptCell = (Old: OldControl) =>
 export const adaptPanel = (Old: OldControl) =>
   function AdaptedPanel() {
     return (
-      <OldAppContexts>
+      <OldContexts>
         <Old />
-      </OldAppContexts>
+      </OldContexts>
     );
   };
