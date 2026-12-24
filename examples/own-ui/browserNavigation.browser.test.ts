@@ -106,6 +106,23 @@ it("holds the browser's Back and Forward, as often as they are pressed", async (
   await isAt(navigation, '/task');
 });
 
+it('goes on when the guard says yes at once, and asks again the next time', async () => {
+  const navigation = open();
+  navigation.navigate('/crm/task/t1');
+  navigation.navigate('/crm/task/t2');
+  const guard = vi.fn(({ proceed }: NavigationAttempt) => {
+    if (guard.mock.calls.length === 1) proceed();
+    return true;
+  });
+  navigation.guard(guard);
+  window.history.back();
+  await isAt(navigation, '/task/t1');
+  expect(guard).toHaveBeenCalledOnce();
+  window.history.back();
+  await expect.poll(() => guard.mock.calls.length).toBe(2);
+  await isAt(navigation, '/task/t1');
+});
+
 it('knows its place in the history when the page is loaded again', async () => {
   open().navigate('/crm/task/t1');
   stop();

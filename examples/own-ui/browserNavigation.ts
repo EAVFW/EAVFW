@@ -32,6 +32,9 @@ export function makeBrowserNavigation(base = ''): BrowserNavigation {
   let place = readPlace(window.history.state);
   /** The user has said yes to the next step in the history. */
   let isAllowed = false;
+  /** Runs when the browser is back where it was held. */
+  let afterHold: (() => void) | null = null;
+  let isMovingBack = false;
 
   const show = () => {
     address = readAddress();
@@ -46,17 +49,28 @@ export function makeBrowserNavigation(base = ''): BrowserNavigation {
   const onPop = ({ state }: PopStateEvent) => {
     const next = readPlace(state);
     const steps = next - place;
-    // Back where it was held.
-    if (steps === 0) return;
-    const proceed = () => {
+    if (steps === 0) {
+      isMovingBack = false;
+      afterHold?.();
+      afterHold = null;
+      return;
+    }
+    const go = () => {
       isAllowed = true;
       window.history.go(steps);
     };
+    const proceed = () => {
+      if (isMovingBack) afterHold = go;
+      else go();
+    };
+    isMovingBack = !isAllowed;
     if (!isAllowed && guard?.({ url: readAddress(), proceed })) {
       window.history.go(-steps);
       return;
     }
     isAllowed = false;
+    isMovingBack = false;
+    afterHold = null;
     place = next;
     show();
   };
