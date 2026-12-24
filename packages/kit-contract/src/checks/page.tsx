@@ -1,7 +1,18 @@
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-import { button, click, isDisabled, isDrawn, press, region, said, top } from './queries';
+import {
+  button,
+  click,
+  expectFound,
+  expectVisible,
+  isDisabled,
+  isDrawn,
+  press,
+  region,
+  said,
+  top,
+} from './queries';
 import type { Check } from './stage';
 
 const box = (element: Element) => element.getBoundingClientRect();
@@ -14,9 +25,9 @@ export const pageHeader: Check[] = [
     run: async ({ show }) => {
       await show('Titel og undertitel');
       const title = page.getByRole('heading', { level: 1, name: 'Havets stemmer' }).element();
-      expect(isDrawn(title)).toBe(true);
-      expect(region('header').contains(title)).toBe(true);
-      await expect.element(page.getByText('Bøger')).toBeVisible();
+      expect(isDrawn(title), 'the title is not drawn').toBe(true);
+      expect(region('header').contains(title), 'the title is outside the header region').toBe(true);
+      await expectVisible(page.getByText('Bøger'), 'the subtitle is not shown');
     },
   },
   {
@@ -24,7 +35,7 @@ export const pageHeader: Check[] = [
     run: async ({ show }) => {
       await show('Skjult titel');
       const title = page.getByRole('heading', { level: 1, name: 'Bøger' }).element();
-      expect(isDrawn(title)).toBe(false);
+      expect(isDrawn(title), 'the hidden title is drawn').toBe(false);
     },
   },
 ];
@@ -34,13 +45,21 @@ export const tabs: Check[] = [
     name: 'reports a click and marks the selected tab',
     run: async ({ show, callsTo }) => {
       await show('Tre faner');
-      await expect.element(page.getByRole('tablist', { name: 'Bog' })).toBeInTheDocument();
-      expect(tab('Udlån').element().id).toBe('faner-tab-Udlån');
-      await expect.element(tab('Generelt')).toHaveAttribute('aria-selected', 'true');
+      await expectFound(page.getByRole('tablist', { name: 'Bog' }), 'the tabs have no name');
+      expect(tab('Udlån').element().id, 'a tab does not have the id its panel points to').toBe(
+        'faner-tab-Udlån',
+      );
+      await expect
+        .element(tab('Generelt'), { message: 'the first tab is not marked as selected' })
+        .toHaveAttribute('aria-selected', 'true');
       await click(tab('Udlån'));
-      expect(callsTo('onSelect')).toEqual([['Udlån']]);
-      await expect.element(tab('Udlån')).toHaveAttribute('aria-selected', 'true');
-      await expect.element(tab('Generelt')).toHaveAttribute('aria-selected', 'false');
+      expect(callsTo('onSelect'), 'a click on a tab is not reported').toEqual([['Udlån']]);
+      await expect
+        .element(tab('Udlån'), { message: 'the new tab is not marked as selected' })
+        .toHaveAttribute('aria-selected', 'true');
+      await expect
+        .element(tab('Generelt'), { message: 'the old tab is still marked as selected' })
+        .toHaveAttribute('aria-selected', 'false');
     },
   },
   {
@@ -48,26 +67,34 @@ export const tabs: Check[] = [
     run: async ({ show, callsTo }) => {
       await show('Tre faner');
       await userEvent.keyboard('{Tab}');
-      expect(document.activeElement).toBe(tab('Generelt').element());
+      expect(document.activeElement, 'Tab does not reach the selected tab').toBe(
+        tab('Generelt').element(),
+      );
       await userEvent.keyboard('{ArrowRight}');
-      expect(document.activeElement).toBe(tab('Udlån').element());
+      expect(document.activeElement, 'the arrow key does not move to the next tab').toBe(
+        tab('Udlån').element(),
+      );
       if (callsTo('onSelect').length === 0) await userEvent.keyboard('{Enter}');
-      expect(callsTo('onSelect')).toEqual([['Udlån']]);
+      expect(callsTo('onSelect'), 'the keyboard does not select a tab').toEqual([['Udlån']]);
     },
   },
   {
     name: 'tells of errors and does not open a locked tab',
     run: async ({ show, callsTo }) => {
       await show('Fejl og låst fane');
-      expect(said(tab('Generelt').element())).toContain('Har fejl');
+      expect(said(tab('Generelt').element()), 'a tab with errors does not say so').toContain(
+        'Har fejl',
+      );
       const locked = tab('Udlån').element();
-      expect(isDisabled(locked)).toBe(true);
+      expect(isDisabled(locked), 'a locked tab does not say that it is disabled').toBe(true);
       await userEvent.hover(locked);
       await expect
-        .poll(() => said(locked) + said(document.querySelector('[role=tooltip]') ?? locked))
+        .poll(() => said(locked) + said(document.querySelector('[role=tooltip]') ?? locked), {
+          message: 'a locked tab does not say why',
+        })
         .toContain('Kan åbnes, når posten er gemt');
       press(tab('Udlån'));
-      expect(callsTo('onSelect')).toEqual([]);
+      expect(callsTo('onSelect'), 'a locked tab opens').toEqual([]);
     },
   },
   {
@@ -75,20 +102,21 @@ export const tabs: Check[] = [
     run: async ({ show, callsTo }) => {
       await show('Mange faner på smal plads');
       await click(tab('Kapitel 12'));
-      expect(callsTo('onSelect')).toEqual([['Kapitel 12']]);
+      expect(callsTo('onSelect'), 'a tab without room cannot be reached').toEqual([['Kapitel 12']]);
     },
   },
 ];
 
 export const columns: Check[] = [
   {
-    name: 'gives columns the same width and height',
+    // A kit may take the space between the columns from the later ones.
+    name: 'shares the room between the columns, side by side',
     run: async ({ show }) => {
       await show('To kolonner');
       const [left, right] = cards();
-      expect(left.width).toBeCloseTo(right.width, 0);
-      expect(left.top).toBeCloseTo(right.top, 0);
-      expect(right.left).toBeGreaterThanOrEqual(left.right);
+      expect(Math.abs(left.width - right.width), 'one column gets more room').toBeLessThan(32);
+      expect(left.top, 'the columns do not start at the same height').toBeCloseTo(right.top, 0);
+      expect(right.left, 'the columns overlap').toBeGreaterThanOrEqual(left.right);
     },
   },
   {
@@ -96,11 +124,11 @@ export const columns: Check[] = [
     run: async ({ show }) => {
       await show('To kort i samme kolonne');
       const [upper, lower, other] = cards();
-      expect(lower.top).toBeGreaterThanOrEqual(upper.bottom);
-      expect(Math.max(lower.bottom, other.bottom)).toBeCloseTo(
-        Math.min(lower.bottom, other.bottom),
-        0,
-      );
+      expect(lower.top, 'the cards in a column overlap').toBeGreaterThanOrEqual(upper.bottom);
+      expect(
+        Math.max(lower.bottom, other.bottom),
+        'the last card does not fill its column',
+      ).toBeCloseTo(Math.min(lower.bottom, other.bottom), 0);
     },
   },
   {
@@ -108,8 +136,13 @@ export const columns: Check[] = [
     run: async ({ show }) => {
       await show('Smal plads');
       const [first, second] = cards();
-      expect(second.top).toBeGreaterThanOrEqual(first.bottom);
-      expect(second.left).toBeCloseTo(first.left, 0);
+      expect(second.top, 'the columns are not on top of each other').toBeGreaterThanOrEqual(
+        first.bottom,
+      );
+      expect(second.left, 'the stacked columns do not start at the same edge').toBeCloseTo(
+        first.left,
+        0,
+      );
     },
   },
 ];
@@ -119,10 +152,18 @@ export const section: Check[] = [
     name: 'has a heading only when it has a title',
     run: async ({ show }) => {
       await show('Med titel');
-      await expect.element(page.getByRole('heading', { name: 'Udgivelse' })).toBeVisible();
-      expect(region('section').textContent).toContain('Udgivet i 1987.');
+      await expectVisible(
+        page.getByRole('heading', { name: 'Udgivelse' }),
+        'the title of the section is not shown',
+      );
+      expect(region('section').textContent, 'the content of the section is not shown').toContain(
+        'Udgivet i 1987.',
+      );
       await show('Uden titel');
-      expect(page.getByRole('heading').elements()).toEqual([]);
+      expect(
+        page.getByRole('heading').elements(),
+        'a section without a title has a heading',
+      ).toEqual([]);
     },
   },
   {
@@ -130,8 +171,13 @@ export const section: Check[] = [
     run: async ({ show }) => {
       await show('Med kommandoer');
       const { bottom } = box(button('Opret udlån').element());
-      expect(bottom).toBeLessThanOrEqual(top(page.getByText('Bogen er hjemme.').element()));
-      expect(region('section').contains(button('Opret udlån').element())).toBe(true);
+      expect(bottom, 'the toolbar is not above the content').toBeLessThanOrEqual(
+        top(page.getByText('Bogen er hjemme.').element()),
+      );
+      expect(
+        region('section').contains(button('Opret udlån').element()),
+        'the toolbar is outside the section',
+      ).toBe(true);
     },
   },
   {
@@ -139,8 +185,8 @@ export const section: Check[] = [
     run: async ({ show }) => {
       await show('Fylder højden med en tabel');
       const { height } = box(region('section'));
-      expect(height).toBeGreaterThan(420 * 0.9);
-      expect(height).toBeLessThanOrEqual(421);
+      expect(height, 'the section does not fill the height').toBeGreaterThan(420 * 0.9);
+      expect(height, 'the section is higher than its container').toBeLessThanOrEqual(421);
     },
   },
 ];
@@ -162,11 +208,11 @@ export const stack: Check[] = [
         const outer = box(document.getElementById('ramme') ?? document.body);
         const first = box(page.getByText('Første').element());
         const last = box(page.getByText('Anden').element());
-        expect(first.top).toBeCloseTo(last.top, 0);
+        expect(first.top, 'the row is not on one line').toBeCloseTo(last.top, 0);
         places.push([first.left - outer.left, outer.right - last.right]);
       }
       const [start, end, between] = places.map((ends) => ends.map((gap) => gap < 30));
-      expect({ start, end, between }).toEqual({
+      expect({ start, end, between }, 'the row is not aligned as asked').toEqual({
         start: [true, false],
         end: [false, true],
         between: [true, true],
@@ -178,8 +224,8 @@ export const stack: Check[] = [
     run: async ({ show }) => {
       await show('Kolonne');
       const [first, second, third] = page.getByRole('button').elements().map(box);
-      expect(second.top).toBeGreaterThanOrEqual(first.bottom);
-      expect(third.top).toBeGreaterThanOrEqual(second.bottom);
+      expect(second.top, 'the second is not below the first').toBeGreaterThanOrEqual(first.bottom);
+      expect(third.top, 'the third is not below the second').toBeGreaterThanOrEqual(second.bottom);
     },
   },
   {
@@ -187,8 +233,11 @@ export const stack: Check[] = [
     run: async ({ show }) => {
       await show('Række på smal plads');
       const buttons = page.getByRole('button').elements().map(box);
-      expect(buttons[2].top).toBeGreaterThan(buttons[0].top);
-      expect(Math.max(...buttons.map(({ right }) => right))).toBeLessThan(buttons[0].left + 240);
+      expect(buttons[2].top, 'the row does not wrap').toBeGreaterThan(buttons[0].top);
+      expect(
+        Math.max(...buttons.map(({ right }) => right)),
+        'the row is wider than its container',
+      ).toBeLessThan(buttons[0].left + 240);
     },
   },
 ];

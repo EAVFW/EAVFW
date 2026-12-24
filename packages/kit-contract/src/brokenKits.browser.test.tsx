@@ -19,6 +19,7 @@ import type {
 import { htmlKit, HtmlRoot } from '.';
 import { checksOf } from './checks';
 import { runCheck } from './checks/stage';
+import type { NarrowTable } from './types';
 
 interface Fault {
   fault: string;
@@ -27,6 +28,7 @@ interface Fault {
   /** The check that must see it, and what it must say. */
   check: string;
   complaint: RegExp;
+  narrowTable?: NarrowTable;
 }
 
 const sound = htmlKit;
@@ -133,6 +135,11 @@ function ClippedTable(props: TableProps) {
   );
 }
 
+/** Leaves out columns although there is room for them, or a way to reach them. */
+function FiveColumnTable(props: TableProps) {
+  return <sound.Table {...props} columns={props.columns.slice(0, 5)} />;
+}
+
 function MouseTable(props: TableProps) {
   return (
     <div onKeyDownCapture={(event) => event.stopPropagation()}>
@@ -210,28 +217,28 @@ const FAULTS: Fault[] = [
     part: 'CommandBar',
     Broken: ClippedCommandBar,
     check: 'loses no command when there is no room',
-    complaint: /Flere kommandoer/,
+    complaint: /there is no menu for the commands without room/,
   },
   {
     fault: 'a disabled command runs',
     part: 'CommandBar',
     Broken: EagerCommandBar,
     check: 'runs nothing that is disabled or busy, and says so',
-    complaint: /expected false to be true/,
+    complaint: /a disabled command does not say so/,
   },
   {
     fault: 'a dialog that ignores Escape',
     part: 'Dialog',
     Broken: StubbornDialog,
     check: 'takes focus, closes on Escape and gives focus back',
-    complaint: /length of 1 but got \+?0/,
+    complaint: /Escape does not close the dialog once/,
   },
   {
     fault: 'a dialog that lets focus out',
     part: 'Dialog',
     Broken: LooseDialog,
     check: 'keeps focus inside',
-    complaint: /expected true to be false/,
+    complaint: /focus leaves the dialog/,
   },
   {
     fault: 'a word that is not in the props',
@@ -259,21 +266,36 @@ const FAULTS: Fault[] = [
     part: 'Table',
     Broken: ButtonLinks,
     check: 'is a named table with real links',
-    complaint: /Havets stemmer 1/,
+    complaint: /a cell with an address is not a link/,
   },
   {
     fault: 'a table that does not show the selection it is given',
     part: 'Table',
     Broken: OwnSelectionTable,
     check: 'selects with checkboxes and shows what is selected',
-    complaint: /toBeChecked/,
+    complaint: /the checkbox of a selected row is not checked/,
   },
   {
     fault: 'columns that are cut off',
     part: 'Table',
     Broken: ClippedTable,
-    check: 'shows or leaves out whole columns when there is no room',
+    check: 'shows every column it has room for, and none that is cut off',
     complaint: /is cut off/,
+  },
+  {
+    fault: 'columns that are left out by a table that scrolls',
+    part: 'Table',
+    Broken: FiveColumnTable,
+    check: 'shows every column it has room for, and none that is cut off',
+    complaint: /a table that scrolls leaves out columns/,
+  },
+  {
+    fault: 'a column that is left out although there is room',
+    part: 'Table',
+    Broken: FiveColumnTable,
+    check: 'shows every column it has room for, and none that is cut off',
+    complaint: /the columns are not the ones there is room for/,
+    narrowTable: { dropsBelow: 50 },
   },
   {
     fault: 'a table that needs a mouse',
@@ -287,21 +309,21 @@ const FAULTS: Fault[] = [
     part: 'Tabs',
     Broken: OpenTabs,
     check: 'tells of errors and does not open a locked tab',
-    complaint: /expected false to be true/,
+    complaint: /a locked tab does not say that it is disabled/,
   },
   {
     fault: 'an error that does not belong to its field',
     part: 'TextField',
     Broken: LooseErrorField,
     check: 'shows every error and ties it to the control',
-    complaint: /aria-invalid/,
+    complaint: /a field with errors does not say that it is invalid/,
   },
   {
     fault: 'a lookup that finds the name among its options',
     part: 'LookupField',
     Broken: ForgetfulLookup,
     check: 'clears a choice, also of a record that is not saved',
-    complaint: /Erik Juhl/,
+    complaint: /the record that is not saved is not shown/,
   },
   {
     fault: 'a header that does not scroll',
@@ -315,23 +337,26 @@ const FAULTS: Fault[] = [
     part: 'Frame',
     Broken: PushingFrame,
     check: 'gives progress no space',
-    complaint: /to be/,
+    complaint: /progress moves the content/,
   },
   {
     fault: 'links that cannot open in a new tab',
     part: 'TopBar',
     Broken: AppLinkTopBar,
     check: 'links to the start page and explains the link',
-    complaint: /expected false to be true/,
+    complaint: /the title cannot open in a new tab/,
   },
 ];
 
 /** The suite is worth something only if it says no. The same checks pass for the sound kit. */
 describe('a kit that is wrong on purpose', () => {
-  it.each(FAULTS)('is caught: $fault', async ({ part, Broken, check: name, complaint }) => {
+  it.each(FAULTS)('is caught: $fault', async (broken) => {
+    const { part, Broken, check: name, complaint, narrowTable = 'scrolls' } = broken;
     const check = checksOf(part).find((candidate) => candidate.name === name);
     if (!check) throw new Error(`${part} has no check named "${name}"`);
     const kit = { ...sound, [part]: Broken };
-    await expect(runCheck({ kit, Root: HtmlRoot }, part, check)).rejects.toThrow(complaint);
+    await expect(runCheck({ kit, Root: HtmlRoot, narrowTable }, part, check)).rejects.toThrow(
+      complaint,
+    );
   });
 });

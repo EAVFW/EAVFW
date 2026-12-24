@@ -13,10 +13,17 @@ export interface Fixture {
 /** Leaving a part out does not compile. */
 export type Fixtures = Record<KitPart, Fixture[]>;
 
+/**
+ * What a table does when its columns have no room: scroll sideways, or leave out columns from the
+ * end when they would be narrower than this many pixels.
+ */
+export type NarrowTable = 'scrolls' | { dropsBelow: number };
+
 export interface KitUnderTest {
   kit: UiKit;
   /** What the kit needs around it, such as a theme provider. */
   Root: ComponentType<{ children: ReactNode }>;
+  narrowTable: NarrowTable;
 }
 
 /** Declares every contract test for one kit. There is no way to skip a case. */

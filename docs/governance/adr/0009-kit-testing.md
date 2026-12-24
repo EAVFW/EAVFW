@@ -15,15 +15,18 @@ when space runs out. Overflow, sticky headers and focus need a real layout, whic
 A private package, `packages/kit-contract`, holds fixtures, one test suite and a kit in plain HTML.
 
 1. **Fixtures** are keyed by part, `Record<KitPart, Fixture[]>`, and draw with the kit they are
-   given. They import React and `@eavfw/core/kit`, never a kit or a test library. The showcase uses
-   the same objects (ADR-0010).
-2. **The suite** is one function, `describeKit({ kit, Root })`, that each kit calls from
+   given. They import React and the core, never a kit or a test library. The table's fixture keeps
+   its selection with the core's own rules. The showcase uses the same objects (ADR-0010).
+2. **The suite** is one function, `describeKit({ kit, Root, narrowTable })`, that each kit calls from
    `contract.browser.test.tsx`. For each part it checks that every fixture renders without console
    errors; roles, names and states; callbacks by mouse and keyboard; that no word appears that is
-   not in the fixture; and that axe finds no serious fault.
+   not in the fixture; and that axe finds no serious fault. Every expectation has a message of its
+   own. `narrowTable` says what a table does without room for its columns: `'scrolls'`, or
+   `{ dropsBelow }` with a column's narrowest width. The suite then demands every column, or
+   exactly those that fit.
 3. **The plain HTML kit** draws the contract with ordinary elements and no design. The core's
    component tests use it. Kits that are wrong on purpose are made from it, to prove that the suite
-   catches them.
+   catches them, each with the message for its fault.
 4. **It runs in a browser**: Vitest browser mode with Playwright's Chromium, for files named
    `*.browser.test.tsx`. All other tests stay in Node.
 5. **Queries use roles and names.** The only other hook is `data-region`, which the contract

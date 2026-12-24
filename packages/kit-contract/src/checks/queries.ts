@@ -11,7 +11,7 @@ export async function click(
   target: Locator,
   options: { modifiers?: Array<'Shift' | 'Control'> } = {},
 ) {
-  await expect.element(target).toBeInTheDocument();
+  await expect.element(target, { ...PATIENCE }).toBeInTheDocument();
   await target.click({ ...PATIENCE, ...options });
 }
 
@@ -26,6 +26,13 @@ export function isDrawn(element: Element): boolean {
   const { width, height } = element.getBoundingClientRect();
   return width > 1 && height > 1 && getComputedStyle(element).visibility === 'visible';
 }
+
+/** Waits for the element. A missing one gives this message and not the locator's. */
+export const expectFound = (target: Locator, message: string) =>
+  expect.poll(() => target.elements().length, { ...PATIENCE, message }).toBeGreaterThan(0);
+
+export const expectVisible = (target: Locator, message: string) =>
+  expect.poll(() => target.elements().some(isDrawn), { ...PATIENCE, message }).toBe(true);
 
 /** Whether a disabled control says so, in either of the two ways. */
 export const isDisabled = (element: Element): boolean =>
@@ -67,7 +74,7 @@ export function isLeftToBrowser(link: Element, init: MouseEventInit = { ctrlKey:
 
 /** Chooses in a `<select>` or in a list that opens. */
 export async function choose(control: Locator, option: string): Promise<void> {
-  await expect.element(control).toBeInTheDocument();
+  await expect.element(control, { ...PATIENCE }).toBeInTheDocument();
   if (control.element() instanceof HTMLSelectElement) {
     await userEvent.selectOptions(control, option);
     return;

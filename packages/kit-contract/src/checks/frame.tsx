@@ -5,6 +5,7 @@ import {
   button,
   choose,
   click,
+  expectVisible,
   isDrawn,
   isLeftToBrowser,
   picker,
@@ -26,11 +27,19 @@ export const frame: Check[] = [
     run: async ({ show }) => {
       await show('Post');
       ['topbar', 'navigation', 'commands', 'messages', 'header', 'content'].forEach((name) =>
-        expect(document.querySelectorAll(`[data-region="${name}"]`), name).toHaveLength(1),
+        expect(
+          document.querySelectorAll(`[data-region="${name}"]`),
+          `the ${name} region is not there once`,
+        ).toHaveLength(1),
       );
       const { bottom } = region('content').getBoundingClientRect();
-      expect(Math.abs(window.innerHeight - bottom)).toBeLessThan(30);
-      expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(window.innerHeight);
+      expect(
+        Math.abs(window.innerHeight - bottom),
+        'the content does not reach the bottom of the window',
+      ).toBeLessThan(30);
+      expect(document.documentElement.scrollHeight, 'the page itself scrolls').toBeLessThanOrEqual(
+        window.innerHeight,
+      );
     },
   },
   {
@@ -41,8 +50,11 @@ export const frame: Check[] = [
       const header = region('header');
       const before = { header: top(header), fixed: fixed.map(top) };
       scrollerOf(header).scrollTop = 200;
-      expect(top(header)).toBeCloseTo(before.header - 200, 0);
-      expect(fixed.map(top)).toEqual(before.fixed);
+      expect(top(header), 'the header does not scroll with the content').toBeCloseTo(
+        before.header - 200,
+        0,
+      );
+      expect(fixed.map(top), 'the bars scroll with the content').toEqual(before.fixed);
     },
   },
   {
@@ -53,9 +65,12 @@ export const frame: Check[] = [
       const scroller = scrollerOf(page.getByText('Vinterhaven 63').first().element());
       const before = top(title);
       scroller.scrollTop = 1000;
-      expect(scroller.scrollTop).toBe(1000);
-      expect(Math.abs(top(title) - before)).toBeLessThan(4);
-      expect(scroller.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+      expect(scroller.scrollTop, 'the list does not scroll').toBe(1000);
+      expect(Math.abs(top(title) - before), 'the header of the list scrolls away').toBeLessThan(4);
+      expect(
+        scroller.getBoundingClientRect().bottom,
+        'the list goes below the window',
+      ).toBeLessThanOrEqual(window.innerHeight);
     },
   },
   {
@@ -79,7 +94,7 @@ export const frame: Check[] = [
         ));
         tops.push(top(page.getByText('Indhold').element()));
       }
-      expect(tops[1]).toBe(tops[0]);
+      expect(tops[1], 'progress moves the content').toBe(tops[0]);
     },
   },
   {
@@ -87,12 +102,23 @@ export const frame: Check[] = [
     run: async ({ show }) => {
       await page.viewport(...NARROW);
       await show('Smal post');
-      expect(document.querySelector('[data-region="navigation"]')).toBeNull();
+      expect(
+        document.querySelector('[data-region="navigation"]'),
+        'the navigation takes up space in a narrow window',
+      ).toBeNull();
       const before = region('content').getBoundingClientRect().width;
-      expect(before).toBeGreaterThan(window.innerWidth * 0.9);
+      expect(before, 'the content does not fill a narrow window').toBeGreaterThan(
+        window.innerWidth * 0.9,
+      );
       await click(button(TOGGLE));
-      await expect.element(page.getByRole('link', { name: 'Forfattere' })).toBeVisible();
-      expect(region('content').getBoundingClientRect().width).toBe(before);
+      await expectVisible(
+        page.getByRole('link', { name: 'Forfattere' }),
+        'the navigation does not open',
+      );
+      expect(
+        region('content').getBoundingClientRect().width,
+        'the open navigation moves the content',
+      ).toBe(before);
     },
   },
   {
@@ -100,7 +126,10 @@ export const frame: Check[] = [
     run: async ({ show }) => {
       await show('Uden bruger');
       ['navigation', 'commands', 'header'].forEach((name) =>
-        expect(document.querySelector(`[data-region="${name}"]`), name).toBeNull(),
+        expect(
+          document.querySelector(`[data-region="${name}"]`),
+          `there is an empty ${name} region`,
+        ).toBeNull(),
       );
     },
   },
@@ -112,27 +141,33 @@ export const topBar: Check[] = [
     run: async ({ show, callsTo }) => {
       await show('Med bruger');
       const title = page.getByRole('link', { name: 'Bibliotek' });
-      expect(title.element().getAttribute('href')).toBe('#hjem');
+      expect(
+        title.element().getAttribute('href'),
+        'the title does not link to the start page',
+      ).toBe('#hjem');
       await title.hover();
       await expect
         .poll(
           () =>
             said(title.element()) + (document.querySelector('[role=tooltip]')?.textContent ?? ''),
+          { message: 'the title does not say where it goes' },
         )
         .toContain('Hjem');
-      expect(isLeftToBrowser(title.element())).toBe(true);
-      expect(callsTo('onNavigate')).toEqual([]);
+      expect(isLeftToBrowser(title.element()), 'the title cannot open in a new tab').toBe(true);
+      expect(callsTo('onNavigate'), 'a Ctrl+click on the title also opens it here').toEqual([]);
       await click(title);
-      expect(callsTo('onNavigate')).toEqual([['#hjem']]);
+      expect(callsTo('onNavigate'), 'a click on the title does not go there').toEqual([['#hjem']]);
     },
   },
   {
     name: 'toggles the navigation',
     run: async ({ show, callsTo }) => {
       await show('Med bruger');
-      await expect.element(button(TOGGLE)).toHaveAttribute('aria-expanded', 'true');
+      await expect
+        .element(button(TOGGLE), { message: 'the button does not say that the navigation is open' })
+        .toHaveAttribute('aria-expanded', 'true');
       await click(button(TOGGLE));
-      expect(callsTo('onToggle')).toHaveLength(1);
+      expect(callsTo('onToggle'), 'the button does not toggle the navigation').toHaveLength(1);
     },
   },
   {
@@ -146,23 +181,36 @@ export const topBar: Check[] = [
         () => userEvent.keyboard('{Escape}'),
       ]) {
         await click(badge);
-        await expect.element(profile).toBeVisible();
-        await expect.element(profile.getByText('Bibliotekar')).toBeVisible();
+        await expectVisible(profile, 'the profile does not open');
+        await expectVisible(
+          profile.getByText('Bibliotekar'),
+          "the profile does not show the user's roles",
+        );
         const signOut = profile.getByRole('link', { name: 'Log ud' });
-        expect(signOut.element().getAttribute('href')).toBe('#log-ud');
+        expect(
+          signOut.element().getAttribute('href'),
+          'the link to sign out goes somewhere else',
+        ).toBe('#log-ud');
         expect(isLeftToBrowser(signOut.element(), {}), 'a plain click signs out').toBe(true);
         await close();
-        await expect.element(profile).not.toBeInTheDocument();
-        await expect.poll(() => document.activeElement).toBe(badge.element());
+        await expect
+          .element(profile, { message: 'the profile does not close' })
+          .not.toBeInTheDocument();
+        await expect
+          .poll(() => document.activeElement, { message: 'the profile does not give focus back' })
+          .toBe(badge.element());
       }
-      expect(callsTo('onNavigate')).toEqual([]);
+      expect(callsTo('onNavigate'), 'signing out goes through the app').toEqual([]);
     },
   },
   {
     name: 'has no buttons when nobody is signed in',
     run: async ({ show }) => {
       await show('Uden bruger');
-      expect(page.getByRole('button').elements()).toEqual([]);
+      expect(
+        page.getByRole('button').elements(),
+        'there is a button when nobody is signed in',
+      ).toEqual([]);
     },
   },
 ];
@@ -172,19 +220,28 @@ export const navigation: Check[] = [
     name: 'is a landmark with links and one current page',
     run: async ({ show, callsTo }) => {
       await show('Åben');
-      expect(page.getByRole('navigation', { name: 'Navigation' }).element()).toBe(
-        region('navigation'),
+      expect(
+        page.getByRole('navigation', { name: 'Navigation' }).element(),
+        'the navigation region is not the landmark',
+      ).toBe(region('navigation'));
+      await expectVisible(
+        page.getByRole('img', { name: 'Bibliotekets logo' }),
+        'the logo is not shown',
       );
-      await expect.element(page.getByRole('img', { name: 'Bibliotekets logo' })).toBeVisible();
-      await expect.element(page.getByText('Administration')).toBeVisible();
+      await expectVisible(page.getByText('Administration'), 'the name of the group is not shown');
       const current = [...document.querySelectorAll('[aria-current="page"]')];
-      expect(current.map((element) => element.textContent)).toEqual(['Bøger']);
+      expect(
+        current.map((element) => element.textContent),
+        'the current page is not the only one marked',
+      ).toEqual(['Bøger']);
 
       const link = page.getByRole('link', { name: 'Forfattere' });
-      expect(isLeftToBrowser(link.element())).toBe(true);
-      expect(callsTo('onNavigate')).toEqual([]);
+      expect(isLeftToBrowser(link.element()), 'a link cannot open in a new tab').toBe(true);
+      expect(callsTo('onNavigate'), 'a Ctrl+click on a link also opens it here').toEqual([]);
       await click(link);
-      expect(callsTo('onNavigate')).toEqual([['#Forfattere']]);
+      expect(callsTo('onNavigate'), 'a click on a link does not go there').toEqual([
+        ['#Forfattere'],
+      ]);
     },
   },
   {
@@ -192,19 +249,30 @@ export const navigation: Check[] = [
     run: async ({ show, callsTo }) => {
       await show('Åben');
       await click(button(COLLAPSE));
-      expect(callsTo('onOpenChange')).toEqual([[false]]);
-      await expect.element(button(EXPAND)).toHaveAttribute('aria-expanded', 'false');
-      await expect.element(page.getByText('Administration')).not.toBeInTheDocument();
+      expect(callsTo('onOpenChange'), 'folding in is not reported').toEqual([[false]]);
+      await expect
+        .element(button(EXPAND), {
+          message: 'the button does not say that the navigation is closed',
+        })
+        .toHaveAttribute('aria-expanded', 'false');
+      await expect
+        .element(page.getByText('Administration'), {
+          message: 'the closed navigation still shows its groups',
+        })
+        .not.toBeInTheDocument();
       await click(button(EXPAND));
-      expect(callsTo('onOpenChange')).toEqual([[false], [true]]);
+      expect(callsTo('onOpenChange'), 'folding out is not reported').toEqual([[false], [true]]);
     },
   },
   {
     name: 'is absent when narrow and closed',
     run: async ({ show }) => {
       await show('Smal, lukket');
-      expect(page.getByRole('link').elements()).toEqual([]);
-      expect(document.querySelector('[data-region="navigation"]')).toBeNull();
+      expect(page.getByRole('link').elements(), 'a closed navigation has links').toEqual([]);
+      expect(
+        document.querySelector('[data-region="navigation"]'),
+        'a closed navigation takes up space',
+      ).toBeNull();
     },
   },
   {
@@ -214,10 +282,12 @@ export const navigation: Check[] = [
       const link = page.getByRole('link', { name: 'Samling 40' }).element();
       const box = region('navigation').getBoundingClientRect();
       await expect
-        .poll(() => link.getBoundingClientRect().bottom)
+        .poll(() => link.getBoundingClientRect().bottom, {
+          message: 'the current item is below the edge',
+        })
         .toBeLessThanOrEqual(box.bottom + 1);
-      expect(top(link)).toBeGreaterThanOrEqual(box.top);
-      expect(isDrawn(link)).toBe(true);
+      expect(top(link), 'the current item is above the edge').toBeGreaterThanOrEqual(box.top);
+      expect(isDrawn(link), 'the current item is not drawn').toBe(true);
     },
   },
   {
@@ -225,7 +295,7 @@ export const navigation: Check[] = [
     run: async ({ show, callsTo }) => {
       await show('10 områder');
       await choose(picker('Område'), 'Afdeling 3');
-      expect(callsTo('onSelect')).toEqual([['Afdeling 3']]);
+      expect(callsTo('onSelect'), 'the choice of area is not reported').toEqual([['Afdeling 3']]);
     },
   },
 ];

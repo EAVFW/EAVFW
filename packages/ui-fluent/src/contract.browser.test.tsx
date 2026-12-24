@@ -6,4 +6,4 @@ import { makeTestRoot } from './testRoot';
 
 const TestRoot = makeTestRoot(referencePageTheme, referenceTopBarTheme);
 
-describeKit({ kit: fluentKit, Root: TestRoot });
+describeKit({ kit: fluentKit, Root: TestRoot, narrowTable: { dropsBelow: 52 } });

@@ -8,7 +8,7 @@ import { getFixture } from '../fixtures';
 import type { Fixture, KitUnderTest } from '../types';
 import { watchWords } from './words';
 
-export interface Stage {
+export interface Stage extends Pick<KitUnderTest, 'narrowTable'> {
   /** Draws one of the part's own fixtures. */
   show: (fixtureName: string) => Promise<void>;
   draw: (draw: Fixture['render']) => Promise<void>;
@@ -25,7 +25,11 @@ export const WIDE = [1280, 800] as const;
 export const NARROW = [390, 800] as const;
 
 /** Runs one check on one kit. After it, no word may be the kit's own and nothing may be logged. */
-export async function runCheck({ kit, Root }: KitUnderTest, part: KitPart, check: Check) {
+export async function runCheck(
+  { kit, Root, narrowTable }: KitUnderTest,
+  part: KitPart,
+  check: Check,
+) {
   const words = watchWords(kit);
   const calls: Array<{ name: string; args: unknown[] }> = [];
   const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -40,6 +44,7 @@ export async function runCheck({ kit, Root }: KitUnderTest, part: KitPart, check
   };
   try {
     await check.run({
+      narrowTable,
       draw,
       show: (name) => draw(getFixture(part, name).render),
       callsTo: (name) => calls.filter((call) => call.name === name).map((call) => call.args),

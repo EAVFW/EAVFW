@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-import { button, click, isDisabled, press, said } from './queries';
+import { button, click, expectVisible, isDisabled, press, said } from './queries';
 import type { Check } from './stage';
 
 const LIVE = '[role=alert], [role=status], [aria-live=polite], [aria-live=assertive]';
@@ -16,9 +16,15 @@ export const message: Check[] = [
       ]) {
         await show(name);
         const text = page.getByText(title, { exact: true }).first();
-        await expect.element(text).toBeVisible();
-        expect(text.element().closest(LIVE), name).not.toBeNull();
-        expect(page.getByRole('button').elements()).toEqual([]);
+        await expectVisible(text, 'the message is not shown');
+        expect(
+          text.element().closest(LIVE),
+          `${name}: the message is not announced`,
+        ).not.toBeNull();
+        expect(
+          page.getByRole('button').elements(),
+          'a message that cannot be closed has a button',
+        ).toEqual([]);
       }
     },
   },
@@ -26,9 +32,12 @@ export const message: Check[] = [
     name: 'can be closed',
     run: async ({ show, callsTo }) => {
       await show('Kan lukkes og har indhold');
-      await expect.element(page.getByText('Det stille fyr er reserveret.')).toBeVisible();
+      await expectVisible(
+        page.getByText('Det stille fyr er reserveret.'),
+        'the content of the message is not shown',
+      );
       await click(button('Luk'));
-      expect(callsTo('onClose')).toHaveLength(1);
+      expect(callsTo('onClose'), 'closing the message is not reported').toHaveLength(1);
     },
   },
 ];
@@ -39,10 +48,15 @@ export const progress: Check[] = [
     run: async ({ show }) => {
       await show('I gang');
       await expect
-        .element(page.getByRole('progressbar', { name: 'Henter' }))
+        .element(page.getByRole('progressbar', { name: 'Henter' }), {
+          message: 'the progress bar has no name or region',
+        })
         .toHaveAttribute('data-region', 'progress');
       await show('Ikke i gang');
-      expect(page.getByRole('progressbar').elements()).toEqual([]);
+      expect(
+        page.getByRole('progressbar').elements(),
+        'progress is shown when nothing happens',
+      ).toEqual([]);
     },
   },
 ];
@@ -54,7 +68,7 @@ export const loading: Check[] = [
       for (const name of ['Formular', 'På linjen']) {
         await show(name);
         const waiting = [...document.querySelectorAll('[role=status], [role=progressbar]')];
-        expect(waiting.map(said).join(), name).toContain('Henter');
+        expect(waiting.map(said).join(), `${name}: the wait is not announced`).toContain('Henter');
       }
     },
   },
@@ -68,24 +82,34 @@ export const dialog: Check[] = [
     name: 'takes focus, closes on Escape and gives focus back',
     run: async ({ show, callsTo }) => {
       await show('Kræver svar');
-      await expect.element(alert()).toBeVisible();
-      await expect.poll(() => alert().element().contains(document.activeElement)).toBe(true);
+      await expectVisible(alert(), 'the dialog is not shown');
+      await expect
+        .poll(() => alert().element().contains(document.activeElement), {
+          message: 'the dialog does not take focus',
+        })
+        .toBe(true);
       await userEvent.keyboard('{Escape}');
-      expect(callsTo('onClose')).toHaveLength(1);
-      await expect.element(alert()).not.toBeInTheDocument();
+      expect(callsTo('onClose'), 'Escape does not close the dialog once').toHaveLength(1);
+      await expect
+        .element(alert(), { message: 'the dialog stays after Escape' })
+        .not.toBeInTheDocument();
 
       await click(button('Åbn dialogen'));
-      await expect.element(alert()).toBeVisible();
+      await expectVisible(alert(), 'the dialog does not open');
       await userEvent.keyboard('{Escape}');
-      await expect.element(alert()).not.toBeInTheDocument();
-      await expect.poll(() => document.activeElement).toBe(button('Åbn dialogen').element());
+      await expect
+        .element(alert(), { message: 'the dialog does not close the second time' })
+        .not.toBeInTheDocument();
+      await expect
+        .poll(() => document.activeElement, { message: 'the dialog does not give focus back' })
+        .toBe(button('Åbn dialogen').element());
     },
   },
   {
     name: 'keeps focus inside',
     run: async ({ show }) => {
       await show('Kræver svar');
-      await expect.element(alert()).toBeVisible();
+      await expectVisible(alert(), 'the dialog is not shown');
       const reached = new Set<Element | null>();
       for (let step = 0; step < 8; step += 1) {
         await userEvent.keyboard('{Tab}');
@@ -94,7 +118,10 @@ export const dialog: Check[] = [
       const behind = [...document.querySelectorAll('button')].filter(
         (element) => element.textContent === 'Åbn dialogen',
       );
-      expect(behind.some((element) => reached.has(element))).toBe(false);
+      expect(
+        behind.some((element) => reached.has(element)),
+        'focus leaves the dialog',
+      ).toBe(false);
     },
   },
   {
@@ -102,31 +129,33 @@ export const dialog: Check[] = [
     run: async ({ show, callsTo }) => {
       await show('Kræver svar');
       await click(button('Slet'));
-      expect(callsTo('onClick')).toEqual([['Slet']]);
+      expect(callsTo('onClick'), 'the button in the dialog does not work').toEqual([['Slet']]);
       await click(button('Luk'));
-      expect(callsTo('onClose')).toHaveLength(1);
+      expect(callsTo('onClose'), 'the close button does not work').toHaveLength(1);
     },
   },
   {
     name: 'does not close an alert on a click outside',
     run: async ({ show, callsTo }) => {
       await show('Kræver svar');
-      await expect.element(alert()).toBeVisible();
+      await expectVisible(alert(), 'the dialog is not shown');
       await clickCorner();
-      expect(callsTo('onClose')).toEqual([]);
-      await expect.element(alert()).toBeVisible();
+      expect(callsTo('onClose'), 'a click outside closes the alert').toEqual([]);
+      await expectVisible(alert(), 'the alert is gone after a click outside');
     },
   },
   {
     name: 'lets a field inside open its list',
     run: async ({ show, callsTo }) => {
       await show('Stor med felter');
-      await expect.element(form()).toBeVisible();
+      await expectVisible(form(), 'the dialog is not shown');
       await click(page.getByRole('combobox', { name: 'Vejleder' }));
       await click(page.getByRole('option', { name: 'Bent Krogh' }));
-      expect(callsTo('onSelect')).toEqual([[{ id: '2', label: 'Bent Krogh' }]]);
-      await expect.element(form()).toBeVisible();
-      expect(callsTo('onClose')).toEqual([]);
+      expect(callsTo('onSelect'), 'the field in the dialog does not choose').toEqual([
+        [{ id: '2', label: 'Bent Krogh' }],
+      ]);
+      await expectVisible(form(), 'choosing in the field takes the dialog away');
+      expect(callsTo('onClose'), 'choosing in the field closes the dialog').toEqual([]);
     },
   },
   {
@@ -134,10 +163,12 @@ export const dialog: Check[] = [
     run: async ({ show, callsTo }) => {
       await show('Langt indhold');
       const { top, bottom } = page.getByRole('dialog').element().getBoundingClientRect();
-      expect(top).toBeGreaterThanOrEqual(0);
-      expect(bottom).toBeLessThanOrEqual(window.innerHeight);
+      expect(top, 'the dialog starts above the window').toBeGreaterThanOrEqual(0);
+      expect(bottom, 'the dialog ends below the window').toBeLessThanOrEqual(window.innerHeight);
       await click(button('Gem'));
-      expect(callsTo('onClick')).toEqual([['Gem']]);
+      expect(callsTo('onClick'), 'the button of a long dialog cannot be reached').toEqual([
+        ['Gem'],
+      ]);
     },
   },
 ];
@@ -161,7 +192,10 @@ export const buttonChecks: Check[] = [
         await click(button(label));
         (button(label).element() as HTMLElement).focus();
         await userEvent.keyboard('{Enter}');
-        expect(callsTo('onClick').length - before, name).toBe(2);
+        expect(
+          callsTo('onClick').length - before,
+          `${name}: a click and Enter do not each run it once`,
+        ).toBe(2);
       }
     },
   },
@@ -169,12 +203,14 @@ export const buttonChecks: Check[] = [
     name: 'does nothing while disabled or busy, and says so',
     run: async ({ show, callsTo }) => {
       await show('Slået fra');
-      expect(isDisabled(button('Gem').element())).toBe(true);
+      expect(isDisabled(button('Gem').element()), 'a disabled button does not say so').toBe(true);
       press(button('Gem'));
       await show('I gang');
-      await expect.element(button('Gem')).toHaveAttribute('aria-busy', 'true');
+      await expect
+        .element(button('Gem'), { message: 'a busy button does not say so' })
+        .toHaveAttribute('aria-busy', 'true');
       press(button('Gem'));
-      expect(callsTo('onClick')).toEqual([]);
+      expect(callsTo('onClick'), 'a button that is disabled or busy runs').toEqual([]);
     },
   },
 ];

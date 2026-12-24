@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 import { TWELVE } from '../fixtures/commands';
-import { button, click, isDisabled, isDrawn, press, region } from './queries';
+import { button, click, expectVisible, isDisabled, isDrawn, press, region } from './queries';
 import type { Check } from './stage';
 
 const OVERFLOW = 'Flere kommandoer';
@@ -17,10 +17,15 @@ export const commandBar: Check[] = [
     name: 'is a named toolbar that runs its commands',
     run: async ({ show, callsTo }) => {
       await show('Tilbage, opret, gem og slet');
-      expect(region('commands').contains(toolbar().element())).toBe(true);
+      expect(
+        region('commands').contains(toolbar().element()),
+        'the toolbar is outside its region',
+      ).toBe(true);
       const names = ['Tilbage', 'Opret', 'Gem', 'Slet'];
       for (const name of names) await click(button(name));
-      expect(callsTo('onRun')).toEqual(names.map((name) => [name]));
+      expect(callsTo('onRun'), 'a click does not run the command').toEqual(
+        names.map((name) => [name]),
+      );
     },
   },
   {
@@ -29,13 +34,17 @@ export const commandBar: Check[] = [
       await show('Tilbage, opret, gem og slet');
       const isInside = () => toolbar().element().contains(document.activeElement);
       await userEvent.keyboard('{Tab}');
-      expect(document.activeElement).toBe(button('Tilbage').element());
+      expect(document.activeElement, 'Tab does not reach the first command').toBe(
+        button('Tilbage').element(),
+      );
       await userEvent.keyboard('{ArrowRight}');
-      expect(document.activeElement).toBe(button('Opret').element());
+      expect(document.activeElement, 'the arrow key does not move to the next command').toBe(
+        button('Opret').element(),
+      );
       await userEvent.keyboard('{Enter}');
-      expect(callsTo('onRun')).toEqual([['Opret']]);
+      expect(callsTo('onRun'), 'Enter does not run the command').toEqual([['Opret']]);
       await userEvent.keyboard('{Tab}');
-      expect(isInside()).toBe(false);
+      expect(isInside(), 'the toolbar has more than one tab stop').toBe(false);
     },
   },
   {
@@ -45,45 +54,58 @@ export const commandBar: Check[] = [
       const opener = button(MORE);
       (opener.element() as HTMLElement).focus();
       await userEvent.keyboard('{Enter}');
-      await expect.element(menuItem('Gem og luk')).toBeVisible();
-      await expect.poll(() => document.activeElement?.closest('[role=menu]')).not.toBeNull();
+      await expectVisible(menuItem('Gem og luk'), 'the menu does not open from the keyboard');
+      await expect
+        .poll(() => document.activeElement?.closest('[role=menu]'), {
+          message: 'focus does not move into the menu',
+        })
+        .not.toBeNull();
       await userEvent.keyboard('{Escape}');
-      await expect.element(menuItem('Gem og luk')).not.toBeInTheDocument();
-      await expect.poll(() => document.activeElement).toBe(opener.element());
+      await expect
+        .element(menuItem('Gem og luk'), { message: 'Escape does not close the menu' })
+        .not.toBeInTheDocument();
+      await expect
+        .poll(() => document.activeElement, { message: 'the menu does not give focus back' })
+        .toBe(opener.element());
       await userEvent.keyboard('{Enter}');
       await click(menuItem('Gem og luk'));
-      expect(callsTo('onRun')).toEqual([['Gem og luk']]);
+      expect(callsTo('onRun'), 'the choice in the menu does not run').toEqual([['Gem og luk']]);
     },
   },
   {
     name: 'runs nothing that is disabled or busy, and says so',
     run: async ({ show, callsTo }) => {
       await show('Slået fra og i gang');
-      expect(isDisabled(button('Opret').element())).toBe(true);
-      await expect.element(button('Gem')).toHaveAttribute('aria-busy', 'true');
+      expect(isDisabled(button('Opret').element()), 'a disabled command does not say so').toBe(
+        true,
+      );
+      await expect
+        .element(button('Gem'), { message: 'a busy command does not say so' })
+        .toHaveAttribute('aria-busy', 'true');
       press(button('Opret'));
       press(button('Gem'));
-      expect(callsTo('onRun')).toEqual([]);
+      expect(callsTo('onRun'), 'a command that is disabled or busy runs').toEqual([]);
     },
   },
   {
     name: 'loses no command when there is no room',
     run: async ({ show, callsTo }) => {
       await show('12 kommandoer på smal plads');
-      await expect.element(button(OVERFLOW)).toBeVisible();
+      await expectVisible(button(OVERFLOW), 'there is no menu for the commands without room');
       await click(button(OVERFLOW));
-      await expect.element(menuItem('Importér')).toBeVisible();
+      await expectVisible(menuItem('Importér'), 'the menu does not show the last command');
       const bar = region('commands');
       const { right } = bar.getBoundingClientRect();
       const inBar = [...bar.querySelectorAll('button')].filter(
         (element) => isDrawn(element) && element.getBoundingClientRect().right <= right + 1,
       );
       const inMenu = page.getByRole('menuitem').elements();
-      expect(labels([...inBar, ...inMenu]).filter((label) => TWELVE.includes(label))).toEqual(
-        TWELVE,
-      );
+      expect(
+        labels([...inBar, ...inMenu]).filter((label) => TWELVE.includes(label)),
+        'a command is lost or shown twice',
+      ).toEqual(TWELVE);
       await click(menuItem('Importér'));
-      expect(callsTo('onRun')).toEqual([['Importér']]);
+      expect(callsTo('onRun'), 'the command in the menu does not run').toEqual([['Importér']]);
     },
   },
   {
@@ -91,12 +113,12 @@ export const commandBar: Check[] = [
     run: async ({ show, callsTo }) => {
       await show('Valg i overløb');
       await click(button(OVERFLOW));
-      await expect.element(page.getByRole('menuitem').first()).toBeVisible();
+      await expectVisible(page.getByRole('menuitem').first(), 'the menu does not open');
       if (menuItem('Gem og luk').elements().length === 0) {
         await click(menuItem(MORE).or(button(MORE)));
       }
       await click(menuItem('Gem og luk'));
-      expect(callsTo('onRun')).toEqual([['Gem og luk']]);
+      expect(callsTo('onRun'), 'the extra choice does not run').toEqual([['Gem og luk']]);
     },
   },
   {
@@ -104,7 +126,7 @@ export const commandBar: Check[] = [
     run: async ({ show }) => {
       for (const name of ['Ingen kommandoer', 'Tilbage, opret, gem og slet']) {
         await show(name);
-        expect(button(OVERFLOW).elements(), name).toEqual([]);
+        expect(button(OVERFLOW).elements(), `${name}: there is a menu without need`).toEqual([]);
       }
     },
   },

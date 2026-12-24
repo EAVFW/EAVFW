@@ -7,10 +7,11 @@ import { commandBar } from './commands';
 import * as feedback from './feedback';
 import * as fields from './fields';
 import { frame, navigation, topBar } from './frame';
-import { pager, picker, search, table } from './lists';
+import { pager, picker, search } from './lists';
 import { columns, pageHeader, section, stack, tabs } from './page';
 import { expectAccessible, NARROW } from './stage';
 import type { Check } from './stage';
+import { table } from './table';
 
 const behaviour: Record<KitPart, Check[]> = {
   Frame: frame,
@@ -47,7 +48,10 @@ const drawChecks = (part: KitPart): Check[] =>
     run: async ({ show }) => {
       if (part === 'Frame' && name.startsWith('Smal')) await page.viewport(...NARROW);
       await show(name);
-      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+      expect(
+        document.documentElement.scrollWidth,
+        'the fixture makes the page wider',
+      ).toBeLessThanOrEqual(window.innerWidth);
       await expectAccessible();
     },
   }));
