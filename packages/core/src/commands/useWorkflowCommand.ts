@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { useJsonFetcher } from '@eavfw/manifest';
+import { useClientContext, useJsonFetcher } from '@eavfw/manifest';
 
+import { fetchWorkflowMetadata } from '../data/fetchWorkflowMetadata';
 import { getReason } from '../data/getReason';
 import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
@@ -12,7 +13,7 @@ import { useReload } from '../hooks/useReload';
 import { useTask } from '../hooks/useTask';
 import { useWorkflow } from '../hooks/useWorkflow';
 import { readWorkflowInput } from '../model/workflowInput';
-import type { WorkflowInput, WorkflowMetadata } from '../model/workflowInput';
+import type { WorkflowInput } from '../model/workflowInput';
 
 export interface WorkflowCommandState {
   /** Asks the server what the workflow must know. It starts at once when that is nothing. */
@@ -57,7 +58,8 @@ export function useWorkflowCommand(options: WorkflowCommandOptions): WorkflowCom
   const { entityName, recordId } = useAppInfo();
   const list = useCurrentList();
   const record = useCurrentRecord();
-  const [baseUrl, fetchJson] = useJsonFetcher();
+  const [baseUrl] = useJsonFetcher();
+  const { onRequestInit } = useClientContext();
   const runTask = useTask();
   const run = useWorkflow();
   const reload = useReload();
@@ -80,12 +82,15 @@ export function useWorkflowCommand(options: WorkflowCommandOptions): WorkflowCom
     setIsBusy(true);
     setError(null);
     const selection = list?.selectedIds.map((id) => ({ id, $type: list.entityName })) ?? [];
-    const result = await run(workflow, {
-      payload: { ...payload, selection },
-      record: entityName && recordId ? { entityName, id: recordId } : undefined,
-      signal: waiter.signal,
-    });
-    if (waiter.signal.aborted) return;
+    const all = { ...payload, selection };
+    const { signal } = waiter;
+    const result = await run(
+      workflow,
+      entityName && recordId
+        ? { payload: all, record: { entityName, id: recordId }, signal }
+        : { input: all, signal },
+    );
+    if (signal.aborted) return;
     setIsBusy(false);
     if (!result.ok) {
       tellFailure(result.reason);
@@ -98,18 +103,23 @@ export function useWorkflowCommand(options: WorkflowCommandOptions): WorkflowCom
 
   return {
     open: async () => {
+      const waiter = new AbortController();
+      const { signal } = waiter;
+      waiting.current = waiter;
       setIsBusy(true);
       try {
-        const address = `${baseUrl}/workflows/${encodeURIComponent(workflow)}/metadata`;
-        const metadata: WorkflowMetadata = await runTask(() => fetchJson(address, {}));
+        const metadata = await runTask(() =>
+          fetchWorkflowMetadata({ workflow, baseUrl, onRequestInit, signal }),
+        );
+        if (signal.aborted) return;
         const [row = null, another] = list?.selectedRecords ?? [];
         const needed = readWorkflowInput(model, metadata, another ? null : row);
         setInput(needed);
         if (!needed) await start();
       } catch (error) {
-        tellFailure(getReason(error));
+        if (!signal.aborted) tellFailure(getReason(error));
       } finally {
-        setIsBusy(false);
+        if (!signal.aborted) setIsBusy(false);
       }
     },
     input,

@@ -18,7 +18,12 @@ export const DIFFERENCES = {
     'A save sends the changed values alone, so it does not undo what others changed meanwhile.',
   commandsFollowRoles: 'A command with roles is hidden from those who do not have them.',
   startsAtOnce:
-    'A workflow that asks for nothing starts without a dialog, and the page is shown anew.',
+    'A workflow the server describes with an empty answer asks for nothing: it starts at once, ' +
+    'without a dialog, and the page is shown anew.',
+  workflowWithoutRecord:
+    'A workflow above a list is started at an address of its own, as there is no record to run it ' +
+    'for. Its payload is the same. The name and id of a record, and the trigger, are left out.',
+  workflowsInOrder: 'A command that starts a workflow has its place by `data.order` as well.',
   commandsNeedCode: 'A command that no code answers to is reported, not shown.',
   actionFirst: 'In every dialog the button that does the work comes before the one that leaves.',
   standardFirst: 'New and Delete come before the commands of the app, above every list.',

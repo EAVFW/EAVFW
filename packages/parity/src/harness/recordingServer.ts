@@ -1,7 +1,7 @@
 import { MemoryServer } from '@eavfw/showcase/app';
 
 import type { AppSetup } from './Ui';
-import { WorkflowServer } from './workflows';
+import { getPayload, WorkflowServer } from './workflows';
 
 const API = '/api/';
 const ENTITIES = `${API}entities/`;
@@ -20,6 +20,8 @@ export class RecordingServer {
   private readonly createdIds: string[] = [];
   /** Whether the last save sent values along that were on the server already. */
   sentUnchanged = false;
+  /** What the last workflow that was started got from the server. */
+  workflowPayload: unknown;
   private pending = 0;
   private changes: SentRequest[] = [];
   private reads: URL[] = [];
@@ -41,6 +43,9 @@ export class RecordingServer {
       .replace(/^entities\//, '')
       .replace('/records', '')
       .replace(/\/$/, '');
+    if (init?.method === 'POST' && url.pathname.endsWith('/runs')) {
+      this.workflowPayload = getPayload(url.pathname, String(init.body));
+    }
     if (this.workflows.isEndless(url.pathname, init)) {
       await this.note('POST', url.pathname, address, init?.body);
       return new Promise(() => undefined);

@@ -53,7 +53,7 @@ const archiveOrder: Partial<AppSetup> = {
   },
 };
 
-const archived = { trigger: 'Manual', payload: { selection: [] } };
+const archived = { selection: [] };
 
 describeParity([
   {
@@ -151,6 +151,37 @@ describeParity([
       await user.selectRow('New chain');
       await user.command('Send receipt');
       await user.sees('fields', { 'Title *': 'New chain' });
+      await user.fill('Title', 'Marc');
+      await user.fill('Title', 'March');
+      await user.answer('Start');
+      const payload = { name: 'March', selection: [{ id: 'o1', $type: 'order' }] };
+      const to = 'workflows/SendReceipt/runs';
+      await user.sends(
+        [{ to: `POST Orders/undefined/${to}`, body: { trigger: 'Manual', payload } }],
+        differs('workflowWithoutRecord', [{ to: `POST ${to}`, body: payload }]),
+      );
+      await user.workflowGets(payload);
+    },
+  },
+  {
+    name: 'commands are in the order the manifest gives them',
+    setup: {
+      ...sendReceipt,
+      ...onForm({
+        Receipt: { ...receipt, data: { order: -2 } },
+        Late: { ...acceptInTwoSteps.Accept, text: 'Late' },
+        Between: { ...acceptInTwoSteps.Accept, text: 'Between', data: { order: 0.5 } },
+        First: { ...acceptInTwoSteps.Accept, text: 'First', data: { order: -1 } },
+      }),
+    },
+    run: async (user) => {
+      await user.open('order/o1');
+      const ordered = ['First', 'New', 'Between', 'Save (off)'];
+      await user.sees(
+        'commands',
+        [...ordered, 'Send receipt', 'Late'],
+        differs('workflowsInOrder', ['Send receipt', ...ordered, 'Late']),
+      );
     },
   },
   {

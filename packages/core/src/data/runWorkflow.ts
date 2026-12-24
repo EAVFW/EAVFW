@@ -11,6 +11,11 @@ export interface WorkflowRequest {
   payload?: Values;
   /** What a step of a wizard has been filled in with, in place of a payload. */
   values?: Values;
+  /**
+   * All that is sent, without a trigger around it. A workflow that is not run for a record gets
+   * what is sent as its payload.
+   */
+  input?: Values;
   /** Run it for one record. Leave out for one that has none. */
   record?: { collection: string; id: string };
   baseUrl: string;
@@ -52,6 +57,7 @@ export async function runWorkflow(request: WorkflowRequest): Promise<WorkflowRes
     trigger,
     payload,
     values,
+    input,
     record,
     baseUrl,
     interval = INTERVAL,
@@ -66,7 +72,7 @@ export async function runWorkflow(request: WorkflowRequest): Promise<WorkflowRes
     return response.json();
   };
   try {
-    const body = JSON.stringify({ trigger, payload, values });
+    const body = JSON.stringify(input ?? { trigger, payload, values });
     const { id } = await ask<{ id: string }>(`${place ?? ''}${runs}`, { method: 'POST', body });
     const run = `${runs}/${encodeURIComponent(id)}`;
     const end = Date.now() + LONGEST;

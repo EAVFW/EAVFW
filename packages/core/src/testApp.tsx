@@ -21,6 +21,7 @@ export interface SentRequest {
 
 export interface Answer {
   status?: number;
+  /** An empty text for an answer without a body. */
   body?: unknown;
 }
 
@@ -57,7 +58,7 @@ export class TestServer {
     };
     this.requests.push(request);
     const { status = 200, body } = (await this.override(request)) ?? this.answer(request);
-    return new Response(JSON.stringify(body ?? {}), { status });
+    return new Response(body === '' ? '' : JSON.stringify(body ?? {}), { status });
   };
 
   answer({ method, url, body }: SentRequest): Answer {

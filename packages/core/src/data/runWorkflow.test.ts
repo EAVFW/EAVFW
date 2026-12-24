@@ -40,6 +40,14 @@ it('waits until the server is done, and gives what it says', async () => {
   ]);
 });
 
+it('sends nothing but the input when there is one', async () => {
+  const sent = vi.fn(async () => new Response('', { status: 500 }));
+  vi.stubGlobal('fetch', sent);
+  await runWorkflow({ ...ask, input: { name: 'March' } });
+  const body = JSON.stringify({ name: 'March' });
+  expect(sent).toHaveBeenCalledWith('/api/workflows/Send/runs', expect.objectContaining({ body }));
+});
+
 it('starts it for a record', async () => {
   const asked = serve(
     { body: { id: 'r1' } },

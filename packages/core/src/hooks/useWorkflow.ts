@@ -13,6 +13,8 @@ export interface WorkflowOptions {
   payload?: Values;
   /** In place of the payload, for a step of a wizard. */
   values?: Values;
+  /** All that is sent, in place of a trigger with a payload. For a workflow without a record. */
+  input?: Values;
   /** Run it for one record. */
   record?: { entityName: string; id: string };
   /** Stops the waiting. The workflow itself goes on. */
@@ -40,7 +42,7 @@ export function useWorkflow(): (
   return useCallback(
     (
       workflow,
-      { trigger = 'Manual', values, payload = values ? undefined : {}, record, signal } = {},
+      { trigger = 'Manual', values, payload = values ? undefined : {}, input, record, signal } = {},
     ) =>
       runTask(() =>
         runWorkflow({
@@ -48,6 +50,7 @@ export function useWorkflow(): (
           trigger,
           payload,
           values,
+          input,
           record: record && {
             collection: model.get(record.entityName).collectionSchemaName,
             id: record.id,

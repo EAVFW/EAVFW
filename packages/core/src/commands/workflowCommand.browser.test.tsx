@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { wait } from '../data/timers';
+import { makeHold } from '../testHold';
 import { withTaskForm, withTaskView } from '../testAppManifest';
-import { button, dialog, open, row, server, textbox } from '../testPage';
+import { button, dialog, navigationLink, open, row, server, textbox } from '../testPage';
 
 const Send = { workflow: 'SendTask', text: 'Send', title: 'Send a task' };
 const form = withTaskForm({ ribbon: { Send } });
@@ -11,7 +13,7 @@ const view = withTaskView({ ribbon: { Send } });
 const DONE = { status: 'Succeded', body: {}, actions: {} };
 
 /** The workflow, which gives a task another name. */
-const serve = ({ metadata = {}, hasEnded = true, result = DONE as object } = {}) => {
+const serve = ({ metadata = '' as object | '', hasEnded = true, result = DONE as object } = {}) => {
   server.override = ({ method, url }) => {
     const { pathname } = url;
     if (!pathname.includes('/workflows/')) return undefined;
@@ -27,7 +29,7 @@ const serve = ({ metadata = {}, hasEnded = true, result = DONE as object } = {})
 const asksForName = {
   schema: { required: ['name'], properties: { name: { type: 'string', title: 'Title' } } },
 };
-const started = () => server.sent('POST').map(({ url, body }) => [url.pathname, body?.payload]);
+const started = () => server.sent('POST').map(({ url, body }) => [url.pathname, body]);
 
 describe('a command that starts a workflow', () => {
   it('starts it at once when it needs nothing, and shows what it changed', async () => {
@@ -39,7 +41,10 @@ describe('a command that starts a workflow', () => {
     await expect.element(textbox('Name')).toHaveValue('Task 1, sent');
     await expect.element(textbox('Notes')).toHaveValue('Not saved yet');
     expect(started()).toEqual([
-      ['/api/entities/Tasks/records/t1/workflows/SendTask/runs', { selection: [] }],
+      [
+        '/api/entities/Tasks/records/t1/workflows/SendTask/runs',
+        { trigger: 'Manual', payload: { selection: [] } },
+      ],
     ]);
   });
 
@@ -59,8 +64,8 @@ describe('a command that starts a workflow', () => {
     await button('Start').click();
     await expect.element(dialog('Send a task')).not.toBeInTheDocument();
     await expect.element(row('Task 1, sent')).toBeVisible();
-    const payload = { name: 'Mine', selection: [{ id: 't1', $type: 'task' }] };
-    expect(started()).toEqual([['/api/workflows/SendTask/runs', payload]]);
+    const input = { name: 'Mine', selection: [{ id: 't1', $type: 'task' }] };
+    expect(started()).toEqual([['/api/workflows/SendTask/runs', input]]);
   });
 
   it('keeps what was filled in when it fails, and says why', async () => {
@@ -88,6 +93,37 @@ describe('a command that starts a workflow', () => {
     await expect.element(dialog('Send a task')).not.toBeInTheDocument();
     await expect.element(button('Send')).toBeEnabled();
     await expect.element(page.getByText('Send a task: failed')).not.toBeInTheDocument();
+  });
+
+  it('does not start when the page is left before the server has said what it needs', async () => {
+    serve({ metadata: {} });
+    const answer = server.override;
+    const { isOver, release } = makeHold();
+    server.override = (request) =>
+      request.url.pathname.endsWith('/metadata')
+        ? isOver.then(() => answer(request) ?? {})
+        : answer(request);
+    await open('/task/t1', { manifest: form });
+    await button('Send').click();
+    const { requests } = server;
+    const isAsked = () => requests.some(({ url }) => url.pathname.endsWith('/metadata'));
+    await expect.poll(isAsked).toBe(true);
+    await navigationLink('Projects').click();
+    await expect.element(row('Garden')).toBeVisible();
+    release();
+    await isOver;
+    await wait(100);
+    expect(started()).toEqual([]);
+    await expect.element(page.getByText('Send a task: failed')).not.toBeInTheDocument();
+  });
+
+  it('does not start when the server does not say what it needs', async () => {
+    server.override = ({ url }) =>
+      url.pathname.endsWith('/metadata') ? { status: 403, body: '' } : undefined;
+    await open('/task/t1', { manifest: form });
+    await button('Send').click();
+    await expect.element(page.getByText('Send a task: failed')).toBeVisible();
+    expect(started()).toEqual([]);
   });
 
   it('waits until there is a record to work on', async () => {

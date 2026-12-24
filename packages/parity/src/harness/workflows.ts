@@ -10,7 +10,7 @@ export interface WorkflowAnswer {
 }
 
 export interface Workflow {
-  /** What it asks for before it starts. */
+  /** What it asks for before it starts. Without it the server gives an empty answer. */
   metadata?: { schema: object; uiSchema?: object };
   /** May change the tables. */
   run?: (input: Values, tables: Record<string, IRecord[]>) => WorkflowAnswer | void;
@@ -23,6 +23,12 @@ export interface Workflow {
 export type Workflows = Record<string, Workflow>;
 
 const ADDRESS = /\/workflows\/([^/]+)\/(metadata|runs)(?:\/([^/]+))?(\/status)?$/;
+
+/** What a workflow gets as its payload: all that was sent, unless it is run for a record. */
+export function getPayload(pathname: string, body: string): unknown {
+  const sent = JSON.parse(body);
+  return pathname.includes('/records/') ? (sent.payload ?? sent.values) : sent;
+}
 
 /** Runs the workflows of a scenario. Each is done at once unless it says otherwise. */
 export class WorkflowServer {
@@ -43,7 +49,9 @@ export class WorkflowServer {
     const [, name = '', kind, run, status] = ADDRESS.exec(pathname) ?? [];
     const workflow = this.workflows[name];
     if (!workflow) return new Response('{}', { status: 404 });
-    if (kind === 'metadata') return reply(workflow.metadata ?? { schema: {}, uiSchema: {} });
+    if (kind === 'metadata') {
+      return workflow.metadata ? reply(workflow.metadata) : new Response();
+    }
     if (init?.method === 'POST') return reply({ id: this.start(workflow, String(init.body)) });
     if (status) return reply({ completed: this.isDone(workflow, String(run)) });
     return reply(this.answers[Number(run?.slice(1)) - 1]);
