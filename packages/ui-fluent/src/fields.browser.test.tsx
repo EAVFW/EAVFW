@@ -63,8 +63,9 @@ describe('a description', () => {
     await expect.element(text).not.toBeInTheDocument();
   });
 
-  it('has an icon in the colour of the brand', async () => {
+  it('has an icon in the colour of the brand, 8 px from the label', async () => {
     await show('TextField', 'Med hjælp');
+    expect(boxOf('.fui-Button svg').left - boxOf('label').right).toBeCloseTo(8, 0);
     expect(getComputedStyle(find('.fui-Button svg')).color).toBe('rgb(74, 156, 53)');
   });
 });

@@ -31,6 +31,7 @@ const useStyles = makeStyles({
     flex: 'none',
     width: metrics.descriptionButtonWidth,
     minWidth: 0,
+    maxWidth: 'none',
     height: metrics.descriptionButtonHeight,
     // Taller than the label, without moving the control below.
     marginBottom: `calc(${metrics.labelLineHeight} - ${metrics.descriptionButtonHeight})`,
