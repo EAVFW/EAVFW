@@ -46,6 +46,9 @@ yourself.
 | ------------------------------------- | ----------------------------------------------------------- | --------------------- |
 | A list with search, order and pages   | `useRecordList`                                             | `TaskList.tsx`        |
 | The same list after Back or a link    | `start` in `useRecordList`, and `setParam`                  | `listAddress.ts`      |
+| A link that starts the page afresh    | A `key` that is another one for every visit                 | `TaskApp.tsx`         |
+| A filter                              | `setFilter`, by the key of a column in the view             | `TaskList.tsx`        |
+| A filter by a lookup                  | `setFilter` with `isId: true`, see below                    |                       |
 | The text of a cell                    | `formatValue`                                               | `TaskList.tsx`        |
 | How many there are                    | `useRecordCount`                                            | `TaskApp.tsx`         |
 | A board, or a value changed in a list | `useRecordChanges`                                          | `TaskBoard.tsx`       |
@@ -60,6 +63,7 @@ yourself.
 | A toolbar                             | `useCommandScope`, with `<CommandScope>` around the content | `Toolbar.tsx`         |
 | A command of your own                 | `useCommand` in a component in `extensions.commands`        | `AddHourCommand.tsx`  |
 | A new record with something filled in | `createUrl('task', { status: '0' })`                        | `TaskApp.tsx`         |
+| A question that must be answered      | `<dialog>` with `showModal`                                 | `Question.tsx`        |
 | Messages                              | `useMessages`                                               | `TaskApp.tsx`         |
 | "Are you sure?" from a command        | `useOpenQuestion`, which has what `useConfirm` asks         |                       |
 | A menu from the manifest              | `buildNavigation`                                           |                       |
@@ -71,16 +75,44 @@ yourself.
 - `form.tabs` is without what the rules of the manifest hide. Draw it as it is.
 - `field.readOnly` and `field.required` already count the rules in. `save` checks everything, and
   sends only what has changed.
+- `setFilter('Project Id', { operator: 'equals', value: id, isId: true })` finds the tasks of a
+  project. Without `isId` the value is compared with the name of the project, and an id gives an empty
+  list. For what is not a column of the view, give `useRecordList` a `filter`, e.g.
+  `projectid eq ${id}`.
 - `useRecordList` goes to the first page when the search, a filter or what is listed changes.
 - Show `form.outcome`: it is `saved` or `failed` whatever saved the record, also a command that is
   written in the manifest alone. Without it the user is not told. `useSavedMessage` in
   `TaskForm.tsx` does it.
+- `useMessages` takes a message with a `timeout` away by itself. The others stay until `close`.
+- When a save has failed, move the focus to the first field that is wrong, as `useFocusOnError` in
+  `TaskForm.tsx` does.
 - `<CurrentRecordContext.Provider>` and `<CurrentListContext.Provider>` let the commands of the
   manifest and of the app find the record and the list. Without them they have nothing to work on.
 - `useUnsavedChanges` is for a page that draws everything itself. Inside `AppFrame` or
   `PageServices` use `usePageContent`; only one of them can hold the user back.
 - `useRecordChanges` does not use the checks of the form. The server has the last word.
 - Roles hide what the user cannot use. They protect nothing; the server must.
+
+### A choice that is stored as text
+
+A `choice` in the manifest is stored as a number. When the attribute is a text with a few allowed
+values, name a control on the field in the form, `"Stage": { …, "control": "Stage" }`, and draw it in
+`PlainControl` of `TaskField.tsx`, before the `switch`:
+
+```tsx
+if (field.control === 'Stage') {
+  return (
+    <select {...props} value={text} onChange={(event) => change(event.target.value || null)}>
+      <option value="" />
+      {['Lead', 'Offer', 'Won'].map((stage) => (
+        <option key={stage}>{stage}</option>
+      ))}
+    </select>
+  );
+}
+```
+
+A filter by it is `{ operator: 'equals', value: 'Won' }`.
 
 ### Helpers for the keyboard and screen readers
 
@@ -100,7 +132,9 @@ them when you make a kit.
 
 ## When the server says no
 
-A field gets the error when the answer is not a 2xx, e.g. 409, and looks like this:
+The user can only be told why when the server answers in this form, with a status that is not a 2xx,
+e.g. 409. A name that is too long or a project that still has tasks needs it too: an answer of another
+form, such as a 500 with a stack trace, only gives a general sentence.
 
 ```json
 {
@@ -133,16 +167,34 @@ those too, as `WhatIsWrong` in `TaskForm.tsx` does.
 Change a copy before it goes to the provider, as `manifest.ts` does. The server does not see it, so
 change only what is shown.
 
-| To                       | Write                                                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| Rename something         | `displayName` or `pluralName`, and the same in `locale["1033"]` when it is there, since that one wins        |
-| Choose columns and order | `views.All.columns`: `{ "Name": {}, "Hours": { "sorted": "descending" } }`                                   |
-| Hide a command           | `ribbon: { "delete": { "roles": { "allowed": ["Manager"] } } }`. Also for `new`, `save` and those of the app |
-| Add a command            | `ribbon: { "finish": { "text": "Finish", "workflow": { … } } }`, or a name from `extensions.commands`        |
-| Hide or lock a field     | `visible` and `readonly` on the field in `forms.Main.columns`                                                |
+| To                       | Write                                                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Rename something         | `displayName` or `pluralName`, and the same in `locale["1033"]` when it is there, since that one wins           |
+| Choose columns and order | `views.All.columns`: `{ "Name": {}, "Hours": { "sorted": "descending" } }`                                      |
+| Hide a command           | `ribbon: { "delete": { "roles": { "allowed": ["Manager"] } } }`. Also for `new`, `save` and those of the app    |
+| Add a command            | `ribbon: { "finish": { "text": "Finish", "workflow": { … } } }`, or a name from `extensions.commands`           |
+| Hide or lock a field     | `visible` and `readonly` on the field in `forms.Main.columns`                                                   |
+| Choose fields for one    | `views` and `forms`, also when it has none and shows everything: `simpleView` and `simpleForm` in `manifest.ts` |
 
 A ribbon is on a view or on a form. The keys of entities, attributes, views and forms are those of
 the manifest; the hooks take the logical name, e.g. `task`.
+
+### Expressions
+
+`visible`, `readonly` and `required` on a field, `visible` and `disabled` on a command, and many texts can
+be an expression: `"@equals(formvalue('status'), 1)"`, or `"Hello @{formvalue('name')}"` in a text.
+`formvalue` takes the logical name. These functions are there:
+
+| For        | Functions                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Yes and no | `if`, `and`, `or`, `not`, `equal`, `equals`, `greater`, `greaterOrEquals`, `less`, `lessOrEquals`, `bool`                                                     |
+| The record | `formvalue`, `record`, `year`                                                                                                                                 |
+| Texts      | `concat`, `toLower`, `toUpper`, `trim`, `string`, `startsWith`, `endsWith`, `indexOf`, `lastIndexOf`, `replace`, `split`, `substring`, `formatNumber`, `guid` |
+| Numbers    | `add`, `sub`, `mul`, `div`, `mod`, `min`, `max`, `int`, `float`, `rand`                                                                                       |
+| Lists      | `length`, `empty`, `contains`, `first`, `last`, `skip`, `take`, `join`, `union`, `intersection`, `array`, `createArray`, `range`                              |
+| Encoding   | `base64`, `base64ToString`, `base64ToBinary`, `binary`, `dataUri`, `dataUriToBinary`                                                                          |
+
+`extensions.functions` adds one of your own.
 
 ## What it does not do
 

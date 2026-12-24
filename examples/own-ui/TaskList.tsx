@@ -48,11 +48,33 @@ export function TaskList() {
           value={list.search}
           onChange={(event) => list.setSearch(event.target.value)}
         />
+        <StatusFilter list={list} />
         {list.error && <p role="alert">{list.error.message}</p>}
         <TaskTable list={list} />
         <Pages list={list} />
       </CommandScope>
     </CurrentListContext.Provider>
+  );
+}
+
+/** For a lookup, `isId: true` beside the value says that it is an id and not a name. */
+function StatusFilter({ list }: { list: RecordListState }) {
+  const status = list.columns.find(({ key }) => key === 'Status');
+  const choose = (value: string) =>
+    list.setFilter('Status', value ? { operator: 'equals', value: Number(value) } : null);
+  return (
+    <select
+      aria-label={status?.label}
+      value={String(list.filters.Status?.value ?? '')}
+      onChange={(event) => choose(event.target.value)}
+    >
+      <option value="">All</option>
+      {status?.field.options.map(({ value, label }) => (
+        <option key={value} value={value}>
+          {label}
+        </option>
+      ))}
+    </select>
   );
 }
 

@@ -1,6 +1,8 @@
 import { useEav } from '@eavfw/core';
 import type { DeleteState } from '@eavfw/core';
 
+import { Question } from './Question';
+
 interface DeleteQuestionProps {
   deletion: DeleteState;
   count: number;
@@ -18,11 +20,14 @@ export function DeleteQuestion({ deletion, count, onDone }: DeleteQuestionProps)
   return (
     <>
       {isAsking && (
-        <div role="alertdialog" aria-label={texts.deleteTitle(count)}>
-          {texts.deleteText}
+        <Question
+          title={texts.deleteTitle(count)}
+          text={texts.deleteText}
+          onCancel={deletion.cancel}
+        >
           <button onClick={() => void confirm()}>{texts.dialog.delete}</button>
           <button onClick={deletion.cancel}>{texts.cancel}</button>
-        </div>
+        </Question>
       )}
       {failures.length > 0 && (
         <p role="alert">

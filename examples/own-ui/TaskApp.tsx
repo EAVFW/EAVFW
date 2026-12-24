@@ -1,6 +1,6 @@
 import { useMessages, useNavigation, useRecordCount } from '@eavfw/core';
 
-import { usePath } from './browserNavigation';
+import { usePath, usePlace } from './browserNavigation';
 import type { BrowserNavigation } from './browserNavigation';
 import { Link } from './Link';
 import { TaskBoard } from './TaskBoard';
@@ -9,15 +9,16 @@ import { TaskList } from './TaskList';
 
 /** The menu, the messages, and the page the address asks for. */
 export function TaskApp({ navigation }: { navigation: BrowserNavigation }) {
-  const [place = 'task', id] = usePath(navigation);
+  const [page = 'task', id] = usePath(navigation);
+  const place = usePlace(navigation);
   return (
     <>
       <Menu />
       <Messages />
       <main>
-        {place === 'board' && <TaskBoard />}
-        {place === 'task' && !id && <TaskList />}
-        {place === 'task' && id && <TaskForm key={id} recordId={id === 'new' ? undefined : id} />}
+        {page === 'board' && <TaskBoard />}
+        {page === 'task' && !id && <TaskList key={place} />}
+        {page === 'task' && id && <TaskForm key={id} recordId={id === 'new' ? undefined : id} />}
       </main>
     </>
   );

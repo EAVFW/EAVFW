@@ -1,6 +1,6 @@
 import { SWRConfig } from 'swr';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import { testAppManifest, testRecords } from '../../packages/core/src/testAppManifest';
@@ -69,7 +69,7 @@ describe('the list', () => {
     await page.getByRole('searchbox').fill('Task');
     await button('Name').click();
     await button('Next page').click();
-    await isAt('/task?sort=name&search=Task&page=2');
+    await isAt('/task?search=Task&sort=name&page=2');
     await row('Task 12').getByRole('link').click();
     await isAt('/task/t12');
     window.history.back();
@@ -78,8 +78,47 @@ describe('the list', () => {
     expect(lastQuery('$orderby')).toBe('name asc');
     expect(lastQuery('$skip')).toBe('10');
     await page.getByRole('searchbox').fill('paint');
-    await isAt('/task?sort=name&search=paint');
+    await isAt('/task?search=paint&sort=name');
     await expect.poll(() => lastQuery('$filter')).toContain("contains(name,'paint')");
+  });
+
+  it('keeps a filter in the address, also after Back', async () => {
+    const filter = page.getByLabelText('Status');
+    await open('/task');
+    await filter.selectOptions('Closed');
+    await expect.poll(() => lastQuery('$filter')).toBe('status eq 1');
+    await row('Task 10').getByRole('link').click();
+    await isAt('/task/t10');
+    window.history.back();
+    await expect.element(filter).toHaveValue('1');
+    await filter.selectOptions('All');
+    await isAt('/task');
+  });
+
+  it('begins with the filter of a link', async () => {
+    const filters = { Status: { operator: 'equals', value: 1 } };
+    await open(`/task?filters=${encodeURIComponent(JSON.stringify(filters))}`);
+    await expect
+      .poll(() => server.lists('Tasks').map((query) => query.get('$filter')))
+      .toContain('status eq 1');
+  });
+
+  it('is shown without filters when the address has some that cannot be read', async () => {
+    await open('/task?filters={Status');
+    await expect.element(row('Task 10')).toBeVisible();
+    await isAt('/task');
+  });
+
+  it('is shown from the beginning by the menu, and as it was by Back', async () => {
+    const search = page.getByRole('searchbox');
+    await open('/task');
+    await search.fill('Task 1');
+    await isAt('/task?search=Task+1');
+    await page.getByRole('link', { name: /^Tasks/ }).click();
+    await expect.element(search).toHaveValue('');
+    await isAt('/task');
+    window.history.back();
+    await expect.element(search).toHaveValue('Task 1');
   });
 
   it('asks before it deletes, and says what could not be deleted', async () => {
@@ -106,6 +145,7 @@ describe('a record', () => {
     await button('Save').click();
     await expect.element(page.getByText('Fill in this field')).toBeVisible();
     expect(server.sent('PATCH')).toHaveLength(0);
+    await expect.element(textbox('Name')).toHaveFocus();
     await textbox('Name').fill('Painting');
     await page.getByLabelText('Done').click();
     await page.getByLabelText('Status').selectOptions('Closed');
@@ -156,8 +196,13 @@ describe('a record', () => {
     await isAt('/task/t10');
     await expect.element(textbox('Notes')).toHaveValue('Blue');
     window.history.back();
+    await expect.element(question).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(question).not.toBeInTheDocument();
+    await isAt('/task/t10');
+    window.history.back();
     await question.getByRole('button', { name: /^Save/ }).click();
-    await isAt('/task?sort=hours+desc');
+    await isAt('/task');
     expect(server.sent('PATCH')[0].body).toEqual({ notes: 'Blue' });
   });
 
@@ -166,7 +211,7 @@ describe('a record', () => {
     await textbox('Notes').fill('Blue');
     await button('Delete').first().click();
     await question.getByRole('button', { name: 'Delete' }).click();
-    await isAt('/task?sort=hours+desc');
+    await isAt('/task');
     expect(server.sent('DELETE')).toHaveLength(1);
     await expect.element(question).not.toBeInTheDocument();
   });
@@ -176,6 +221,7 @@ describe('a record', () => {
     await button('Finish').click();
     await expect.element(status).toHaveTextContent('Saved');
     expect(server.sent('PATCH')[0].body).toEqual({ status: 1 });
+    await expect.element(button('Finish')).not.toBeInTheDocument();
   });
 
   it('has the commands of the app', async () => {

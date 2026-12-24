@@ -6,6 +6,8 @@ type Guard = (attempt: NavigationAttempt) => boolean;
 export interface BrowserNavigation extends Navigation {
   /** The page that is shown, below `base`, e.g. `/task/42?tab=More`. */
   getAddress: () => string;
+  /** Where in the history the page is. Another number for every visit, but not after `setParam`. */
+  getPlace: () => number;
   /** Tells when another page is to be shown. The browser's Back is only noticed meanwhile. */
   subscribe: (listener: () => void) => () => void;
 }
@@ -106,6 +108,7 @@ export function makeBrowserNavigation(base = ''): BrowserNavigation {
       };
     },
     getAddress: () => address.slice(base.length),
+    getPlace: () => place,
     subscribe: (listener) => {
       if (listeners.size === 0) window.addEventListener('popstate', onPop);
       listeners.add(listener);
@@ -122,3 +125,7 @@ export function usePath({ subscribe, getAddress }: BrowserNavigation): string[] 
   const [path] = useSyncExternalStore(subscribe, getAddress).split('?');
   return path.split('/').filter(Boolean).map(decodeURIComponent);
 }
+
+/** As the `key` of a page it makes a link to the page that is open begin all over. */
+export const usePlace = ({ subscribe, getPlace }: BrowserNavigation): number =>
+  useSyncExternalStore(subscribe, getPlace);

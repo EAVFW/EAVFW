@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { builtInFunctions } from './expressions/functions';
+import { lazyFunctions } from './expressions/functions/logic';
 import * as core from './index';
 
 const read = (file: string) => readFileSync(join(__dirname, '..', file), 'utf8');
@@ -24,4 +26,13 @@ describe('what an app can import', () => {
   it('is named one by one', () => {
     expect(read('src/index.ts')).not.toMatch(/^export \*/m);
   });
+});
+
+it('has every function of an expression in the guide', () => {
+  const guide = read('../../examples/own-ui/README.md');
+  const [, section] = guide.split('### Expressions\n');
+  const rows = section.split('\n## ')[0].match(/^\| .*$/gm) ?? [];
+  const names = rows.flatMap((row) => [...row.matchAll(/`(\w+)`/g)].map(([, name]) => name));
+  const known = Object.keys({ ...builtInFunctions, ...lazyFunctions });
+  expect(names.sort()).toEqual(known.sort());
 });

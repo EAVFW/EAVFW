@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   CommandScope,
   CurrentRecordContext,
@@ -29,6 +29,7 @@ export function TaskForm({ recordId }: { recordId?: string }) {
   const unsaved = useUnsavedChanges({ ...form, save: () => saveAndGo(null) });
   const deletion = useDelete('task', recordId ? [recordId] : []);
   useSavedMessage(form);
+  const fields = useFocusOnError(form);
   const isUnchanged = recordId !== undefined && !form.isDirty;
   const { save: saveLabel, delete: deleteLabel } = texts.commands;
   const scope = useCommandScope({
@@ -56,17 +57,19 @@ export function TaskForm({ recordId }: { recordId?: string }) {
         />
         <UnsavedQuestion unsaved={unsaved} />
         <WhatIsWrong form={form} />
-        {form.tabs.map((tab) => (
-          <fieldset key={tab.key}>
-            <legend>{tab.title}</legend>
-            {tab.columns
-              .flatMap(({ sections }) => sections)
-              .flatMap(({ fields }) => fields)
-              .map((field) => (
-                <TaskField key={field.key} field={field} form={form} />
-              ))}
-          </fieldset>
-        ))}
+        <div ref={fields}>
+          {form.tabs.map((tab) => (
+            <fieldset key={tab.key}>
+              <legend>{tab.title}</legend>
+              {tab.columns
+                .flatMap(({ sections }) => sections)
+                .flatMap((section) => section.fields)
+                .map((field) => (
+                  <TaskField key={field.key} field={field} form={form} />
+                ))}
+            </fieldset>
+          ))}
+        </div>
       </CommandScope>
     </CurrentRecordContext.Provider>
   );
@@ -80,6 +83,16 @@ function useSavedMessage({ outcome, isDirty }: RecordFormState): void {
     if (isDirty) close('saved');
     else if (outcome === 'saved') show({ key: 'saved', intent: 'success', title: texts.saved });
   }, [outcome, isDirty, show, close, texts]);
+}
+
+/** Goes to the first field that is wrong when a save has failed. */
+function useFocusOnError({ outcome, isSaving }: RecordFormState) {
+  const fields = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (outcome !== 'failed' || isSaving) return;
+    fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [outcome, isSaving]);
+  return fields;
 }
 
 /** Errors at a field are drawn there. These are the rest. */

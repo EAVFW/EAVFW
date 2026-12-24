@@ -10,6 +10,7 @@ Read `README.md` first: it says which function and which file belong to each tas
    them.
 5. Say it when the server has to change. A change of the manifest in the app does not reach it.
 
-Try this before you are done: search and press Back, save with a required field empty, save when the
+Try this before you are done: search and press Back, filter by a lookup and see that the right records
+are there, save with a required field empty, save when the
 server says no, leave with unsaved changes by a link and by Back, delete, and sign in as a user
 without the role.
