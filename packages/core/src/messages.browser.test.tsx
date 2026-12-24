@@ -28,7 +28,7 @@ const openWith = (useAction: () => () => unknown, extra: () => ReactNode = () =>
       commands: {
         act: function Act() {
           useCommand({ key: 'act', label: 'Act', onRun: useAction() });
-          return extra();
+          return <>{extra()}</>;
         },
       },
     },

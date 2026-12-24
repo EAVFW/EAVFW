@@ -38,9 +38,13 @@ function Menu() {
 /** What `useMessages` has been told, here or by the code of core. */
 function Messages() {
   const { messages, close } = useMessages();
-  return messages.map(({ key, title, text }) => (
-    <p key={key} role="status">
-      {title} {text} <button onClick={() => close(key)}>Close</button>
-    </p>
-  ));
+  return (
+    <>
+      {messages.map(({ key, title, text }) => (
+        <p key={key} role="status">
+          {title} {text} <button onClick={() => close(key)}>Close</button>
+        </p>
+      ))}
+    </>
+  );
 }

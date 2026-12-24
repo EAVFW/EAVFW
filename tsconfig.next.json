@@ -13,7 +13,12 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node", "vitest/globals"]
+    "types": ["node", "vitest/globals"],
+    // Apps with older types for React cannot use a component that returns a list or undefined.
+    "paths": {
+      "react": ["./node_modules/@types/react/ts5.0/index.d.ts"],
+      "react/jsx-runtime": ["./node_modules/@types/react/ts5.0/jsx-runtime.d.ts"]
+    }
   },
   "include": [
     "packages/core/**/*",

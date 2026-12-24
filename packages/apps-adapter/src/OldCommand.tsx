@@ -18,16 +18,17 @@ export const OldCommand = (props: RegisteredCommandProps) => (
 /** Calls the function in the middle of a render, because it may use hooks. */
 function RibbonButton({ name, settings }: RegisteredCommandProps) {
   const drawn = RibbonButtons[name]({ ...settings, key: name });
-  if (!Array.isArray(drawn)) return isWorkflow(drawn) ? <OldWorkflow {...drawn.props} /> : drawn;
+  if (isWorkflow(drawn)) return <OldWorkflow {...drawn.props} />;
+  if (!Array.isArray(drawn)) return <>{drawn}</>;
   const [first, ...contexts] = drawn as [
     ReactNode | ComponentType<object>,
     ...ComponentType<PropsWithChildren>[],
   ];
   const First = typeof first === 'function' ? first : null;
   const element = First ? <First {...settings} /> : (first as ReactNode);
-  return contexts.reduceRight<ReactNode>(
+  return contexts.reduceRight(
     (children, Context, index) => <Context key={index}>{children}</Context>,
-    element,
+    <>{element}</>,
   );
 }
 

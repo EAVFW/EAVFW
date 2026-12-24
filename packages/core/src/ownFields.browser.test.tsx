@@ -68,18 +68,24 @@ function About({ field, form }: PartProps) {
 
 function Meals({ field, form }: PartProps) {
   const { chosen, choose } = useChoices(field, form);
-  return field.options.map(({ value, label }) => (
-    <label key={value}>
-      <input
-        type="checkbox"
-        checked={chosen.includes(value)}
-        onChange={({ target }) =>
-          choose(target.checked ? [...chosen, value] : chosen.filter((other) => other !== value))
-        }
-      />
-      {label}
-    </label>
-  ));
+  return (
+    <>
+      {field.options.map(({ value, label }) => (
+        <label key={value}>
+          <input
+            type="checkbox"
+            checked={chosen.includes(value)}
+            onChange={({ target }) =>
+              choose(
+                target.checked ? [...chosen, value] : chosen.filter((other) => other !== value),
+              )
+            }
+          />
+          {label}
+        </label>
+      ))}
+    </>
+  );
 }
 
 function MyTrip({ about: name }: { about: string }) {

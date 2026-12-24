@@ -102,11 +102,15 @@ Leave `kit` out and use the hooks. They have the roles, the rules, the checks an
 function MyTasks() {
   const { records } = useRecordList({ entityName: 'task' });
   const { recordUrl } = useNavigation();
-  return records.map(({ id, name }) => (
-    <a key={id} href={recordUrl('task', id)}>
-      {name}
-    </a>
-  ));
+  return (
+    <>
+      {records.map(({ id, name }) => (
+        <a key={id} href={recordUrl('task', id)}>
+          {name}
+        </a>
+      ))}
+    </>
+  );
 }
 ```
 

@@ -46,5 +46,11 @@ export interface PartsProps extends Pick<FieldControlProps<unknown>, 'field' | '
 
 export function Parts({ field, state, part }: PartsProps) {
   const own = usePartState(state, part);
-  return field.parts?.map((one) => <RecordField key={one.key} field={one} state={own} />);
+  return (
+    <>
+      {field.parts?.map((one) => (
+        <RecordField key={one.key} field={one} state={own} />
+      ))}
+    </>
+  );
 }
