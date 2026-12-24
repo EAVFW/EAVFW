@@ -32,10 +32,10 @@ export function Frame(props: FrameProps) {
               className={cn(
                 'relative h-full overflow-y-auto',
                 props.contentFillsHeight ? 'flex flex-col gap-4' : 'space-y-5',
-                // A section with a size of its own can be as high as the page.
-                '[&:has([data-sized])]:flex [&:has([data-sized])]:flex-col',
-                '[&:has([data-sized])>*:last-child]:flex [&:has([data-sized])>*:last-child]:grow [&:has([data-sized])>*:last-child]:flex-col',
-                '[&:has([data-sized])>[role=tabpanel]>*]:grow',
+                // A section with a height of its own can be as high as the page.
+                '[&:has([data-has-height])]:flex [&:has([data-has-height])]:flex-col',
+                '[&:has([data-has-height])>*:last-child]:flex [&:has([data-has-height])>*:last-child]:grow [&:has([data-has-height])>*:last-child]:flex-col',
+                '[&:has([data-has-height])>[role=tabpanel]>*]:grow',
                 inset,
                 isNarrow ? 'py-3' : 'py-5',
               )}
