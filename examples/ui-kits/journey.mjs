@@ -87,7 +87,7 @@ async function addRelated() {
   await related.first().click();
   await page.waitForURL(/securityrolepermission\/new/);
   await field('Name').or(field('Navn')).fill(`${name} link`);
-  check('the parent is filled in', (await textOf(lookup('Permission'))).includes(name));
+  check('the parent is filled in', await showsText(lookup('Permission'), name));
   await button(words.save).click();
   await page.getByText('Udfyld feltet').first().waitFor();
   await shot('required');
@@ -95,13 +95,19 @@ async function addRelated() {
   const option = page.getByRole('option').first();
   const chosen = (await option.innerText()).trim();
   await option.click();
-  check('the lookup shows the choice', (await textOf(lookup('Security Role'))).includes(chosen));
+  check('the lookup shows the choice', await showsText(lookup('Security Role'), chosen));
   await button(words.save).click();
   await page.waitForURL(/securityrolepermission\/[\da-f-]{36}/);
 }
 
-const textOf = async (control) =>
-  (await control.inputValue().catch(() => '')) || (await control.innerText());
+/** Waits for the text, which may have to be fetched first. */
+async function showsText(control, text) {
+  const isShown = ([element, wanted]) => (element.value || element.innerText).includes(wanted);
+  return page.waitForFunction(isShown, [await control.elementHandle(), text]).then(
+    () => true,
+    () => false,
+  );
+}
 
 async function filterAndNarrow() {
   await page.goto(`${base}/permission/`);
