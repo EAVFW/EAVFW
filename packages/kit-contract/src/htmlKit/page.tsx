@@ -24,18 +24,15 @@ export function PageHeader({ title, subtitle, isTitleHidden, children }: PageHea
   );
 }
 
-const tabName = (tab: TabItem) => [tab.title, tab.errorHint, tab.disabledHint].filter(Boolean);
+const tabName = (tab: TabItem) => [tab.title, tab.errorHint].filter(Boolean);
 
 export function Tabs({ idBase, label, items, selectedKey, onSelect }: TabsProps) {
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!step) return;
-    const open = items.filter((tab) => !tab.disabledHint);
-    const index = open.findIndex((tab) => tab.key === selectedKey);
-    const next = open[(index + step + open.length) % open.length];
-    if (!next) return;
-    onSelect(next.key);
-    document.getElementById(`${idBase}-tab-${next.key}`)?.focus();
+    const tabs = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=tab]')];
+    const index = tabs.findIndex((tab) => tab === document.activeElement);
+    tabs[(index + step + tabs.length) % tabs.length]?.focus();
   };
   return (
     <div role="tablist" aria-label={label} onKeyDown={onKeyDown}>
@@ -48,6 +45,7 @@ export function Tabs({ idBase, label, items, selectedKey, onSelect }: TabsProps)
           aria-selected={tab.key === selectedKey}
           aria-controls={tab.key === selectedKey ? `${idBase}-panel` : undefined}
           aria-disabled={tab.disabledHint !== null}
+          title={tab.disabledHint ?? undefined}
           tabIndex={tab.key === selectedKey ? 0 : -1}
           onClick={() => !tab.disabledHint && onSelect(tab.key)}
         >

@@ -1,18 +1,7 @@
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-import {
-  button,
-  click,
-  expectFound,
-  expectVisible,
-  isDisabled,
-  isDrawn,
-  press,
-  region,
-  said,
-  top,
-} from './queries';
+import { button, click, expectFound, expectVisible, isDrawn, region, said, top } from './queries';
 import type { Check } from './stage';
 
 const box = (element: Element) => element.getBoundingClientRect();
@@ -74,8 +63,9 @@ export const tabs: Check[] = [
       expect(document.activeElement, 'the arrow key does not move to the next tab').toBe(
         tab('Udlån').element(),
       );
-      if (callsTo('onSelect').length === 0) await userEvent.keyboard('{Enter}');
-      expect(callsTo('onSelect'), 'the keyboard does not select a tab').toEqual([['Udlån']]);
+      expect(callsTo('onSelect'), 'a tab opens before Enter').toEqual([]);
+      await userEvent.keyboard('{Enter}');
+      expect(callsTo('onSelect'), 'Enter does not open the tab').toEqual([['Udlån']]);
     },
   },
   {
@@ -86,15 +76,18 @@ export const tabs: Check[] = [
         'Har fejl',
       );
       const locked = tab('Udlån').element();
-      expect(isDisabled(locked), 'a locked tab does not say that it is disabled').toBe(true);
-      await userEvent.hover(locked);
       await expect
-        .poll(() => said(locked) + said(document.querySelector('[role=tooltip]') ?? locked), {
-          message: 'a locked tab does not say why',
-        })
-        .toContain('Kan åbnes, når posten er gemt');
-      press(tab('Udlån'));
-      expect(callsTo('onSelect'), 'a locked tab opens').toEqual([]);
+        .element(locked, { message: 'a locked tab does not say that it is disabled' })
+        .toHaveAttribute('aria-disabled', 'true');
+      await expect
+        .element(locked, { message: 'a locked tab does not say why' })
+        .toHaveAccessibleDescription('Kan åbnes, når posten er gemt');
+      await userEvent.keyboard('{Tab}{ArrowRight}');
+      expect(document.activeElement, 'a locked tab cannot be reached').toBe(locked);
+      await userEvent.keyboard('{Enter} ');
+      expect(callsTo('onSelect'), 'a locked tab opens from the keyboard').toEqual([]);
+      await userEvent.click(locked, { force: true });
+      expect(callsTo('onSelect'), 'a locked tab opens on a click').toEqual([]);
     },
   },
   {

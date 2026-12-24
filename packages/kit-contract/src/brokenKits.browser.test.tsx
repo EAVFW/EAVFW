@@ -159,6 +159,18 @@ function OpenTabs(props: TabsProps) {
   );
 }
 
+function EagerTabs(props: TabsProps) {
+  const open = ({ id }: Element) => {
+    const tab = props.items.find(({ key }) => id === `${props.idBase}-tab-${key}`);
+    if (tab && tab.key !== props.selectedKey) props.onSelect(tab.key);
+  };
+  return (
+    <div onFocus={(event) => open(event.target)}>
+      <sound.Tabs {...props} />
+    </div>
+  );
+}
+
 function LooseErrorField({ errors, ...props }: FieldProps<string>) {
   return (
     <>
@@ -349,6 +361,13 @@ const FAULTS: Fault[] = [
     Broken: OpenTabs,
     check: 'tells of errors and does not open a locked tab',
     complaint: /a locked tab does not say that it is disabled/,
+  },
+  {
+    fault: 'a tab that opens when it gets focus',
+    part: 'Tabs',
+    Broken: EagerTabs,
+    check: 'moves with the arrow keys',
+    complaint: /a tab opens before Enter/,
   },
   {
     fault: 'an error that does not belong to its field',

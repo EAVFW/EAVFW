@@ -40,6 +40,15 @@ const useStyles = makeStyles({
   },
   tabs: { flexWrap: 'wrap' },
   tab: { maxWidth: '100%', overflowWrap: 'anywhere' },
+  /** Looks disabled, but can be reached to hear why. */
+  lockedTab: {
+    cursor: 'not-allowed',
+    '& .fui-Tab__content': { color: tokens.colorNeutralForegroundDisabled },
+    ':hover .fui-Tab__content': { color: tokens.colorNeutralForegroundDisabled },
+    ':active .fui-Tab__content': { color: tokens.colorNeutralForegroundDisabled },
+    ':hover::before': { backgroundColor: tokens.colorTransparentStroke },
+    ':active::before': { backgroundColor: tokens.colorTransparentStroke },
+  },
   errorIcon: { color: tokens.colorPaletteRedForeground3 },
 
   columnsRoom: {
@@ -105,23 +114,26 @@ export function PageHeader({ title, subtitle, isTitleHidden, children }: PageHea
 
 export function Tabs({ idBase, label, items, selectedKey, onSelect }: TabsProps) {
   const styles = useStyles();
+  const select = (key: unknown) => {
+    const tab = items.find((item) => item.key === key);
+    if (tab && tab.key !== selectedKey && tab.disabledHint === null) onSelect(tab.key);
+  };
   return (
     <TabList
       aria-label={label}
       selectedValue={selectedKey}
-      selectTabOnFocus
       className={styles.tabs}
-      onTabSelect={(_, data) => data.value !== selectedKey && onSelect(String(data.value))}
+      onTabSelect={(_, { value }) => select(value)}
     >
       {items.map((tab) => (
         <Tab
           key={tab.key}
           id={`${idBase}-tab-${tab.key}`}
           value={tab.key}
-          disabled={tab.disabledHint !== null}
+          aria-disabled={tab.disabledHint !== null}
           title={tab.disabledHint ?? undefined}
           aria-controls={tab.key === selectedKey ? `${idBase}-panel` : undefined}
-          className={styles.tab}
+          className={mergeClasses(styles.tab, tab.disabledHint !== null && styles.lockedTab)}
           icon={tab.errorHint ? <TabError hint={tab.errorHint} /> : undefined}
         >
           {tab.title}
