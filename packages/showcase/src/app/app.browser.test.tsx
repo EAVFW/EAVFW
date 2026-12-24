@@ -1,3 +1,4 @@
+import type { ManifestDefinition } from '@eavfw/manifest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -14,6 +15,17 @@ const WORDS = {
   shadcn: { create: 'Opret', save: 'Gem' },
 };
 
+const { Branch } = sampleManifest.entities;
+
+/** The branches have an area of their own. */
+const twoAreaManifest = {
+  ...sampleManifest,
+  entities: {
+    ...sampleManifest.entities,
+    Branch: { ...Branch, sitemap: { app: 'Library', area: 'Kontor', group: 'Huse', order: 20 } },
+  },
+} as unknown as ManifestDefinition;
+
 beforeEach(() => {
   vi.stubGlobal('fetch', new MemoryServer(sampleManifest, makeSampleTables()).fetch);
 });
@@ -28,7 +40,7 @@ const isAt = (address: string) => expect.poll(() => window.location.hash).toBe(a
 describe.each(['fluent', 'shadcn'] as const)('a whole app in %s', (key) => {
   const words = WORDS[key];
 
-  async function open(address: string): Promise<void> {
+  async function open(address: string, manifest = sampleManifest): Promise<void> {
     const entry = KITS.find((kit) => kit.key === key);
     if (!entry) throw new Error(`No kit named ${key}`);
     const loaded = await entry.load();
@@ -38,7 +50,7 @@ describe.each(['fluent', 'shadcn'] as const)('a whole app in %s', (key) => {
         loaded={loaded}
         preset={entry.preset}
         theme="light"
-        manifest={sampleManifest}
+        manifest={manifest}
         appName="Library"
         logo={null}
       />,
@@ -56,6 +68,22 @@ describe.each(['fluent', 'shadcn'] as const)('a whole app in %s', (key) => {
     window.history.back();
     await isAt('#/book');
     await expect.element(link('Fyret bind 2')).toBeVisible();
+  });
+
+  it('stays in the chosen area, and follows a page to its own', async () => {
+    await open('#/?area=Kontor', twoAreaManifest);
+    await link('Afdelinger').click();
+    await isAt('#/branch');
+    await expect.element(link('Afdelinger')).toHaveAttribute('aria-current', 'page');
+    await expect.element(link('Bøger')).not.toBeInTheDocument();
+    await link('Biblioteket').click();
+    await isAt('#/');
+    await expect.element(link('Afdelinger')).toBeVisible();
+    await expect.element(link('Bøger')).not.toBeInTheDocument();
+
+    window.location.hash = '#/book';
+    await expect.element(link('Bøger')).toBeVisible();
+    await expect.element(link('Afdelinger')).not.toBeInTheDocument();
   });
 
   it('saves a new record and opens it', async () => {
