@@ -6,7 +6,9 @@ import { useEav } from '../EavProvider';
 import { buildCommands, buildSaveCommand } from '../model/commands';
 import { getFields } from '../model/formModel';
 import { readAddressValues } from '../model/startValues';
+import type { TabModel } from '../model/types';
 import type { PendingMessage } from '../session';
+import type { Texts } from '../texts';
 import { usePendingMessage } from '../usePendingMessage';
 import { usePageContent } from '../useSession';
 import { FormContent } from './FormContent';
@@ -76,7 +78,12 @@ function RecordPage(props: RecordFormProps) {
     ),
     messages: (
       <>
-        <SaveMessages state={state} pending={pending} onDismissPending={dismissPending} />
+        <SaveMessages
+          state={state}
+          tab={tabs.selected}
+          pending={pending}
+          onDismissPending={dismissPending}
+        />
         <GapMessage entityName={name} part="forms" name={form.name} />
       </>
     ),
@@ -118,11 +125,13 @@ function useSaveAndGo(state: RecordFormState, isNew: boolean) {
 
 interface SaveMessagesProps {
   state: RecordFormState;
+  /** The one that is shown. */
+  tab: TabModel | null;
   pending: PendingMessage | null;
   onDismissPending: () => void;
 }
 
-function SaveMessages({ state, pending, onDismissPending }: SaveMessagesProps) {
+function SaveMessages({ state, tab, pending, onDismissPending }: SaveMessagesProps) {
   const { kit, texts } = useEav();
   const { errors, outcome, isDirty, loadError, record } = state;
   const closeOutcome = { label: texts.close, onClose: state.dismissOutcome };
@@ -135,7 +144,7 @@ function SaveMessages({ state, pending, onDismissPending }: SaveMessagesProps) {
       )}
       {outcome === 'failed' && (
         <kit.Message intent="error" title={texts.notSaved} close={closeOutcome}>
-          {[...errors.general, ...getHiddenErrors(state)].join(' ')}
+          {[...errors.general, ...getUnseenErrors(state, tab, texts)].join(' ')}
         </kit.Message>
       )}
       {outcome === 'saved' && (
@@ -152,10 +161,21 @@ function SaveMessages({ state, pending, onDismissPending }: SaveMessagesProps) {
   );
 }
 
-/** The server may complain about a field that is not on the form. */
-function getHiddenErrors({ errors, openTabs }: RecordFormState): string[] {
-  const shown = getFields(openTabs).map((field) => field.logicalName);
-  return Object.entries(errors.fields)
-    .filter(([name]) => !shown.includes(name))
-    .flatMap(([name, texts]) => texts.map((text) => `${name}: ${text}`));
+/** What is wrong with fields that are on another tab, or not on the form at all. */
+function getUnseenErrors(
+  { errors, openTabs }: RecordFormState,
+  tab: TabModel | null,
+  texts: Texts,
+) {
+  return Object.entries(errors.fields).flatMap(([name, messages]) => {
+    const places = openTabs.flatMap((place) =>
+      getFields([place])
+        .filter((field) => field.logicalName === name)
+        .map((field) => ({ field, place })),
+    );
+    if (places.some(({ place }) => place === tab)) return [];
+    if (places.length === 0) return messages.map((message) => `${name}: ${message}`);
+    const [{ field, place }] = places;
+    return messages.map((message) => texts.errorInTab(field.label, place.title, message));
+  });
 }

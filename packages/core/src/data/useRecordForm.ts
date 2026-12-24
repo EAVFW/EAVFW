@@ -17,6 +17,7 @@ import {
 import { omit } from './omit';
 import { saveRecord } from './saveRecord';
 import type { SaveErrors, SaveResult, Values } from './saveRecord';
+import { useOpenTabs } from './useOpenTabs';
 import { useRecord } from './useRecord';
 
 const NO_ERRORS: SaveErrors = { fields: {}, general: [] };
@@ -67,10 +68,7 @@ export function useRecordForm(options: RecordFormOptions) {
     [initial, edits.changes],
   );
 
-  const tabs = form.tabs.filter((tab) => !isNew || tab.visibleOnCreate);
-  /** The user stays on the first tab until the record is saved the first time. */
-  const areTabsLocked = isNew && !isDraft;
-  const openTabs = areTabsLocked ? tabs.slice(0, 1) : tabs;
+  const { tabs, openTabs, isTabLocked, openTabsWithErrors } = useOpenTabs(form, isNew, isDraft);
 
   const forgetError = ({ logicalName }: FieldModel) => {
     setOutcome((old) => (old === 'saved' ? null : old));
@@ -101,7 +99,10 @@ export function useRecordForm(options: RecordFormOptions) {
       });
       setErrors(result.ok ? NO_ERRORS : result.errors);
       setOutcome(result.ok ? 'saved' : 'failed');
-      if (!result.ok) return result;
+      if (!result.ok) {
+        openTabsWithErrors(result.errors.fields);
+        return result;
+      }
       if (recordId) await reload();
       else setCreated({ id: result.id, values });
       setEdits((now) => dropSaved(now, saved));
@@ -117,7 +118,7 @@ export function useRecordForm(options: RecordFormOptions) {
     form,
     tabs,
     openTabs,
-    areTabsLocked,
+    isTabLocked,
     record,
     values,
     /** Numbers as typed. */
