@@ -1,4 +1,5 @@
 import type { ExpressionFunction, ExpressionFunctions } from '../types';
+import { toNumberFrom, toWholeNumber } from './numbers';
 
 export const mathFunctions: ExpressionFunctions = {
   add: ofTwo((a, b) => a + b),
@@ -12,6 +13,13 @@ export const mathFunctions: ExpressionFunctions = {
   mod: ofTwo((a, b) => {
     if (b === 0) throw new Error('Division by zero');
     return a % b;
+  }),
+  int: ([value]) => toWholeNumber(value),
+  float: ([value]) => toNumberFrom(value),
+  /** A whole number from the first up to, but not, the second. */
+  rand: ofTwo((from, to) => {
+    if (to <= from) throw new Error('No number between these');
+    return from + Math.floor(Math.random() * (to - from));
   }),
   max: (args) => Math.max(...toNumbers(args)),
   min: (args) => Math.min(...toNumbers(args)),
