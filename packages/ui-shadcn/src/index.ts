@@ -6,16 +6,16 @@ import { CommandBar } from './CommandBar';
 import { DateField } from './DateField';
 import { Dialog } from './Dialog';
 import { Button, Loading, Message, Progress } from './feedback';
-import * as fields from './fields';
+import { BooleanField, ChoiceField, MultilineField, NumberField, TextField } from './fields';
 import { FieldFrame } from './FieldShell';
 import { FileField } from './FileField';
 import { Frame } from './Frame';
 import { HtmlContent } from './HtmlContent';
 import { iconNames } from './icons';
-import * as listTools from './listTools';
+import { Pager, Picker, Search } from './listTools';
 import { LookupField } from './LookupField';
 import { Navigation } from './Navigation';
-import * as page from './page';
+import { Columns, PageHeader, Section, Stack, Tabs } from './page';
 import { Steps } from './Steps';
 import { Table } from './Table';
 import { Tiles } from './Tiles';
@@ -34,7 +34,11 @@ export const shadcnKit: UiKit = {
   TopBar,
   Navigation,
   CommandBar,
-  ...page,
+  PageHeader,
+  Tabs,
+  Columns,
+  Section,
+  Stack,
   Steps,
   Tiles,
   HtmlContent,
@@ -42,12 +46,18 @@ export const shadcnKit: UiKit = {
   Toasts,
   Progress,
   Loading,
-  Button,
   Dialog,
-  ...listTools,
+  Button,
+  Picker,
+  Search,
   Table,
+  Pager,
   Cards,
-  ...fields,
+  TextField,
+  MultilineField,
+  NumberField,
+  BooleanField,
+  ChoiceField,
   DateField,
   LookupField,
   ChoicesField,
