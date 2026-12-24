@@ -7,12 +7,16 @@ const PATIENCE = { timeout: 2000 };
 
 export const button = (name: string) => page.getByRole('button', { name, exact: true });
 
+/**
+ * Clicks what is there. The click itself has no limit but the test's: it goes through the test
+ * runner, which is busy with other files too, so its time says nothing about the kit.
+ */
 export async function click(
   target: Locator,
   options: { modifiers?: Array<'Shift' | 'Control'> } = {},
 ) {
   await expect.element(target, { ...PATIENCE }).toBeInTheDocument();
-  await target.click({ ...PATIENCE, ...options });
+  await target.click(options);
 }
 
 export function region(name: KitRegion): HTMLElement {
@@ -26,6 +30,10 @@ export function isDrawn(element: Element): boolean {
   const { width, height } = element.getBoundingClientRect();
   return width > 1 && height > 1 && getComputedStyle(element).visibility === 'visible';
 }
+
+/** Waits for what is expected of the element, but not until the whole test runs out of time. */
+export const expectElement = (target: Locator | HTMLElement | SVGElement, message: string) =>
+  expect.element(target, { ...PATIENCE, message });
 
 /** Waits for the element. A missing one gives this message and not the locator's. */
 export const expectFound = (target: Locator, message: string) =>

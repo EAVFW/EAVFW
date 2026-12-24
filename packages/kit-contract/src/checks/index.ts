@@ -8,6 +8,7 @@ import * as feedback from './feedback';
 import * as fields from './fields';
 import { frame, navigation, topBar } from './frame';
 import { pager, picker, search } from './lists';
+import { lookupField } from './lookup';
 import { columns, pageHeader, section, stack, tabs } from './page';
 import { expectAccessible, NARROW } from './stage';
 import type { Check } from './stage';
@@ -38,7 +39,7 @@ const behaviour: Record<KitPart, Check[]> = {
   BooleanField: fields.booleanField,
   ChoiceField: fields.choiceField,
   DateField: fields.dateField,
-  LookupField: fields.lookupField,
+  LookupField: lookupField,
 };
 
 /** Every fixture can be drawn, is accessible and makes the page no wider. */

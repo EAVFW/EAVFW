@@ -2,7 +2,16 @@ import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { Locator } from 'vitest/browser';
 
-import { button, click, expectVisible, isDisabled, isDrawn, press, said } from './queries';
+import {
+  button,
+  click,
+  expectElement,
+  expectVisible,
+  isDisabled,
+  isDrawn,
+  press,
+  said,
+} from './queries';
 import type { Check } from './stage';
 
 const LIVE = '[role=alert], [role=status], [aria-live=polite], [aria-live=assertive]';
@@ -48,11 +57,10 @@ export const progress: Check[] = [
     name: 'is a named progress bar only while active',
     run: async ({ show }) => {
       await show('I gang');
-      await expect
-        .element(page.getByRole('progressbar', { name: 'Henter' }), {
-          message: 'the progress bar has no name or region',
-        })
-        .toHaveAttribute('data-region', 'progress');
+      await expectElement(
+        page.getByRole('progressbar', { name: 'Henter' }),
+        'the progress bar has no name or region',
+      ).toHaveAttribute('data-region', 'progress');
       await show('Ikke i gang');
       expect(
         page.getByRole('progressbar').elements(),
@@ -92,16 +100,15 @@ export const dialog: Check[] = [
         .toBe(true);
       await userEvent.keyboard('{Escape}');
       expect(callsTo('onClose'), 'Escape does not close the dialog once').toHaveLength(1);
-      await expect
-        .element(alert(), { message: 'the dialog stays after Escape' })
-        .not.toBeInTheDocument();
+      await expectElement(alert(), 'the dialog stays after Escape').not.toBeInTheDocument();
 
       await click(button('Åbn dialogen'));
       await expectVisible(alert(), 'the dialog does not open');
       await userEvent.keyboard('{Escape}');
-      await expect
-        .element(alert(), { message: 'the dialog does not close the second time' })
-        .not.toBeInTheDocument();
+      await expectElement(
+        alert(),
+        'the dialog does not close the second time',
+      ).not.toBeInTheDocument();
       await expect
         .poll(() => document.activeElement, { message: 'the dialog does not give focus back' })
         .toBe(button('Åbn dialogen').element());
@@ -274,9 +281,10 @@ export const buttonChecks: Check[] = [
       expect(isDisabled(button('Gem').element()), 'a disabled button does not say so').toBe(true);
       press(button('Gem'));
       await show('I gang');
-      await expect
-        .element(button('Gem'), { message: 'a busy button does not say so' })
-        .toHaveAttribute('aria-busy', 'true');
+      await expectElement(button('Gem'), 'a busy button does not say so').toHaveAttribute(
+        'aria-busy',
+        'true',
+      );
       press(button('Gem'));
       expect(callsTo('onClick'), 'a button that is disabled or busy runs').toEqual([]);
     },

@@ -2,7 +2,16 @@ import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 import { TWELVE } from '../fixtures/commands';
-import { button, click, expectVisible, isDisabled, isDrawn, press, region } from './queries';
+import {
+  button,
+  click,
+  expectElement,
+  expectVisible,
+  isDisabled,
+  isDrawn,
+  press,
+  region,
+} from './queries';
 import type { Check } from './stage';
 
 const OVERFLOW = 'Flere kommandoer';
@@ -61,9 +70,10 @@ export const commandBar: Check[] = [
         })
         .not.toBeNull();
       await userEvent.keyboard('{Escape}');
-      await expect
-        .element(menuItem('Gem og luk'), { message: 'Escape does not close the menu' })
-        .not.toBeInTheDocument();
+      await expectElement(
+        menuItem('Gem og luk'),
+        'Escape does not close the menu',
+      ).not.toBeInTheDocument();
       await expect
         .poll(() => document.activeElement, { message: 'the menu does not give focus back' })
         .toBe(opener.element());
@@ -79,9 +89,10 @@ export const commandBar: Check[] = [
       expect(isDisabled(button('Opret').element()), 'a disabled command does not say so').toBe(
         true,
       );
-      await expect
-        .element(button('Gem'), { message: 'a busy command does not say so' })
-        .toHaveAttribute('aria-busy', 'true');
+      await expectElement(button('Gem'), 'a busy command does not say so').toHaveAttribute(
+        'aria-busy',
+        'true',
+      );
       press(button('Opret'));
       press(button('Gem'));
       expect(callsTo('onRun'), 'a command that is disabled or busy runs').toEqual([]);

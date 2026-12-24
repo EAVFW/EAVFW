@@ -5,11 +5,12 @@ import {
   button,
   choose,
   click,
+  expectElement,
   expectVisible,
   isDisabled,
   isDrawn,
-  press,
   picker as findPicker,
+  press,
 } from './queries';
 import type { Check } from './stage';
 
@@ -99,9 +100,7 @@ export const search: Check[] = [
       const box = page
         .getByRole('searchbox', { name: 'Søg i bøger' })
         .or(page.getByRole('textbox', { name: 'Søg i bøger' }));
-      await expect
-        .element(box, { message: 'the search field does not show its text' })
-        .toHaveValue('havet');
+      await expectElement(box, 'the search field does not show its text').toHaveValue('havet');
       await click(box);
       await userEvent.keyboard('{End}s');
       expect(callsTo('onChange'), 'the search field does not report what is typed').toEqual([

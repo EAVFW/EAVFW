@@ -1,7 +1,17 @@
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-import { button, click, expectFound, expectVisible, isDrawn, region, said, top } from './queries';
+import {
+  button,
+  click,
+  expectElement,
+  expectFound,
+  expectVisible,
+  isDrawn,
+  region,
+  said,
+  top,
+} from './queries';
 import { NARROW } from './stage';
 import type { Check } from './stage';
 
@@ -39,17 +49,20 @@ export const tabs: Check[] = [
       expect(tab('Udlån').element().id, 'a tab does not have the id its panel points to').toBe(
         'faner-tab-Udlån',
       );
-      await expect
-        .element(tab('Generelt'), { message: 'the first tab is not marked as selected' })
-        .toHaveAttribute('aria-selected', 'true');
+      await expectElement(
+        tab('Generelt'),
+        'the first tab is not marked as selected',
+      ).toHaveAttribute('aria-selected', 'true');
       await click(tab('Udlån'));
       expect(callsTo('onSelect'), 'a click on a tab is not reported').toEqual([['Udlån']]);
-      await expect
-        .element(tab('Udlån'), { message: 'the new tab is not marked as selected' })
-        .toHaveAttribute('aria-selected', 'true');
-      await expect
-        .element(tab('Generelt'), { message: 'the old tab is still marked as selected' })
-        .toHaveAttribute('aria-selected', 'false');
+      await expectElement(tab('Udlån'), 'the new tab is not marked as selected').toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await expectElement(
+        tab('Generelt'),
+        'the old tab is still marked as selected',
+      ).toHaveAttribute('aria-selected', 'false');
     },
   },
   {
@@ -77,12 +90,13 @@ export const tabs: Check[] = [
         'Har fejl',
       );
       const locked = tab('Udlån').element();
-      await expect
-        .element(locked, { message: 'a locked tab does not say that it is disabled' })
-        .toHaveAttribute('aria-disabled', 'true');
-      await expect
-        .element(locked, { message: 'a locked tab does not say why' })
-        .toHaveAccessibleDescription('Kan åbnes, når posten er gemt');
+      await expectElement(locked, 'a locked tab does not say that it is disabled').toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+      await expectElement(locked, 'a locked tab does not say why').toHaveAccessibleDescription(
+        'Kan åbnes, når posten er gemt',
+      );
       await userEvent.keyboard('{Tab}{ArrowRight}');
       expect(document.activeElement, 'a locked tab cannot be reached').toBe(locked);
       await userEvent.keyboard('{Enter} ');

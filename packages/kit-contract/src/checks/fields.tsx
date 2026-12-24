@@ -2,7 +2,15 @@ import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { KitPart } from '@eavfw/core/kit';
 
-import { button, choose, click, expectVisible, isDisabled, isDrawn, said } from './queries';
+import {
+  button,
+  choose,
+  click,
+  expectElement,
+  expectVisible,
+  isDisabled,
+  isDrawn,
+} from './queries';
 import type { Check } from './stage';
 
 type FieldPart = Extract<KitPart, `${string}Field`>;
@@ -18,7 +26,7 @@ const LABELS: Record<FieldPart, string> = {
 };
 
 /** The element with the field's id, which is the one that takes focus. */
-function control(): HTMLElement {
+export function control(): HTMLElement {
   const found = document.getElementById('felt');
   if (!found) throw new Error('Nothing has the id of the field');
   return found;
@@ -27,7 +35,7 @@ function control(): HTMLElement {
 const locate = () => page.elementLocator(control());
 
 /** What every field does, whatever it holds. */
-const sharedChecks = (part: FieldPart): Check[] => [
+export const sharedChecks = (part: FieldPart): Check[] => [
   {
     name: 'puts its id and label on what takes focus',
     run: async ({ show }) => {
@@ -37,14 +45,16 @@ const sharedChecks = (part: FieldPart): Check[] => [
         document.activeElement,
         'the element with the id of the field does not take focus',
       ).toBe(control());
-      await expect
-        .element(control(), { message: 'the control does not have the name of the field' })
-        .toHaveAccessibleName(expect.stringContaining(LABELS[part]));
+      await expectElement(
+        control(),
+        'the control does not have the name of the field',
+      ).toHaveAccessibleName(expect.stringContaining(LABELS[part]));
       expect(labelIsDrawn(part), 'the label is not drawn').toBe(true);
       await show('Skjult etiket');
-      await expect
-        .element(control(), { message: 'the control loses its name when the label is hidden' })
-        .toHaveAccessibleName(expect.stringContaining(LABELS[part]));
+      await expectElement(
+        control(),
+        'the control loses its name when the label is hidden',
+      ).toHaveAccessibleName(expect.stringContaining(LABELS[part]));
       expect(labelIsDrawn(part), 'the hidden label is drawn').toBe(false);
     },
   },
@@ -57,14 +67,16 @@ const sharedChecks = (part: FieldPart): Check[] => [
         'a field without errors says that it is invalid',
       ).toBe('false');
       await show('Udfyldt med to fejl');
-      await expect
-        .element(control(), { message: 'a field with errors does not say that it is invalid' })
-        .toHaveAttribute('aria-invalid', 'true');
+      await expectElement(
+        control(),
+        'a field with errors does not say that it is invalid',
+      ).toHaveAttribute('aria-invalid', 'true');
       const text = 'Kontakt biblioteket';
       await expectVisible(page.getByText(text), 'the second error is not shown');
-      await expect
-        .element(control(), { message: 'the error does not belong to the control' })
-        .toHaveAccessibleDescription(expect.stringContaining(text));
+      await expectElement(
+        control(),
+        'the error does not belong to the control',
+      ).toHaveAccessibleDescription(expect.stringContaining(text));
     },
   },
   {
@@ -112,7 +124,7 @@ const typing = (before: string, added: string): Check => ({
   name: 'reports the text as typed, and null when it is empty',
   run: async ({ show, callsTo }) => {
     await show('Udfyldt');
-    await expect.element(control(), { message: 'the text is not shown' }).toHaveValue(before);
+    await expectElement(control(), 'the text is not shown').toHaveValue(before);
     control().focus();
     await userEvent.keyboard(`{Control>}{End}{/Control}${added}`);
     expect(callsTo('onChange').at(-1), 'the text is not reported as typed').toEqual([
@@ -123,7 +135,7 @@ const typing = (before: string, added: string): Check => ({
   },
 });
 
-const placeholder: Check = {
+export const placeholder: Check = {
   name: 'shows its placeholder when empty',
   run: async ({ show }) => {
     await show('Skrivebeskyttet og tom');
@@ -168,13 +180,9 @@ export const booleanField: Check[] = [
     name: 'turns off and on',
     run: async ({ show, callsTo }) => {
       await show('Udfyldt');
-      await expect
-        .element(control(), { message: 'the field is not on when its value is true' })
-        .toBeChecked();
+      await expectElement(control(), 'the field is not on when its value is true').toBeChecked();
       await click(locate());
-      await expect
-        .element(control(), { message: 'a click does not turn it off' })
-        .not.toBeChecked();
+      await expectElement(control(), 'a click does not turn it off').not.toBeChecked();
       control().focus();
       await userEvent.keyboard(' ');
       expect(callsTo('onChange'), 'turning it off and on is not reported').toEqual([
@@ -222,7 +230,7 @@ export const choiceField: Check[] = [
 ];
 
 /** What the control shows, whichever element it is. */
-function shown(): string {
+export function shown(): string {
   const element = control();
   if (element instanceof HTMLSelectElement) return element.selectedOptions[0]?.text ?? '';
   if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
@@ -298,130 +306,3 @@ export const dateField: Check[] = [
     },
   },
 ];
-
-const combobox = () => page.getByRole('combobox', { name: LABELS.LookupField });
-const option = (name: string) => page.getByRole('option', { name });
-
-export const lookupField: Check[] = [
-  ...sharedChecks('LookupField'),
-  placeholder,
-  {
-    name: 'opens, searches and chooses with the mouse',
-    run: async ({ show, callsTo }) => {
-      await show('Tom');
-      await expect
-        .element(combobox(), { message: 'a closed list says that it is open' })
-        .toHaveAttribute('aria-expanded', 'false');
-      await click(combobox());
-      expect(callsTo('onOpenChange'), 'a click does not open the list').toEqual([[true]]);
-      await expectVisible(option('Dorte Friis'), 'the options are not shown');
-      await userEvent.keyboard('cla');
-      expect(callsTo('onSearch').at(-1), 'what is typed is not searched for').toEqual(['cla']);
-      await expect
-        .element(option('Dorte Friis'), { message: 'an option that does not match is still shown' })
-        .not.toBeInTheDocument();
-      await click(option('Clara Winther'));
-      expect(callsTo('onSelect'), 'a click on an option does not choose it').toEqual([
-        [{ id: '3', label: 'Clara Winther' }],
-      ]);
-      await expect
-        .poll(shown, { message: 'the chosen record is not shown' })
-        .toContain('Clara Winther');
-    },
-  },
-  {
-    name: 'opens and chooses with the keyboard',
-    run: async ({ show, callsTo }) => {
-      await show('Tom');
-      control().focus();
-      await userEvent.keyboard('{ArrowDown}');
-      await expectVisible(option('Anna Holm'), 'the arrow key does not open the list');
-      await userEvent.keyboard('dorte');
-      await expect
-        .element(option('Anna Holm'), { message: 'typing does not narrow the options' })
-        .not.toBeInTheDocument();
-      await userEvent.keyboard('{Enter}');
-      expect(callsTo('onSelect'), 'Enter does not choose the option').toEqual([
-        [{ id: '4', label: 'Dorte Friis' }],
-      ]);
-    },
-  },
-  {
-    name: 'closes on Escape without choosing',
-    run: async ({ show, callsTo }) => {
-      await show('Tom');
-      await click(combobox());
-      await expectVisible(option('Anna Holm'), 'the options are not shown');
-      await userEvent.keyboard('{Escape}');
-      expect(callsTo('onOpenChange').at(-1), 'Escape does not close the list').toEqual([false]);
-      expect(callsTo('onSelect'), 'Escape chooses something').toEqual([]);
-    },
-  },
-  {
-    name: 'says when it is left, and keeps the name until something is typed',
-    run: async ({ show, callsTo }) => {
-      await show('Udfyldt');
-      const name = shown();
-      await click(combobox());
-      await expectVisible(option('Anna Holm'), 'the options are not shown');
-      expect(shown(), 'opening the list hides the chosen name').toBe(name);
-      await combobox().fill('');
-      expect(callsTo('onSearch').at(-1), 'an erased name is not reported').toEqual(['']);
-      expect(shown(), 'the name comes back while it is being erased').not.toBe(name);
-      await userEvent.keyboard('{Escape}');
-      expect(callsTo('onLeave'), 'Escape is taken for leaving').toEqual([]);
-      await click(combobox());
-      const { clientWidth, clientHeight } = document.documentElement;
-      await userEvent.click(document.documentElement, {
-        position: { x: clientWidth - 5, y: clientHeight - 5 },
-      });
-      await expect
-        .poll(() => callsTo('onLeave'), { message: 'leaving the field is not reported' })
-        .toEqual([[]]);
-    },
-  },
-  {
-    name: 'clears a choice, also of a record that is not saved',
-    run: async ({ show, callsTo }) => {
-      await show('Ny post, der ikke er gemt');
-      expect(shown(), 'the record that is not saved is not shown').toContain('Erik Juhl');
-      await click(clearButton());
-      expect(callsTo('onSelect'), 'clearing is not reported').toEqual([[null]]);
-      expect(document.activeElement, 'focus is lost with the button').toBe(control());
-      await expect
-        .element(clearButton(), { message: 'an empty field can still be cleared' })
-        .not.toBeInTheDocument();
-    },
-  },
-  {
-    name: 'offers a new record only when that is possible',
-    run: async ({ show, callsTo }) => {
-      const create = page
-        .getByRole('button', { name: 'Opret' })
-        .or(page.getByRole('option', { name: 'Opret' }));
-      await show('Uden opret');
-      await expectVisible(option('Anna Holm'), 'the options are not shown');
-      expect(create.elements(), 'a new record is offered when it is not possible').toEqual([]);
-      await show('Åben');
-      await click(create);
-      expect(callsTo('onCreate'), 'creating a new record is not reported').toHaveLength(1);
-    },
-  },
-  {
-    name: 'tells empty from loading',
-    run: async ({ show }) => {
-      await show('Åben og henter');
-      await expect
-        .poll(() => said(document.body), { message: 'the wait for options is not announced' })
-        .toContain('Henter');
-      expect(
-        page.getByText('Ingen fundet').elements(),
-        'a list that is loading says that nothing was found',
-      ).toEqual([]);
-      await show('Åben, ingen fundet');
-      await expectVisible(page.getByText('Ingen fundet'), 'a list without options does not say so');
-    },
-  },
-];
-
-const clearButton = () => page.getByRole('button', { name: 'Ryd' });

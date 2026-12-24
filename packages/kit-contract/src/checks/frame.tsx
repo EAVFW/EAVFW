@@ -5,6 +5,7 @@ import {
   button,
   choose,
   click,
+  expectElement,
   expectVisible,
   isDrawn,
   isLeftToBrowser,
@@ -163,9 +164,10 @@ export const topBar: Check[] = [
     name: 'toggles the navigation',
     run: async ({ show, callsTo }) => {
       await show('Med bruger');
-      await expect
-        .element(button(TOGGLE), { message: 'the button does not say that the navigation is open' })
-        .toHaveAttribute('aria-expanded', 'true');
+      await expectElement(
+        button(TOGGLE),
+        'the button does not say that the navigation is open',
+      ).toHaveAttribute('aria-expanded', 'true');
       await click(button(TOGGLE));
       expect(callsTo('onToggle'), 'the button does not toggle the navigation').toHaveLength(1);
     },
@@ -197,9 +199,7 @@ export const topBar: Check[] = [
         ).toBe('#log-ud');
         expect(isLeftToBrowser(signOut.element(), {}), 'a plain click signs out').toBe(true);
         await close();
-        await expect
-          .element(profile, { message: 'the profile does not close' })
-          .not.toBeInTheDocument();
+        await expectElement(profile, 'the profile does not close').not.toBeInTheDocument();
         await expect
           .poll(() => document.activeElement, { message: 'the profile does not give focus back' })
           .toBe(badge.element());
@@ -254,16 +254,14 @@ export const navigation: Check[] = [
       await show('Åben');
       await click(button(COLLAPSE));
       expect(callsTo('onOpenChange'), 'folding in is not reported').toEqual([[false]]);
-      await expect
-        .element(button(EXPAND), {
-          message: 'the button does not say that the navigation is closed',
-        })
-        .toHaveAttribute('aria-expanded', 'false');
-      await expect
-        .element(page.getByText('Administration'), {
-          message: 'the closed navigation still shows its groups',
-        })
-        .not.toBeInTheDocument();
+      await expectElement(
+        button(EXPAND),
+        'the button does not say that the navigation is closed',
+      ).toHaveAttribute('aria-expanded', 'false');
+      await expectElement(
+        page.getByText('Administration'),
+        'the closed navigation still shows its groups',
+      ).not.toBeInTheDocument();
       await click(button(EXPAND));
       expect(callsTo('onOpenChange'), 'folding out is not reported').toEqual([[false], [true]]);
     },

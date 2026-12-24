@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import {
   button,
   click,
+  expectElement,
   expectFound,
   expectVisible,
   isDrawn,
@@ -116,20 +117,18 @@ const gestureChecks: Check[] = [
     run: async ({ show, callsTo }) => {
       await show(DOUBLE_CLICK);
       await click(checkbox('Vælg Det stille fyr 2'));
-      await expect
-        .element(checkbox('Vælg Det stille fyr 2'), {
-          message: 'the checkbox of a selected row is not checked',
-        })
-        .toBeChecked();
+      await expectElement(
+        checkbox('Vælg Det stille fyr 2'),
+        'the checkbox of a selected row is not checked',
+      ).toBeChecked();
       expect(rowOf('Reol 2').getAttribute('aria-selected'), 'a selected row does not say so').toBe(
         'true',
       );
       await click(checkbox('Vælg alle'));
-      await expect
-        .element(checkbox('Vælg alle'), {
-          message: "the header's checkbox is not checked when every row is selected",
-        })
-        .toBeChecked();
+      await expectElement(
+        checkbox('Vælg alle'),
+        "the header's checkbox is not checked when every row is selected",
+      ).toBeChecked();
       await click(checkbox('Vælg alle'));
       expect(callsTo('onGesture'), 'a checkbox does not report the right gesture').toEqual([
         [{ kind: 'toggle', id: '2' }],
@@ -147,9 +146,10 @@ const gestureChecks: Check[] = [
       await check(2, []);
       await check(4, ['Shift']);
       await expectSelected(SHELVES.slice(1, 4), 'Shift on a checkbox does not select a range');
-      await expect
-        .element(checkbox(CHECKS[3]), { message: 'the clicked checkbox does not take the focus' })
-        .toHaveFocus();
+      await expectElement(
+        checkbox(CHECKS[3]),
+        'the clicked checkbox does not take the focus',
+      ).toHaveFocus();
       await check(1, ['Shift']);
       await expectSelected(SHELVES.slice(0, 2), 'a second Shift does not replace the range');
       await check(4, []);
@@ -184,7 +184,7 @@ async function expectPanel({ callsTo }: Stage): Promise<void> {
   await click(panel.getByRole('button', { name: 'Anvend' }));
   expect(callsTo('onClick'), 'the content of the panel does not work').toEqual([['Anvend']]);
   await click(panel.getByRole('button', { name: 'Luk' }));
-  await expect.element(panel, { message: 'the panel does not close' }).not.toBeInTheDocument();
+  await expectElement(panel, 'the panel does not close').not.toBeInTheDocument();
   expect(
     callsTo('columnPanel.onOpenChange'),
     'the panel does not report that it opens and closes',
@@ -233,9 +233,10 @@ const headerChecks: Check[] = [
     name: 'tells how it is sorted and filtered',
     run: async ({ show }) => {
       await show('Sorteret, filtreret og valgt');
-      await expect
-        .element(header('Titel'), { message: 'the header does not say how it is sorted' })
-        .toHaveAttribute('aria-sort', 'ascending');
+      await expectElement(
+        header('Titel'),
+        'the header does not say how it is sorted',
+      ).toHaveAttribute('aria-sort', 'ascending');
       expect(
         said(header('Titel').element()),
         'the header does not say that it is filtered',
