@@ -46,6 +46,9 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const button = (name: string) => page.getByRole('button', { name, exact: true });
 export const textbox = (name: string) => page.getByRole('textbox', { name });
 export const dialog = (name: string) => page.getByRole('dialog', { name });
+export const tab = (name: string) => page.getByRole('tab', { name });
+export const navigationLink = (name: string) =>
+  page.getByRole('navigation').getByRole('link', { name, exact: true });
 export const row = (name: string) => page.getByRole('row').filter({ hasText: name });
 export const isAt = (address: string) =>
   expect.element(page.getByTestId('address')).toHaveTextContent(new RegExp(`^${escape(address)}$`));

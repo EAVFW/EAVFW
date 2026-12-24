@@ -83,7 +83,7 @@ const makeNavigation = (router: HashRouter): Navigation => ({
   guard: (handler) => router.setGuard(handler),
 });
 
-export interface Address {
+interface Address {
   entityName: string | undefined;
   recordId: string | undefined;
   viewName: string | undefined;

@@ -4,7 +4,6 @@ import { followLink } from '@eavfw/core/kit';
 import type { TopBarProps, UserInfo } from '@eavfw/core/kit';
 
 import { cn, focusRing } from './cn';
-
 import { useKitContainer } from './KitRoot';
 import { IconButton } from './ui/button';
 import { PopoverBox } from './ui/popover';

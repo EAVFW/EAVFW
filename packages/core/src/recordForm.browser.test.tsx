@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { classicPreset, modernPreset } from './preset';
 import { testAppManifest, withEntities } from './testAppManifest';
-import { button, isAt, open, PRESETS, row, server, textbox } from './testPage';
+import { button, isAt, open, PRESETS, row, server, tab, textbox } from './testPage';
 
 const { Project, Task } = testAppManifest.entities;
-const tab = (name: string) => page.getByRole('tab', { name });
 const heading = (name: string) => page.getByRole('heading', { name, exact: true });
 
 const withTabs = (entity: typeof Task, changes: Record<string, object>) => {
@@ -93,8 +93,8 @@ describe.each(PRESETS)('a record in %s', (_, preset) => {
 });
 
 it.each([
-  ['shows', 'modern', PRESETS[1][1], true],
-  ['leaves out', 'classic', PRESETS[0][1], false],
+  ['shows', 'modern', modernPreset, true],
+  ['leaves out', 'classic', classicPreset, false],
 ])('%s the titles of sections and related lists in %s', async (_, __, preset, isShown) => {
   const titled = { columns: { FIRST: { sections: { A: { title: 'Basics' } } } } };
   const manifest = withEntities({ Project: withTabs(Project, { GENERAL: titled }) });

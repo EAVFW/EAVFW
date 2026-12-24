@@ -41,8 +41,7 @@ export type LocalGap = Omit<Gap, 'entityName'>;
 /** Those of the base entity included. */
 export type Attributes = Record<string, AttributeDefinition | undefined>;
 
-export const isExpression = (value: unknown): boolean =>
-  typeof value === 'string' && value.includes('@');
+const isExpression = (value: unknown): boolean => typeof value === 'string' && value.includes('@');
 
 /** A gap for each of the named settings that is filled in. */
 export const findSettings = (

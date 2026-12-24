@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { button, dialog, open, PRESETS, server, textbox } from './testPage';
+import { button, dialog, open, PRESETS, server, tab, textbox } from './testPage';
 
 const refuse = (AttributeSchemaName: string, EntityCollectionSchemaName: string) => {
   server.override = ({ method }) =>
@@ -22,7 +22,7 @@ describe.each(PRESETS)('errors from the server in %s', (_, preset) => {
     await textbox('Name').fill('Renamed');
     await button('Save').click();
     await expect.element(page.getByText('Budget on the tab More: Is taken')).toBeVisible();
-    await page.getByRole('tab', { name: 'More - Has errors' }).click();
+    await tab('More - Has errors').click();
     await expect.element(textbox('Budget')).toHaveAttribute('aria-invalid', 'true');
     await expect.element(page.getByRole('tabpanel').getByText('Is taken')).toBeVisible();
   });

@@ -5,7 +5,7 @@ import { page } from 'vitest/browser';
 import type { CustomControlProps } from './EavProvider';
 import { classicPreset, modernPreset } from './preset';
 import { testAppManifest, testRecords } from './testAppManifest';
-import { button, dialog, isAt, open, row, server, textbox } from './testPage';
+import { button, dialog, isAt, open, row, server, tab, textbox } from './testPage';
 
 describe('frame', () => {
   it('shows only the navigation the user has a role for', async () => {
@@ -179,7 +179,7 @@ describe('record', () => {
     await open('/task');
     await button('New').click();
     await isAt('/task/new');
-    await expect.element(page.getByRole('tab', { name: 'More' })).toBeVisible();
+    await expect.element(tab('More')).toBeVisible();
     expect(lockedTabs()).toBe(2);
     await textbox('Name').fill('Paint');
     await textbox('Hours').fill('2.5');
@@ -224,7 +224,7 @@ describe('record', () => {
 
   it('shows what is missing at the field and in the tab', async () => {
     await open('/task/t1');
-    await page.getByRole('tab', { name: 'More' }).click();
+    await tab('More').click();
     await isAt('/task/t1?tabName=MORE');
     await textbox('Budget').fill('');
     await button('Save').click();
@@ -310,7 +310,7 @@ describe('record', () => {
 
   it('shows related records, and gives a new one its parent', async () => {
     await open('/project/p1');
-    await page.getByRole('tab', { name: 'Tasks' }).click();
+    await tab('Tasks').click();
     await expect.element(row('Task 1')).toBeVisible();
     expect(server.lists('Tasks').at(-1)?.get('$filter')).toBe('projectid eq p1');
     await button('New Task').click();

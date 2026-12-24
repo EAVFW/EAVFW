@@ -4,7 +4,6 @@ import { followLink } from '@eavfw/core/kit';
 import type { NavigationItem, NavigationProps } from '@eavfw/core/kit';
 
 import { cn, insetFocusRing } from './cn';
-
 import { Icon } from './icons';
 import { Picker } from './listTools';
 import { IconButton } from './ui/button';

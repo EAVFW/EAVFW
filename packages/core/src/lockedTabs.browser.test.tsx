@@ -1,15 +1,9 @@
 import { expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { classicPreset, modernPreset } from './preset';
-import { button, isAt, open, server, textbox } from './testPage';
+import { button, isAt, open, PRESETS, server, tab, textbox } from './testPage';
 
-const tab = (name: string) => page.getByRole('tab', { name });
-
-it.each([
-  ['classic', classicPreset],
-  ['modern', modernPreset],
-])('opens the tab with a field the server asks for, in %s', async (_, preset) => {
+it.each(PRESETS)('opens the tab with a field the server asks for, in %s', async (_, preset) => {
   await open('/task/new', { preset });
   await expect.element(tab('More')).toHaveAttribute('aria-disabled', 'true');
   server.override = ({ method, body }) =>

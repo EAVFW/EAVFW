@@ -21,7 +21,7 @@ export interface Check {
   run: (stage: Stage) => Promise<void>;
 }
 
-export const WIDE = [1280, 800] as const;
+const WIDE = [1280, 800] as const;
 export const NARROW = [390, 800] as const;
 
 /** Runs one check on one kit. After it, no word may be the kit's own and nothing may be logged. */
