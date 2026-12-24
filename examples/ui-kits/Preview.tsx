@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import Router, { useRouter } from 'next/router';
 import { webDarkTheme, webLightTheme } from '@fluentui/react-components';
 import { useUserProfile } from '@eavfw/apps';
-import { classicPreset, EavPage, EavProvider, modernPreset } from '@eavfw/core';
+import { classicPreset, EavPage, EavProvider, modernPreset, readUser } from '@eavfw/core';
 import type { EavUser } from '@eavfw/core';
 import { fluentKit, FluentRoot } from '@eavfw/ui-fluent';
 import { KitRoot, shadcnKit } from '@eavfw/ui-shadcn';
@@ -34,17 +34,7 @@ const SKINS = {
 /** Who is signed in, as `_app.tsx` has read it. */
 function useUser(): EavUser | null {
   const profile = useUserProfile();
-  return useMemo(() => {
-    if (!profile) return null;
-    const { name, fullname, email, role } = profile;
-    return {
-      name: String(name ?? ''),
-      fullName: String(fullname ?? ''),
-      // More than one when several parts of the sign-in name it.
-      email: String([email].flat()[0] ?? ''),
-      roles: role ?? [],
-    };
-  }, [profile]);
+  return useMemo(() => readUser(profile), [profile]);
 }
 
 /** The same app, from the same manifest, in either UI kit. */

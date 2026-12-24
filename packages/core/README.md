@@ -124,6 +124,8 @@ its props and options have types of the same name, e.g. `RecordListOptions`.
 | `EavProvider`                     | Around everything: manifest, kit, preset, navigation, user           |
 | `classicPreset`, `modernPreset`   | Habits: rows on a page, what a click opens                           |
 | `useEav`                          | What the provider got: `kit`, `model`, `texts`, `user`, `navigation` |
+| `readManifest`                    | A manifest imported from JSON, with the type the provider wants      |
+| `readUser`                        | The user for the provider, from the answer of `/.auth/me`            |
 | `getSignOutHref`, `toSignOutHref` | The address that signs the user out, and comes back here or there    |
 | `mergeExtensions`                 | Several `Extensions` as one. The last to add a name wins             |
 | `findGaps`, `knownNames`          | What the manifest uses and nobody draws, see `docs/migrating.md`     |

@@ -14,7 +14,10 @@ import type { Session } from './session';
 import { getTexts } from './texts';
 import type { Texts } from './texts';
 
+/** `readUser` makes it from the answer of `/.auth/me`. */
 export interface EavUser {
+  /** As lookups at users have it, e.g. for a list of the user's own records. */
+  id?: string;
   name: string;
   fullName?: string;
   email: string | null;
@@ -22,6 +25,7 @@ export interface EavUser {
 }
 
 export interface EavProviderProps {
+  /** `readManifest` gives one from JSON this type. */
   manifest: ManifestDefinition;
   /** Draws the components of core. Leave out when the app draws everything itself. */
   kit?: UiKit;

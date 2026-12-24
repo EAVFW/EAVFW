@@ -4,6 +4,7 @@ export type { EavProviderProps, EavUser } from './EavProvider';
 export { classicPreset, modernPreset } from './preset';
 export type { Preset } from './preset';
 export type { Navigation, NavigationAttempt } from './navigation';
+export { readUser } from './model/readUser';
 export { getSignOutHref, toSignOutHref } from './signOut';
 export type { Texts } from './texts';
 
@@ -150,6 +151,7 @@ export type { WorkflowAction, WorkflowRequest, WorkflowResult } from './data/run
 export type { Values } from './data/values';
 
 // Read the manifest
+export { readManifest } from './model/readManifest';
 export { EntityModel, getNavigationName, getTypeInfo } from './model/EntityModel';
 export { getPolyStorage } from './model/polyLookup';
 export type { PolyStorage } from './model/polyLookup';
