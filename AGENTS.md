@@ -2,7 +2,7 @@
 
 ## Project Identity
 
-EAVFW (Entity-Attribute-Value Framework) is a full-stack framework for building model-driven business applications. This repository is the **core frontend monorepo** — 11 TypeScript packages providing React components, form engine, manifest types, hooks, and utilities.
+EAVFW (Entity-Attribute-Value Framework) is a full-stack framework for building model-driven business applications. This repository is the **core frontend monorepo** — TypeScript packages providing React components, form engine, manifest types, hooks, and utilities.
 
 The framework follows a model-driven architecture: applications are defined by a JSON manifest that describes entities, attributes, forms, views, and business rules. The runtime interprets this manifest to generate the UI dynamically.
 
@@ -154,6 +154,16 @@ codeeditor      <- Monaco editor wrapper (standalone)
 query           <- Query API for RSC (standalone)
 task-management <- Task UI components (standalone)
 rich-text-editor <- Draft.js-based editor (standalone)
+
+New UI (ADR-0006), beside apps until every app has moved:
+
+core            <- Manifest, data, rules and words, without a look (depends on manifest)
+  |
+  +-- ui-fluent    <- Kit with the look apps have today
+  +-- ui-shadcn    <- Kit with shadcn/ui
+  +-- apps-adapter <- What is registered with apps, in the new UI
+
+kit-contract, showcase, parity <- Tests and samples, never published
 ```
 
 ### Development Setup
@@ -177,7 +187,7 @@ Packages ship raw TypeScript source (`"main": "./src/index.ts"`). There is no tr
 - **Naming**: PascalCase for components/types, camelCase for hooks/utils, `is`/`has` prefix for booleans
 - **Testing**: Vitest for pure logic (see `docs/governance/coding-standards.md` for full details)
 
-See `docs/governance/coding-standards.md` for the complete standards document.
+See `docs/governance/coding-standards.md` for the complete standards document. The new UI packages follow ADR-0007 instead where it differs, and `npm run lint:next` checks them.
 
 ## Anti-Patterns — DO NOT
 
@@ -193,6 +203,8 @@ See `docs/governance/coding-standards.md` for the complete standards document.
 10. **DO NOT** leave empty catch blocks or use `@ts-ignore`
 
 ## Common Tasks
+
+The recipes below are for `@eavfw/apps`. What an app adds to the new UI goes in one object, see `packages/core/README.md` and ADR-0012. A change to a kit needs a fixture in `packages/kit-contract`, and a change in behaviour a scenario in `packages/parity`.
 
 ### Adding a New Control
 
@@ -281,19 +293,19 @@ Screenshots + videos go to `sandbox/TestCRM/videos/` for human inspection.
 
 Use these terms consistently across code, comments, docs, and commit messages.
 
-| EAVFW Term | DO NOT Use | Meaning |
-|------------|-----------|---------|
-| **Entity** | table, model, resource | A data object defined in the manifest |
-| **Attribute** | field, column, property | A property of an entity |
-| **Manifest** | schema, config, spec | The JSON document defining the application model |
-| **View** | grid, table, list | A visual representation of entity records |
-| **Form** | detail, editor, screen | UI for creating/editing a single entity record |
-| **Control** | widget, input, component | A form field component (text, lookup, toggle, etc.) |
-| **Ribbon** | toolbar, commandbar, actionbar | The command/action bar above views and forms |
-| **Area** | section, module, zone | A navigation grouping in the app sidebar |
-| **App** | application, portal | A named application definition in the manifest |
-| **Logical Name** | slug, key, identifier | Lowercase programmatic name (e.g., `security_role`) |
-| **Display Name** | label, title | Human-readable name (e.g., `"Security Role"`) |
+| EAVFW Term       | DO NOT Use                     | Meaning                                             |
+| ---------------- | ------------------------------ | --------------------------------------------------- |
+| **Entity**       | table, model, resource         | A data object defined in the manifest               |
+| **Attribute**    | field, column, property        | A property of an entity                             |
+| **Manifest**     | schema, config, spec           | The JSON document defining the application model    |
+| **View**         | grid, table, list              | A visual representation of entity records           |
+| **Form**         | detail, editor, screen         | UI for creating/editing a single entity record      |
+| **Control**      | widget, input, component       | A form field component (text, lookup, toggle, etc.) |
+| **Ribbon**       | toolbar, commandbar, actionbar | The command/action bar above views and forms        |
+| **Area**         | section, module, zone          | A navigation grouping in the app sidebar            |
+| **App**          | application, portal            | A named application definition in the manifest      |
+| **Logical Name** | slug, key, identifier          | Lowercase programmatic name (e.g., `security_role`) |
+| **Display Name** | label, title                   | Human-readable name (e.g., `"Security Role"`)       |
 
 ## Release & Commit Conventions
 

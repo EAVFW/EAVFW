@@ -9,6 +9,13 @@ With the specification the following are distributed:
 - type definitions for typescript development is distributed on NPM.
 - JSON Schema for the json file
 
+## Documentation
+
+- `docs/architecture.md`: the packages and how they connect
+- `packages/core/README.md`: the UI that takes its look from a kit
+- `docs/migrating.md`: how an app on `@eavfw/apps` moves to it
+- `examples/ui-kits` and `examples/own-ui`: an app in two looks, and a page with a look of its own
+
 ## How to link and use EAV Locally
 
 Clone this project locally

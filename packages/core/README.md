@@ -96,11 +96,11 @@ ADR-0012 has the other kinds. Controls and commands registered with `@eavfw/apps
 
 ## Draw a page yourself
 
-Leave `kit` out and use the hooks. They have the roles, the checks and the saving:
+Leave `kit` out and use the hooks. They have the roles, the rules, the checks and the saving:
 
 ```tsx
 function MyTasks() {
-  const { records, setSearch, setPage } = useRecordList({ entityName: 'task' });
+  const { records } = useRecordList({ entityName: 'task' });
   const { recordUrl } = useNavigation();
   return records.map(({ id, name }) => (
     <a key={id} href={recordUrl('task', id)}>
@@ -110,8 +110,7 @@ function MyTasks() {
 }
 ```
 
-`useRecordForm` is the same for one record, `useWizardSteps` for a wizard, and `useCommandScope` gives
-the commands. `src/ownUi.browser.test.tsx` is a small app made this way.
+`examples/own-ui` is a whole list and form made this way, with a guide to every hook.
 
 ## Make a kit
 
@@ -120,11 +119,12 @@ It also has what every kit needs: table rows and headers by mouse and keyboard, 
 toolbar's arrow keys and which of its commands fit, links, field attributes and date input. To
 change one component, spread a kit: `{ ...shadcnKit, Table: MyTable }`.
 
-A preset holds the eleven choices about behaviour that are not a matter of appearance.
+A preset holds the habits that are not a matter of appearance, see ADR-0011.
 
 `@eavfw/ui-shadcn` needs Tailwind 3 with `@eavfw/ui-shadcn/tailwind-preset.cjs`, the kit's
 `src/**/*.{ts,tsx}` in `content`, and `@eavfw/ui-shadcn/styles.css` imported once. Its styles only apply
 inside `KitRoot`, so it can share an app with Fluent pages.
 
 The API address and request setup come from `@eavfw/manifest`, which `EAVApp` configures today.
-A complete setup is in `examples/ui-kits`.
+A complete setup is in `examples/ui-kits`, and
+`docs/migrating.md` says how an app on `@eavfw/apps` moves.

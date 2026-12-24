@@ -4,7 +4,7 @@ Controls, commands and views an app has registered with `@eavfw/apps`, in the ne
 one of them at a time.
 
 ```tsx
-import '../components/registerAll'; // your RegistereControl, RegistereRibbonButton and so on
+import '../components/registerAll'; // your RegisterControl, RegistereRibbonButton and so on
 import { mergeExtensions } from '@eavfw/core';
 import { adaptRegistrations } from '@eavfw/apps-adapter';
 

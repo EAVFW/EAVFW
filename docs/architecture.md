@@ -28,6 +28,16 @@ codeeditor      -- Monaco editor wrapper (standalone)
 query           -- Query API for RSC (standalone)
 task-management -- Task UI components (standalone)
 rich-text-editor -- Draft.js-based editor (standalone)
+
+New UI (ADR-0006), beside apps until every app has moved:
+
+core            -- Manifest, data, rules and words, without a look (depends on manifest)
+  |
+  +-- ui-fluent    -- Kit with the look apps have today
+  +-- ui-shadcn    -- Kit with shadcn/ui
+  +-- apps-adapter -- What is registered with apps, in the new UI
+
+kit-contract, showcase, parity -- Tests and samples, never published
 ```
 
 **Key files:**
@@ -120,6 +130,7 @@ The Next.js app is served by the ASP.NET Core host. Pages use dynamic routes tha
 - `RegisterFeature(name, value)` -- Register themes, expression providers, custom controls, or any named feature
 - Custom controls in `packages/apps/src/Components/Controls/`
 - Custom ribbon actions
+- In the new UI: one `Extensions` object given to `EavProvider` (ADR-0012)
 
 **Backend:**
 

@@ -158,7 +158,7 @@ GitHub Actions runs on `windows-latest` with .NET 8 and Node 20. The test workfl
 3. Links local packages into the scaffolded project
 4. Runs `npm run build` to verify everything compiles
 
-There are no unit tests in this repo. The CI validates that packages can be consumed by a freshly scaffolded project.
+`npm test` runs the unit and browser tests of this repo. The template workflow validates that packages can be consumed by a freshly scaffolded project.
 
 ## Useful Commands Reference
 

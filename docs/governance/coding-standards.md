@@ -2,7 +2,7 @@
 
 This document defines the coding standards for the EAVFW monorepo. All new code must follow these standards. Existing code should be migrated incrementally as files are touched.
 
-`packages/core`, `packages/ui-*`, `packages/kit-contract` and `packages/showcase` follow [ADR-0007](adr/0007-component-rules-for-new-packages.md) where it differs from this document.
+`packages/core`, `packages/apps-adapter`, `packages/ui-*`, `packages/kit-contract`, `packages/showcase` and `packages/parity` follow [ADR-0007](adr/0007-component-rules-for-new-packages.md) where it differs from this document.
 
 ---
 

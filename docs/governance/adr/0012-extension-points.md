@@ -24,7 +24,7 @@ imported; `mergeExtensions` puts several objects together, and the last one wins
 | `views`           | `control` or `type` on a view                             |
 | `commands`        | A key in a `ribbon`                                       |
 | `checks`          | `scripts.preSave` on a form                               |
-| `scripts`         | The other `scripts` on a form                             |
+| `scripts`         | `scripts.onInit` on a form                                |
 | `layouts`         | The layout of a page                                      |
 | `functions`       | `@name()` in an expression                                |
 | `refineForm`      | Nothing: one function that may change a form              |
@@ -51,7 +51,7 @@ imported; `mergeExtensions` puts several objects together, and the last one wins
 | The core depends on nothing but what is named above | `independence.test.ts`                |
 | The adapter knows no router and no kit              | `independence.test.ts`                |
 | A name nobody handles is visible and reported       | `gaps.test.ts`, `wizardGaps.test.ts`  |
-| A page without a kit works                          | `ownUi.browser.test.tsx`              |
+| A page without a kit works                          | `examples/own-ui`, in the test run    |
 | The same extensions work in each kit                | `extensions.browser.test.tsx`         |
 | Old registrations work in the Fluent kit            | `adaptRegistrations.browser.test.tsx` |
 

@@ -15,7 +15,7 @@ needs 6.x.
 - `@eavfw/core` turns the manifest into models for navigation, lists and forms, and owns loading,
   dirty tracking, required checks, saving and errors. It imports only React, SWR and
   `@eavfw/manifest`.
-- A UI kit implements the `UiKit` interface in `packages/core/src/kit.ts` and contains appearance
+- A UI kit implements the `UiKit` interface in `packages/core/src/kit` and contains appearance
   only. It imports nothing from the core except `@eavfw/core/kit`: the contract, and the behaviour of
   tables, toolbars, links and fields that every kit shares.
 - `@eavfw/ui-fluent` (v9 only) is the first kit and keeps the look existing apps have.
@@ -38,13 +38,14 @@ needs 6.x.
 ### Negative
 
 - Two form engines exist until apps have moved off `@eavfw/apps`.
-- Custom controls registered for `@eavfw/apps` need a small adapter or a rewrite.
+- Code registered with `@eavfw/apps` needs `@eavfw/apps-adapter` until it is rewritten.
 
 ### Neutral
 
 - The API address and request setup still come from `@eavfw/manifest`, configured by `EAVApp`.
-- The new packages have no release script yet, so nothing is published. `kit-contract` and
-  `showcase` are private and never will be.
-- Not covered yet: expressions, polymorphic lookups, files, inline editing in grids, dashboards,
-  custom ribbon commands, workflows, wizards and business rules.
-- ADR-0007 to ADR-0011 give the rules for components, themes, tests, showcase and presets.
+- The new packages have no release script yet, so nothing is published. `kit-contract`, `showcase`
+  and `parity` are private and never will be.
+- `packages/parity` runs the same scenarios in `@eavfw/apps` and in both kits, and lists where they
+  are meant to differ. `docs/migrating.md` says how an app moves.
+- ADR-0007 to ADR-0012 give the rules for components, themes, tests, showcase, presets and an app's
+  own code.

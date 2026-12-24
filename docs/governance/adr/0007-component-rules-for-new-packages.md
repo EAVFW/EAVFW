@@ -12,8 +12,8 @@ rules are warnings.
 
 ## Decision
 
-The rules apply to `packages/core`, `packages/ui-*`, `packages/kit-contract` and
-`packages/showcase`. Older packages keep their lint warnings and are not rewritten to fit.
+The rules apply to `packages/core`, `packages/apps-adapter`, `packages/ui-*`,
+`packages/kit-contract`, `packages/showcase`, `packages/parity` and `examples/own-ui`. Older packages keep their lint warnings and are not rewritten to fit.
 
 | #   | Rule                                                                                                                                                           | Checked by                                                        |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
