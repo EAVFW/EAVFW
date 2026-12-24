@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import useSWR from 'swr';
 import { useJsonFetcher } from '@eavfw/manifest';
 import type { IRecord } from '@eavfw/manifest';
@@ -6,14 +6,14 @@ import type { IRecord } from '@eavfw/manifest';
 import { useEav } from '../EavProvider';
 import type { SelectionGesture } from '../kit';
 import { buildColumnFilter } from '../model/filterModel';
-import type { ColumnFilter } from '../model/filterModel';
 import { buildListColumns, buildListQuery, isListHidden, pickView } from '../model/listModel';
 import type { ListSort } from '../model/listModel';
-import { applyGesture, NO_SELECTION } from '../model/selection';
 import type { ListColumnModel } from '../model/types';
 import { getPageSize, getView } from '../model/viewSettings';
-import { omit } from './objects';
+import { useCount } from './useCount';
 import { useDebounced } from './useDebounced';
+import { useListChoices } from './useListChoices';
+import type { ListStart } from './useListChoices';
 import { useReadableError } from './useReadableError';
 
 export interface RecordListOptions {
@@ -26,6 +26,8 @@ export interface RecordListOptions {
   hideColumn?: string;
   /** Fetches nothing, e.g. until the record the list belongs to is saved. */
   isPaused?: boolean;
+  /** What it begins with. Changing it later changes nothing. */
+  start?: ListStart;
 }
 
 const SWR_OPTIONS = {
@@ -45,7 +47,15 @@ function getDefaultSort(columns: ListColumnModel[]): ListSort | undefined {
 
 const NO_RECORDS: IRecord[] = [];
 
-/** Fetch, sort, filter, search, page and select the records of an entity. */
+/**
+ * Fetch, sort, filter, search, page and select the records of an entity. Another entity, view or
+ * `filter` shows the first page; give the component a `key` to begin all over.
+ *
+ * @example
+ * ```tsx
+ * const list = useRecordList({ entityName: 'task', start: { search: 'paint', page: 2 } });
+ * ```
+ */
 export function useRecordList(options: RecordListOptions) {
   const { model, preset, user, extensions } = useEav();
   const { entityName, filter, hideColumn } = options;
@@ -63,18 +73,10 @@ export function useRecordList(options: RecordListOptions) {
     [model, entity, viewName, user, showSystemColumns, hideColumn],
   );
 
-  const [wantedPage, setWantedPage] = useState(0);
-  const [search, setSearchText] = useState('');
-  const [chosenSort, setChosenSort] = useState<ListSort>();
-  const [filters, setFilters] = useState<Record<string, ColumnFilter>>({});
-  const [selection, setSelection] = useState(NO_SELECTION);
+  const choices = useListChoices(JSON.stringify([entityName, viewName, filter]), options.start);
+  const { search, filters, selection } = choices;
   const debouncedSearch = useDebounced(search, 250);
-  const sort = chosenSort ?? getDefaultSort(columns);
-
-  const goToPage = (page: number) => {
-    setWantedPage(page);
-    setSelection(NO_SELECTION);
-  };
+  const sort = choices.sort ?? getDefaultSort(columns);
 
   const columnFilters = columns.flatMap(({ key, field }) => {
     const built = filters[key] && buildColumnFilter(model, field, filters[key]);
@@ -94,22 +96,21 @@ export function useRecordList(options: RecordListOptions) {
     });
   const [baseUrl, fetcher] = useJsonFetcher();
   const url = `${baseUrl}/entities/${entity.collectionSchemaName}`;
-  const swr = { ...SWR_OPTIONS, fetcher };
-  const count = useSWR<{ count?: number }>(isFetched ? `${url}?${buildQuery(0).count}` : null, swr);
-  const total = count.data?.count;
+  const count = useCount(isFetched ? `${url}?${buildQuery(0).count}` : null);
+  const total = count.count;
   // Deleting the last rows can leave us on a page that no longer exists.
   const lastPage =
     total === undefined ? Infinity : Math.max(0, Math.ceil(total / (pageSize ?? Infinity)) - 1);
-  const page = Math.min(wantedPage, lastPage);
-  const rows = useSWR<{ items: IRecord[] }>(
-    isFetched ? `${url}?${buildQuery(page).rows}` : null,
-    swr,
-  );
+  const page = Math.min(choices.page, lastPage);
+  const rows = useSWR<{ items: IRecord[] }>(isFetched ? `${url}?${buildQuery(page).rows}` : null, {
+    ...SWR_OPTIONS,
+    fetcher,
+  });
   // `keepPreviousData` still holds the page before one that failed.
   const records = (!rows.error && rows.data?.items) || NO_RECORDS;
 
   const { mutate: fetchRows } = rows;
-  const { mutate: fetchCount } = count;
+  const { fetchAgain: fetchCount } = count;
   const reload = useCallback(
     async () => void (await Promise.all([fetchRows(), fetchCount()])),
     [fetchRows, fetchCount],
@@ -133,41 +134,26 @@ export function useRecordList(options: RecordListOptions) {
     page,
     /** Null when the view has no pages. */
     pageSize,
-    setPage: goToPage,
+    setPage: choices.goToPage,
     search,
-    setSearch: (text: string) => {
-      setSearchText(text);
-      goToPage(0);
-    },
+    setSearch: choices.setSearch,
     sort,
-    setSort: (next: ListSort) => {
-      setChosenSort(next);
-      goToPage(0);
-    },
-    toggleSort: (logicalName: string) => {
-      setChosenSort({
+    setSort: choices.setSort,
+    toggleSort: (logicalName: string) =>
+      choices.setSort({
         logicalName,
         descending: sort?.logicalName === logicalName && !sort.descending,
-      });
-      goToPage(0);
-    },
+      }),
     /** By column key. */
     filters,
     /** Null removes the filter. Without one the list stays as it is. */
-    setFilter: (columnKey: string, next: ColumnFilter | null) => {
-      if (!next && !filters[columnKey]) return;
-      setFilters((old) => (next ? { ...old, [columnKey]: next } : omit(old, columnKey)));
-      goToPage(0);
-    },
+    setFilter: choices.setFilter,
     /** Only rows that are still there. */
     selectedIds: selection.ids.filter((id) => records.some((record) => record.id === id)),
     select: (gesture: SelectionGesture) =>
-      setSelection((old) =>
-        applyGesture(
-          old,
-          gesture,
-          records.map((record) => record.id),
-        ),
+      choices.select(
+        gesture,
+        records.map((record) => record.id),
       ),
   };
 }

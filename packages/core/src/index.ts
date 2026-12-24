@@ -96,6 +96,9 @@ export type { OpenQuestion, PageContent } from './session';
 // Draw a page yourself: lists
 export { useRecordList } from './data/useRecordList';
 export type { RecordListOptions, RecordListState } from './data/useRecordList';
+export type { ListStart } from './data/useListChoices';
+export { useRecordCount } from './data/useRecordCount';
+export type { RecordCount, RecordCountOptions } from './data/useRecordCount';
 export type { ListQuery, ListSort } from './model/listModel';
 export { getOperators, needsValue } from './model/filterModel';
 export type { ColumnFilter, FilterOperator } from './model/filterModel';

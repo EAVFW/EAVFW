@@ -170,6 +170,7 @@ its props and options have types of the same name, e.g. `RecordListOptions`.
 | Name                                      | What it is for                                                        |
 | ----------------------------------------- | --------------------------------------------------------------------- |
 | `useRecordList`                           | Rows and columns, and search, sorting, filters, pages and selection   |
+| `useRecordCount`                          | How many records there are, without fetching them                     |
 | `getOperators`, `needsValue`              | The filters that fit a column, and which of them need a value         |
 | `formatValue`                             | A value as text, as a list shows it                                   |
 | `getTextLink`                             | The address behind an email, a phone number or a link                 |
