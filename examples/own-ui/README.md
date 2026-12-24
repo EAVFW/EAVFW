@@ -78,6 +78,8 @@ yourself.
   manifest and of the app find the record and the list. Without them they have nothing to work on.
 - `useUnsavedChanges` is for a page that draws everything itself. Inside `AppFrame` or
   `PageServices` use `usePageContent`; only one of them can hold the user back.
+- The options of a lookup need `onMouseDown={(event) => event.preventDefault()}`. Without it a press
+  takes the focus from the field, and the list closes before the click.
 - `useRecordChanges` does not use the checks of the form. The server has the last word.
 - Roles hide what the user cannot use. They protect nothing; the server must.
 

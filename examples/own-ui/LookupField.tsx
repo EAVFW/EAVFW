@@ -41,7 +41,13 @@ export function LookupField({ shared, field, form }: ControlProps) {
       {lookup.isOpen && (
         <ul {...keys.listProps}>
           {lookup.options.map((option) => (
-            <li key={option.id} {...keys.optionProps(option)} data-active={option === keys.active}>
+            <li
+              key={option.id}
+              {...keys.optionProps(option)}
+              data-active={option === keys.active}
+              // Focus stays in the field, or leaving it would close the list before the click.
+              onMouseDown={(event) => event.preventDefault()}
+            >
               {option.label}
             </li>
           ))}
