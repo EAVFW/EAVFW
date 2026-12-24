@@ -71,6 +71,11 @@ export interface Session {
   /** An unanswered question counts as answered with no when another is asked. */
   ask: (question: Question) => Promise<boolean>;
   setWizard: (wizard: OpenWizard | null) => void;
+  /**
+   * Waits for something being fetched again. A later fetch replaces one that is running, so it also
+   * waits for those that begin meanwhile.
+   */
+  waitForNewest: (fetching: Promise<unknown>) => Promise<void>;
 }
 
 export function createSession(): Session {
@@ -83,6 +88,7 @@ export function createSession(): Session {
     question: null,
     wizard: null,
   };
+  let newestFetch: Promise<unknown> | null = null;
   const listeners = new Set<() => void>();
   const update = (change: Partial<SessionState>) => {
     state = { ...state, ...change };
@@ -128,6 +134,14 @@ export function createSession(): Session {
       });
     },
     setWizard: (wizard) => update({ wizard }),
+    waitForNewest: async (fetching) => {
+      newestFetch = fetching;
+      let done: Promise<unknown> | null = null;
+      while (done !== newestFetch) {
+        done = newestFetch;
+        await done;
+      }
+    },
   };
 }
 

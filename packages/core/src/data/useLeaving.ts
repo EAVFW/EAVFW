@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useEav } from '../EavProvider';
 import { getLinkValues } from '../model/linkValues';
@@ -27,6 +27,8 @@ export interface LeaveQuestion {
 export function useLeaving(read: () => PageToLeave | null, hasUnsaved: boolean): LeaveQuestion {
   const { model, navigation } = useEav();
   const [attempt, setAttempt] = useState<NavigationAttempt | null>(null);
+  /** The same, for whoever answers twice before the next render. */
+  const open = useRef<NavigationAttempt | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   /** The user has chosen to save and go on. */
   const [goesOn, setGoesOn] = useState(false);
@@ -36,6 +38,7 @@ export function useLeaving(read: () => PageToLeave | null, hasUnsaved: boolean):
       navigation.guard((next) => {
         // Read now: a page that has just been saved may navigate before the next render.
         if (!read()?.unsaved) return false;
+        open.current = next;
         setAttempt(next);
         return true;
       }),
@@ -56,6 +59,7 @@ export function useLeaving(read: () => PageToLeave | null, hasUnsaved: boolean):
   // The question falls away when everything is saved, also by a save that was already running.
   useEffect(() => {
     if (!attempt || hasUnsaved) return;
+    open.current = null;
     setAttempt(null);
     setGoesOn(false);
     if (!goesOn) return;
@@ -72,6 +76,7 @@ export function useLeaving(read: () => PageToLeave | null, hasUnsaved: boolean):
   }, [attempt, hasUnsaved, goesOn, model, navigation, read]);
 
   const close = () => {
+    open.current = null;
     setAttempt(null);
     setGoesOn(false);
   };
@@ -82,8 +87,9 @@ export function useLeaving(read: () => PageToLeave | null, hasUnsaved: boolean):
       if (!isSaving) close();
     },
     leave: () => {
+      const chosen = open.current;
       close();
-      attempt?.proceed();
+      chosen?.proceed();
     },
     saveAndContinue: async () => {
       setGoesOn(true);

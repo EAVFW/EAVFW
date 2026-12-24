@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { wait } from './data/timers';
 import {
   useDelete,
   useMessages,
@@ -25,11 +26,18 @@ describe('useDelete', () => {
     return (
       <>
         <output>{list.records.map(({ name }) => name).join()}</output>
-        <button onClick={deletion.ask}>Delete</button>
+        <button onClick={deletion.ask}>{deletion.isDeleting ? 'Deleting' : 'Delete'}</button>
         {deletion.isAsking && (
           <>
             <button onClick={deletion.cancel}>No</button>
-            <button onClick={() => void deletion.confirm().then(onDone)}>Yes</button>
+            <button
+              onClick={() => {
+                void deletion.confirm().then(onDone);
+                void deletion.confirm().then(onDone);
+              }}
+            >
+              Yes
+            </button>
           </>
         )}
         {deletion.failures.map(({ id, message }) => (
@@ -56,25 +64,42 @@ describe('useDelete', () => {
       .toHaveTextContent('t2: You do not have access to do this.');
     expect(onDone).toHaveBeenLastCalledWith(false);
 
-    server.override = () => undefined;
+    const { isOver, release } = makeHold();
+    server.requests = [];
+    server.override = (request) =>
+      request.method === 'DELETE' ? isOver.then(() => server.answer(request)) : undefined;
+    onDone.mockClear();
     await button('Delete').click();
     await button('Yes').click();
-    await expect.poll(() => onDone.mock.lastCall).toEqual([true]);
+    await expect.element(button('Deleting')).toBeVisible();
     await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+    release();
+    await expect.poll(() => onDone.mock.calls).toEqual([[true], [true]]);
+    await expect.element(button('Delete')).toBeVisible();
+    expect(server.sent('DELETE').map(({ url }) => url.pathname.split('/').pop())).toEqual([
+      't1',
+      't2',
+    ]);
   });
 });
 
 describe('useRecordChanges', () => {
-  function Board() {
-    const { records, change, savingIds, failures } = useRecordChanges(
+  /** @param onDraw - Gets the rows each time they are drawn. */
+  function Board({ onDraw }: { onDraw?: (rows: string) => void }) {
+    const { records, change, savingIds, failures, dismiss } = useRecordChanges(
       useRecordList({ entityName: 'task' }),
     );
+    const rows = records.map(({ name, status }) => `${name}=${status}`).join();
+    useEffect(() => onDraw?.(rows));
     return (
       <>
-        <output>{records.map(({ name, status }) => `${name}=${status}`).join()}</output>
+        <output>{rows}</output>
         <p data-testid="saving">{savingIds.join()}</p>
         <button onClick={() => void change('t1', { status: 1 })}>Close</button>
         <button onClick={() => void change('t1', { status: 2 })}>Archive</button>
+        <button onClick={() => void change('t2', { status: 1 })}>Close the second</button>
+        <button onClick={dismiss}>Dismiss</button>
         {failures.map(({ id, message }) => (
           <p key={id} role="alert">{`${id}: ${message}`}</p>
         ))}
@@ -105,6 +130,17 @@ describe('useRecordChanges', () => {
     await button('Close').click();
     await expect.element(page.getByRole('alert')).toHaveTextContent('t1: Status: Is locked');
     await expect.element(shown()).toHaveTextContent('Task 1=0,Task 2=0');
+
+    const { isOver, release } = makeHold();
+    server.override = ({ method }) =>
+      method === 'PATCH' ? isOver.then(() => ({ status: 500 })) : undefined;
+    await button('Close').click();
+    await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+    expect(page.getByTestId('saving').element().textContent).toBe('t1');
+    release();
+    await expect.element(page.getByRole('alert')).toHaveTextContent('t1: The server');
+    await button('Dismiss').click();
+    await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
   });
 
   it('sends two changes of a record one after the other, and only takes back the one that failed', async () => {
@@ -120,6 +156,39 @@ describe('useRecordChanges', () => {
     await expect.element(page.getByTestId('saving')).toBeEmptyDOMElement();
     await expect.element(shown()).toHaveTextContent('Task 1=2,Task 2=0');
     expect(server.sent('PATCH').map(({ body }) => body?.status)).toEqual([1, 2]);
+    await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows what is saved without a break when two records are changed one after the other', async () => {
+    const first = makeHold();
+    const second = makeHold();
+    const lists = () => server.requests.filter(({ url }) => url.pathname.endsWith('/Tasks'));
+    const drawn: string[] = [];
+    server.override = (request) => {
+      const { method, url } = request;
+      if (method !== 'GET' || !url.pathname.endsWith('/Tasks')) return undefined;
+      const hold = [null, first, second][server.sent('PATCH').length];
+      return hold?.isOver.then(() => server.answer(request));
+    };
+    await openOwnUi(<Board onDraw={(rows) => void drawn.push(rows)} />, testAppManifest);
+    await expect.element(shown()).toHaveTextContent('Task 1=0,Task 2=0');
+    const asked = lists().length;
+    await button('Close').click();
+    await expect.poll(lists).toHaveLength(2 * asked);
+    await button('Close the second').click();
+    await expect.poll(lists).toHaveLength(3 * asked);
+    first.release();
+    await expect.element(page.getByTestId('saving')).toHaveTextContent('t1,t2');
+    await wait(50);
+    second.release();
+    await expect.element(page.getByTestId('saving')).toBeEmptyDOMElement();
+    const changes = drawn.filter((rows, at) => rows !== drawn[at - 1]);
+    expect(changes.map((rows) => rows.replace(/,Task 3.*/, ''))).toEqual([
+      '',
+      'Task 1=0,Task 2=0',
+      'Task 1=1,Task 2=0',
+      'Task 1=1,Task 2=1',
+    ]);
   });
 });
 
@@ -146,11 +215,19 @@ describe('useUnsavedChanges', () => {
       <>
         <output>{String(form.values.name)}</output>
         <button onClick={() => form.setValues({ name: 'Paint' })}>Change</button>
+        <button onClick={() => form.setValues({ name: 'Paint it red' })}>Change more</button>
         <button onClick={unsaved.discard}>Discard</button>
         {unsaved.isAsking && (
           <div role="alertdialog">
             <button onClick={unsaved.stay}>Stay</button>
-            <button onClick={unsaved.leave}>Leave</button>
+            <button
+              onClick={() => {
+                unsaved.leave();
+                unsaved.leave();
+              }}
+            >
+              Leave
+            </button>
             <button onClick={() => void unsaved.saveAndContinue()}>Save</button>
           </div>
         )}
@@ -211,10 +288,18 @@ describe('useUnsavedChanges', () => {
     expect(server.tables.Tasks[0].name).toBe('Paint');
   });
 
-  it('asks nothing about changes that no longer matter', async () => {
-    const { leave } = await openTask();
+  it('asks nothing about changes that no longer matter, until there are others', async () => {
+    const { leave, proceed } = await openTask();
     await change();
+    leave();
+    await expect.element(question()).toBeVisible();
     await button('Discard').click();
+    await expect.element(question()).not.toBeInTheDocument();
+    expect(proceed).not.toHaveBeenCalled();
     expect(leave()).toBe(false);
+    await button('Change more').click();
+    await expect.element(shown()).toHaveTextContent('Paint it red');
+    expect(leave()).toBe(true);
+    await expect.element(question()).toBeVisible();
   });
 });

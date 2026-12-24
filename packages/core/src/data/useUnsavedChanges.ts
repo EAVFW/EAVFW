@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { RecordFormState } from './useRecordForm';
 import { useLeaving } from './useLeaving';
 import type { LeaveQuestion, PageToLeave } from './useLeaving';
+import type { Values } from './values';
 
 export interface UnsavedChanges extends LeaveQuestion {
-  /** The changes no longer matter, e.g. as the record has been deleted. Nothing is asked then. */
+  /**
+   * The changes no longer matter, e.g. as the record has been deleted. Nothing is asked until there
+   * are others.
+   */
   discard: () => void;
 }
 
@@ -22,14 +26,13 @@ export interface UnsavedChanges extends LeaveQuestion {
  * ```
  */
 export function useUnsavedChanges(
-  form: Pick<RecordFormState, 'entity' | 'recordId' | 'isDirty' | 'save'>,
+  form: Pick<RecordFormState, 'entity' | 'recordId' | 'changes' | 'save'>,
 ): UnsavedChanges {
-  const { entity, recordId, isDirty, save } = form;
+  const { entity, recordId, changes, save } = form;
   const page = useRef<PageToLeave | null>(null);
-  const isDiscarded = useRef(false);
+  const [discarded, setDiscarded] = useState<Values | null>(null);
+  const isUnsaved = changes !== discarded && Object.keys(changes).length > 0;
   useEffect(() => {
-    if (!isDirty) isDiscarded.current = false;
-    const isUnsaved = isDirty && !isDiscarded.current;
     page.current = {
       entityName: entity.logicalName,
       recordId,
@@ -37,11 +40,12 @@ export function useUnsavedChanges(
     };
   });
   const read = useCallback(() => page.current, []);
-  const question = useLeaving(read, isDirty);
+  const question = useLeaving(read, isUnsaved);
   return {
     ...question,
     discard: () => {
-      isDiscarded.current = true;
+      setDiscarded(changes);
+      // Read before the next render by whoever navigates at once.
       if (page.current) page.current = { ...page.current, unsaved: null };
     },
   };

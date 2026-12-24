@@ -60,6 +60,9 @@ export function useRecordChanges(list: Pick<RecordListState, 'entity' | 'records
       ),
     ].join(' ');
 
+  const forgetFailure = (id: string) =>
+    setFailures((old) => old.filter((failure) => failure.id !== id));
+
   const send = async (change: Change, earlier: Promise<unknown> | undefined) => {
     await earlier;
     const result = await saveRecord({
@@ -70,10 +73,11 @@ export function useRecordChanges(list: Pick<RecordListState, 'entity' | 'records
       baseUrl,
       onRequestInit,
     });
+    forgetFailure(change.id);
     if (result.ok) await fetchAgain(`${baseUrl}/entities/${entity.collectionSchemaName}?`);
     else {
       const failure = { id: change.id, message: describe(result.errors) };
-      setFailures((old) => [...old.filter(({ id }) => id !== change.id), failure]);
+      setFailures((old) => [...old, failure]);
     }
     setChanges((old) => old.filter((one) => one !== change));
     return result;
@@ -94,7 +98,7 @@ export function useRecordChanges(list: Pick<RecordListState, 'entity' | 'records
     change: (id, values) => {
       const change = { id, values };
       setChanges((old) => [...old, change]);
-      setFailures((old) => old.filter((failure) => failure.id !== id));
+      forgetFailure(id);
       const saved = send(change, latest.current.get(id));
       latest.current.set(id, saved);
       return saved;

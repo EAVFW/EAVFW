@@ -161,6 +161,8 @@ export function useRecordForm(options: RecordFormOptions) {
     recordId: savedId ?? null,
     record,
     values,
+    /** What the user has changed and not saved. The same object until something else is changed. */
+    changes: edits.changes,
     /** Numbers as typed. */
     typed: edits.typed,
     ...actions,

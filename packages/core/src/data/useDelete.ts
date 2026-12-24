@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useClientContext, useJsonFetcher } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
@@ -11,7 +11,10 @@ export interface DeleteState {
   isAsking: boolean;
   ask: () => void;
   cancel: () => void;
-  /** Deletes them, and fetches the lists of the entity again. Gives true when all are gone. */
+  /**
+   * Deletes them, and fetches the lists of the entity again. Gives true when all are gone. While it
+   * is running it gives the answer of that one.
+   */
   confirm: () => Promise<boolean>;
   isDeleting: boolean;
   /** Those that are still there, and why. */
@@ -44,19 +47,28 @@ export function useDelete(entityName: string, ids: string[]): DeleteState {
   const [failures, setFailures] = useState<RecordFailure[]>([]);
   const list = `${baseUrl}/entities/${model.get(entityName).collectionSchemaName}?`;
 
+  const running = useRef<Promise<boolean> | null>(null);
+  const run = async () => {
+    setIsAsking(false);
+    setIsDeleting(true);
+    setFailures([]);
+    try {
+      const failed = await deleteRecords({ model, entityName, ids, baseUrl, onRequestInit });
+      setFailures(failed);
+      await fetchAgain(list);
+      return failed.length === 0;
+    } finally {
+      running.current = null;
+      setIsDeleting(false);
+    }
+  };
   return {
     isAsking,
     ask: () => setIsAsking(true),
     cancel: () => setIsAsking(false),
-    confirm: async () => {
-      setIsAsking(false);
-      setIsDeleting(true);
-      setFailures([]);
-      const failed = await deleteRecords({ model, entityName, ids, baseUrl, onRequestInit });
-      setFailures(failed);
-      await fetchAgain(list);
-      setIsDeleting(false);
-      return failed.length === 0;
+    confirm: () => {
+      running.current ??= run();
+      return running.current;
     },
     isDeleting,
     failures,
