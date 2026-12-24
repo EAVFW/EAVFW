@@ -27,7 +27,8 @@ export const metrics = {
   subtitleSize: '16px',
 
   columnIndent: '25px',
-  stackColumnsBelow: '600px',
+  /** The width of the window, also when the navigation takes some of it. */
+  stackColumnsUpTo: '599px',
 
   dialogSmall: '480px',
   dialogLarge: 'min(90vw, max(60vw, 600px))',

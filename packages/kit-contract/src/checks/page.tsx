@@ -2,6 +2,7 @@ import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 import { button, click, expectFound, expectVisible, isDrawn, region, said, top } from './queries';
+import { NARROW } from './stage';
 import type { Check } from './stage';
 
 const box = (element: Element) => element.getBoundingClientRect();
@@ -127,6 +128,7 @@ export const columns: Check[] = [
   {
     name: 'stacks columns when there is no room',
     run: async ({ show }) => {
+      await page.viewport(...NARROW);
       await show('Smal plads');
       const [first, second] = cards();
       expect(second.top, 'the columns are not on top of each other').toBeGreaterThanOrEqual(

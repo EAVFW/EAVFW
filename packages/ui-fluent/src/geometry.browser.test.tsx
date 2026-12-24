@@ -193,11 +193,26 @@ describe('two columns', () => {
     expect(first.width - second.width).toBeCloseTo(25, 0);
   });
 
-  it('have the same width on top of each other', async () => {
-    await show('Columns', 'Smal plads');
+  it.each([800, 600])(
+    'stay side by side in a window of %i, beside the navigation',
+    async (width) => {
+      await page.viewport(width, 800);
+      await show('Frame', 'Post');
+      const [first, second] = cards();
+      expect(second.top).toBe(first.top);
+      expect(second.left).toBeGreaterThan(first.right);
+      await page.viewport(1280, 800);
+    },
+  );
+
+  it('have the same width on top of each other below 600', async () => {
+    await page.viewport(599, 800);
+    await show('Columns', 'To kolonner');
     const [first, second] = cards();
+    expect(second.top).toBeGreaterThan(first.top);
     expect(second.left).toBe(first.left);
     expect(second.width).toBe(first.width);
+    await page.viewport(1280, 800);
   });
 });
 

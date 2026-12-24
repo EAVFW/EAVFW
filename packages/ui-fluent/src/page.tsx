@@ -20,7 +20,7 @@ import type {
 import { metrics } from './metrics';
 import { IsInToolbarContext, useSharedStyles } from './shared';
 
-const STACKED = `@container (max-width: ${metrics.stackColumnsBelow})`;
+const STACKED = `@media (max-width: ${metrics.stackColumnsUpTo})`;
 
 const useStyles = makeStyles({
   header: { flex: 'none', margin: metrics.cardMargin },
@@ -51,12 +51,6 @@ const useStyles = makeStyles({
   },
   errorIcon: { color: tokens.colorPaletteRedForeground3 },
 
-  columnsRoom: {
-    flexGrow: 1,
-    display: 'flex',
-    flexDirection: 'column',
-    containerType: 'inline-size',
-  },
   columns: {
     flexGrow: 1,
     display: 'grid',
@@ -157,14 +151,12 @@ function TabError({ hint }: { hint: NonNullable<TabItem['errorHint']> }) {
 export function Columns({ columns }: ColumnsProps) {
   const styles = useStyles();
   return (
-    <div className={styles.columnsRoom}>
-      <div className={styles.columns}>
-        {columns.map((column) => (
-          <div key={column.key} className={styles.column}>
-            {column.content}
-          </div>
-        ))}
-      </div>
+    <div className={styles.columns}>
+      {columns.map((column) => (
+        <div key={column.key} className={styles.column}>
+          {column.content}
+        </div>
+      ))}
     </div>
   );
 }
