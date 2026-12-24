@@ -81,13 +81,13 @@ function Meals({ field, form }: PartProps) {
   ));
 }
 
-function MyTrip() {
+function MyTrip({ about: name }: { about: string }) {
   const form = useRecordForm({ entityName: 'trip', recordId: 't1' });
   const fields = form.tabs.flatMap(({ columns }) =>
     columns.flatMap(({ sections }) => sections.flatMap((section) => section.fields)),
   );
-  const find = (name: string) => fields.find(({ logicalName }) => logicalName === name);
-  const about = find('inlineid');
+  const find = (wanted: string) => fields.find(({ logicalName }) => logicalName === wanted);
+  const about = find(name);
   const eaten = find('meals');
   if (form.isLoading || !about || !eaten) return null;
   return (
@@ -106,7 +106,7 @@ it('gives a page without a kit a lookup of several kinds, and several choices', 
     Crews: [{ id: 'c1', name: 'Anders' }],
     Meals: [{ id: 'm1', tripid: 't1', meal: 1 }],
   });
-  await openOwnUi(<MyTrip />, manifest);
+  await openOwnUi(<MyTrip about="inlineid" />, manifest);
   await expect.element(page.getByText('About boat Marie')).toBeVisible();
   await button('crew').click();
   await page.getByRole('textbox', { name: 'Find' }).fill('And');
@@ -120,4 +120,24 @@ it('gives a page without a kit a lookup of several kinds, and several choices', 
   await expect
     .poll(() => server.sent('PATCH')[0]?.body)
     .toEqual({ boatid: null, crewid: 'c1', meals: [{ meal: 0 }], 'meals@deleted': ['m1'] });
+});
+
+it('leaves a lookup of several kinds empty for the kind that was not chosen', async () => {
+  server.reset({
+    Trips: [{ id: 't1', name: 'Out' }],
+    Boats: [{ id: 'b1', name: 'Marie' }],
+    Crews: [{ id: 'c1', name: 'Anders' }],
+    Meals: [],
+  });
+  await openOwnUi(<MyTrip about="betweenid" />, manifest);
+  await button('crew').click();
+  await page.getByRole('textbox', { name: 'Find' }).fill('And');
+  await button('Anders').click();
+  await expect.element(page.getByText('About crew Anders')).toBeVisible();
+  await button('boat').click();
+  await expect.element(page.getByText('About boat', { exact: true })).toBeVisible();
+  const addresses = server.requests.map(({ url }) => url.pathname);
+  expect(addresses).not.toContain('/api/entities/Boats/records/c1');
+  await button('crew').click();
+  await expect.element(page.getByText('About crew Anders')).toBeVisible();
 });

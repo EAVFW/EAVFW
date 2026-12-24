@@ -25,7 +25,7 @@ export function getTypeInfo(attribute: AttributeDefinition): TypeInfo {
   return { name: String(props.type ?? '').toLowerCase(), props };
 }
 
-export function getFieldKind(attribute: AttributeDefinition): FieldKind {
+function getFieldKind(attribute: AttributeDefinition): FieldKind {
   const { name, props } = getTypeInfo(attribute);
   switch (name) {
     case 'string':

@@ -21,6 +21,13 @@ export interface PolyLookup {
   setDraft: (draft: Values) => void;
 }
 
+/** What the user chose last. */
+interface Picked {
+  id: string | null;
+  /** The name of the lookup to that kind of record. */
+  kind: string;
+}
+
 /**
  * A lookup that can point at records of several kinds, wherever the manifest keeps them.
  *
@@ -31,12 +38,14 @@ export interface PolyLookup {
  */
 export function usePolyLookup(field: FieldModel, form: RecordFormState): PolyLookup {
   const [chosen, setChosen] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Picked | null>(null);
   const { targets } = field;
+  const find = (name: string | null) => targets.find(({ logicalName }) => logicalName === name);
   const current = readPolyLookup(field, form.values);
-  const target =
-    targets.find(({ logicalName }) => logicalName === chosen) ?? current.target ?? targets[0];
   // Right after a choice the record says only which id it has, and not of which kind.
-  const isShown = !current.target || current.target === target;
+  const kind = current.target ?? (picked?.id === current.id ? find(picked.kind) : undefined);
+  const target = find(chosen) ?? kind ?? targets[0];
+  const isShown = !kind || kind === target;
   return {
     targets,
     target,
@@ -47,6 +56,7 @@ export function usePolyLookup(field: FieldModel, form: RecordFormState): PolyLoo
     choose: (id) => {
       if (!target) return;
       setChosen(target.logicalName);
+      setPicked({ id, kind: target.logicalName });
       form.setValues(choosePolyRecord(field, form.values, target, id));
     },
     setDraft: (draft) => {

@@ -6,7 +6,7 @@ export const patience = { step: 10_000, screen: 10_000 };
 /** Letters of an icon font. */
 const ICONS = /[\uE000-\uF8FF]/g;
 
-export const isVisible = (element: Element): boolean =>
+const isVisible = (element: Element): boolean =>
   element.checkVisibility({ checkVisibilityCSS: true }) && element.getClientRects().length > 0;
 
 export const findAll = (selector: string, root: ParentNode = document): HTMLElement[] =>
