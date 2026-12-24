@@ -114,16 +114,21 @@ export function Section({ title, toolbar, fillsHeight, css, children }: SectionP
 const stackVariants = cva('flex gap-2', {
   variants: {
     direction: { row: 'flex-wrap items-center', column: 'flex-col gap-4' },
-    align: { start: '', end: '', between: '' },
+    align: { start: '', end: '', between: '', fill: 'items-start' },
   },
   compoundVariants: [
     { direction: 'row', align: 'end', className: 'justify-end' },
     { direction: 'row', align: 'between', className: 'justify-between' },
+    {
+      direction: 'row',
+      align: 'fill',
+      className: '[&>:last-child]:min-w-0 [&>:last-child]:flex-[1_1_12rem]',
+    },
     { direction: 'column', align: 'start', className: 'items-start' },
     { direction: 'column', align: 'end', className: 'items-end' },
   ],
 });
 
 export function Stack({ direction, align, children }: StackProps) {
-  return <div className={stackVariants({ direction, align })}>{children}</div>;
+  return <div className={cn(stackVariants({ direction, align }))}>{children}</div>;
 }

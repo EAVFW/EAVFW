@@ -17,14 +17,9 @@ export interface FieldShellProps {
 }
 
 export function FieldShell({ field, isInline = false, children }: FieldShellProps) {
+  const isTopHidden = field.isLabelHidden && !field.description && !field.link;
   const label = (
-    <div
-      className={
-        field.isLabelHidden && !field.description && !field.link
-          ? 'sr-only'
-          : 'flex min-h-6 min-w-0 items-center gap-1'
-      }
-    >
+    <div className={isTopHidden ? 'sr-only' : 'flex min-h-6 min-w-0 items-center gap-1'}>
       <label
         id={`${field.id}-label`}
         htmlFor={field.id}
@@ -50,7 +45,7 @@ export function FieldShell({ field, isInline = false, children }: FieldShellProp
         </div>
       ) : (
         <div
-          className={cn('space-y-1', field.bodyCss && 'flex flex-col [&>*:last-child]:grow')}
+          className={cn(!isTopHidden && 'space-y-1', field.bodyCss && 'flex flex-col [&>*:last-child]:grow')}
           style={field.bodyCss}
         >
           {label}

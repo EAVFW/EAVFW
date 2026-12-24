@@ -236,6 +236,25 @@ export const stack: Check[] = [
     },
   },
   {
+    name: 'gives the last in a row the room that is left',
+    run: async ({ draw }) => {
+      await draw((kit) => (
+        <div id="ramme" style={{ width: 600 }}>
+          <kit.Stack direction="row" align="fill">
+            <span>Første</span>
+            <span>Anden</span>
+          </kit.Stack>
+        </div>
+      ));
+      const outer = box(document.getElementById('ramme') ?? document.body);
+      const first = box(page.getByText('Første').element());
+      const last = box(page.getByText('Anden').element());
+      expect(last.top, 'the row is not on one line').toBeCloseTo(first.top, 0);
+      expect(last.width, 'the last is not as wide as it can be').toBeGreaterThan(450);
+      expect(last.right, 'the last is wider than the row').toBeLessThanOrEqual(outer.right + 1);
+    },
+  },
+  {
     name: 'places a column from top to bottom',
     run: async ({ show }) => {
       await show('Kolonne');

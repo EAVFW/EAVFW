@@ -5,8 +5,9 @@ import { RecordDialog } from '../components/RecordDialog';
 import { useLookup } from '../data/useLookup';
 import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
-import type { FieldLink, FieldProps, LookupOption } from '../kit';
+import type { FieldProps, LookupOption } from '../kit';
 import { FormChoice } from './FormChoice';
+import { useRecordLink } from './useRecordLink';
 
 /** Stands in for the id of a record that is saved together with this one. */
 const DRAFT_ID = 'new';
@@ -21,6 +22,8 @@ export interface LookupPickerProps extends FieldProps<string> {
   /** Offers only the records that fit. */
   filter?: string;
   canCreate: boolean;
+  /** The link to the chosen record is drawn elsewhere. */
+  isLinkHidden?: boolean;
   /** Forms a new record can be made with. Leave empty for the entity's first form. */
   formNames: string[];
   onDraft: (draft: Values) => void;
@@ -28,8 +31,9 @@ export interface LookupPickerProps extends FieldProps<string> {
 
 /** Search, choose or clear a record, open it, or make a new one that is saved with this one. */
 export function LookupPicker(props: LookupPickerProps) {
-  const { entityName, record, draft, filter, canCreate, formNames, onDraft, ...field } = props;
-  const { kit, model, navigation, texts } = useEav();
+  const { entityName, record, draft, filter, canCreate, formNames, onDraft, ...rest } = props;
+  const { isLinkHidden, ...field } = rest;
+  const { kit, model, texts } = useEav();
   const entity = model.get(entityName);
   /** The form a new record is made with; `null` until one is chosen, `false` when none is made. */
   const [creating, setCreating] = useState<{ formName?: string } | null | false>(false);
@@ -52,18 +56,12 @@ export function LookupPicker(props: LookupPickerProps) {
   };
   const draftLabel = draft && String(draft[model.primaryField(entity)] || texts.unnamed);
   const label = draftLabel ?? lookup.selectedLabel;
-  const link: FieldLink | undefined = id
-    ? {
-        href: navigation.recordUrl(entity.logicalName, id),
-        label: texts.fields.open(label || model.title(entity)),
-        onNavigate: navigation.navigate,
-      }
-    : undefined;
+  const link = useRecordLink(entityName, id, { [model.primaryField(entity)]: label });
   return (
     <>
       <kit.LookupField
         {...field}
-        link={link}
+        link={isLinkHidden ? undefined : link}
         value={draft ? DRAFT_ID : id}
         selectedLabel={label}
         options={lookup.options}

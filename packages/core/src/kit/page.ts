@@ -51,7 +51,8 @@ export interface SectionProps {
 /** The only layout part, so core needs no styles. Wraps when a row has no room. */
 export interface StackProps {
   direction: 'row' | 'column';
-  align: 'start' | 'end' | 'between';
+  /** `fill`: as `start`, and in a row the last child takes the room that is left. */
+  align: 'start' | 'end' | 'between' | 'fill';
   children: ReactNode;
 }
 

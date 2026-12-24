@@ -13,8 +13,8 @@ import type {
   TabsProps,
   TilesProps,
 } from '@eavfw/core/kit';
-import { useId } from 'react';
-import type { KeyboardEvent } from 'react';
+import { Children, useId } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 
 import { hiddenStyle, Icon } from './shared';
 
@@ -96,7 +96,14 @@ export function Section({ title, toolbar, fillsHeight, css, children }: SectionP
 
 const fillStyle = { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } as const;
 
-const justify = { start: 'flex-start', end: 'flex-end', between: 'space-between' };
+const justify = { start: 'flex-start', fill: 'flex-start', end: 'flex-end', between: 'space-between' };
+
+/** The last child takes the room that is left. */
+const makeFillStyle = (children: ReactNode) => ({
+  display: 'grid',
+  gridTemplateColumns: [...Children.toArray(children).slice(1).fill('auto'), '1fr'].join(' '),
+  alignItems: 'start',
+});
 
 export function Stack({ direction, align, children }: StackProps) {
   const isRow = direction === 'row';
@@ -110,7 +117,8 @@ export function Stack({ direction, align, children }: StackProps) {
         justifyContent: isRow ? justify[align] : undefined,
         alignItems: isRow
           ? 'center'
-          : { start: 'flex-start', end: 'flex-end', between: 'stretch' }[align],
+          : { start: 'flex-start', fill: 'flex-start', end: 'flex-end', between: 'stretch' }[align],
+        ...(isRow && align === 'fill' && makeFillStyle(children)),
       }}
     >
       {children}

@@ -95,9 +95,14 @@ const useAlignStyles = makeStyles({
   rowstart: { justifyContent: 'flex-start' },
   rowend: { justifyContent: 'flex-end' },
   rowbetween: { justifyContent: 'space-between' },
+  rowfill: {
+    alignItems: 'flex-start',
+    '& > :last-child': { flex: `1 1 ${metrics.pickerWidth}`, minWidth: 0 },
+  },
   columnstart: { alignItems: 'flex-start' },
   columnend: { alignItems: 'flex-end' },
   columnbetween: { alignItems: 'stretch' },
+  columnfill: { alignItems: 'flex-start' },
 });
 
 export function PageHeader({ title, subtitle, isTitleHidden, children }: PageHeaderProps) {

@@ -6,6 +6,7 @@ import type { FieldControlProps } from './controlProps';
 import { getLookupFilter } from './lookupFilter';
 import { LookupPicker } from './LookupPicker';
 import { usePolyLookup } from './usePolyLookup';
+import { useRecordLink } from './useRecordLink';
 
 /** First the kind of record, then the record. */
 export function PolyLookupControl({ field, state, shared }: FieldControlProps<string>) {
@@ -13,10 +14,11 @@ export function PolyLookupControl({ field, state, shared }: FieldControlProps<st
   const poly = usePolyLookup(field, state);
   const scope = useExpressionScope(state.values);
   const entityName = poly.target?.lookupEntity;
+  const link = useRecordLink(entityName, poly.id, poly.record);
   if (!poly.target || !entityName) return <Missing name={field.logicalName} label={field.label} />;
   return (
-    <kit.FieldFrame {...shared} id={`${shared.id}-frame`} errors={[]}>
-      <kit.Stack direction="row" align="start">
+    <kit.FieldFrame {...shared} id={`${shared.id}-frame`} errors={[]} link={link}>
+      <kit.Stack direction="row" align="fill">
         {!shared.readOnly && (
           <kit.Picker
             label={texts.fields.kindOf(field.label)}
@@ -37,6 +39,7 @@ export function PolyLookupControl({ field, state, shared }: FieldControlProps<st
           key={poly.target.logicalName}
           isLabelHidden
           description={null}
+          isLinkHidden
           entityName={entityName}
           value={poly.id}
           onChange={poly.choose}
