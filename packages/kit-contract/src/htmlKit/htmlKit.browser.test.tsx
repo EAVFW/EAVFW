@@ -249,7 +249,7 @@ describe('fields', () => {
       />,
     );
     await screen.getByRole('combobox').click();
-    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
     expect(onSelect).toHaveBeenCalledWith(options[1]);
   });
 });
