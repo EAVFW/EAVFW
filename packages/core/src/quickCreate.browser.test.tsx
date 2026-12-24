@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { wait } from './data/timers';
 import { makeHold } from './testHold';
 import { testAppManifest, withTask } from './testAppManifest';
 import { button, dialog, open, PRESETS, row, server, textbox } from './testPage';
@@ -108,6 +109,35 @@ describe.each(PRESETS)('quick create with the %s preset', (_, preset) => {
     await expect.element(rows).not.toBeInTheDocument();
     await expect.element(row('Paint')).toBeVisible();
     expect(bodies()).toEqual([{ tasks: [{ name: 'Dig' }] }, { tasks: [{ name: 'Paint' }] }]);
+  });
+
+  it('drops a record that is cancelled while the app checks it', async () => {
+    const { isOver, release } = makeHold();
+    let asked = 0;
+    const check = async () => {
+      asked += 1;
+      await isOver;
+      return null;
+    };
+    const { Quick } = quick.entities.Task.forms ?? {};
+    const scripts = { preSave: { any: 'check' } };
+    const manifest = withTask({
+      ...quick.entities.Task,
+      forms: { ...quick.entities.Task.forms, Quick: { ...Quick, scripts } } as typeof forms,
+    });
+    await open('/project/p1', { preset, manifest, extensions: { checks: { check } } });
+    await button('New Task').click();
+    const form = dialog('New Task');
+    const save = form.getByRole('button', { name: 'Save', exact: true });
+    await form.getByRole('textbox', { name: 'Name' }).fill('Dig');
+    await save.click();
+    await expect.poll(() => asked).toBe(1);
+    await expect.element(save).toHaveAttribute('aria-busy', 'true');
+    await form.getByRole('button', { name: 'Cancel' }).click();
+    await expect.element(form).not.toBeInTheDocument();
+    release();
+    await wait(100);
+    await expect.element(rows).not.toBeInTheDocument();
   });
 
   it('fetches the list again after a save, and not when nothing was saved', async () => {

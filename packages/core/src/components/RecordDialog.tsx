@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useRecordForm } from '../data/useRecordForm';
 import type { Values } from '../data/values';
@@ -34,9 +34,24 @@ export function RecordDialog(props: RecordDialogProps) {
   const hasStrip = state.tabs.length > 1;
   const { buttons } = state.form;
   const [isAsking, setIsAsking] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
+  const isOpen = useRef(false);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
   const done = async () => {
     setIsAsking(false);
-    if (!(await state.checkAll())) onDone(state.getNewRecord());
+    if (isChecking) return;
+    setIsChecking(true);
+    try {
+      const isWrong = await state.checkAll();
+      if (isOpen.current && !isWrong) onDone(state.getNewRecord());
+    } finally {
+      setIsChecking(false);
+    }
   };
   return (
     <>
@@ -49,7 +64,7 @@ export function RecordDialog(props: RecordDialogProps) {
         isAlert={false}
         footer={
           <kit.Stack direction="row" align="end">
-            <kit.Button intent="primary" onClick={() => void done()}>
+            <kit.Button intent="primary" busy={isChecking} onClick={() => void done()}>
               {buttons.save ?? texts.dialog.save}
             </kit.Button>
             <kit.Button onClick={onClose}>{buttons.cancel ?? texts.dialog.discard}</kit.Button>
