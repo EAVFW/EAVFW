@@ -13,8 +13,8 @@ import type {
   TabsProps,
   TilesProps,
 } from '@eavfw/core/kit';
-import { useId } from 'react';
-import type { KeyboardEvent } from 'react';
+import { Children, useId } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 
 import { hiddenStyle, Icon } from './shared';
 
@@ -96,7 +96,22 @@ export function Section({ title, toolbar, fillsHeight, css, children }: SectionP
 
 const fillStyle = { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } as const;
 
-const justify = { start: 'flex-start', end: 'flex-end', between: 'space-between' };
+const justify = {
+  start: 'flex-start',
+  fill: 'flex-start',
+  end: 'flex-end',
+  between: 'space-between',
+};
+
+const fillLast = (children: ReactNode): ReactNode => {
+  const all = Children.toArray(children);
+  return [
+    ...all.slice(0, -1),
+    <div key="last" style={{ flex: '1 1 200px', minWidth: 0 }}>
+      {all.at(-1)}
+    </div>,
+  ];
+};
 
 export function Stack({ direction, align, children }: StackProps) {
   const isRow = direction === 'row';
@@ -110,10 +125,10 @@ export function Stack({ direction, align, children }: StackProps) {
         justifyContent: isRow ? justify[align] : undefined,
         alignItems: isRow
           ? 'center'
-          : { start: 'flex-start', end: 'flex-end', between: 'stretch' }[align],
+          : { start: 'flex-start', fill: 'flex-start', end: 'flex-end', between: 'stretch' }[align],
       }}
     >
-      {children}
+      {isRow && align === 'fill' ? fillLast(children) : children}
     </div>
   );
 }
