@@ -101,7 +101,7 @@ const newPackages = [
     rules: { 'no-restricted-globals': 'off', 'no-restricted-properties': 'off' },
   },
   {
-    files: ['**/*.test.{ts,tsx}'],
+    files: ['**/*.test.{ts,tsx}', '**/testPage.tsx'],
     ignores: ['packages/!(core|ui-fluent|ui-shadcn|kit-contract|showcase)/**'],
     rules: { ...errorOn(noDefaultExport, noModuleState), 'max-lines-per-function': 'off' },
   },

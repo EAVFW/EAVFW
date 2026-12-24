@@ -1,47 +1,11 @@
-import { htmlKit, HtmlRoot } from '@eavfw/kit-contract';
 import type { ManifestDefinition } from '@eavfw/manifest';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { render } from 'vitest-browser-react';
 
 import type { CustomControlProps } from './EavProvider';
 import { classicPreset, modernPreset } from './preset';
-import { TestApp, TestServer } from './testApp';
-import type { TestAppProps } from './testApp';
 import { testAppManifest, testRecords } from './testAppManifest';
-
-const server = new TestServer();
-
-beforeEach(() => {
-  server.reset({
-    Projects: [testRecords.project('p1', 'Garden'), testRecords.project('p2', 'House')],
-    Tasks: [1, 2, 3].map(testRecords.task),
-  });
-  vi.stubGlobal('fetch', server.fetch);
-});
-afterEach(() => vi.unstubAllGlobals());
-
-const open = (start: string, props: Partial<TestAppProps> = {}) =>
-  render(
-    <HtmlRoot>
-      <TestApp
-        start={start}
-        kit={htmlKit}
-        preset={classicPreset}
-        manifest={testAppManifest}
-        renderAddress={(address) => <output data-testid="address">{address}</output>}
-        {...props}
-      />
-    </HtmlRoot>,
-  );
-
-const button = (name: string) => page.getByRole('button', { name, exact: true });
-const textbox = (name: string) => page.getByRole('textbox', { name });
-const dialog = (name: string) => page.getByRole('dialog', { name });
-const isAt = (address: string) =>
-  expect.element(page.getByTestId('address')).toHaveTextContent(new RegExp(`^${escape(address)}$`));
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const row = (name: string) => page.getByRole('row').filter({ hasText: name });
+import { button, dialog, isAt, open, row, server, textbox } from './testPage';
 
 describe('frame', () => {
   it('shows only the navigation the user has a role for', async () => {

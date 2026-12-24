@@ -19,7 +19,7 @@ const IMPORT = /(?:from|import|require\(|import\()\s*['"]([^'"]+)['"]/g;
 /** What a package imports from other packages, leaving its tests and build setup out. */
 function importsOf(name: string): string[] {
   const names = filesIn(join(packages, name))
-    .filter((file) => /\.tsx?$/.test(file) && !/\.(test|config)\.tsx?$/.test(file))
+    .filter((file) => /\.tsx?$/.test(file) && !/(\.(test|config)|\/testPage)\.tsx?$/.test(file))
     .flatMap((file) => [...readFileSync(file, 'utf8').matchAll(IMPORT)].map((m) => m[1]))
     .filter((imported) => !imported.startsWith('.'));
   return [...new Set(names)].sort();
