@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
+import { findFirstField } from '@eavfw/core/kit';
 import type { DialogProps } from '@eavfw/core/kit';
 
 import { cn } from './cn';
@@ -33,10 +34,13 @@ export function Dialog(props: DialogProps) {
             aria-describedby={isAlert ? bodyId : undefined}
             onOpenAutoFocus={(event) => {
               opener.current = document.activeElement;
-              if (!isAlert || !texts.close) return;
-              // Not on the main button: Enter must not answer by accident.
+              const { currentTarget: content } = event;
+              if (!(content instanceof HTMLElement)) return;
+              // Not on the main button of an alert: Enter must not answer by accident.
+              const start = findFirstField(content) ?? (isAlert && texts.close ? content : null);
+              if (!start) return;
               event.preventDefault();
-              if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+              start.focus();
             }}
             onCloseAutoFocus={(event) => {
               event.preventDefault();

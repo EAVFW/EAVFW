@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { MouseEvent } from 'react';
 import {
   Dialog as FluentDialog,
@@ -8,6 +9,7 @@ import {
   makeStyles,
   mergeClasses,
 } from '@fluentui/react-components';
+import { findFirstField } from '@eavfw/core/kit';
 import type { DialogProps } from '@eavfw/core/kit';
 
 import { CloseButton } from './CloseButton';
@@ -43,6 +45,11 @@ export function Dialog(props: DialogProps) {
   const { isOpen, onClose, title, size, closesOnClickOutside, footer, texts, children } = props;
   const styles = useStyles();
   const isDrawer = props.placement === 'end';
+  const surface = useRef<HTMLDivElement>(null);
+  // After Fluent has put the focus on the X.
+  useEffect(() => {
+    if (isOpen && surface.current) findFirstField(surface.current)?.focus();
+  }, [isOpen]);
   return (
     <FluentDialog
       open={isOpen}
@@ -50,6 +57,7 @@ export function Dialog(props: DialogProps) {
       onOpenChange={(_, data) => !data.open && onClose()}
     >
       <DialogSurface
+        ref={surface}
         role={props.isAlert ? 'alertdialog' : 'dialog'}
         className={mergeClasses(
           styles.surface,

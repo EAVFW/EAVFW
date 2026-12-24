@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef } from 'react';
+import { findFirstField } from '@eavfw/core/kit';
 import type {
   ButtonProps,
   DialogProps,
@@ -99,6 +100,7 @@ function OpenDialog({
   useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
+    if (element) findFirstField(element)?.focus();
     return () => element?.close();
   }, []);
   return (

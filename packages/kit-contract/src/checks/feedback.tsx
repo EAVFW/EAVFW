@@ -173,6 +173,16 @@ export const dialog: Check[] = [
     },
   },
   {
+    name: 'starts in its first field',
+    run: async ({ show }) => {
+      await show('Stor med felter');
+      await expectVisible(form(), 'the dialog is not shown');
+      await expect
+        .poll(() => document.activeElement, { message: 'the first field does not have focus' })
+        .toBe(form().getByRole('textbox', { name: 'Navn' }).element());
+    },
+  },
+  {
     name: 'starts on the main button when it has no X',
     run: async ({ show }) => {
       await show('Uden kryds, kan lukkes udenfor');

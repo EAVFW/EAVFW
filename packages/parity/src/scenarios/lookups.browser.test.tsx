@@ -47,6 +47,15 @@ describeParity([
     },
   },
   {
+    name: 'a dialog starts in its first field',
+    run: async (user) => {
+      await user.open('order/new');
+      await user.createFor('Customer');
+      await user.fill('City', 'Dune');
+      await user.sees('errors', {}, differs('requiredFirst', { Name: 'Udfyld feltet' }));
+    },
+  },
+  {
     name: 'a record is made for the lookup, and saved with this one',
     run: async (user) => {
       await user.open('order/new');

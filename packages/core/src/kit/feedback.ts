@@ -36,7 +36,10 @@ export interface LoadingProps {
   shape: 'form' | 'inline';
 }
 
-/** Modal. Traps focus, returns it on close. Escape always calls `onClose`, and so does the X. */
+/**
+ * Modal. Traps focus, returns it on close. Escape always calls `onClose`, and so does the X. Focus
+ * starts in the first field, which `findFirstField` finds.
+ */
 export interface DialogProps {
   isOpen: boolean;
   onClose: () => void;
