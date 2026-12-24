@@ -5,12 +5,28 @@ the EAVFW template.
 
 1. Install `@eavfw/core`, `@eavfw/ui-fluent`, `@eavfw/ui-shadcn`, `tailwindcss@3` and `autoprefixer`.
 2. Add the three packages to `NEXT_TRANSPILE_MODULES` in `.env`.
-3. Copy `Preview.tsx` to `src/components`, `pages/` to `src/pages`, and the two config files to the
-   app's root. Import `@eavfw/ui-shadcn/styles.css` in `_app.tsx`.
+3. Copy `Preview.tsx` and `nextNavigation.ts` to `src/components`, `pages/` to `src/pages`, and the
+   two config files to the app's root. Import `@eavfw/ui-shadcn/styles.css` in `_app.tsx`.
+4. In `Preview.tsx`, give `FluentRoot` the themes the app registers, and set the logo and app name.
 
-`journey.mjs` runs one browser journey against either look: list, search, create, required fields,
-save, reload, edit, related list, lookup and mobile width. It needs `playwright-core` and a signed-in
-`state.json`: `node journey.mjs http://localhost:5100 shadcn`.
+## How it fits together
+
+- **One page for every address.** `[[...path]].tsx` keeps the frame, the navigation and what a page
+  has said about unsaved changes while the user moves around. The template's `_app.tsx` makes a new
+  page when the values in the route change; a catch-all route does not trigger that.
+- **`nextNavigation.ts` is the only code that knows the router.** Core asks before unsaved changes
+  are lost when the user follows a link in the frame or a list, uses a command, or presses the
+  browser's Back or Forward. A `next/link` of your own is not asked about; use
+  `useEav().navigation.navigate` for it.
+- **A look is a kit, a root and a preset.** `classicPreset` has the habits of `@eavfw/apps`,
+  `modernPreset` the new ones. Any preset goes with any kit.
+
+## Checks
+
+`nextNavigation.browser.test.ts` runs the navigation on Next's own router, in this repository's test
+run. `journey.mjs` runs one browser journey against either look in a running app. It needs
+`playwright-core` and, when the app asks for it, a signed-in `state.json`:
+`node journey.mjs http://localhost:5100/preview/shadcn shadcn`.
 
 While developing against a checkout through `EAVFW_PACKAGES`, do not run `npm install` in the
 checkout: its `node_modules` would win over the app's and load a second copy of Fluent.

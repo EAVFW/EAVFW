@@ -1,142 +1,134 @@
-// Same journey for every skin: list, search, create, required, save, reload, edit, related list with lookup.
+// The same journey in either look: list, create, required, save, reload, edit, leave with unsaved
+// changes, related list with lookup, filter, narrow window.
+// node journey.mjs http://localhost:5100/preview/shadcn shadcn
+import fs from 'node:fs';
 import { chromium } from 'playwright-core';
-import fs from 'fs';
-const [, , portal, skin] = process.argv;
-const root = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1148/';
-const b = await chromium.launch({
-  executablePath:
-    root + fs.readdirSync(root).find((x) => x.startsWith('chrome')) + '/headless_shell',
-});
-const c = await b.newContext({
-  storageState: 'state.json',
+
+const [, , base, skin] = process.argv;
+const words = {
+  fluent: { create: 'New', save: 'Save', apply: 'Apply', value: 'Value' },
+  shadcn: { create: 'Opret', save: 'Gem', apply: 'Anvend', value: 'Værdi' },
+}[skin];
+
+const browser = await chromium.launch({ executablePath: process.env.EAVFW_CHROMIUM || undefined });
+const page = await browser.newPage({
+  storageState: fs.existsSync('state.json') ? 'state.json' : undefined,
   viewport: { width: 1280, height: 800 },
   locale: 'da-DK',
 });
-const p = await c.newPage();
-p.setDefaultTimeout(12000);
+page.setDefaultTimeout(12000);
+
 let failed = 0;
-const ok = (n, v, x = '') => {
-  if (!v) failed++;
-  console.log(v ? 'ok  ' : 'FEJL', n, x);
+const check = (name, isRight, detail = '') => {
+  if (!isRight) failed++;
+  console.log(isRight ? 'ok  ' : 'FAIL', name, isRight ? '' : detail);
 };
-const noise = [];
-p.on('pageerror', (e) => noise.push('PAGEERROR ' + e.message.slice(0, 300)));
-p.on('console', (m) => m.type() == 'error' && noise.push(m.text().slice(0, 300)));
-p.on('response', (r) => r.status() >= 400 && noise.push(r.status() + ' ' + r.url()));
+const shot = (name) => page.screenshot({ path: `journey-${skin}-${name}.png` });
+
+const noise = new Set();
+page.on('pageerror', (error) => noise.add(error.message.slice(0, 300)));
+page.on('console', (message) => message.type() === 'error' && noise.add(message.text()));
 const writes = [];
-p.on('request', (r) => {
-  if (['POST', 'PATCH'].includes(r.method()) && r.url().includes('/records'))
-    writes.push([r.method(), r.postData()]);
+page.on('request', (request) => {
+  if (['POST', 'PATCH'].includes(request.method()) && request.url().includes('/records')) {
+    writes.push(request.postData());
+  }
 });
-const name = `Snit ${skin} ${Date.now() % 1e6}`;
-const shot = (n) => p.screenshot({ path: `slice-${skin}-${n}.png` });
-const save = () => p.getByRole('button', { name: 'Gem', exact: true });
-try {
-  await p.goto(`${portal}/preview/${skin}/permission/`, { timeout: 90000 });
-  const link = p.locator('table a').first();
-  await link.waitFor({ timeout: 30000 });
-  ok('liste viser navne', (await link.innerText()).trim().length > 0, await link.innerText());
-  await shot('liste');
-  await p.getByRole('button', { name: 'Opret', exact: true }).click();
-  await p.waitForURL(/permission\/new/);
-  const f = p.getByLabel('Navn');
-  await f.fill(name);
-  await p.getByLabel('Beskrivelse').fill("Prøve med 'citat' & tegn");
-  await shot('ny');
-  await save().click();
-  await p.waitForURL(/permission\/[0-9a-f-]{36}/);
-  ok('opret gemmer og åbner posten', writes.at(-1)?.[0] == 'POST');
-  await p.reload();
-  await f.waitFor();
-  ok('værdien er der efter genindlæsning', (await f.inputValue()) == name);
-  ok('Gem er slået fra uden ændringer', await save().isDisabled());
-  await p.getByLabel('Beskrivelse').fill('Rettet');
-  await save().click();
-  await p.getByText('Gemt', { exact: true }).waitFor();
-  ok(
-    'ret sender kun det ændrede felt',
-    writes.at(-1)[1] === '{"description":"Rettet"}',
-    writes.at(-1)[1],
-  );
-  await shot('gemt');
-  await p.reload();
-  await f.waitFor();
-  ok(
-    'rettelsen er i databasen',
-    (await p.getByLabel('Beskrivelse').inputValue()) == 'Rettet' && (await f.inputValue()) == name,
-  );
-  await p.getByRole('tab').nth(1).click();
-  await p.getByRole('button', { name: 'Opret', exact: true }).waitFor();
-  await shot('relateret');
-  await p.getByRole('button', { name: 'Opret', exact: true }).click();
-  await p.waitForURL(/securityrolepermission\/new/);
-  await p.locator('#securityrolepermission_name').fill(name + ' kobling');
-  const parent = p.locator('#securityrolepermission_permissionid');
-  await p.waitForFunction(
-    ([s, n]) => {
-      const e = document.querySelector(s);
-      return (e.value || e.textContent || '').includes(n);
-    },
-    ['#securityrolepermission_permissionid', name],
-  );
-  ok('forælderen er udfyldt med navn', true);
-  await save().click();
-  await p.getByText('Udfyld feltet').first().waitFor();
-  ok('manglende påkrævet felt vises', true);
-  ok(
-    'felter man kan vælge i er ikke grå',
-    await p
-      .locator('#securityrolepermission_permissionid')
-      .evaluate((e) =>
-        ['rgb(255, 255, 255)', 'rgba(0, 0, 0, 0)'].includes(getComputedStyle(e).backgroundColor),
-      ),
-  );
-  const red = await p.locator('#securityrolepermission_securityroleid').evaluate((e) => {
-    for (let n = e, i = 0; i < 3; i++, n = n.parentElement) {
-      const m = getComputedStyle(n).borderTopColor.match(/\d+/g).map(Number);
-      if (m[0] > 140 && m[1] < 80) return true;
-    }
-    return false;
-  });
-  ok('fejlfeltet har rød kant', red);
-  await shot('fejl');
-  const role = p.locator('#securityrolepermission_securityroleid');
-  await role.click();
-  await p.getByRole('option').first().waitFor();
-  await shot('opslag');
-  const opt = await p.getByRole('option').first().innerText();
-  await p.getByRole('option').first().click();
-  ok(
-    'opslag viser valget',
-    ((await role.inputValue().catch(() => '')) || (await role.innerText())).includes(opt),
-    opt,
-  );
-  await save().click();
-  await p.waitForURL(/securityrolepermission\/[0-9a-f-]{36}/);
-  ok('post med opslag gemmes', true);
-  await p.goto(`${portal}/preview/${skin}/permission/`);
-  await p.getByRole('searchbox').fill(name);
-  await p.waitForFunction(() => document.querySelectorAll('tbody tr').length == 1);
-  ok('søgning finder netop posten', (await p.locator('tbody').innerText()).includes(name));
-  await p.setViewportSize({ width: 390, height: 800 });
-  await p.waitForTimeout(300);
-  ok(
-    'ingen vandret rulning på mobil',
-    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-  );
-  const box = await p.getByRole('button', { name: 'Opret', exact: true }).boundingBox();
-  ok(
-    'Opret er synlig på mobil',
-    box && box.x + box.width <= 390 && box.y < 600,
-    JSON.stringify(box),
-  );
-  await shot('mobil');
-} catch (e) {
-  ok('forløbet nåede igennem', false, e.message.slice(0, 500));
-  await shot('stop');
-  console.log(p.url());
+
+const button = (name) => page.getByRole('button', { name, exact: true });
+const field = (name) => page.getByRole('textbox', { name });
+const lookup = (name) => page.getByRole('combobox', { name });
+const leaveDialog = page.getByRole('alertdialog');
+const name = `Journey ${skin} ${Date.now() % 1e6}`;
+
+async function createAndReload() {
+  await page.goto(`${base}/permission/`, { timeout: 90000 });
+  await page.locator('tbody a').first().waitFor({ timeout: 30000 });
+  await shot('list');
+  await button(words.create).click();
+  await page.waitForURL(/permission\/new/);
+  await field('Navn').fill(name);
+  await field('Beskrivelse').fill("With 'quotes' & signs");
+  await button(words.save).click();
+  await page.waitForURL(/permission\/[\da-f-]{36}/);
+  check('a new record is saved and opened', writes.length === 1);
+  await page.reload();
+  await field('Navn').waitFor();
+  check('it is there after a reload', (await field('Navn').inputValue()) === name);
+  check('Save waits for a change', await button(words.save).isDisabled());
 }
-const real = noise.filter((n) => !/Download the React|favicon/.test(n));
-ok('ingen fejl i browseren', real.length == 0, [...new Set(real)].slice(0, 6).join('\n     '));
-await b.close();
+
+async function editAndLeave() {
+  await field('Beskrivelse').fill('Edited');
+  await button(words.save).click();
+  await page.getByText('Gemt', { exact: true }).waitFor();
+  check(
+    'only the changed field is sent',
+    writes.at(-1) === '{"description":"Edited"}',
+    writes.at(-1),
+  );
+  await shot('saved');
+
+  await field('Beskrivelse').fill('Not saved');
+  await page.goBack();
+  await leaveDialog.waitFor();
+  await shot('leave');
+  await leaveDialog.getByRole('button', { name: 'Bliv her' }).click();
+  await page.waitForURL(/permission\/[\da-f-]{36}/);
+  check('staying keeps the text', (await field('Beskrivelse').inputValue()) === 'Not saved');
+  await field('Beskrivelse').fill('Edited');
+}
+
+async function addRelated() {
+  await page.getByRole('tab').nth(1).click();
+  await page.waitForURL(/tabName=/);
+  await shot('related');
+  const related = page.getByRole('tabpanel').getByRole('button', { name: words.create });
+  await related.first().click();
+  await page.waitForURL(/securityrolepermission\/new/);
+  await field('Name').or(field('Navn')).fill(`${name} link`);
+  check('the parent is filled in', (await textOf(lookup('Permission'))).includes(name));
+  await button(words.save).click();
+  await page.getByText('Udfyld feltet').first().waitFor();
+  await shot('required');
+  await lookup('Security Role').click();
+  const option = page.getByRole('option').first();
+  const chosen = (await option.innerText()).trim();
+  await option.click();
+  check('the lookup shows the choice', (await textOf(lookup('Security Role'))).includes(chosen));
+  await button(words.save).click();
+  await page.waitForURL(/securityrolepermission\/[\da-f-]{36}/);
+}
+
+const textOf = async (control) =>
+  (await control.inputValue().catch(() => '')) || (await control.innerText());
+
+async function filterAndNarrow() {
+  await page.goto(`${base}/permission/`);
+  await page.locator('tbody a').first().waitFor();
+  const header = page.getByRole('columnheader').filter({ hasText: 'Navn' });
+  await header.getByRole('button').last().click();
+  const panel = page.getByRole('dialog', { name: 'Filter' });
+  await panel.getByRole('textbox', { name: words.value }).fill(name);
+  await panel.getByRole('button', { name: words.apply }).click();
+  await page.waitForFunction(() => document.querySelectorAll('tbody tr').length === 1);
+  check('the filter finds the record', (await page.locator('tbody').innerText()).includes(name));
+  await page.setViewportSize({ width: 390, height: 800 });
+  const isTooWide = () => document.documentElement.scrollWidth > window.innerWidth;
+  check('nothing sticks out in a narrow window', !(await page.evaluate(isTooWide)));
+  await shot('narrow');
+}
+
+try {
+  await createAndReload();
+  await editAndLeave();
+  await addRelated();
+  await filterAndNarrow();
+} catch (error) {
+  check('the journey got to the end', false, error.message.slice(0, 500));
+  await shot('stopped');
+}
+const errors = [...noise].filter((text) => !/Download the React|favicon/.test(text));
+check('no errors in the browser', errors.length === 0, errors.slice(0, 6).join('\n     '));
+await browser.close();
 process.exit(failed ? 1 : 0);

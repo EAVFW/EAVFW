@@ -21,14 +21,14 @@ export function makeExample(entry: KitEntry, { part, fixture, theme }: View) {
       ),
     };
   });
-  return (
-    <Fallback>
-      <Suspense fallback={null}>
-        <Drawn />
-      </Suspense>
-    </Fallback>
-  );
+  return drawWhenLoaded(<Drawn />);
 }
+
+export const drawWhenLoaded = (drawing: ReactNode) => (
+  <Fallback>
+    <Suspense fallback={null}>{drawing}</Suspense>
+  </Fallback>
+);
 
 /** A part that fails says so in its own pane, and the other kits still draw. */
 class Fallback extends Component<{ children: ReactNode }, { error: Error | null }> {

@@ -21,6 +21,7 @@
     "packages/ui-shadcn/**/*",
     "packages/kit-contract/**/*",
     "packages/showcase/**/*",
+    "examples/ui-kits/*.ts",
     "eslint.config.test.ts",
     "vitest.config.ts"
   ],

@@ -1,7 +1,9 @@
 import type { KitPart } from '@eavfw/core/kit';
 import { fixtures } from '@eavfw/kit-contract';
 
+import { toAppAddress } from './address';
 import type { View } from './address';
+import { KITS } from './kits';
 import { PART_TITLES } from './partTitles';
 import { ViewLink } from './ViewLink';
 
@@ -12,6 +14,16 @@ const groups = [...new Set(parts.map((part) => PART_TITLES[part].group))];
 export function PartList({ view }: { view: View }) {
   return (
     <nav className="parts" aria-label="Komponenter">
+      <section>
+        <h2>Hele appen</h2>
+        <ul>
+          {KITS.map(({ key, title }) => (
+            <li key={key}>
+              <a href={toAppAddress({ ...view, kits: [key] })}>{title}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
       {groups.map((group) => (
         <section key={group}>
           <h2>{group}</h2>

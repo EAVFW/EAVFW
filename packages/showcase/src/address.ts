@@ -38,6 +38,13 @@ export function readView(search: string): View {
 export const toAddress = (view: View): string =>
   `?${new URLSearchParams({ ...view, kits: view.kits.join(',') })}`;
 
+const APP = 'app';
+
+/** A whole app in one kit, in a window of its own. */
+export const toAppAddress = (view: View): string => `./frame.html${toAddress(view)}&${APP}=1#/book`;
+
+export const isAppAddress = (search: string): boolean => new URLSearchParams(search).has(APP);
+
 export function openAddress(address: string): void {
   window.history.pushState(null, '', address);
   window.dispatchEvent(new PopStateEvent('popstate'));

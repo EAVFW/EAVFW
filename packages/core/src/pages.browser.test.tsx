@@ -104,9 +104,9 @@ describe('list', () => {
     expect(server.lists('Tasks').at(-1)?.get('$top')).toBe('100');
 
     await page.getByRole('columnheader', { name: 'Name' }).getByRole('button').click();
-    await dialog('Filter Name').getByRole('button', { name: 'A to Z' }).click();
+    await dialog('Filter').getByRole('button', { name: 'A to Z' }).click();
     await expect.poll(() => server.lists('Tasks').at(-1)?.get('$orderby')).toBe('name asc');
-    await expect.element(dialog('Filter Name')).not.toBeInTheDocument();
+    await expect.element(dialog('Filter')).not.toBeInTheDocument();
     await expect
       .element(page.getByRole('columnheader', { name: 'Name' }))
       .toHaveAttribute('aria-sort', 'ascending');
@@ -124,7 +124,7 @@ describe('list', () => {
     await open('/task');
     const header = page.getByRole('columnheader', { name: 'Hours' });
     await header.getByRole('button').click();
-    const panel = dialog('Filter Hours');
+    const panel = dialog('Filter');
     await panel.getByRole('textbox', { name: 'Value' }).fill('many');
     await panel.getByRole('button', { name: 'Apply' }).click();
     await expect.element(panel.getByText('Enter a number')).toBeVisible();

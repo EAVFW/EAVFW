@@ -48,7 +48,7 @@ export function ColumnPanel({ column, list, onClose }: ColumnPanelProps) {
   };
   return (
     <kit.Stack direction="column" align="between">
-      <kit.Stack direction="row" align="start">
+      <kit.Stack direction="row" align="between">
         <kit.Button onClick={() => sortBy(false)}>{words.sortAscending}</kit.Button>
         <kit.Button onClick={() => sortBy(true)}>{words.sortDescending}</kit.Button>
       </kit.Stack>

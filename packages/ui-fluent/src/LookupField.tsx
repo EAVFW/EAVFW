@@ -97,7 +97,7 @@ export function LookupField(props: LookupFieldProps) {
           aria-activedescendant={isOpen && active ? `${listId}-${active.id}` : undefined}
           autoComplete="off"
           className={styles.input}
-          placeholder={isOpen ? texts.search : (props.placeholder ?? texts.choose)}
+          placeholder={isOpen ? texts.search : (props.placeholder ?? undefined)}
           disabled={readOnly}
           value={isOpen ? props.search : props.selectedLabel}
           onClick={open}

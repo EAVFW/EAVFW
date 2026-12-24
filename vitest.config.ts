@@ -19,15 +19,19 @@ export default defineConfig({
       },
       {
         esbuild: { jsx: 'automatic' },
-        // `@eavfw/manifest` reads it where a browser has no `process`.
-        define: { 'process.env.NEXT_PUBLIC_API_BASE_URL': JSON.stringify('/api') },
+        define: {
+          // `@eavfw/manifest` reads it where a browser has no `process`.
+          'process.env.NEXT_PUBLIC_API_BASE_URL': JSON.stringify('/api'),
+          // The example's router ends its addresses with a slash, as the template's apps do.
+          'process.env.__NEXT_TRAILING_SLASH': 'true',
+        },
         // Not found by the scan; found late, it reloads the page in the middle of a test.
-        optimizeDeps: { include: ['react/jsx-dev-runtime'] },
+        optimizeDeps: { include: ['react/jsx-dev-runtime', 'next/router'] },
         // Tailwind for the shadcn kit's styles.
         css: { postcss: fileURLToPath(new URL('packages/showcase', import.meta.url)) },
         test: {
           name: 'browser',
-          include: ['packages/*/src/**/*.browser.test.tsx'],
+          include: ['packages/*/src/**/*.browser.test.tsx', 'examples/**/*.browser.test.ts'],
           browser: {
             enabled: true,
             headless: true,

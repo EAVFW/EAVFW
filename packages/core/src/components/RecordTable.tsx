@@ -51,7 +51,7 @@ export function RecordTable({ list, fillsHeight }: RecordTableProps) {
         openKey,
         onOpenChange: setOpenKey,
         buttonLabel: words.filterColumn,
-        title: openColumn ? words.filterColumn(openColumn.label) : words.filter,
+        title: words.filter,
         closeLabel: texts.close,
         content: openColumn && (
           <ColumnPanel
