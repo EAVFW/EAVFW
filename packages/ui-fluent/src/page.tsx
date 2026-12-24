@@ -49,6 +49,11 @@ const useStyles = makeStyles({
     ':hover::before': { backgroundColor: tokens.colorTransparentStroke },
     ':active::before': { backgroundColor: tokens.colorTransparentStroke },
   },
+  lockedLine: {
+    '::after': { backgroundColor: tokens.colorNeutralForegroundDisabled },
+    ':hover::after': { backgroundColor: tokens.colorNeutralForegroundDisabled },
+    ':active::after': { backgroundColor: tokens.colorNeutralForegroundDisabled },
+  },
   errorIcon: { color: tokens.colorPaletteRedForeground3 },
 
   columns: {
@@ -134,7 +139,11 @@ export function Tabs({ idBase, label, items, selectedKey, onSelect }: TabsProps)
           aria-disabled={tab.disabledHint !== null}
           title={tab.disabledHint ?? undefined}
           aria-controls={tab.key === selectedKey ? `${idBase}-panel` : undefined}
-          className={mergeClasses(styles.tab, tab.disabledHint !== null && styles.lockedTab)}
+          className={mergeClasses(
+            styles.tab,
+            tab.disabledHint !== null && styles.lockedTab,
+            tab.disabledHint !== null && tab.key === selectedKey && styles.lockedLine,
+          )}
           icon={tab.errorHint ? <TabError hint={tab.errorHint} /> : undefined}
         >
           {tab.title}
