@@ -163,6 +163,9 @@ export const sharedChecks = (part: FieldPart): Check[] => [
   {
     name: 'explains itself behind a button',
     run: async ({ show }) => {
+      // Help may also open under the mouse, which another check may have left where the button comes.
+      await show('Tom');
+      await userEvent.hover(document.body);
       await show('Med hjælp');
       const isShown = () => page.getByText('Se bagsiden af bogen.').elements().some(isDrawn);
       expect(isShown(), 'the help is shown from the start').toBe(false);
