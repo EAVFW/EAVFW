@@ -134,7 +134,7 @@ something else than `@eavfw/apps`, and why. Tell the users about these before th
 - Escape asks before it closes a dialog or a wizard with something filled in.
 - A name typed in a lookup and not chosen leaves the lookup as it was.
 - `save: { visible: false }` in the ribbon of a form takes Save away, as it does for New and Delete.
-- A view with `roles` cannot be opened by its address without one of them. The first view is shown.
+- The address of a view with `roles` shows the first view to those who have none of them.
 - A list leaves out a column of files, and says so.
 - Commands with roles are hidden from those who do not have them. New and Delete come first.
 - In a dialog the button that does the work comes before the one that leaves.
