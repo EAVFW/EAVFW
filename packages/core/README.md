@@ -59,6 +59,38 @@ const extensions: Extensions = {
 ```
 
 A name the manifest uses and nobody has added is shown on the page, and `findGaps` lists them all.
+
+Some commands need no code, because the manifest says what they do:
+
+```json
+"ribbon": {
+  "accept": {
+    "text": "Accept",
+    "roles": { "allowed": ["Manager"] },
+    "workflow": {
+      "actions": {
+        "fill": { "type": "UpdateRecord", "inputs": { "data": { "status": 2 } } },
+        "store": { "type": "SaveForm", "runAfter": { "fill": ["Succeeded"] } }
+      }
+    }
+  },
+  "receipt": { "text": "Send receipt", "workflow": "SendReceipt" }
+}
+```
+
+A named workflow gets the selected rows or the record, asks for what it needs first, and the page is
+shown anew when it is done. `<WorkflowCommand>` is the same command from code, and `useWorkflow` starts
+one without a word.
+
+| In a command                | Use                                                              |
+| --------------------------- | ---------------------------------------------------------------- |
+| The form around it          | `useCurrentRecord`: `values`, `setValue`, `save`, `reload`       |
+| The list and what is chosen | `useCurrentList`: `selectedRecords`, `reload`                    |
+| Tell or ask the user        | `useMessages`, `useConfirm`, or `<ActionDialog>` around your own |
+| Work that takes time        | `useTask`, which keeps the progress bar on                       |
+| Needs the record saved      | `const saved = await record.save()`, then go on with `saved.id`  |
+
+`useCommand` works in anything on a page: a tab, a field, or a view that draws `<RecordTable>` itself.
 ADR-0012 has the other kinds. Controls and commands registered with `@eavfw/apps` work through
 `adaptRegistrations` from `@eavfw/apps-adapter`.
 
