@@ -14,9 +14,12 @@ export function toDateInput(value: string | null, withTime: boolean): string {
   return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** Null for a moment no date can hold, e.g. in a year with six digits. */
 export function fromDateInput(text: string, withTime: boolean): string | null {
   if (!text) return null;
-  return withTime ? new Date(text).toISOString() : text;
+  if (!withTime) return text;
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 /** The browser's own date inputs draw no placeholder, so a text input takes their place. */

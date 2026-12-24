@@ -24,6 +24,7 @@ describe('dates', () => {
     expect(toDateInput(null, true)).toBe('');
     expect(toDateInput('soon', true)).toBe('');
     expect(fromDateInput('', true)).toBeNull();
+    expect(fromDateInput('275760-12-31T10:00', true)).toBeNull();
   });
 });
 
