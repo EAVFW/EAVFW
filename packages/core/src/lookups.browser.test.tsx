@@ -29,6 +29,16 @@ describe.each(PRESETS)('a lookup that is left with the %s preset', (_, preset) =
     await expect.poll(() => server.sent('PATCH').at(-1)?.body).toEqual({ projectid: null });
   });
 
+  it('is cleared and closed with Enter when its text was erased', async () => {
+    await openLookup();
+    await lookup.fill('');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(lookup).toHaveAttribute('aria-expanded', 'false');
+    await expect.element(lookup).toHaveValue('');
+    await button('Save').click();
+    await expect.poll(() => server.sent('PATCH').at(-1)?.body).toEqual({ projectid: null });
+  });
+
   it('keeps its choice when nothing was typed', async () => {
     await openLookup();
     await textbox('Notes').click();
