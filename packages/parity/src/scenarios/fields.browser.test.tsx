@@ -270,6 +270,21 @@ describeParity([
     },
   },
   {
+    name: 'a value in the middle of a filter text',
+    setup: {
+      ...withOrderFields(
+        [text('Kind')],
+        [lookup('Next', 'Order', { filter: "contains(name,'Brake {{record/kind}}')" })],
+      ),
+      tables: { ...makeTables(), Orders: makeTables().Orders.map((o) => ({ ...o, kind: 'pads' })) },
+    },
+    run: async (user) => {
+      await user.open('order/o1');
+      await user.openChoices('Next');
+      await user.sees('options', ['Brake pads']);
+    },
+  },
+  {
     name: 'a lookup nothing is created from',
     setup: withOrderFields([lookup('Customer', 'Customer'), { disableCreate: true }]),
     run: async (user) => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Values } from '../data/values';
 import type { TextFormat } from '../model/types';
 import { englishFields } from '../words/fieldWords';
 import { tripField } from './testPoly';
@@ -55,6 +56,14 @@ describe('fillFilter', () => {
     expect(fillFilter('a eq {{record/a}}', { a: text })).toBe(`a eq ${quoted}`);
   });
 
+  it('adds no quotes in the middle of a quoted text', () => {
+    const filter = "contains(name,'abc {{record/a}}') and b eq {{record/b}}";
+    expect(fillFilter(filter, { a: "O'Hara", b: 'x y' })).toBe(
+      "contains(name,'abc O''Hara') and b eq 'x y'",
+    );
+    expect(fillFilter("a eq 'it''s {{record/a}}'", { a: 'x y' })).toBe("a eq 'it''s x y'");
+  });
+
   it("takes the form's filter before the attribute's", () => {
     const attribute = { logicalName: 'a', type: { type: 'lookup', filter: 'a eq 1' } };
     const field = { ...tripField('Boat'), attribute: attribute as never };
@@ -62,6 +71,40 @@ describe('fillFilter', () => {
     expect(getLookupFilter(field, scope)).toBe('a eq 1');
     expect(getLookupFilter({ ...field, settings: { filter: 'a eq 2' } }, scope)).toBe('a eq 2');
     expect(getLookupFilter(tripField('Boat'), scope)).toBeUndefined();
+  });
+});
+
+describe('a filter with expressions', () => {
+  const fill = (filter: string, values: Values) =>
+    getLookupFilter(
+      { ...tripField('Boat'), settings: { filter } },
+      { values, user: null, functions: {} },
+    );
+
+  it('doubles the quotes of a value that stands in a quoted text', () => {
+    const values = { name: "O'Hara", size: 7 };
+    expect(fill("name eq '@{formvalue('name')}'", values)).toBe("name eq 'O''Hara'");
+    expect(fill("a eq 'to @{formvalue('name')}' or b eq 1", values)).toBe(
+      "a eq 'to O''Hara' or b eq 1",
+    );
+    expect(fill("size gt @{formvalue('size')}", values)).toBe('size gt 7');
+    expect(fill("@concat('size gt ', formvalue('size'))", values)).toBe('size gt 7');
+  });
+
+  it('fills in what stands in the filter, and not what stands in a value', () => {
+    const values = { a: '{{record/b}}', b: 'hidden', c: "@{formvalue('b')}" };
+    expect(fill("x eq '@{formvalue('a')}' and y eq '{{record/b}}'", values)).toBe(
+      "x eq '{{record/b}}' and y eq 'hidden'",
+    );
+    expect(fill("x eq '{{record/c}}'", values)).toBe("x eq '@{formvalue(''b'')}'");
+    expect(fill("@formvalue('a')", values)).toBe('{{record/b}}');
+    expect(fill("@if(true, 'x eq {{record/b}}', '')", values)).toBe('x eq hidden');
+  });
+
+  it('is left as it is written where it cannot be worked out', () => {
+    expect(fill("x eq '@{nobody()}' and y eq {{record/b}}", { b: 1 })).toBe(
+      "x eq '@{nobody()}' and y eq 1",
+    );
   });
 });
 

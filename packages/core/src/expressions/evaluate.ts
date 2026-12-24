@@ -34,6 +34,44 @@ export function resolveText(text: string, scope: ExpressionScope): string {
   return result.ok ? toText(result.value) : text;
 }
 
+/** A piece of a text: as it stands in the manifest, or what an expression in it gives. */
+export interface TextPart {
+  text: string;
+  isResult: boolean;
+}
+
+/**
+ * The pieces of a text, for who must know which of them the manifest has written.
+ *
+ * @param fillIn - Changes what is written inside an expression that is the whole text.
+ */
+export function readTextParts(
+  text: string,
+  scope: ExpressionScope,
+  fillIn: (written: string) => string,
+): TextPart[] {
+  const asWritten = [{ text, isResult: false }];
+  const node = isExpression(text) ? parseExpression(text) : null;
+  if (!node) return asWritten;
+  const parts = node.kind === 'template' ? node.parts : [changeWords(node, fillIn)];
+  try {
+    return parts.map((part) => ({
+      text: toText(valueOf(part, scope)),
+      isResult: part.kind !== 'value',
+    }));
+  } catch {
+    return asWritten;
+  }
+}
+
+function changeWords(node: ExpressionNode, change: (text: string) => string): ExpressionNode {
+  if (node.kind === 'call') {
+    return { ...node, args: node.args.map((argument) => changeWords(argument, change)) };
+  }
+  const isText = node.kind === 'value' && typeof node.value === 'string';
+  return isText ? { kind: 'value', value: change(String(node.value)) } : node;
+}
+
 /** Whether it can be worked out at all, whatever the values are. */
 export function canEvaluate(expression: string, functions: readonly string[]): boolean {
   const node = parseExpression(expression);
