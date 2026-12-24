@@ -326,6 +326,9 @@ describe('colours', () => {
 });
 
 describe('column panel', () => {
+  const offset = (one: Element, other: Element, side: 'left' | 'right') =>
+    one.getBoundingClientRect()[side] - other.getBoundingClientRect()[side];
+
   const openPanel = async (column: string) => {
     await render(
       <TestRoot>
@@ -337,20 +340,22 @@ describe('column panel', () => {
       </TestRoot>,
     );
     const header = page.getByRole('columnheader', { name: column });
+    // Found first: an open panel hides the rest of the page from queries by role.
+    const headerElement = header.element();
     await header.getByRole('button').click();
     const panel = page.getByRole('dialog', { name: 'Filtrer kolonnen' });
     await expect.element(panel).toBeVisible();
-    return [header, panel].map((part) => part.element().getBoundingClientRect());
+    return [headerElement, panel.element()];
   };
 
   it('starts at the left of a column in the left half of the window', async () => {
     const [header, panel] = await openPanel('Titel');
-    expect(panel.left).toBeCloseTo(header.left, 0);
+    await expect.poll(() => offset(panel, header, 'left')).toBeCloseTo(0, 0);
   });
 
   it('ends at the right of a column in the right half of the window', async () => {
     const [header, panel] = await openPanel('Forfatter');
-    expect(panel.right).toBeCloseTo(header.right, 0);
+    await expect.poll(() => offset(panel, header, 'right')).toBeCloseTo(0, 0);
   });
 
   it('has fields with square corners, one colour all the way round and 8 pixels inside', async () => {
