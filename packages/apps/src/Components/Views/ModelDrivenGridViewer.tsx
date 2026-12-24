@@ -109,7 +109,7 @@ export function ModelDrivenGridViewer({
 
   const [items, setItems] = useState<IRecord[]>(
     newRecord
-      ? (formData?.[entity.collectionSchemaName.toLowerCase()] as IRecord[] | undefined) ?? []
+      ? ((formData?.[entity.collectionSchemaName.toLowerCase()] as IRecord[] | undefined) ?? [])
       : [],
   );
   const selectedView = useMemo(() => viewName ?? Object.keys(entity.views ?? {})[0], [viewName]);
