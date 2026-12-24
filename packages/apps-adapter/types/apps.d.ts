@@ -77,6 +77,9 @@ export function RegisterControl(
   control: ComponentType<Record<string, unknown>>,
 ): void;
 
+export const Views: Record<string, ComponentType<Record<string, unknown>>>;
+export function RegistereView(name: string, view: ComponentType<Record<string, unknown>>): void;
+
 export const ModelDrivenGridViewerSelectedContext: Context<{
   selectionDetails: string;
   setSelection: (selection: Selection<Partial<IRecord> & IObjectWithKey>) => void;

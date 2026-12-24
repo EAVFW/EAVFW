@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { IRecord } from '@eavfw/manifest';
 import { expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -27,6 +28,20 @@ function registerListCommands(apps: OldApps) {
     return <p>{selectionDetails}</p>;
   }
   apps.RegistereRibbonButton('Rename', ({ key }) => <Rename key={key} name={key} />);
+}
+
+interface OverviewProps {
+  items?: IRecord[];
+  recordRouteGenerator?: (record: IRecord) => string;
+}
+
+function registerViews(apps: OldApps) {
+  function Overview({ items = [], recordRouteGenerator }: OverviewProps) {
+    const { currentEntityName } = apps.useAppInfo();
+    const addresses = items.map((item) => recordRouteGenerator?.(item));
+    return <p>{`Every ${currentEntityName}: ${addresses.join(' ')}`}</p>;
+  }
+  apps.RegistereView('Overview', Overview);
 }
 
 function registerFormCommands(apps: OldApps, { useEAVForm }: OldForms) {
@@ -81,9 +96,9 @@ function registerControls(apps: OldApps, { useEAVForm }: OldForms) {
   function Plan(props: Record<string, unknown>) {
     const settings = props['x-control-props'] as { suffix: string };
     const [project, { onChange }] = useEAVForm(({ formValues }) => formValues.project);
-    const { name } = project as { name: string };
+    const { name, ...others } = project as { name: string };
     const change = () =>
-      onChange((values) => void (values.project = { ...project, name: name + settings.suffix }));
+      onChange((values) => void (values.project = { ...others, name: name + settings.suffix }));
     return <button onClick={change}>{`Plan of ${name}`}</button>;
   }
   apps.RegisterControl('Plan', Plan);
@@ -92,6 +107,7 @@ function registerControls(apps: OldApps, { useEAVForm }: OldForms) {
 const adaptRegistrations = await loadAdapter((apps, forms) => {
   registerControls(apps, forms);
   registerListCommands(apps);
+  registerViews(apps);
   registerFormCommands(apps, forms);
 });
 
@@ -110,6 +126,12 @@ it('gives a command above a list the selected rows, and fetches the list again',
   await expect.element(page.getByText('1 item selected: Task 2')).toBeVisible();
   await button('Rename').click();
   await expect.element(row('Renamed t2')).toBeVisible();
+});
+
+it('draws a view registered the old way in place of the list', async () => {
+  await openApp('/task', withTaskView({ type: 'Overview' }), adaptRegistrations());
+  await expect.element(page.getByText('Every task: /task/t1 /task/t2')).toBeVisible();
+  await expect.element(page.getByRole('table')).not.toBeInTheDocument();
 });
 
 it('lets old code change the form, one change after the other, and show a message', async () => {

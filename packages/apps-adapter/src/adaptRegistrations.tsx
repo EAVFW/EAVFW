@@ -1,7 +1,8 @@
-import { Controls, RibbonButtons } from '@eavfw/apps';
+import { Controls, RibbonButtons, Views } from '@eavfw/apps';
 import type { Extensions } from '@eavfw/core';
 
 import { adaptCell, adaptControl, adaptPanel } from './adaptControl';
+import { adaptView } from './adaptView';
 import { OldCommand } from './OldCommand';
 
 const mapValues = <From, To>(
@@ -11,8 +12,8 @@ const mapValues = <From, To>(
   Object.fromEntries(Object.entries(all).map(([name, value]) => [name, map(value)]));
 
 /**
- * What the app has registered with `RegisterControl` and `RegistereRibbonButton`, for pages drawn by
- * core. Call it after the files that register have run. The old map of controls is one for all
+ * What the app has registered with `RegisterControl`, `RegistereView` and `RegistereRibbonButton`, for
+ * pages drawn by core. Call it after the files that register have run. The old map of controls is one for all
  * places, so each is given as a control, a cell and a panel.
  *
  * @example
@@ -26,5 +27,6 @@ export const adaptRegistrations = (): Extensions => ({
   controls: mapValues(Controls, adaptControl),
   cells: mapValues(Controls, adaptCell),
   panels: mapValues(Controls, adaptPanel),
+  views: mapValues(Views, adaptView),
   commands: mapValues(RibbonButtons, () => OldCommand),
 });
