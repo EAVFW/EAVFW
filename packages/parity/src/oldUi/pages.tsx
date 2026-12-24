@@ -1,4 +1,5 @@
 import {
+  FormDataContext,
   ModelDrivenBodyViewer,
   ModelDrivenEntityViewer,
   RouterTabProvider,
@@ -55,19 +56,21 @@ function RecordViewer({ entity, form }: RecordViewerProps) {
   useDefaultMainRibbonItems(ribbon, push);
   if (form.isLoading) return <div>loading</div>;
   return (
-    <RouterTabProvider>
-      <ModelDrivenEntityViewer
-        related={app.getRelated(entity.logicalName)}
-        onChange={form.onChangeCallback}
-        record={form.record}
-        formName={formName}
-        entityName={entity.logicalName}
-        {...app.getFormsConfig()}
-        entity={entity}
-        locale={app.locale}
-        extraErrors={form.extraErrors}
-      />
-    </RouterTabProvider>
+    <FormDataContext.Provider value={form}>
+      <RouterTabProvider>
+        <ModelDrivenEntityViewer
+          related={app.getRelated(entity.logicalName)}
+          onChange={form.onChangeCallback}
+          record={form.record}
+          formName={formName}
+          entityName={entity.logicalName}
+          {...app.getFormsConfig()}
+          entity={entity}
+          locale={app.locale}
+          extraErrors={form.extraErrors}
+        />
+      </RouterTabProvider>
+    </FormDataContext.Provider>
   );
 }
 

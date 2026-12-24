@@ -22,7 +22,8 @@ async function loadPackages() {
   const apps = await import('@eavfw/apps');
   Object.assign(globalThis, { require: () => apps });
   const { useEAVForm } = await import('@eavfw/forms');
-  return { ...apps, useEAVForm };
+  const { runWorkflow } = await import('@eavfw/utils');
+  return { ...apps, useEAVForm, runWorkflow };
 }
 
 /** Does what the start files of an app made from the template do. */

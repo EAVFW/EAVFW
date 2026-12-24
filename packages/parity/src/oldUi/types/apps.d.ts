@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType, Context, ReactNode } from 'react';
 import type { EntityDefinition, IRecord, ManifestDefinition } from '@eavfw/manifest';
 import type { NextRouter } from 'next/router';
 
@@ -54,7 +54,10 @@ export interface FormState {
   record: IRecord;
   onChangeCallback: (record: IRecord) => void;
   extraErrors: object;
+  mutate: () => void;
 }
+
+export const FormDataContext: Context<FormState>;
 
 export function useFormChangeHandler(
   entity: EntityDefinition,
@@ -86,11 +89,34 @@ interface RibbonButton {
 
 export function useRibbon(): {
   registerButton: (button: RibbonButton, dependencies: unknown[]) => void;
-  events: { emit: (name: 'onSave') => void };
+  /** Whether something on the page is not saved. */
+  canSave: boolean;
+  events: {
+    emit: (name: 'onSave') => void;
+    on: (name: 'saveComplete', listener: () => void) => void;
+    off: (name: 'saveComplete', listener: () => void) => void;
+  };
 };
-export function useSelectionContext(): {
-  selectionDetails: string;
-  selection: { getSelection: () => Array<{ id: string; name?: string }> };
+interface Selection {
+  getSelection: () => Array<{ id: string; name?: string }>;
+}
+
+export function useSelectionContext(): { selectionDetails: string; selection: Selection };
+
+export interface GridViewerProps {
+  entity: EntityDefinition;
+  entityName: string;
+  viewName: string;
+  locale: string;
+  recordRouteGenerator: (record: IRecord) => string;
+}
+
+export function ModelDrivenGridViewer(
+  props: GridViewerProps & { commands: (list: { selection: Selection }) => RibbonButton[] },
+): JSX.Element;
+export function useProgressBarContext(): {
+  showIndeterminateProgressIndicator: () => void;
+  hideProgressBar: () => void;
 };
 export function useModelDrivenViewContext(): { mutate: () => void };
 export function useMessageContext(): {
@@ -104,7 +130,7 @@ export function SimpleDialog(
     title: string;
     hideDialog: boolean;
     toggleHideDialog: () => void;
-    primaryButton: { children: string; onClick: () => void };
+    primaryButton: { children: string; disabled?: boolean; onClick: () => void };
   },
 ): JSX.Element;
 

@@ -59,6 +59,8 @@ export interface Screen {
   /** Errors at the fields, by label. */
   errors: Record<string, string>;
   messages: string[];
+  /** Whether the line at the top moves. */
+  isWorking: boolean;
   /** The one on top. Buttons with only a drawing are left out. */
   dialog: { title: string; buttons: string[] } | null;
   /** The open list of choices. */

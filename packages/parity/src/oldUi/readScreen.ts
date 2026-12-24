@@ -90,6 +90,7 @@ export const read = {
   focused: readFocused,
   cards: () => findAll('.fui-Card').map(textOf),
   messages: () => findAll('.ms-MessageBar').map(textOf),
+  isWorking: () => findAll('.ms-ProgressIndicator [role="progressbar"]').length > 0,
   dialog: (): Screen['dialog'] => {
     const dialog = getDialog();
     if (!dialog) return null;
