@@ -3,7 +3,7 @@ import type { EntityDefinition } from '@eavfw/manifest';
 import { FluentRoot, fluentKit } from '@eavfw/ui-fluent';
 import { DefaultButton } from '@fluentui/react';
 import { webLightTheme } from '@fluentui/react-components';
-import { expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
@@ -75,6 +75,11 @@ async function loadAdapter() {
   register(apps);
   return import('./index');
 }
+
+// The packages take long to load, and that time is not a test's.
+beforeAll(async () => {
+  await loadAdapter();
+}, 60_000);
 
 async function open(start: string, ours: Extensions = {}) {
   const { adaptRegistrations } = await loadAdapter();
