@@ -35,6 +35,9 @@ export interface FieldProps<T> {
   onChange: (value: T | null) => void;
 }
 
+/** A field of any type, for what does not depend on its value. */
+export type AnyField = Omit<FieldProps<unknown>, 'value' | 'onChange'>;
+
 export interface TextFieldProps extends FieldProps<string> {
   /** Chooses the keyboard on a phone. Core checks the text. */
   format?: 'text' | 'email' | 'tel' | 'url';
@@ -140,6 +143,6 @@ export interface FileFieldProps extends FieldProps<StoredFile> {
  * The label, help, warnings and errors of a field, around a control that is not the kit's own. The
  * control uses `controlProps`, or `aria-labelledby={`${id}-label`}` when it is not an input.
  */
-export interface FieldFrameProps extends Omit<FieldProps<unknown>, 'value' | 'onChange'> {
+export interface FieldFrameProps extends AnyField {
   children: ReactNode;
 }

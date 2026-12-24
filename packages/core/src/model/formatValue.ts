@@ -4,6 +4,7 @@ import type { Preset } from '../preset';
 import { EntityModel, getNavigationName } from './EntityModel';
 import { findFilledTarget } from './polyLookup';
 import { readPath, readRecord } from './readPath';
+import { twoDigits } from './twoDigits';
 import type { FieldKind, FieldModel } from './types';
 
 const CULTURES: Record<string, string> = { '1030': 'da-DK', '1033': 'en-US' };
@@ -11,14 +12,14 @@ const CULTURES: Record<string, string> = { '1030': 'da-DK', '1033': 'en-US' };
 /** Manifest locales are Windows LCIDs; the browser wants BCP 47. */
 export const toCulture = (locale: string): string => CULTURES[locale] ?? 'en-US';
 
-const pad = (value: number): string => String(value).padStart(2, '0');
-
 /** `DD-MM-YYYY HH:MM:SS` in the user's time zone. */
 function toFixedDateTime(text: string): string {
   const date = new Date(text);
   if (Number.isNaN(date.getTime())) return text;
-  const day = [pad(date.getDate()), pad(date.getMonth() + 1), date.getFullYear()].join('-');
-  return `${day} ${[date.getHours(), date.getMinutes(), date.getSeconds()].map(pad).join(':')}`;
+  const day = [twoDigits(date.getDate()), twoDigits(date.getMonth() + 1), date.getFullYear()].join(
+    '-',
+  );
+  return `${day} ${[date.getHours(), date.getMinutes(), date.getSeconds()].map(twoDigits).join(':')}`;
 }
 
 /** A date is the same day everywhere, so the user's time zone must not move it. */

@@ -1,4 +1,5 @@
 import type { EntityModel } from '../model/EntityModel';
+import { getReason } from './getReason';
 import { readReasons } from './serverErrors';
 
 export interface DeleteRequest {
@@ -30,7 +31,7 @@ export async function deleteRecords(request: DeleteRequest): Promise<DeleteFailu
         const reasons = readReasons(model, await response.text());
         return { id, message: reasons.join(', ') || `HTTP ${response.status}` };
       } catch (error) {
-        return { id, message: error instanceof Error ? error.message : String(error) };
+        return { id, message: getReason(error) };
       }
     }),
   );

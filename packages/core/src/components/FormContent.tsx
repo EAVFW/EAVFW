@@ -2,7 +2,7 @@ import { useFormScripts } from '../data/useFormCode';
 import type { RecordFormState } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
 import type { ColumnModel, SectionModel, TabModel } from '../model/types';
-import { getControlName } from '../model/gapParts';
+import { getControlName } from '../model/controlName';
 import { readStyles } from '../model/styles';
 import { PanelSlot } from '../panels/PanelSlot';
 import { RelatedList } from './RelatedList';

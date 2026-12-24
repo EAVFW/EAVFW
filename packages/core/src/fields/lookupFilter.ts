@@ -3,16 +3,17 @@ import { resolveText } from '../expressions';
 import type { ExpressionScope } from '../expressions';
 import type { FieldModel } from '../model/types';
 import { getTypeInfo } from '../model/EntityModel';
+import { escapeQuotes, quote } from '../model/listModel';
 
 const PLACEHOLDER = /('?)\{\{\s*record\/([^}\s]+)\s*\}\}/g;
 const PLAIN = /^[\w.:+-]+$/;
 
 /** What stands between quotes stays there, whatever the value has in it. */
-function toLiteral(value: unknown, quote: string): string {
+function toLiteral(value: unknown, opening: string): string {
   const text = String(value ?? '');
-  if (quote) return quote + text.replace(/'/g, "''");
+  if (opening) return opening + escapeQuotes(text);
   if (text === '') return 'null';
-  return PLAIN.test(text) ? text : `'${text.replace(/'/g, "''")}'`;
+  return PLAIN.test(text) ? text : quote(text);
 }
 
 /**
@@ -23,7 +24,9 @@ function toLiteral(value: unknown, quote: string): string {
  * // "customerid eq 'c1'"
  */
 export const fillFilter = (filter: string, values: Values): string =>
-  filter.replace(PLACEHOLDER, (_, quote: string, name: string) => toLiteral(values[name], quote));
+  filter.replace(PLACEHOLDER, (_, opening: string, name: string) =>
+    toLiteral(values[name], opening),
+  );
 
 /** What a lookup offers. The form's filter wins over the attribute's. */
 export function getLookupFilter(field: FieldModel, scope: ExpressionScope): string | undefined {

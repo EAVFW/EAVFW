@@ -2,7 +2,7 @@ import type { RecordFormState } from '../data/useRecordForm';
 import { useExpressionScope } from '../hooks/useExpressionScope';
 import { resolveText } from '../expressions';
 import type { SectionModel } from '../model/types';
-import { getControlName } from '../model/gapParts';
+import { getControlName } from '../model/controlName';
 import { PanelSlot } from '../panels/PanelSlot';
 import { HtmlBlock } from './HtmlBlock';
 import { RecordField } from './RecordField';

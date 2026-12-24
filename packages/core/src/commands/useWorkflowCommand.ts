@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useJsonFetcher } from '@eavfw/manifest';
 
+import { getReason } from '../data/getReason';
 import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
 import { useAppInfo } from '../hooks/useAppInfo';
@@ -29,12 +30,15 @@ export interface WorkflowCommandState {
   isDisabled: boolean;
 }
 
-/** @param title - What the workflow is called in messages. */
 export interface WorkflowCommandOptions {
   /** Name or id. */
   workflow: string;
+  /** What the workflow is called in messages. */
   title: string;
 }
+
+/** How long it is shown that all went well, in milliseconds. */
+const NOTICE = 5000;
 
 /**
  * Starts a workflow for the record of the page and the selected rows, with input first when it
@@ -103,7 +107,7 @@ export function useWorkflowCommand(options: WorkflowCommandOptions): WorkflowCom
         setInput(needed);
         if (!needed) await start();
       } catch (error) {
-        tellFailure(error instanceof Error ? error.message : String(error));
+        tellFailure(getReason(error));
       } finally {
         setIsBusy(false);
       }
@@ -121,6 +125,3 @@ export function useWorkflowCommand(options: WorkflowCommandOptions): WorkflowCom
     isDisabled: record !== null && record.recordId === null,
   };
 }
-
-/** How long it is shown that all went well, in milliseconds. */
-const NOTICE = 5000;

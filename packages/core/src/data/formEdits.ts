@@ -5,7 +5,7 @@ import type { EntityModel } from '../model/EntityModel';
 import { parseNumber } from '../model/numberText';
 import type { FieldModel } from '../model/types';
 import { isNumber } from '../rules/limits';
-import { omit } from './omit';
+import { omit } from './objects';
 import { isSameValue } from './values';
 import type { Values } from './values';
 

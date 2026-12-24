@@ -1,14 +1,13 @@
+import { isEmpty } from '../data/values';
+import type { Values } from '../data/values';
 import type { FieldModel } from '../model/types';
-
-type Values = Record<string, unknown>;
 
 export interface FieldChange {
   field: FieldModel;
   value: unknown;
 }
 
-const isNothing = (value: unknown): boolean =>
-  value === null || value === undefined || value === '' || value === false;
+const isNothing = (value: unknown): boolean => isEmpty(value) || value === false;
 
 const getDependants = (fields: FieldModel[], { key }: FieldModel): FieldModel[] =>
   fields.filter((field) => field.key !== key && field.settings.dependant === key);

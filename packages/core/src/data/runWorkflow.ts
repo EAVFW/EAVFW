@@ -1,3 +1,4 @@
+import { getReason } from './getReason';
 import { wait } from './timers';
 import type { Values } from './values';
 
@@ -79,6 +80,6 @@ export async function runWorkflow(request: WorkflowRequest): Promise<WorkflowRes
     }
     return { ok: true, body: state.body ?? {}, actions: state.actions ?? {} };
   } catch (error) {
-    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+    return { ok: false, reason: getReason(error) };
   }
 }

@@ -94,8 +94,10 @@ export function buildListColumns(
     });
 }
 
+export const escapeQuotes = (value: string): string => value.replace(/'/g, "''");
+
 /** Quote a value for an OData filter. */
-export const quote = (value: string): string => `'${value.replace(/'/g, "''")}'`;
+export const quote = (value: string): string => `'${escapeQuotes(value)}'`;
 
 export const buildSearchFilter = (field: string, text: string): string =>
   `contains(${field},${quote(text)})`;

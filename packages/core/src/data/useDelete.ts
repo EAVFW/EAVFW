@@ -1,17 +1,17 @@
 import { useState } from 'react';
-import { useSWRConfig } from 'swr';
 import { useClientContext, useJsonFetcher } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
 import { deleteRecords } from './deleteRecords';
 import type { DeleteFailure } from './deleteRecords';
+import { useFetchAgain } from './useFetchAgain';
 
 /** Ask first, then delete, then load the lists of the entity again. */
 export function useDelete(entityName: string, ids: string[]) {
   const { model } = useEav();
   const { onRequestInit } = useClientContext();
   const [baseUrl] = useJsonFetcher();
-  const { mutate } = useSWRConfig();
+  const fetchAgain = useFetchAgain();
   const [isAsking, setIsAsking] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [failures, setFailures] = useState<DeleteFailure[]>([]);
@@ -23,7 +23,7 @@ export function useDelete(entityName: string, ids: string[]) {
     setFailures([]);
     const failed = await deleteRecords({ model, entityName, ids, baseUrl, onRequestInit });
     setFailures(failed);
-    await mutate((key) => typeof key === 'string' && key.startsWith(list));
+    await fetchAgain(list);
     setIsDeleting(false);
   };
   return {

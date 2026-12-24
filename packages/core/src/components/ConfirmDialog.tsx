@@ -5,11 +5,13 @@ export interface ConfirmDialogProps {
   title: string;
   text: string;
   confirmLabel: string;
+  /** Leave out for something that cannot be undone. */
+  intent?: 'primary' | 'danger';
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-/** Asks before something that cannot be undone. */
+/** A question to say yes or no to. */
 export function ConfirmDialog(props: ConfirmDialogProps) {
   const { kit, texts } = useEav();
   return (
@@ -21,7 +23,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
       isAlert
       footer={
         <kit.Stack direction="row" align="end">
-          <kit.Button intent="danger" onClick={props.onConfirm}>
+          <kit.Button intent={props.intent ?? 'danger'} onClick={props.onConfirm}>
             {props.confirmLabel}
           </kit.Button>
           <kit.Button onClick={props.onCancel}>{texts.cancel}</kit.Button>

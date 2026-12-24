@@ -1,6 +1,7 @@
 import type { AttributeDefinition, EntityDefinition, ManifestDefinition } from '@eavfw/manifest';
 
 import type { ChoiceOption } from '../kit';
+import { getControlName } from './controlName';
 import { getTargets } from './polyLookup';
 import type { FieldKind, FieldModel, Settings, TextFormat } from './types';
 
@@ -188,7 +189,6 @@ export class EntityModel {
   field(key: string, attribute: AttributeDefinition, overrides: Settings = {}): FieldModel {
     const { props } = getTypeInfo(attribute);
     const kind = getFieldKind(attribute);
-    const control = overrides.control as string | { type?: string } | undefined;
     return {
       key,
       logicalName: attribute.logicalName,
@@ -207,7 +207,7 @@ export class EntityModel {
       format: getFormat(attribute),
       lookupEntity: kind === 'lookup' ? this.target(attribute) : undefined,
       targets: kind === 'polylookup' ? getTargets(this, attribute) : [],
-      control: typeof control === 'object' ? control?.type : control,
+      control: getControlName(overrides) ?? undefined,
       attribute,
       settings: overrides,
     };

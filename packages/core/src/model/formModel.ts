@@ -2,6 +2,7 @@ import type { AttributeDefinition, EntityDefinition, FormDefinition } from '@eav
 
 import type { Preset } from '../preset';
 import { entriesOf, EntityModel, getTypeInfo, localize } from './EntityModel';
+import { oneSection, oneTab } from './oneTab';
 import { getPointBack } from './pointBack';
 import { isAllowed } from './roles';
 import type { RoleRule } from './roles';
@@ -100,19 +101,6 @@ const getRelated = (
 
 type Attributes = Array<[key: string, attribute: AttributeDefinition]>;
 
-const oneTab = (title: string, columns: ColumnModel[]): FormModel => ({
-  name: null,
-  tabs: [{ key: 'default', title, visibleOnCreate: true, columns, settings: {} }],
-  ribbon: undefined,
-  buttons: { save: null, cancel: null },
-  settings: {},
-});
-
-const oneSection = (key: string, fields: FieldModel[]): ColumnModel => ({
-  key,
-  sections: [{ key: 'default', fields, related: [], settings: {} }],
-});
-
 /** Entities without a form still get one. */
 function buildDefaultForm(
   model: EntityModel,
@@ -172,13 +160,16 @@ export function getDialogFormNames(
 export const getFormName = (entity: EntityDefinition, formName?: string): string =>
   formName ?? Object.keys(entity.forms ?? {})[0];
 
+export const getFormTitle = (form: object | undefined, locale: string): string | undefined =>
+  localize(form, 'title', locale) ?? localize(form, 'name', locale);
+
 /** The forms a record can be shown in, with their names in the language of the app. */
 export const getMainForms = ({ locale }: EntityModel, entity: EntityDefinition) =>
   entriesOf(entity.forms)
     .filter(([, form]) => form.type === 'Main')
     .map(([key, form]) => ({
       key,
-      label: localize(form, 'title', locale) ?? localize(form, 'name', locale) ?? key,
+      label: getFormTitle(form, locale) ?? key,
     }));
 
 /** Resolve a manifest form to tabs, columns, sections, fields and related lists. */

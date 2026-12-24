@@ -12,7 +12,7 @@ import type { ListSort } from '../model/listModel';
 import { applyGesture, NO_SELECTION } from '../model/selection';
 import type { ListColumnModel } from '../model/types';
 import { getPageSize, getView } from '../model/viewSettings';
-import { omit } from './omit';
+import { omit } from './objects';
 import { useDebounced } from './useDebounced';
 
 export interface RecordListOptions {

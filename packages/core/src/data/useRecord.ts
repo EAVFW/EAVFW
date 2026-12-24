@@ -6,6 +6,7 @@ import type { EntityDefinition, IRecord } from '@eavfw/manifest';
 import { useEav } from '../EavProvider';
 import { buildExpand } from '../model/expand';
 import { toQueryString } from '../model/listModel';
+import { useFetchAgain } from './useFetchAgain';
 import type { Values } from './values';
 
 /** One record with the names of what its lookups point at. */
@@ -23,10 +24,11 @@ export function useRecord(entity: EntityDefinition, recordId: string | undefined
   const list = `${baseUrl}/entities/${entity.collectionSchemaName}`;
   const getKey = (id: string) => `${list}/records/${encodeURIComponent(id)}${query}`;
   const { mutate } = useSWRConfig();
+  const fetchAgain = useFetchAgain();
   const {
     data,
     error,
-    mutate: fetchAgain,
+    mutate: fetchRecord,
   } = useSWR<{ value: IRecord }>(recordId ? getKey(recordId) : null, {
     fetcher,
     revalidateOnFocus: false,
@@ -38,9 +40,9 @@ export function useRecord(entity: EntityDefinition, recordId: string | undefined
     /** Shows a record as it was saved, and fetches it again for what the server adds. */
     showSaved: (id: string, values: Values) => mutate(getKey(id), { value: { ...values, id } }),
     /** Fetches the record again. */
-    reload: async () => void (await fetchAgain()),
+    reload: async () => void (await fetchRecord()),
     /** Fetches the lists of the entity again. */
-    reloadLists: () => mutate((key) => typeof key === 'string' && key.startsWith(`${list}?`)),
+    reloadLists: () => fetchAgain(`${list}?`),
     baseUrl,
   };
 }

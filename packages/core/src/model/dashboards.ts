@@ -1,6 +1,6 @@
+import { getControlName } from './controlName';
 import type { EntityModel } from './EntityModel';
 import { localize } from './EntityModel';
-import { getControlName } from './gapParts';
 import type { Settings } from './types';
 
 export interface DashboardModel {

@@ -5,6 +5,7 @@ import { useEav } from '../EavProvider';
 import { useExpressionScope } from '../hooks/useExpressionScope';
 import { getStartValues, readAddressValues } from '../model/startValues';
 import type { Settings } from '../model/types';
+import { NO_VALUES } from './objects';
 import { useEdits } from './useEdits';
 import { useRecord } from './useRecord';
 import type { Values } from './values';
@@ -17,8 +18,6 @@ export interface RecordValuesOptions {
   defaults?: Values;
   isDraft: boolean;
 }
-
-const NO_VALUES: Values = {};
 
 /** A record as it is on the server or as a new one starts, and what the user has changed. */
 export function useRecordValues(options: RecordValuesOptions) {

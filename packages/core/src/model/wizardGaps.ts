@@ -1,12 +1,10 @@
 import { entriesOf } from './EntityModel';
-import { findControl, findUnknownExpressions } from './gapParts';
+import { FIELD_EXPRESSIONS, findControl, findUnknownExpressions } from './gapParts';
 import type { Attributes, KnownNames, LocalGap } from './gapParts';
 import type { Settings } from './types';
 import { isKnownTrigger } from './wizardTriggers';
 import { getWidget, isKnownProperty } from './workflowInput';
 import type { WorkflowMetadata } from './workflowInput';
-
-const FIELD_EXPRESSIONS = ['visible', 'readonly', 'disabled', 'required', 'label'];
 
 /** What the wizards of an entity ask for that nothing handles. */
 export const findWizardGaps = (

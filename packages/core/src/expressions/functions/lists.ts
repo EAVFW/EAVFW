@@ -1,3 +1,5 @@
+import { isObject } from '../../data/objects';
+import type { Values } from '../../data/values';
 import type { ExpressionFunction, ExpressionFunctions } from '../types';
 import { isEqual } from './compare';
 import { toWholeNumber } from './numbers';
@@ -22,11 +24,6 @@ export const listFunctions: ExpressionFunctions = {
     return Array.from({ length: toCount(count) }, (_, index) => from + index);
   },
 };
-
-type Entries = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Entries =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function toList(value: unknown): unknown[] {
   if (!Array.isArray(value)) throw new Error('Not a list');
@@ -61,11 +58,11 @@ const keepShared = (first: unknown[], others: unknown[][]): unknown[] =>
   withoutRepeats(first).filter((item) => others.every((list) => contains(list, item)));
 
 /** The last one with a name decides its value. */
-function mergeObjects(objects: Entries[]): Entries {
-  return Object.assign({}, ...objects) as Entries;
+function mergeObjects(objects: Values[]): Values {
+  return Object.assign({}, ...objects) as Values;
 }
 
-function sharedEntries(objects: Entries[]): Entries {
+function sharedEntries(objects: Values[]): Values {
   const shared = Object.entries(mergeObjects(objects)).filter(([name, value]) =>
     objects.every((object) => Object.hasOwn(object, name) && isEqual(object[name], value)),
   );
@@ -75,10 +72,10 @@ function sharedEntries(objects: Entries[]): Entries {
 /** Several lists, or several objects. */
 function ofLists(
   ofThem: (lists: unknown[][]) => unknown[],
-  ofObjects: (objects: Entries[]) => Entries,
+  ofObjects: (objects: Values[]) => Values,
 ): ExpressionFunction {
   return (args) => {
     if (args.length === 0) throw new Error('No lists');
-    return args.every(isObject) ? ofObjects(args as Entries[]) : ofThem(args.map(toList));
+    return args.every(isObject) ? ofObjects(args as Values[]) : ofThem(args.map(toList));
   };
 }

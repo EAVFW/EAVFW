@@ -1,7 +1,7 @@
 import type { EntityDefinition } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
-import { localize } from '../model/EntityModel';
+import { getFormTitle } from '../model/formModel';
 
 export interface FormChoiceProps {
   entity: EntityDefinition;
@@ -13,10 +13,6 @@ export interface FormChoiceProps {
 /** Which of its forms a new record is made with. */
 export function FormChoice({ entity, formNames, onChoose, onClose }: FormChoiceProps) {
   const { kit, model, texts } = useEav();
-  const getTitle = (formName: string) => {
-    const form = entity.forms?.[formName];
-    return localize(form, 'title', model.locale) ?? localize(form, 'name', model.locale);
-  };
   return (
     <kit.Dialog
       isOpen
@@ -30,7 +26,7 @@ export function FormChoice({ entity, formNames, onChoose, onClose }: FormChoiceP
       <kit.Stack direction="column" align="start">
         {formNames.map((formName) => (
           <kit.Button key={formName} onClick={() => onChoose(formName)}>
-            {getTitle(formName) ?? formName}
+            {getFormTitle(entity.forms?.[formName], model.locale) ?? formName}
           </kit.Button>
         ))}
       </kit.Stack>

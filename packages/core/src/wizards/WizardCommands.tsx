@@ -1,3 +1,4 @@
+import { NO_VALUES } from '../data/objects';
 import { useEav } from '../EavProvider';
 import { useCommand } from '../hooks/useCommand';
 import { useExpressionScope } from '../hooks/useExpressionScope';
@@ -23,8 +24,6 @@ export function WizardCommands({ entityName, place }: WizardCommandsProps) {
     </>
   );
 }
-
-const NO_VALUES = {};
 
 interface WizardCommandProps {
   entityName: string;

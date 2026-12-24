@@ -1,9 +1,6 @@
 import type { ChangeEvent, FocusEvent } from 'react';
 
-import type { FieldProps, FileFieldProps } from './kit';
-
-/** A field of any type, for what does not depend on its value. */
-export type AnyField = Omit<FieldProps<unknown>, 'value' | 'onChange'>;
+import type { AnyField, FileFieldProps } from './kit';
 
 /**
  * What a control needs to belong to its label, its errors and its warnings. The last two have the

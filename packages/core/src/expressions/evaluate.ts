@@ -1,3 +1,4 @@
+import { getReason } from '../data/getReason';
 import { builtInFunctions } from './functions';
 import { toText } from './functions/text';
 import { isExpression, parseExpression } from './parse';
@@ -14,7 +15,7 @@ export function evaluate(setting: unknown, scope: ExpressionScope): Evaluation {
   try {
     return { ok: true, value: valueOf(node, scope) };
   } catch (error) {
-    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+    return { ok: false, reason: getReason(error) };
   }
 }
 

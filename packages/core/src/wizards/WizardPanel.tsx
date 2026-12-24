@@ -3,7 +3,7 @@ import type { RecordFormState } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
 import { useConfirm } from '../hooks/useConfirm';
 import { CurrentRecordContext, toCurrentRecord } from '../hooks/useCurrentRecord';
-import { getControlName } from '../model/gapParts';
+import { getControlName } from '../model/controlName';
 import type { TabModel } from '../model/types';
 import { PanelSlot } from '../panels/PanelSlot';
 import { useWizardSteps } from './useWizardSteps';

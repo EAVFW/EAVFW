@@ -1,6 +1,7 @@
 import { Suspense, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { NO_VALUES } from '../data/objects';
 import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
 import { useExpressionScope } from '../hooks/useExpressionScope';
@@ -26,15 +27,13 @@ export interface CommandScopeState {
   ribbon: unknown;
 }
 
-/** @param values - Of the form. Give the same object until something changes. */
 export interface CommandScopeOptions {
   standard: StandardCommand[];
   /** `ribbon` of the form or view in the manifest. */
   ribbon: unknown;
+  /** Of the form. Give the same object until something changes. */
   values?: Values;
 }
-
-const NO_VALUES: Values = {};
 
 /**
  * All commands of a page, a dialog or a list in one place. Draw `commands`, and put

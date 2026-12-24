@@ -1,10 +1,10 @@
 import type { AttributeDefinition, IRecord } from '@eavfw/manifest';
 
-import { omit } from '../data/omit';
+import { omit } from '../data/objects';
+import type { Values } from '../data/values';
 import type { EntityModel } from './EntityModel';
+import { oneSection, oneTab } from './oneTab';
 import type { FormModel, Settings } from './types';
-
-type Values = Record<string, unknown>;
 
 interface Property extends Settings {
   title?: string;
@@ -60,7 +60,7 @@ export function readWorkflowInput(
     return [name, given === undefined ? null : toFieldValue(property, given)];
   });
   return {
-    form: toForm(fields),
+    form: oneTab('', [oneSection('default', fields)]),
     defaults: Object.fromEntries(start),
     toPayload: (values) =>
       Object.fromEntries(
@@ -70,24 +70,6 @@ export function readWorkflowInput(
       ),
   };
 }
-
-const toForm = (
-  fields: FormModel['tabs'][0]['columns'][0]['sections'][0]['fields'],
-): FormModel => ({
-  name: null,
-  tabs: [
-    {
-      key: 'input',
-      title: '',
-      visibleOnCreate: true,
-      settings: {},
-      columns: [{ key: 'input', sections: [{ key: 'input', fields, related: [], settings: {} }] }],
-    },
-  ],
-  ribbon: undefined,
-  buttons: { save: null, cancel: null },
-  settings: {},
-});
 
 function toAttribute(name: string, property: Property, ui: Settings = {}): AttributeDefinition {
   const { title, description } = property;

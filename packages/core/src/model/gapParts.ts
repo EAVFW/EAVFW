@@ -1,6 +1,7 @@
 import type { AttributeDefinition } from '@eavfw/manifest';
 
 import { canEvaluate, isExpression } from '../expressions';
+import { getControlName } from './controlName';
 import { entriesOf } from './EntityModel';
 import { readManifestCommand } from './manifestCommand';
 import type { Settings } from './types';
@@ -53,6 +54,9 @@ export interface KnownNames {
 /** A gap without its entity, which is the same for everything found in it. */
 export type LocalGap = Omit<Gap, 'entityName'>;
 
+/** Settings of a field the core works out. */
+export const FIELD_EXPRESSIONS = ['visible', 'readonly', 'disabled', 'required', 'label'];
+
 /** Those of the base entity included. */
 export type Attributes = Record<string, AttributeDefinition | undefined>;
 
@@ -83,13 +87,6 @@ export const findUnknownExpressions = (
   findExpressions(path, settings, names).filter(
     ({ detail }) => !canEvaluate(String(settings[detail]), known.functions),
   );
-
-/** The manifest writes a control as a name, or as an object with the name in `type`. */
-export function getControlName(settings: Settings): string | null {
-  const { control } = settings;
-  const name = typeof control === 'object' ? (control as { type?: unknown } | null)?.type : control;
-  return typeof name === 'string' && name ? name : null;
-}
 
 export function findControl(
   path: string[],

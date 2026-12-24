@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { NO_VALUES, pick } from '../data/objects';
 import { useRecordForm } from '../data/useRecordForm';
 import type { RecordFormState } from '../data/useRecordForm';
 import type { Values } from '../data/values';
@@ -9,7 +10,7 @@ import { entriesOf, localize } from '../model/EntityModel';
 import { getFields } from '../model/formModel';
 import type { TabModel } from '../model/types';
 import { applyRules } from '../rules/applyRules';
-import { mergeValues, pick, toShownValues, toStoredValues } from './schemaSections';
+import { mergeValues, toShownValues, toStoredValues } from './schemaSections';
 import { useStepWorkflows } from './useStepWorkflows';
 import type { StepWork } from './useStepWorkflows';
 import type { WizardMessage } from './wizardMessages';
@@ -56,8 +57,6 @@ export interface WizardOptions {
 /** What a workflow is told when the user has pressed no button of the manifest's. */
 const NEXT = 'Next';
 const OPENED = 'setWizard';
-
-const NO_VALUES: Values = {};
 
 /** Runs a wizard of the manifest. Knows nothing about how it looks. */
 export function useWizardSteps({ entityName, wizardName, onFinish }: WizardOptions): WizardState {

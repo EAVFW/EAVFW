@@ -1,6 +1,5 @@
 import type { FieldProps } from './kit';
-
-const pad = (value: number): string => String(value).padStart(2, '0');
+import { twoDigits } from './model/twoDigits';
 
 /** Stored value to what `<input type="date">` and `datetime-local` accept. */
 export function toDateInput(value: string | null, withTime: boolean): string {
@@ -10,8 +9,8 @@ export function toDateInput(value: string | null, withTime: boolean): string {
   if (Number.isNaN(date.getTime())) return '';
   // The browser empties the field while a year is typed if it is not four digits.
   const year = String(date.getFullYear()).padStart(4, '0');
-  const day = `${year}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const day = `${year}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
+  return `${day}T${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
 }
 
 /** Null for a moment no date can hold, e.g. in a year with six digits. */

@@ -1,15 +1,19 @@
 import type { EntityDefinition } from '@eavfw/manifest';
 
-import { omit } from '../data/omit';
+import { omit } from '../data/objects';
 import { isKnownSchema } from '../fields/schemaField';
 import { entriesOf } from './EntityModel';
 import type { Settings } from './types';
 import { matches } from './formModel';
 import { readScripts } from './formScripts';
-import { findCommands, findControl, findSettings, findUnknownExpressions } from './gapParts';
+import {
+  FIELD_EXPRESSIONS,
+  findCommands,
+  findControl,
+  findSettings,
+  findUnknownExpressions,
+} from './gapParts';
 import type { Attributes, KnownNames, LocalGap } from './gapParts';
-
-const FIELD_EXPRESSIONS = ['visible', 'readonly', 'disabled', 'required', 'label', 'default'];
 
 const FIELD_OPTIONS = ['query'];
 
@@ -76,7 +80,7 @@ function findFieldGaps(
   const isPlaced = sections.some((s) => matches(field, s.tab, s.column, s.section));
   return [
     ...(isPlaced ? [] : [{ kind: 'fieldPlacement', path, detail: 'not in the layout' } as const]),
-    ...findUnknownExpressions(path, field, FIELD_EXPRESSIONS, known),
+    ...findUnknownExpressions(path, field, [...FIELD_EXPRESSIONS, 'default'], known),
     ...findSettings('fieldOption', path, field, FIELD_OPTIONS),
     ...(isKnownSchema(field.schema) ? [] : findSettings('fieldOption', path, field, ['schema'])),
     ...findControl(path, field, known.controls),

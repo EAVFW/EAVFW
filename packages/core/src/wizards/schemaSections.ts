@@ -1,6 +1,6 @@
 import type { IRecord } from '@eavfw/manifest';
 
-import { omit } from '../data/omit';
+import { isObject, omit, pick } from '../data/objects';
 import type { Values } from '../data/values';
 import { entriesOf } from '../model/EntityModel';
 import type { EntityModel } from '../model/EntityModel';
@@ -106,9 +106,3 @@ const toFieldNames = (group: string, values: Values): Values =>
   Object.fromEntries(
     Object.entries(values).map(([name, value]) => [toFieldName(group, name), value]),
   );
-
-export const pick = (values: Values, names: string[]): Values =>
-  Object.fromEntries(names.filter((name) => name in values).map((name) => [name, values[name]]));
-
-const isObject = (value: unknown): value is Values =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);

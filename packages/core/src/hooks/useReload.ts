@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
-import { useSWRConfig } from 'swr';
 import { useJsonFetcher } from '@eavfw/manifest';
+
+import { useFetchAgain } from '../data/useFetchAgain';
 
 /**
  * Fetches everything on the page again, e.g. after something has changed on the server. What the
@@ -15,9 +16,6 @@ import { useJsonFetcher } from '@eavfw/manifest';
  */
 export function useReload(): () => Promise<void> {
   const [baseUrl] = useJsonFetcher();
-  const { mutate } = useSWRConfig();
-  return useCallback(async () => {
-    const records = `${baseUrl}/entities/`;
-    await mutate((key) => typeof key === 'string' && key.startsWith(records));
-  }, [baseUrl, mutate]);
+  const fetchAgain = useFetchAgain();
+  return useCallback(() => fetchAgain(`${baseUrl}/entities/`), [baseUrl, fetchAgain]);
 }

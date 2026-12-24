@@ -1,6 +1,7 @@
 import type { IRecord } from '@eavfw/manifest';
 
 import type { EntityModel } from '../model/EntityModel';
+import { getReason } from './getReason';
 import { mapServerErrors } from './serverErrors';
 import type { SaveErrors, ServerError } from './serverErrors';
 import type { Values } from './values';
@@ -41,7 +42,7 @@ export async function saveRecord(request: SaveRequest): Promise<SaveResult> {
     }
     return failure(`HTTP ${response.status}`);
   } catch (error) {
-    return failure(error instanceof Error ? error.message : String(error));
+    return failure(getReason(error));
   }
 }
 

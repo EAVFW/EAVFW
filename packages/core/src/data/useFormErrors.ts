@@ -4,7 +4,7 @@ import { useEav } from '../EavProvider';
 import { getFields } from '../model/formModel';
 import type { TabModel } from '../model/types';
 import { checkFields } from '../rules/checkFields';
-import { omit } from './omit';
+import { omit } from './objects';
 import type { SaveErrors } from './serverErrors';
 import { useLeftFields } from './useLeftFields';
 import type { Values } from './values';
