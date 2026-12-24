@@ -28,12 +28,13 @@ const findControl = (label: HTMLLabelElement) =>
   document.getElementById(label.htmlFor) ??
   document.querySelector<HTMLElement>(`[aria-labelledby~="${label.id || '-'}"]`);
 
+const FORM_PICKER = 'Formular';
+
 export const getFieldsIn = (scope: ParentNode): Field[] =>
   findAll('label', scope).flatMap((label) => {
     const control = findControl(label as HTMLLabelElement);
-    return control && !label.contains(control) && textOf(label)
-      ? [toField(textOf(label), control)]
-      : [];
+    const isField = textOf(label) && textOf(label) !== FORM_PICKER;
+    return control && !label.contains(control) && isField ? [toField(textOf(label), control)] : [];
   });
 
 const buttonsIn = (bars: ParentNode[]) => bars.flatMap((bar) => findAll('button', bar));
@@ -71,12 +72,15 @@ function readTab(tab: HTMLElement): string {
   return isOff(tab) ? `${name} (off)` : mark(name, tab.ariaSelected === 'true');
 }
 
-/** Fluent names the control itself; shadcn wraps a `select` in its label. */
-export const getPicker = (label: string, scope: ParentNode) =>
-  findAll(`[role="combobox"][aria-label="${label}"]`, scope)[0] ??
-  findAll('label', scope)
-    .find((element) => textOf(element.firstElementChild) === label)
-    ?.querySelector('select');
+/** Fluent names the control itself or points at its label; shadcn wraps a `select` in its label. */
+export function getPicker(label: string, scope: ParentNode) {
+  const [named] = findAll(`[role="combobox"][aria-label="${label}"]`, scope);
+  if (named) return named;
+  const labels = findAll('label', scope) as HTMLLabelElement[];
+  const around = labels.find((element) => textOf(element.firstElementChild) === label);
+  const beside = labels.find((element) => textOf(element) === label);
+  return around?.querySelector('select') ?? (beside && findControl(beside));
+}
 
 export const getViewPicker = () => getPicker('Visning', getMain());
 
@@ -122,5 +126,9 @@ export const read = {
     findAll('main [role="alert"], main [role="status"]')
       .filter((message) => message.offsetWidth > 1)
       .map(textOf),
+  isWorking: () =>
+    findAll(
+      '[data-region="progress"] [role="progressbar"], [data-region="progress"][role="progressbar"]',
+    ).length > 0,
   dialog: readDialog,
 };

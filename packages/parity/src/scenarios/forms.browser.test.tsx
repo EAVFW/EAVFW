@@ -3,7 +3,7 @@ import { place, tab } from '../app/defineEntity';
 import type { EntityEntry, Settings } from '../app/defineEntity';
 import { formScripts, refinedForm } from '../extensions/formCode';
 import { helloPanel } from '../extensions/panels';
-import { BOTH_KITS, describeParity } from '../harness/describeParity';
+import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
 
 const HELLO = 'Drawn by the app';
@@ -33,7 +33,6 @@ describeParity([
         forms: { ...entity.forms, Short: short },
       })),
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('customer/c1');
       const main = { 'Name *': 'Birch Bikes', City: 'Aarhus', Notes: '' };
@@ -69,7 +68,6 @@ describeParity([
         ),
       ),
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('customer/c1');
       await user.sees('fieldLines', [], differs('columnsInSections', ['Name City']));
@@ -95,7 +93,6 @@ describeParity([
         ),
       ),
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('customer/c1');
       await user.sees('fieldLines', ['Name', 'City']);
@@ -141,7 +138,6 @@ describeParity([
   {
     name: 'the app changes a form from its record',
     setup: refinedForm,
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       await user.sees('tabs', ['> General', 'Money']);
@@ -158,7 +154,6 @@ describeParity([
         withQuick({ scripts: { preSave: { check: 'needsCity' } } }),
       ),
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/new');
       await user.createFor('Customer');
@@ -199,7 +194,6 @@ describeParity([
         Customer: withForm({ scripts: { onInit: { hello: 'greet' } } }),
       }),
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('customer/c1');
       await user.sees('header', ['Birch Bikes', 'Customer']);

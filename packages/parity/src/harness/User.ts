@@ -11,9 +11,11 @@ const STAYS_MS = 60;
 const waitFor = () => ({ timeout: patience.screen, interval: 25 });
 
 /** Someone in front of one of the UIs: the steps, and what they expect to find. */
-export interface User extends Omit<Steps, 'answer' | 'fill'> {
+export interface User extends Omit<Steps, 'answer' | 'fill' | 'press'> {
   /** Presses a button in the open dialog. */
   answer: (button: string, difference?: Difference<string>) => Promise<void>;
+  /** Presses a button on the page or in the open dialog, e.g. one the app has drawn. */
+  press: (name: string, difference?: Difference<string>) => Promise<void>;
   /** Types in a field, in the open dialog if there is one. */
   fill: (label: string, value: string, difference?: Difference<string>) => Promise<void>;
   /**
@@ -78,6 +80,7 @@ export function makeUser(key: UiKey, ui: RunningUi, server: RecordingServer): Us
   return {
     ...ui.steps,
     answer: (button, difference) => ui.steps.answer(pick(button, difference)),
+    press: (name, difference) => ui.steps.press(pick(name, difference)),
     fill: (label, value, difference) => ui.steps.fill(label, pick(value, difference)),
     sees: (part, expected, difference) =>
       expectToStay(part, () => readPart(part), expected, difference),

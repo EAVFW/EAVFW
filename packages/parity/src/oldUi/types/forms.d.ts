@@ -1,5 +1,7 @@
 interface FormActions {
-  onChange: (change: (values: Record<string, unknown>) => void) => void;
+  onChange: (
+    change: (values: Record<string, unknown>, context: { autoSave?: boolean }) => void,
+  ) => void;
 }
 
 /** What the scenarios use of `@eavfw/forms`. */

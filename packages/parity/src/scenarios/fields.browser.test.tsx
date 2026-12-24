@@ -3,7 +3,7 @@ import { attribute, defineEntity, lookup, place } from '../app/defineEntity';
 import { withEntities, withNotes } from '../app/moreEntities';
 import { makeTables } from '../app/tables';
 import { doubleControl } from '../extensions/doubleControl';
-import { BOTH_KITS, describeParity } from '../harness/describeParity';
+import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
 
 type Fields = Parameters<typeof withFields>[0];
@@ -125,7 +125,6 @@ describeParity([
       ...doubleControl,
       ...withOrderFields([attribute('Pieces', 'integer'), { control: 'Double', label: false }]),
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       await user.seesText('Double');
@@ -153,11 +152,10 @@ describeParity([
   {
     name: 'a description opens beside the field',
     setup: withOrderFields([text('Colour', { description: 'As on the frame' })]),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       await user.seesNoText('As on the frame');
-      await user.press('Info');
+      await user.press('Info', differs('aboutNamesField', 'Om Colour'));
       await user.seesText('As on the frame');
     },
   },
@@ -188,7 +186,6 @@ describeParity([
   {
     name: 'a field can have a size of its own',
     setup: withOrderFields([text('Tone'), { styles: { container: { width: '200px' } } }]),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       await user.sees('fields', { Name: 'New chain', Tone: '' });
@@ -201,7 +198,6 @@ describeParity([
       [attribute('Mail', 'boolean'), { radio_group: 'answer' }],
       [attribute('Text', 'boolean'), { radio_group: 'answer' }],
     ),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       await user.toggle('Mail');
@@ -226,7 +222,6 @@ describeParity([
   {
     name: 'a form can have start values of its own',
     setup: withOrderFields([text('Tone'), { default: 'Red' }]),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/new');
       await user.sees('fields', { Name: '', Tone: 'Red' });

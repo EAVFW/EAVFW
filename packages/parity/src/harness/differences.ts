@@ -20,6 +20,7 @@ export const DIFFERENCES = {
   startsAtOnce:
     'A workflow that asks for nothing starts without a dialog, and the page is shown anew.',
   commandsNeedCode: 'A command that no code answers to is reported, not shown.',
+  standardFirst: 'New and Delete come before the commands of the app, above every list.',
   listShownAnew: 'A command above a list can show the list anew.',
   limitsAreChecked: 'A text longer than the manifest allows is pointed out before it is sent.',
   oneOfSeveralIsShown: 'Of fields that exclude each other, only the one turned on last is on.',
@@ -28,6 +29,7 @@ export const DIFFERENCES = {
   plainControlInstead: 'A field whose control is not known gets the usual one for its type.',
   percentCanBeWritten: 'A share can be changed, and has its percent sign beside it.',
   oneKindAtATime: 'A lookup that can point at several kinds points at one record.',
+  aboutNamesField: 'The button for a description names its field.',
   formPicker: 'The form picker shows the chosen form.',
   createCanBeOff: 'A lookup can say that nothing is created from it.',
   columnsInSections: 'A section can have columns of its own, with fields in them.',

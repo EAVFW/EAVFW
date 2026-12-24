@@ -13,9 +13,9 @@ const OldDouble = ({ value, onChange }: OldControlProps) => (
   <button onClick={() => onChange(double(value))}>{`Double ${value}`}</button>
 );
 
-const Double = ({ label, value, onChange }: CustomControlProps) => (
+const Double = ({ label, isLabelHidden, value, onChange }: CustomControlProps) => (
   <div>
-    {label}
+    {!isLabelHidden && label}
     <button onClick={() => onChange(double(value))}>{`Double ${value}`}</button>
   </div>
 );
