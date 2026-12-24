@@ -27,6 +27,7 @@ export const steps: Check[] = [
         step('Låner'),
         'a step does not say that it is done',
       ).toHaveAccessibleName(expect.stringContaining('Udført'));
+      await expectVisible(page.getByText('Her er Bog'), 'the step itself is not shown');
       expect(isDisabled(step('Kvittering').element()), 'a closed step does not say so').toBe(true);
       await click(step('Låner'));
       expect(callsTo('onSelect'), 'choosing a step is not reported').toEqual([['Låner']]);

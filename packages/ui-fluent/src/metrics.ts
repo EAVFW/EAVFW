@@ -35,6 +35,7 @@ export const metrics = {
   dialogSmallMax: 'min(480px, 100vw)',
   dialogLarge: '90vw',
   dialogDrawer: 'min(600px, 100vw)',
+  dialogDrawerWithSteps: 'min(940px, 100vw)',
   toastWidth: 'min(400px, 100vw)',
   shimmerTitleWidth: '180px',
   shimmerTitleHeight: '50px',

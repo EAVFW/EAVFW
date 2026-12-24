@@ -10,6 +10,9 @@ export const ThemesContext = createContext<{ page?: Theme; topBar?: Theme }>({})
 /** A command bar or picker is a card of its own on the page, but not inside a card. */
 export const IsInToolbarContext = createContext(false);
 
+/** Sections are cards on the page, but not in the steps of a wizard. */
+export const IsInStepsContext = createContext(false);
+
 export const useSharedStyles = makeStyles({
   card: {
     boxSizing: 'border-box',

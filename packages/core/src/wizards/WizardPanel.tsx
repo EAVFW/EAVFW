@@ -68,15 +68,18 @@ export function WizardPanel({ entityName, wizardName, onClose }: WizardPanelProp
         currentKey={step.key}
         onSelect={wizard.goBackTo}
         doneLabel={words.done}
-      />
-      <WizardMessages messages={wizard.messages} onClose={wizard.closeMessage} />
-      <CurrentRecordContext.Provider value={{ ...toCurrentRecord(model, form), values, setValues }}>
-        {work === 'entering' ? (
-          <kit.Loading label={texts.loading} shape="form" />
-        ) : (
-          <StepContent step={step} form={form} />
-        )}
-      </CurrentRecordContext.Provider>
+      >
+        <WizardMessages messages={wizard.messages} onClose={wizard.closeMessage} />
+        <CurrentRecordContext.Provider
+          value={{ ...toCurrentRecord(model, form), values, setValues }}
+        >
+          {work === 'entering' ? (
+            <kit.Loading label={texts.loading} shape="form" />
+          ) : (
+            <StepContent step={step} form={form} />
+          )}
+        </CurrentRecordContext.Provider>
+      </kit.Steps>
     </kit.Dialog>
   );
 }

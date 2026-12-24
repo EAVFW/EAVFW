@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useContext, useId } from 'react';
 import {
   makeStyles,
   mergeClasses,
@@ -18,7 +18,7 @@ import type {
 } from '@eavfw/core/kit';
 
 import { metrics } from './metrics';
-import { IsInToolbarContext, useSharedStyles } from './shared';
+import { IsInStepsContext, IsInToolbarContext, useSharedStyles } from './shared';
 
 const STACKED = `@media (max-width: ${metrics.stackColumnsUpTo})`;
 
@@ -71,6 +71,7 @@ const useStyles = makeStyles({
     ':not(:first-child)': { marginLeft: metrics.columnIndent, [STACKED]: { marginLeft: 0 } },
   },
 
+  plainSection: { minWidth: 0 },
   section: { margin: metrics.cardMargin, minWidth: 0 },
   fills: {
     flex: '1 1 0',
@@ -186,11 +187,12 @@ export function Section({ title, toolbar, fillsHeight, css, children }: SectionP
   const styles = useStyles();
   const shared = useSharedStyles();
   const titleId = useId();
+  const card = mergeClasses(shared.card, styles.section, fillsHeight && styles.fills);
   return (
     <section
       data-region="section"
       aria-labelledby={title ? titleId : undefined}
-      className={mergeClasses(shared.card, styles.section, fillsHeight && styles.fills)}
+      className={useContext(IsInStepsContext) ? styles.plainSection : card}
       style={css}
     >
       {title && (

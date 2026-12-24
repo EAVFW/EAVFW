@@ -32,6 +32,10 @@ const useStyles = makeStyles({
     maxHeight: '100%',
     margin: 0,
     borderRadius: 0,
+    ':has([aria-current="step"])': {
+      width: metrics.dialogDrawerWithSteps,
+      maxWidth: metrics.dialogDrawerWithSteps,
+    },
   },
   drawerBody: { height: '100%', maxHeight: '100%', gridTemplateRows: 'auto 1fr auto' },
   title: { overflowWrap: 'anywhere' },

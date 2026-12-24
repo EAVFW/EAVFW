@@ -172,23 +172,27 @@ export function Pager({ summary, current, onFirst, onPrevious, onNext, texts }: 
   );
 }
 
-export function Steps({ label, items, currentKey, onSelect, doneLabel }: StepsProps) {
+export function Steps({ label, items, currentKey, onSelect, doneLabel, children }: StepsProps) {
   return (
-    <ol aria-label={label}>
-      {items.map((step) => (
-        <li key={step.key}>
-          <button
-            type="button"
-            aria-current={step.key === currentKey ? 'step' : undefined}
-            disabled={step.isDisabled}
-            onClick={() => onSelect(step.key)}
-          >
-            {step.title}
-            {step.isDone && <span> {doneLabel}</span>}
-          </button>
-        </li>
-      ))}
-    </ol>
+    <>
+      {' '}
+      <ol aria-label={label}>
+        {items.map((step) => (
+          <li key={step.key}>
+            <button
+              type="button"
+              aria-current={step.key === currentKey ? 'step' : undefined}
+              disabled={step.isDisabled}
+              onClick={() => onSelect(step.key)}
+            >
+              {step.title}
+              {step.isDone && <span> {doneLabel}</span>}
+            </button>
+          </li>
+        ))}
+      </ol>
+      {children}
+    </>
   );
 }
 

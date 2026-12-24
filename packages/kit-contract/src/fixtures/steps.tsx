@@ -26,7 +26,9 @@ const drawSteps =
               record('onSelect')(key);
               setCurrentKey(key);
             }}
-          />
+          >
+            <p>Her er {currentKey}</p>
+          </kit.Steps>
         )}
       </Keep>
     </Box>

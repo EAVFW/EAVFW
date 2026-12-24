@@ -72,6 +72,8 @@ export interface StepsProps {
   onSelect: (key: string) => void;
   /** Said with a step that is done. */
   doneLabel: string;
+  /** The step that is shown. The kit decides whether it is below the list or beside it. */
+  children?: ReactNode;
 }
 
 export interface Tile {
