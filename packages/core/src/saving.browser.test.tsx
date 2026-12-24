@@ -147,4 +147,36 @@ describe.each(PRESETS)('after a save with the %s preset', (_, preset) => {
     await expect.element(button('Save')).toHaveAttribute('aria-disabled', 'true');
     await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
   });
+
+  it('says so until the message is closed or the next save begins', async () => {
+    const saved = page.getByText('Saved', { exact: true });
+    await open('/task/new?budget=1', { preset });
+    await textbox('Name').fill('Paint');
+    await button('Save').click();
+    await isAt('/task/created-4');
+    await expect.element(saved).toBeVisible();
+    await textbox('Notes').fill('Bring a ladder');
+    await expect.element(saved).toBeVisible();
+
+    const { release, isAsked } = holdFirst('PATCH');
+    await button('Save').click();
+    await isAsked();
+    await expect.element(saved).not.toBeInTheDocument();
+    release();
+    await expect.element(saved).toBeVisible();
+    await textbox('Notes').fill('Bring two');
+    await expect.element(saved).toBeVisible();
+    await button('Close').click();
+    await expect.element(saved).not.toBeInTheDocument();
+  });
+
+  it('says at the field when a number cannot be read, and sends nothing', async () => {
+    await open('/task/t1', { preset });
+    await textbox('Hours').fill('12a');
+    await button('Save').click();
+    await expect.element(textbox('Hours')).toHaveAttribute('aria-invalid', 'true');
+    await expect.element(page.getByText('Enter a number')).toBeVisible();
+    await expect.element(textbox('Hours')).toHaveValue('12a');
+    expect(server.sent('PATCH')).toEqual([]);
+  });
 });

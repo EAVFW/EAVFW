@@ -40,6 +40,7 @@ function RecordPage(props: RecordFormProps) {
   const name = entity.logicalName;
   const entityTitle = model.title(entity);
   const saveAndGo = (next: Goal) => {
+    dismissPending();
     setGoal(next);
     return state.save();
   };
@@ -136,7 +137,7 @@ interface SaveMessagesProps {
 
 function SaveMessages({ state, tab, pending, onDismissPending }: SaveMessagesProps) {
   const { kit, model, texts } = useEav();
-  const { errors, outcome, isDirty, loadError, record } = state;
+  const { errors, outcome, loadError, record } = state;
   const closeOutcome = { label: texts.close, onClose: state.dismissOutcome };
   return (
     <>
@@ -153,7 +154,7 @@ function SaveMessages({ state, tab, pending, onDismissPending }: SaveMessagesPro
       {outcome === 'saved' && (
         <kit.Message intent="success" title={texts.saved} close={closeOutcome} />
       )}
-      {pending && !outcome && !isDirty && (
+      {pending && !outcome && (
         <kit.Message
           intent={pending.intent}
           title={pending.title}

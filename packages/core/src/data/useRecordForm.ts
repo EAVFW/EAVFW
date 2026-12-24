@@ -53,7 +53,7 @@ export function useRecordForm(options: RecordFormOptions) {
   const [edits, setEdits] = useState(NO_EDITS);
   const [errors, setErrors] = useState<SaveErrors>(NO_ERRORS);
   const [isSaving, setIsSaving] = useState(false);
-  /** How the last save went, until the user has read it or, when it went well, moved on. */
+  /** How the last save went, until the user closes the message or saves again. */
   const [outcome, setOutcome] = useState<'saved' | 'failed' | null>(null);
   const values = useMemo<Values>(
     () => ({ ...initial, ...edits.changes }),
@@ -63,7 +63,6 @@ export function useRecordForm(options: RecordFormOptions) {
   const { tabs, openTabs, isTabLocked, openTabsWithErrors } = useOpenTabs(form, isNew, isDraft);
 
   const forgetError = ({ logicalName }: FieldModel) => {
-    setOutcome((old) => (old === 'saved' ? null : old));
     setErrors((old) => ({ ...old, fields: omit(old.fields, logicalName) }));
   };
   const check = (): SaveErrors | null => {
