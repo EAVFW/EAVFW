@@ -22,7 +22,8 @@ export interface CommandTexts {
   saveAndClose: string;
   delete: string;
 
-  pageSummary: (first: number, last: number, total: number, selected: number) => string;
+  /** `selected` is null where nothing can be selected. */
+  pageSummary: (first: number, last: number, total: number, selected: number | null) => string;
   page: (page: number) => string;
   firstPage: string;
   previousPage: string;
@@ -148,7 +149,7 @@ const englishCommands: CommandTexts = {
   delete: 'Delete',
 
   pageSummary: (first, last, total, selected) =>
-    `${first} - ${last} of ${total} (${selected} selected)`,
+    `${first} - ${last} of ${total}${selected === null ? '' : ` (${selected} selected)`}`,
   page: (page) => `Page ${page}`,
   firstPage: 'First page',
   previousPage: 'Previous page',
@@ -182,7 +183,7 @@ const danishCommands: CommandTexts = {
   delete: 'Slet',
 
   pageSummary: (first, last, total, selected) =>
-    `${first} - ${last} af ${total} (${selected} valgt)`,
+    `${first} - ${last} af ${total}${selected === null ? '' : ` (${selected} valgt)`}`,
   page: (page) => `Side ${page}`,
   firstPage: 'Første side',
   previousPage: 'Forrige side',

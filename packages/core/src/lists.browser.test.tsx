@@ -30,6 +30,7 @@ describe.each(PRESETS)('a list with the %s preset', (_, preset) => {
     await open('/task', { preset, manifest: withTask({ views: { All } as typeof views }) });
     await expect.element(row('Task 2')).toBeVisible();
     expect(page.getByRole('checkbox').elements()).toEqual([]);
+    await expect.element(page.getByText('1 - 3 of 3', { exact: true })).toBeVisible();
     await row('Task 2').getByText('Open').dblClick();
     await isAt('/task/t2');
   });

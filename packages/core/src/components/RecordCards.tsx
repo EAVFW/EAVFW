@@ -41,7 +41,7 @@ export function RecordCards({ list }: { list: RecordListState }) {
       isLoading={list.isLoading}
       loadingLabel={texts.loading}
       emptyText={list.error ? texts.notLoaded : texts.noRecords}
-      pager={<ListPager list={list} />}
+      pager={<ListPager list={list} canSelect={false} />}
     />
   );
 }

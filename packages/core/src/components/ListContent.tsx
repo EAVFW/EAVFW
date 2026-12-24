@@ -2,7 +2,7 @@ import type { RecordListState } from '../data/useRecordList';
 import { useLayoutSize } from '../data/useLayoutSize';
 import { useEav } from '../EavProvider';
 import type { ListViewProps } from '../extensions';
-import { getView } from '../model/viewSettings';
+import { canSelect, getView } from '../model/viewSettings';
 import { ListPager } from './ListPager';
 import { RecordCards } from './RecordCards';
 import { RecordTable } from './RecordTable';
@@ -40,7 +40,7 @@ export function ListContent({ list, fillsHeight }: ListContentProps) {
         <Registered>
           <Rows {...props} />
         </Registered>
-        <ListPager list={list} />
+        <ListPager list={list} canSelect={canSelect(list.entity, list.viewName)} />
       </>
     );
   }

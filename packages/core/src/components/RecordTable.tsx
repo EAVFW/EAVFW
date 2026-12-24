@@ -9,6 +9,7 @@ import { formatValue } from '../model/formatValue';
 import { getPointedAt, isStored } from '../model/polyLookup';
 import { readPath } from '../model/readPath';
 import type { ListColumnModel } from '../model/types';
+import { canSelect } from '../model/viewSettings';
 import { ColumnPanel } from './ColumnPanel';
 import { ListPager } from './ListPager';
 import { Registered } from './Registered';
@@ -29,7 +30,7 @@ export function RecordTable({ list, fillsHeight, drawHeader }: RecordTableProps)
   const openColumn = columns.find((column) => column.key === openKey);
   const words = texts.commands;
   const name = entity.logicalName;
-  const canSelect = !list.viewName || entity.views?.[list.viewName]?.selection !== false;
+  const isSelectable = canSelect(entity, list.viewName);
   const toRow = useRowBuilder(list);
 
   const sortBy = (key: string) => {
@@ -71,7 +72,7 @@ export function RecordTable({ list, fillsHeight, drawHeader }: RecordTableProps)
         ),
       }}
       selection={
-        canSelect
+        isSelectable
           ? {
               selectedIds: list.selectedIds,
               onGesture: list.select,
@@ -86,7 +87,7 @@ export function RecordTable({ list, fillsHeight, drawHeader }: RecordTableProps)
       loadingLabel={texts.loading}
       emptyText={list.error ? texts.notLoaded : texts.noRecords}
       fillsHeight={fillsHeight}
-      pager={<ListPager list={list} />}
+      pager={<ListPager list={list} canSelect={isSelectable} />}
     />
   );
 }

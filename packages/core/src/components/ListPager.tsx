@@ -1,8 +1,13 @@
 import type { RecordListState } from '../data/useRecordList';
 import { useEav } from '../EavProvider';
 
+interface ListPagerProps {
+  list: RecordListState;
+  canSelect: boolean;
+}
+
 /** Which records are shown, and the way to the others. Nothing for a view without pages. */
-export function ListPager({ list }: { list: RecordListState }) {
+export function ListPager({ list, canSelect }: ListPagerProps) {
   const { kit, texts } = useEav();
   const { page, pageSize, total, records, setPage } = list;
   if (total === undefined || pageSize === null) return null;
@@ -12,7 +17,7 @@ export function ListPager({ list }: { list: RecordListState }) {
     records.length === 0 ? 0 : first + 1,
     records.length === 0 ? 0 : Math.min(first + records.length, total),
     total,
-    list.selectedIds.length,
+    canSelect ? list.selectedIds.length : null,
   );
   return (
     <kit.Pager

@@ -6,6 +6,10 @@ export const getView = (
   viewName: string | null | undefined,
 ): ViewDefinition | null => (viewName && entity.views?.[viewName]) || null;
 
+/** False when the view says so. */
+export const canSelect = (entity: EntityDefinition, viewName: string | null): boolean =>
+  getView(entity, viewName)?.selection !== false;
+
 /**
  * Records on a page, from `paging` of the view. Null when the view has no pages.
  *
