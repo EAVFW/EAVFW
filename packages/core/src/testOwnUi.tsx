@@ -27,6 +27,7 @@ export const openOwnUi = (
   children: ReactNode,
   manifest: ManifestDefinition,
   extensions: Extensions = {},
+  changes: Partial<Navigation> = {},
 ) =>
   render(
     <SWRConfig value={{ provider: () => new Map() }}>
@@ -34,7 +35,7 @@ export const openOwnUi = (
         <EavProvider
           manifest={manifest}
           preset={classicPreset}
-          navigation={navigation}
+          navigation={{ ...navigation, ...changes }}
           appName="DefaultApp"
           user={{ name: 'Test User', email: null, roles: ['Editor'] }}
           extensions={extensions}

@@ -167,27 +167,30 @@ its props and options have types of the same name, e.g. `RecordListOptions`.
 
 **Draw a page yourself**
 
-| Name                                      | What it is for                                                        |
-| ----------------------------------------- | --------------------------------------------------------------------- |
-| `useRecordList`                           | Rows and columns, and search, sorting, filters, pages and selection   |
-| `useRecordCount`                          | How many records there are, without fetching them                     |
-| `getOperators`, `needsValue`              | The filters that fit a column, and which of them need a value         |
-| `formatValue`                             | A value as text, as a list shows it                                   |
-| `getTextLink`                             | The address behind an email, a phone number or a link                 |
-| `useRecordForm`                           | Tabs, values, errors, and `save` with the checks and rules            |
-| `useSaveAndGo`                            | Saves, and then goes back, to the record or to a new one              |
-| `useFormScripts`                          | Runs `scripts.onInit` of the form around it                           |
-| `useLookup`, `usePolyLookup`              | Search what a lookup can point at, of one kind or several             |
-| `useChoices`                              | The values of a field with several choices                            |
-| `useDescription`                          | The help of a field, from the manifest or the app's own records       |
-| `parseNumber`, `toNumberText`             | A number to and from what is typed, in the language of the app        |
-| `useCommandScope`, `CommandScope`         | All commands of a page, in order, and around the content they are for |
-| `useWorkflowCommand`                      | What a workflow asks for, starting it, and how it went                |
-| `useWizardSteps`                          | The steps of a wizard, and going between them                         |
-| `useOpenQuestion`                         | What `useConfirm` is asking, for a page without `AppFrame`            |
-| `buildNavigation`                         | The areas, groups and lists the user may see                          |
-| `CurrentRecordContext`, `toCurrentRecord` | Lets the app's own code find your form with `useCurrentRecord`        |
-| `CurrentListContext`, `toCurrentList`     | Lets it find your list with `useCurrentList`                          |
+| Name                                      | What it is for                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------ |
+| `useRecordList`                           | Rows and columns, and search, sorting, filters, pages and selection                  |
+| `useRecordCount`                          | How many records there are, without fetching them                                    |
+| `useRecordChanges`                        | Changes a value of a record in a list or on a board, and takes it back when it fails |
+| `useDelete`                               | Deletes records: the question, what failed, and the lists afterwards                 |
+| `getOperators`, `needsValue`              | The filters that fit a column, and which of them need a value                        |
+| `formatValue`                             | A value as text, as a list shows it                                                  |
+| `getTextLink`                             | The address behind an email, a phone number or a link                                |
+| `useRecordForm`                           | Tabs, values, errors, and `save` with the checks and rules                           |
+| `useSaveAndGo`                            | Saves, and then goes back, to the record or to a new one                             |
+| `useUnsavedChanges`                       | Asks before changes are lost: stay, leave, or save and go on                         |
+| `useFormScripts`                          | Runs `scripts.onInit` of the form around it                                          |
+| `useLookup`, `usePolyLookup`              | Search what a lookup can point at, of one kind or several                            |
+| `useChoices`                              | The values of a field with several choices                                           |
+| `useDescription`                          | The help of a field, from the manifest or the app's own records                      |
+| `parseNumber`, `toNumberText`             | A number to and from what is typed, in the language of the app                       |
+| `useCommandScope`, `CommandScope`         | All commands of a page, in order, and around the content they are for                |
+| `useWorkflowCommand`                      | What a workflow asks for, starting it, and how it went                               |
+| `useWizardSteps`                          | The steps of a wizard, and going between them                                        |
+| `useOpenQuestion`                         | What `useConfirm` is asking, for a page without `AppFrame`                           |
+| `buildNavigation`                         | The areas, groups and lists the user may see                                         |
+| `CurrentRecordContext`, `toCurrentRecord` | Lets the app's own code find your form with `useCurrentRecord`                       |
+| `CurrentListContext`, `toCurrentList`     | Lets it find your list with `useCurrentList`                                         |
 
 **Without a page**
 
