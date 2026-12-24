@@ -27,6 +27,13 @@ function toLocalDate(text: string, culture: string): string {
     : date.toLocaleDateString(culture, { timeZone: 'UTC' });
 }
 
+function toLocalDateTime(text: string, culture: string): string {
+  const date = new Date(text);
+  return Number.isNaN(date.getTime())
+    ? text
+    : date.toLocaleString(culture, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
 /** Text for a value in a list. Empty values give an empty string. */
 export function formatValue(
   model: EntityModel,
@@ -54,10 +61,7 @@ export function formatValue(
     case 'date':
       return toLocalDate(String(value), culture);
     case 'datetime':
-      return new Date(String(value)).toLocaleString(culture, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      });
+      return toLocalDateTime(String(value), culture);
     case 'integer':
     case 'decimal':
       return Number(value).toLocaleString(culture);

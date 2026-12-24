@@ -45,6 +45,7 @@ describe('formatValue', () => {
     expect(show('date', '2026-03-04')).toBe(day);
     const shown = show('datetime', '2026-03-04T13:05:06Z');
     expect(shown).toContain(moment);
+    expect(show('datetime', 'soon')).toBe('soon');
     expect(shown).toMatch(locale === '1030' ? /14[.:]05$/ : /2:05\sPM$/);
   });
 
