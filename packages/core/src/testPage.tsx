@@ -34,13 +34,13 @@ export const open = (start: string, props: Partial<TestAppProps> = {}) =>
     </HtmlRoot>,
   );
 
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** For what must be the same in both. */
 export const PRESETS = [
   ['classic', classicPreset],
   ['modern', modernPreset],
 ] as const;
 
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const button = (name: string) => page.getByRole('button', { name, exact: true });
 export const textbox = (name: string) => page.getByRole('textbox', { name });

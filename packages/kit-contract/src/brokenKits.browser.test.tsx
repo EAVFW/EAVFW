@@ -164,10 +164,6 @@ function LooseErrorField({ errors, ...props }: FieldProps<string>) {
   );
 }
 
-function ForgetfulLookup(props: LookupFieldProps) {
-  const chosen = props.options.find((option) => option.id === props.value);
-  return <sound.LookupField {...props} selectedLabel={chosen?.label ?? ''} />;
-}
 /** The browser accepts the placeholder and never draws it. */
 function BrowserDateField({ id, label, placeholder, readOnly }: DateFieldProps) {
   return (
@@ -181,6 +177,10 @@ function BrowserDateField({ id, label, placeholder, readOnly }: DateFieldProps) 
   );
 }
 
+function ForgetfulLookup(props: LookupFieldProps) {
+  const chosen = props.options.find((option) => option.id === props.value);
+  return <sound.LookupField {...props} selectedLabel={chosen?.label ?? ''} />;
+}
 
 function StickyHeaderFrame({ header, commands, ...props }: FrameProps) {
   return (
@@ -333,6 +333,13 @@ const FAULTS: Fault[] = [
     complaint: /a field with errors does not say that it is invalid/,
   },
   {
+    fault: 'a date without room for its placeholder',
+    part: 'DateField',
+    Broken: BrowserDateField,
+    check: 'shows its placeholder when empty',
+    complaint: /the placeholder is not shown/,
+  },
+  {
     fault: 'a lookup that finds the name among its options',
     part: 'LookupField',
     Broken: ForgetfulLookup,
@@ -347,13 +354,6 @@ const FAULTS: Fault[] = [
     complaint: /Nothing scrolls here/,
   },
   {
-  {
-    fault: 'a date without room for its placeholder',
-    part: 'DateField',
-    Broken: BrowserDateField,
-    check: 'shows its placeholder when empty',
-    complaint: /the placeholder is not shown/,
-  },
     fault: 'progress that pushes the page down',
     part: 'Frame',
     Broken: PushingFrame,
