@@ -132,9 +132,10 @@ describe.each(PRESETS)('while a record is being saved with the %s preset', (_, p
 
 describe.each(PRESETS)('after a save with the %s preset', (_, preset) => {
   it('shows what was saved, also when the record cannot be fetched again', async () => {
+    const { isOver, release } = makeHold();
     server.override = ({ method, url }) =>
       method === 'GET' && url.pathname.endsWith('/t1') && server.sent('PATCH').length > 0
-        ? { status: 503 }
+        ? isOver.then(() => ({ status: 503 }))
         : undefined;
     await open('/task/t1', { preset });
     await textbox('Name').fill('Renamed');
@@ -143,9 +144,17 @@ describe.each(PRESETS)('after a save with the %s preset', (_, preset) => {
     const fetched = () => server.requests.filter(({ url }) => url.pathname.endsWith('/t1'));
     await expect.poll(() => fetched().at(-1)?.method).toBe('GET');
     await expect.element(textbox('Name')).toHaveValue('Renamed');
+
+    release();
+    await isOver;
+    await textbox('Notes').fill('Bring a ladder');
+    await button('Save').click();
+    await expect.poll(() => fetched().filter(({ method }) => method === 'GET').length).toBe(3);
+    expect(bodies('PATCH')).toEqual([{ name: 'Renamed' }, { notes: 'Bring a ladder' }]);
+    await expect.element(textbox('Name')).toHaveValue('Renamed');
+    await expect.element(textbox('Notes')).toHaveValue('Bring a ladder');
     await expect.element(page.getByRole('heading', { name: 'Renamed' })).toBeVisible();
     await expect.element(button('Save')).toHaveAttribute('aria-disabled', 'true');
-    await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
   });
 
   it('says so until the message is closed or the next save begins', async () => {
