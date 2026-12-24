@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createSession } from './session';
-import type { PageContent } from './session';
+import type { PageContent, Session } from './session';
 
 const page = (entityName: string): PageContent => ({
   entityName,
@@ -46,5 +46,34 @@ describe('createSession', () => {
     expect(session.getState().runningTasks).toBe(1);
     stopSecond();
     expect(session.getState().runningTasks).toBe(0);
+  });
+});
+
+describe('a message with a time', () => {
+  const show = (session: Session, timeout: number | null) =>
+    session.showMessage({ key: 'a', intent: 'info', title: 'Sent', text: null, timeout });
+  const count = (session: Session) => session.getState().messages.length;
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it('goes away on its own, and the others stay', async () => {
+    const session = createSession();
+    show(session, 1000);
+    session.showMessage({ key: 'b', intent: 'info', title: 'Hello', text: null, timeout: null });
+    await vi.advanceTimersByTimeAsync(999);
+    expect(count(session)).toBe(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(session.getState().messages.map(({ key }) => key)).toEqual(['b']);
+  });
+
+  it.each([1000, null])('has its own time when it is shown again (%s)', async (timeout) => {
+    const session = createSession();
+    show(session, 1000);
+    await vi.advanceTimersByTimeAsync(600);
+    show(session, timeout);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(count(session)).toBe(1);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(count(session)).toBe(timeout === null ? 1 : 0);
   });
 });

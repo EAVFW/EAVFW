@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { wait } from './data/timers';
 import type { Command, Toast } from './kit';
 
 /** What the current page hands to the frame above it. */
@@ -65,7 +66,7 @@ export interface Session {
   setArea: (area: string | null) => void;
   /** Returns the function to call when the work is done. */
   startTask: () => () => void;
-  /** Replaces the message with the same key. */
+  /** Replaces the message with the same key, and takes it away when its time is up. */
   showMessage: (message: SessionMessage) => void;
   closeMessage: (key: string) => void;
   /** An unanswered question counts as answered with no when another is asked. */
@@ -120,8 +121,17 @@ export function createSession(): Session {
         update({ runningTasks: state.runningTasks - 1 });
       };
     },
-    showMessage: (message) =>
-      update({ messages: [...withoutMessage(state.messages, message.key), message] }),
+    showMessage: (message) => {
+      // A copy, so the time of one shown earlier is not taken for the time of this.
+      const shown = { ...message };
+      update({ messages: [...withoutMessage(state.messages, shown.key), shown] });
+      if (shown.timeout === null) return;
+      void wait(shown.timeout).then(() => {
+        if (state.messages.includes(shown)) {
+          update({ messages: withoutMessage(state.messages, shown.key) });
+        }
+      });
+    },
     closeMessage: (key) => update({ messages: withoutMessage(state.messages, key) }),
     ask: (question) => {
       state.question?.answer(false);
