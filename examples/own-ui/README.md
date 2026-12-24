@@ -26,7 +26,8 @@ import manifestJson from './manifest.json';
 | Code of the app | `extensions`, by the names the manifest uses. Make the object outside a component. See `AddHourCommand.tsx`                                                                                                     |
 
 `<EAVClientProvider baseUrl="/api">` says where the API is. An absolute address works too, when the
-server lets the page call it with cookies. `onRequestInit` can change every request, e.g. add a header.
+server lets the page call it with cookies; `OwnUi.tsx` then has to ask for `/.auth/me` there too.
+`onRequestInit` can change every request of the hooks, e.g. add a header.
 
 | Request                                        | For                                          |
 | ---------------------------------------------- | -------------------------------------------- |
