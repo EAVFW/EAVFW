@@ -27,6 +27,8 @@ export interface WizardState {
   form: RecordFormState;
   /** What has been filled in, as workflows see it. */
   values: Values;
+  /** `values` as they are now, and not as drawn. */
+  getValues: () => Values;
   /** Some of the values, e.g. from a panel. */
   setValues: (changes: Values) => void;
   steps: TabModel[];
@@ -71,11 +73,11 @@ export function useWizardSteps({ entityName, wizardName, onFinish }: WizardOptio
   const [stepKey, setStepKey] = useState<string | null>(null);
   const [runningAction, setRunningAction] = useState<string | null>(null);
 
-  const getNewest = () => toStoredValues(schemas, form.getNewRecord());
+  const getValues = () => toStoredValues(schemas, form.getNewRecord());
   const setValues = (changes: Values) => {
     const shown = toShownValues(
       schemas,
-      pick(mergeValues(getNewest(), changes), Object.keys(changes)),
+      pick(mergeValues(getValues(), changes), Object.keys(changes)),
     );
     const fields = getFields(wizard.form.tabs).filter(({ logicalName }) => logicalName in shown);
     const names = fields.map(({ logicalName }) => logicalName);
@@ -84,7 +86,7 @@ export function useWizardSteps({ entityName, wizardName, onFinish }: WizardOptio
       Object.fromEntries(Object.entries(shown).filter(([name]) => !names.includes(name))),
     );
   };
-  const workflows = useStepWorkflows({ getNewest, change: setValues });
+  const workflows = useStepWorkflows({ getNewest: getValues, change: setValues });
   const { work, messages, showAll, closeMessage, leave, enter } = workflows;
 
   const steps = form.tabs;
@@ -131,6 +133,7 @@ export function useWizardSteps({ entityName, wizardName, onFinish }: WizardOptio
     title: wizard.title,
     form,
     values: toStoredValues(schemas, form.values),
+    getValues,
     setValues,
     steps,
     step,

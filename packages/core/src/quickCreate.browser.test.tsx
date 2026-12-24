@@ -111,6 +111,56 @@ describe.each(PRESETS)('quick create with the %s preset', (_, preset) => {
     expect(bodies()).toEqual([{ tasks: [{ name: 'Dig' }] }, { tasks: [{ name: 'Paint' }] }]);
   });
 
+  it.each(['the save', 'the check'])(
+    'sends a record once when one is checked during the save and %s ends first',
+    async (first) => {
+      const save = makeHold();
+      const check = makeHold();
+      const { Quick } = quick.entities.Task.forms ?? {};
+      const scripts = { preSave: { any: 'check' } };
+      const manifest = withTask({
+        ...quick.entities.Task,
+        forms: { ...quick.entities.Task.forms, Quick: { ...Quick, scripts } } as typeof forms,
+      });
+      const bodies = () => server.sent('PATCH').map(({ body }) => body);
+      let asked = 0;
+      const checks = {
+        check: async () => {
+          asked += 1;
+          if (asked === 2) await check.isOver;
+          return null;
+        },
+      };
+      server.override = ({ method }) =>
+        method === 'PATCH' ? save.isOver.then(() => ({})) : undefined;
+      await open('/project/p1', { preset, manifest, extensions: { checks } });
+      await addTask('Dig');
+      await button('Save').click();
+      await expect.poll(bodies).toHaveLength(1);
+      const form = dialog('New Task');
+      await button('New Task').click();
+      await form.getByRole('textbox', { name: 'Name' }).fill('Paint');
+      await form.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect.poll(() => asked).toBe(2);
+      const endSave = async () => {
+        save.release();
+        await expect.element(page.getByText('Saved', { exact: true })).toBeInTheDocument();
+      };
+      const endCheck = async () => {
+        check.release();
+        await expect.element(form).not.toBeInTheDocument();
+      };
+      await (first === 'the save' ? endSave() : endCheck());
+      await (first === 'the save' ? endCheck() : endSave());
+      await expect.element(rows.getByText('Paint')).toBeVisible();
+      await expect.element(rows.getByText('Dig')).not.toBeInTheDocument();
+      await button('Save').click();
+      await expect
+        .poll(bodies)
+        .toEqual([{ tasks: [{ name: 'Dig' }] }, { tasks: [{ name: 'Paint' }] }]);
+    },
+  );
+
   it('drops a record that is cancelled while the app checks it', async () => {
     const { isOver, release } = makeHold();
     let asked = 0;

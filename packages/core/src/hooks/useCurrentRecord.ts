@@ -15,6 +15,8 @@ export interface CurrentRecord {
   record: IRecord | null;
   /** With what the user has changed. By logical name. As drawn: `setValue` shows here afterwards. */
   values: Values;
+  /** `values` as they are now, for code that has waited for something since the page was drawn. */
+  getValues: () => Values;
   isDirty: boolean;
   /** From the moment a save begins until the server has answered. */
   isSaving: boolean;
@@ -59,6 +61,7 @@ export function toCurrentRecord(model: EntityModel, form: RecordFormState): Curr
     recordId: form.recordId,
     record: record ?? null,
     values,
+    getValues: form.getNewRecord,
     isDirty,
     isSaving,
     setValue: (name, value) => form.setValue(getAttribute(model, entity, name), value),

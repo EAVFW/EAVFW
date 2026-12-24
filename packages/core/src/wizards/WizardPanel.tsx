@@ -21,7 +21,8 @@ export function WizardPanel({ entityName, wizardName, onClose }: WizardPanelProp
   const words = texts.wizard;
   const confirm = useConfirm();
   const wizard = useWizardSteps({ entityName, wizardName, onFinish: onClose });
-  const { form, steps, step, actions, work, runningAction, values, setValues } = wizard;
+  const { form, steps, step, actions, work, runningAction } = wizard;
+  const { values, getValues, setValues } = wizard;
   const close = async () => {
     const question = {
       title: words.leaveTitle,
@@ -71,7 +72,7 @@ export function WizardPanel({ entityName, wizardName, onClose }: WizardPanelProp
       >
         <WizardMessages messages={wizard.messages} onClose={wizard.closeMessage} />
         <CurrentRecordContext.Provider
-          value={{ ...toCurrentRecord(model, form), values, setValues }}
+          value={{ ...toCurrentRecord(model, form), values, getValues, setValues }}
         >
           {work === 'entering' ? (
             <kit.Loading label={texts.loading} shape="form" />
