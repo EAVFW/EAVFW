@@ -1,9 +1,12 @@
 import { getReason } from '../data/getReason';
 import { builtInFunctions } from './functions';
+import { lazyFunctions } from './functions/logic';
 import { toText } from './functions/text';
 import { isExpression, parseExpression } from './parse';
 import type { ExpressionNode } from './parse';
-import type { ExpressionFunction, ExpressionFunctions, ExpressionScope } from './types';
+import type { ExpressionScope } from './types';
+
+type CallNode = Extract<ExpressionNode, { kind: 'call' }>;
 
 export type Evaluation = { ok: true; value: unknown } | { ok: false; reason: string };
 
@@ -36,7 +39,10 @@ export function canEvaluate(expression: string, functions: readonly string[]): b
   const node = parseExpression(expression);
   return (
     node !== null &&
-    namesIn(node).every((name) => functions.includes(name) || find(builtInFunctions, name))
+    namesIn(node).every(
+      (name) =>
+        functions.includes(name) || find(builtInFunctions, name) || find(lazyFunctions, name),
+    )
   );
 }
 
@@ -48,15 +54,22 @@ function valueOf(node: ExpressionNode, scope: ExpressionScope): unknown {
       return node.parts.map((part) => toText(valueOf(part, scope))).join('');
     case 'member':
       return pick(valueOf(node.target, scope), valueOf(node.key, scope), node.isOptional);
-    case 'call': {
-      const run = find(scope.functions, node.name) ?? find(builtInFunctions, node.name);
-      if (!run) throw new Error(`There is no function "${node.name}"`);
-      return run(
-        node.args.map((argument) => valueOf(argument, scope)),
-        scope,
-      );
-    }
+    case 'call':
+      return call(node, scope);
   }
+}
+
+function call({ name, args }: CallNode, scope: ExpressionScope): unknown {
+  const readers = args.map((argument) => () => valueOf(argument, scope));
+  const appFunction = find(scope.functions, name);
+  const runLazily = find(lazyFunctions, name);
+  if (!appFunction && runLazily) return runLazily(readers);
+  const run = appFunction ?? find(builtInFunctions, name);
+  if (!run) throw new Error(`There is no function "${name}"`);
+  return run(
+    readers.map((read) => read()),
+    scope,
+  );
 }
 
 function pick(target: unknown, key: unknown, isOptional: boolean): unknown {
@@ -68,7 +81,7 @@ function pick(target: unknown, key: unknown, isOptional: boolean): unknown {
   throw new Error(`There is no "${String(key)}"`);
 }
 
-const find = (functions: ExpressionFunctions, name: string): ExpressionFunction | undefined =>
+const find = <T>(functions: Record<string, T>, name: string): T | undefined =>
   Object.hasOwn(functions, name) ? functions[name] : undefined;
 
 function namesIn(node: ExpressionNode): string[] {

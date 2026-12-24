@@ -52,6 +52,11 @@ describe('evaluate', () => {
     ["@formvalue('place')?['zip']", null],
     ["@concat('it''s ', formvalue('name'))", "it's Oak"],
     ['@double(21)', 42],
+    ["@if(true, 'a', div(1, 0))", 'a'],
+    ["@if(false, div(1, 0), 'b')", 'b'],
+    ["@if(empty(formvalue('empty')), 'none', substring(formvalue('empty'), 0, 3))", 'none'],
+    ['@and(false, equal(div(1, 0), 1))', false],
+    ['@or(true, equal(div(1, 0), 1))', true],
   ])('%s', (text, expected) => {
     expect(valueOf(text)).toEqual(expected);
   });
@@ -76,10 +81,17 @@ describe('evaluate', () => {
     ["@formvalue('empty').city", /no "city"/],
     ["@add('1', 2)", /Not a number/],
     ['@div(1, 0)', /zero/],
+    ['@if(true, div(1, 0), 1)', /zero/],
+    ['@and(true, equal(div(1, 0), 1))', /zero/],
     ["@greater('a', 1)", /compared/],
   ])('says why %s cannot be worked out', (text, reason) => {
     expect(valueOf(text)).toMatch(reason);
   });
+});
+
+it("gives the app's own function every argument, also when it has the name of a built-in one", () => {
+  const functions = { if: (args: readonly unknown[]) => args.length };
+  expect(evaluate('@if(true, 1, 2)', { ...scope, functions })).toEqual({ ok: true, value: 3 });
 });
 
 describe('a setting that may be an expression', () => {
