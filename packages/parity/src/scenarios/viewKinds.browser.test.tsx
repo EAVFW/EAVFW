@@ -89,7 +89,6 @@ describeParity([
   {
     name: 'the app draws a whole view',
     setup: { ...boardView, manifest: changeEntity('Customer', withView({ type: 'Board' })) },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('customer');
       await user.seesText('A board');
@@ -99,7 +98,6 @@ describeParity([
   {
     name: 'the app draws a list in a form',
     setup: { ...boardView, manifest: withRelated({ control: 'Board' }) },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open(ORDERS);
       await user.seesText('A board with 2 cards');
@@ -109,7 +107,6 @@ describeParity([
   {
     name: 'a list in a form can have small pages',
     setup: { manifest: withRelated({ paging: { pageSize: 1 } }) },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open(ORDERS);
       await user.sees('pager', '1 - 1 of 2 (0 selected)');
@@ -123,7 +120,6 @@ describeParity([
       manifest: withRelated({ paging: false, columns: { Name: {} } }),
       tables: { ...makeTables(), Orders: makeOrders(3) },
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open(ORDERS);
       await user.sees('rows', ['Order 1', 'Order 2', 'Order 3']);

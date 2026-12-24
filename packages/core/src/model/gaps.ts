@@ -73,9 +73,9 @@ function findViewGaps(
       ];
     });
     return [
-      ...findSettings('view', path, view, ['type', 'control', 'mobile']),
-      ...findSettings('view', path, view, typeof view.paging === 'object' ? ['paging'] : []),
-      ...(view.paging === false ? [{ kind: 'view', path, detail: 'paging' } as const] : []),
+      ...findControl(path, view, known.views),
+      ...findControl(path, { control: view.type }, known.views),
+      ...findSettings('view', path, view, ['mobile']),
       ...findExpressions(path, view, ['filter']),
       ...findCommands(path, view.ribbon, known),
       ...columns,

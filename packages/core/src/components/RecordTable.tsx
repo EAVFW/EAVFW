@@ -5,8 +5,12 @@ import type { RecordListState } from '../data/useRecordList';
 import { useEav } from '../EavProvider';
 import type { TableRow } from '../kit';
 import { formatValue } from '../model/formatValue';
+import { isStored } from '../model/filterModel';
+import { getPointedAt } from '../model/polyLookup';
+import { readPath } from '../model/readPath';
 import type { ListColumnModel } from '../model/types';
 import { ColumnPanel } from './ColumnPanel';
+import { ListPager } from './ListPager';
 import { Registered } from './Registered';
 
 export interface RecordTableProps {
@@ -28,7 +32,7 @@ export function RecordTable({ list, fillsHeight }: RecordTableProps) {
 
   const sortBy = (key: string) => {
     const column = columns.find((c) => c.key === key);
-    if (column) list.toggleSort(column.field.logicalName);
+    if (column && isStored(column.field)) list.toggleSort(column.field.logicalName);
   };
   return (
     <kit.Table
@@ -90,7 +94,7 @@ function useRowBuilder({ entity, columns }: RecordListState): (record: IRecord) 
   const drawCell = (column: ListColumnModel, record: IRecord, text: string) => {
     const Cell = column.field.control && extensions.cells?.[column.field.control];
     if (!Cell) return undefined;
-    const value = record[column.field.logicalName];
+    const value = readPath(record, column.field.logicalName);
     return (
       <Registered>
         <Cell value={value} text={text} record={record} column={column} />
@@ -112,39 +116,14 @@ function useRowBuilder({ entity, columns }: RecordListState): (record: IRecord) 
         const text = toText(column, record);
         const node = drawCell(column, record, text);
         if (isPrimary) return { key, content: text || texts.unnamed, href, node };
-        const targetId = record[field.logicalName];
-        const isLink = field.lookupEntity && targetId && text;
+        const target = text ? getPointedAt(field, record) : null;
         return {
           key,
           content: text,
           node,
-          href: isLink ? navigation.recordUrl(field.lookupEntity ?? '', String(targetId)) : null,
+          href: target && navigation.recordUrl(target.entityName, target.id),
         };
       }),
     };
   };
-}
-
-function ListPager({ list }: { list: RecordListState }) {
-  const { kit, texts } = useEav();
-  const { page, pageSize, total, records, setPage } = list;
-  if (total === undefined) return null;
-  const words = texts.commands;
-  const first = page * pageSize;
-  const summary = words.pageSummary(
-    records.length === 0 ? 0 : first + 1,
-    records.length === 0 ? 0 : Math.min(first + records.length, total),
-    total,
-    list.selectedIds.length,
-  );
-  return (
-    <kit.Pager
-      summary={summary}
-      current={words.page(page + 1)}
-      onFirst={page > 0 ? () => setPage(0) : null}
-      onPrevious={page > 0 ? () => setPage(page - 1) : null}
-      onNext={first + pageSize < total ? () => setPage(page + 1) : null}
-      texts={{ first: words.firstPage, previous: words.previousPage, next: words.nextPage }}
-    />
-  );
 }

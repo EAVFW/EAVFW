@@ -1,0 +1,68 @@
+import type { EntityDefinition, ViewDefinition } from '@eavfw/manifest';
+import { describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+
+import type { ListViewProps } from './extensions';
+import { testAppManifest, testRecords, withTask } from './testAppManifest';
+import { button, open, row, server } from './testPage';
+
+const { views } = testAppManifest.entities.Task;
+const withView = (change: ViewDefinition) =>
+  withTask({ views: { All: { ...views?.All, ...change } } as EntityDefinition['views'] });
+
+const Board = ({ list, settings }: ListViewProps) => (
+  <ul aria-label={`Board of ${settings.title}`}>
+    {list.records.map(({ id, name }) => (
+      <li key={id}>
+        <button onClick={() => list.select({ kind: 'only', id })}>{String(name)}</button>
+      </li>
+    ))}
+  </ul>
+);
+const extensions = { views: { Board } };
+const board = page.getByRole('list', { name: 'Board of All tasks' });
+const pager = (text: string) => page.getByText(text);
+
+describe('a view the app draws', () => {
+  it('has the records, the selection and the commands of the list, and its pages', async () => {
+    await open('/task', { extensions, manifest: withView({ control: 'Board' }) });
+    await expect.element(board).toBeVisible();
+    await expect.element(button('Delete')).toBeDisabled();
+    await button('Task 2').click();
+    await expect.element(button('Delete')).toBeEnabled();
+    await expect.element(pager('1 - 3 of 3 (1 selected)')).toBeVisible();
+  });
+
+  it('takes the whole place when it is the type of the view', async () => {
+    await open('/task', { extensions, manifest: withView({ type: 'Board' }) });
+    await expect.element(board).toBeVisible();
+    expect(pager('of 3').elements()).toEqual([]);
+  });
+
+  it('is a table, and says so, when the app has not registered it', async () => {
+    await open('/task', { manifest: withView({ type: 'Board' }) });
+    await expect.element(row('Task 1')).toBeVisible();
+    await expect.element(page.getByText('Board')).toBeVisible();
+  });
+});
+
+describe('the pages of a view', () => {
+  const tasks = (count: number) =>
+    Array.from({ length: count }, (_task, index) => testRecords.task(index + 1));
+
+  it('are as long as the view says', async () => {
+    await open('/task', { manifest: withView({ paging: { pageSize: 2 } }) });
+    await expect.element(pager('1 - 2 of 3')).toBeVisible();
+    await button('Next page').click();
+    await expect.element(row('Task 3')).toBeVisible();
+    await expect.element(button('Next page')).toBeDisabled();
+  });
+
+  it.each([false, { enabled: false, pageSize: 2 }])('are off with %o', async (paging) => {
+    server.tables.Tasks = tasks(130);
+    await open('/task', { manifest: withView({ paging }) });
+    await expect.element(row('Task 130')).toBeInTheDocument();
+    expect(server.lists('Tasks').at(-1)?.has('$top')).toBe(false);
+    expect(pager('of 130').elements()).toEqual([]);
+  });
+});

@@ -12,7 +12,7 @@ import { getViews } from '../model/listModel';
 import { readAddressValues } from '../model/startValues';
 import { usePageContent } from '../useSession';
 import { GapMessage } from './GapMessage';
-import { RecordTable } from './RecordTable';
+import { ListContent } from './ListContent';
 import { useListActions } from './useListActions';
 import { ViewPicker } from './ViewPicker';
 
@@ -82,7 +82,7 @@ function ListPage(props: RecordListOptions) {
       <PageInfoContext.Provider value={info}>
         <CurrentListContext.Provider value={toCurrentList(list)}>
           <CommandScope scope={scope}>
-            <RecordTable list={list} fillsHeight />
+            <ListContent list={list} fillsHeight />
           </CommandScope>
         </CurrentListContext.Provider>
       </PageInfoContext.Provider>

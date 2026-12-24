@@ -11,6 +11,7 @@ import { buildListColumns, buildListQuery, isListHidden, pickView } from '../mod
 import type { ListSort } from '../model/listModel';
 import { applyGesture, NO_SELECTION } from '../model/selection';
 import type { ListColumnModel } from '../model/types';
+import { getPageSize, getView } from '../model/viewSettings';
 import { omit } from './omit';
 import { useDebounced } from './useDebounced';
 
@@ -18,7 +19,7 @@ export interface RecordListOptions {
   entityName: string;
   viewName?: string;
   filter?: string;
-  /** Leave out to use the preset's. */
+  /** Leave out to use the view's, or the preset's when the view does not say. */
   pageSize?: number;
   /** Attribute to leave out, e.g. the parent in a related list. */
   hideColumn?: string;
@@ -44,10 +45,11 @@ const NO_RECORDS: IRecord[] = [];
 /** Fetch, sort, filter, search, page and select the records of an entity. */
 export function useRecordList(options: RecordListOptions) {
   const { model, preset, user } = useEav();
-  const { entityName, filter, pageSize = preset.rowsPerPage, hideColumn } = options;
+  const { entityName, filter, hideColumn } = options;
   const { showSystemColumns } = preset;
   const entity = model.get(entityName);
   const viewName = pickView(entity, user, options.viewName);
+  const pageSize = options.pageSize ?? getPageSize(getView(entity, viewName), preset.rowsPerPage);
   const isHidden = isListHidden(entity, user);
   const columns = useMemo(
     () =>
@@ -90,7 +92,8 @@ export function useRecordList(options: RecordListOptions) {
   const count = useSWR<{ count?: number }>(isHidden ? null : `${url}?${buildQuery(0).count}`, swr);
   const total = count.data?.count;
   // Deleting the last rows can leave us on a page that no longer exists.
-  const lastPage = total === undefined ? Infinity : Math.max(0, Math.ceil(total / pageSize) - 1);
+  const lastPage =
+    total === undefined ? Infinity : Math.max(0, Math.ceil(total / (pageSize ?? Infinity)) - 1);
   const page = Math.min(wantedPage, lastPage);
   const rows = useSWR<{ items: IRecord[] }>(
     isHidden ? null : `${url}?${buildQuery(page).rows}`,
@@ -113,6 +116,7 @@ export function useRecordList(options: RecordListOptions) {
     /** Fetches the rows and their number again. */
     reload: async () => void (await Promise.all([rows.mutate(), count.mutate()])),
     page,
+    /** Null when the view has no pages. */
     pageSize,
     setPage: goToPage,
     search,

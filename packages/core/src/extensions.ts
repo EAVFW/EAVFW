@@ -38,7 +38,10 @@ export interface PanelProps {
   entityName: string | null;
 }
 
-/** Draws the records of a list in its own way. Search, paging and commands stay as they are. */
+/**
+ * Draws the records of a list in its own way. Search and commands stay as they are, and so do the
+ * pages when it is the view's `control`. One named in `type` takes the whole place of the list.
+ */
 export interface ListViewProps {
   list: RecordListState;
   /** The view in the manifest. */

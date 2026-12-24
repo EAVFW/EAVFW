@@ -17,7 +17,8 @@ export interface ListQueryOptions {
   search?: string;
   sort?: ListSort;
   page: number;
-  pageSize: number;
+  /** Null for all of them at once. */
+  pageSize: number | null;
 }
 
 type User = { roles: string[] } | null;
@@ -138,8 +139,8 @@ export function buildListQuery(
       $filter: filter,
       $orderby:
         options.sort && `${options.sort.logicalName} ${options.sort.descending ? 'desc' : 'asc'}`,
-      $top: options.pageSize,
-      $skip: options.page * options.pageSize,
+      $top: options.pageSize ?? undefined,
+      $skip: options.pageSize === null ? undefined : options.page * options.pageSize,
     }),
     count: toQueryString({ $select: 'id', $filter: filter, $top: 0, $count: 'true' }),
   };

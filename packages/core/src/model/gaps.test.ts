@@ -1,7 +1,8 @@
-import type { ManifestDefinition } from '@eavfw/manifest';
+import type { EntityDefinition, ManifestDefinition } from '@eavfw/manifest';
 import { describe, expect, it } from 'vitest';
 
 import { knownNames } from '../extensions';
+import type { Extensions } from '../extensions';
 import { testAppManifest } from '../testAppManifest';
 import { findGaps, getPageGaps } from './gaps';
 import type { Gap } from './gaps';
@@ -115,6 +116,21 @@ describe('findGaps', () => {
 });
 
 it('names what a user could miss on one page', () => {
+it('reports a view only when nothing draws it, and knows its pages', () => {
+  const views = { All: { type: 'Board', control: 'Map', paging: { pageSize: 5 } } };
+  const Car = { ...manifest.entities.Car, views } as EntityDefinition;
+  const find = (extensions: Extensions) =>
+    findGaps({ entities: { Car } } as unknown as ManifestDefinition, {
+      ...known,
+      ...knownNames(extensions, { iconNames: [] }),
+    })
+      .map(toText)
+      .filter((text) => text.includes('views/'));
+  const nothing = () => null;
+  expect(find({})).toEqual(['control views/All/Map', 'control views/All/Board']);
+  expect(find({ views: { Board: nothing, Map: nothing } })).toEqual([]);
+});
+
   expect(getPageGaps(gaps, 'car', ['views', 'All'])).toEqual(['export', 'Shape', 'Nothing']);
   expect(getPageGaps(gaps, 'car', ['forms', 'Main'])).toContain('Speed: visible');
   expect(getPageGaps(gaps, 'boat', ['forms', 'Main'])).toEqual([]);

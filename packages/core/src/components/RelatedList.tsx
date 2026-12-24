@@ -8,7 +8,7 @@ import { useCurrentRecord } from '../hooks/useCurrentRecord';
 import { joinFilters } from '../model/listModel';
 import type { RelatedModel } from '../model/types';
 import { GapMessage } from './GapMessage';
-import { RecordTable } from './RecordTable';
+import { ListContent } from './ListContent';
 import { useListActions } from './useListActions';
 
 export interface RelatedListProps {
@@ -63,7 +63,7 @@ export function RelatedList({ related, recordId }: RelatedListProps) {
       ) : (
         <CurrentListContext.Provider value={toCurrentList(list)}>
           <CommandScope scope={scope}>
-            <RecordTable list={list} fillsHeight={false} />
+            <ListContent list={list} fillsHeight={false} />
           </CommandScope>
         </CurrentListContext.Provider>
       )}
