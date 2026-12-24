@@ -31,7 +31,11 @@ export function ChoicesField(props: ChoicesFieldProps) {
           role="combobox"
           aria-labelledby={`${props.id}-label ${props.id}-value`}
           disabled={props.readOnly}
-          className={cn(control, 'relative cursor-pointer truncate bg-card pr-9 text-left')}
+          // To the browser every button is read-only, so only a disabled one may look like it.
+          className={cn(
+            control,
+            'relative cursor-pointer truncate pr-9 text-left read-only:bg-card disabled:cursor-default',
+          )}
         >
           <span id={`${props.id}-value`} className={cn(!shown && 'text-muted-foreground')}>
             {shown || props.placeholder}

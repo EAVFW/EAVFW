@@ -35,7 +35,7 @@ function EventSummary() {
   const tell = () => show({ key: 'told', intent: 'info', title: 'Personalet har fået besked' });
   return (
     <kit.Stack direction="column" align="start">
-      <p>{`${String(values?.name)}, ${String(values?.kind)}`}</p>
+      <p>{[values?.name, values?.kind].filter(Boolean).join(', ')}</p>
       <kit.Button onClick={tell}>Fortæl det til personalet</kit.Button>
     </kit.Stack>
   );
