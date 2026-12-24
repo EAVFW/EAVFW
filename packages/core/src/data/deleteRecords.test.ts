@@ -24,3 +24,29 @@ it('deletes them all and returns those that failed', async () => {
     { id: 'c', message: 'No network' },
   ]);
 });
+
+it("gives the reason in the app's language, or the status when there is none", async () => {
+  const answers: Record<string, string> = {
+    code: '{"errors":[{"Code":"err-max","ErrorArgs":[5],"Error":"Too long"},{"Error":"Is locked"}]}',
+    field: '{"errors":[{"Error":"Is in use","AttributeSchemaName":"Name"}]}',
+    empty: '{"errors":[]}',
+    page: '<html></html>',
+    null: 'null',
+  };
+  const answer = async (url: string) =>
+    new Response(answers[url.split('/').at(-1) ?? ''], { status: 409 });
+  vi.stubGlobal('fetch', vi.fn(answer));
+  const failures = await deleteRecords({
+    model: danishModel,
+    entityName: 'permission',
+    ids: Object.keys(answers),
+    baseUrl: '/api',
+  });
+  expect(failures).toEqual([
+    { id: 'code', message: 'Højst 5 tegn, Is locked' },
+    { id: 'field', message: 'Is in use' },
+    { id: 'empty', message: 'HTTP 409' },
+    { id: 'page', message: 'HTTP 409' },
+    { id: 'null', message: 'HTTP 409' },
+  ]);
+});
