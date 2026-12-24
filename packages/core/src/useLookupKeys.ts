@@ -84,7 +84,13 @@ export function useLookupKeys(lookup: LookupFieldProps) {
         lookup.onSearch(value);
       },
     },
-    listProps: { id: listId, role: 'listbox', 'aria-label': lookup.label },
+    listProps: {
+      id: listId,
+      role: 'listbox',
+      'aria-label': lookup.label,
+      // Focus stays in the field, or leaving it would close the list before the click.
+      onMouseDown: (event: MouseEvent) => event.preventDefault(),
+    },
     optionProps: (option: LookupOption) => ({
       id: optionId(option),
       role: 'option',
