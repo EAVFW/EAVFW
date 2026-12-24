@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
 import {
   useDelete,
+  useMessages,
   useRecordChanges,
   useRecordForm,
   useRecordList,
@@ -119,6 +121,21 @@ describe('useRecordChanges', () => {
     await expect.element(shown()).toHaveTextContent('Task 1=2,Task 2=0');
     expect(server.sent('PATCH').map(({ body }) => body?.status)).toEqual([1, 2]);
   });
+});
+
+it('shows a message from an effect once', async () => {
+  const onShow = vi.fn();
+  function Greeting() {
+    const { messages, show } = useMessages();
+    useEffect(() => {
+      onShow();
+      if (onShow.mock.calls.length < 9) show({ key: 'hello', intent: 'info', title: 'Hello' });
+    }, [show]);
+    return <output>{messages.map(({ title }) => title).join()}</output>;
+  }
+  await openOwnUi(<Greeting />, testAppManifest);
+  await expect.element(shown()).toHaveTextContent('Hello');
+  expect(onShow).toHaveBeenCalledOnce();
 });
 
 describe('useUnsavedChanges', () => {
