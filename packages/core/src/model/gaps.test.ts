@@ -108,6 +108,25 @@ describe('findGaps', () => {
     );
   });
 
+  it('finds what a command fills in and the entity does not have', () => {
+    const actions = { Fill: { type: 'UpdateRecord', inputs: { data: { name: 'x', nam: 'y' } } } };
+    const ribbon = { Finish: { workflow: { actions } } };
+    const { Task } = testAppManifest.entities;
+    const layout = { tabs: { MORE: { ribbon } } };
+    const forms = { Main: { ...Task.forms?.Main, columns: {}, layout, ribbon } };
+    const entities = { ...testAppManifest.entities, Task: { ...Task, forms } };
+    const app = { ...testAppManifest, entities } as unknown as ManifestDefinition;
+    const find = (commands: Extensions['commands']) =>
+      findGaps(app, knownNames({ commands }, { iconNames: [] })).filter(
+        ({ kind }) => kind === 'command',
+      );
+    expect(find({}).map(toText)).toEqual([
+      'command forms/Main/ribbon/Finish/nam',
+      'command forms/Main/layout/tabs/MORE/ribbon/Finish/nam',
+    ]);
+    expect(find({ Finish: () => null })).toEqual([]);
+  });
+
   it('finds the icon of a command nobody has drawn', () => {
     const send = { iconProps: { iconName: 'Send' }, workflow: 'SendMail' };
     const views = { All: { columns: {}, ribbon: { send } } };

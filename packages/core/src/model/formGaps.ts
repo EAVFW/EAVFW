@@ -10,6 +10,7 @@ import {
   FIELD_EXPRESSIONS,
   findCommands,
   findControl,
+  findFilledInGaps,
   findSettings,
   findUnknownExpressions,
 } from './gapParts';
@@ -118,6 +119,10 @@ export function findFormGaps(
     return [
       ...findScriptGaps([...path, 'scripts'], form, known),
       ...findCommands(path, form.ribbon, known),
+      ...findFilledInGaps(path, form.ribbon, attributes, known),
+      ...entriesOf(tabs).flatMap(([key, { ribbon }]) =>
+        findFilledInGaps([...path, 'layout', 'tabs', key], ribbon, attributes, known),
+      ),
       ...findLayoutGaps(path, tabs, sections, known),
       ...fields,
     ];

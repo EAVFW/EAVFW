@@ -1,7 +1,9 @@
+import { getReason } from '../data/getReason';
 import type { RegisteredCommandProps } from '../extensions';
 import { useEav } from '../EavProvider';
 import { useCommand } from '../hooks/useCommand';
-import { useCurrentRecord } from '../hooks/useCurrentRecord';
+import { getAttribute, useCurrentRecord } from '../hooks/useCurrentRecord';
+import { useMessages } from '../hooks/useMessages';
 import type { IconDrawing, IconName } from '../kit';
 import { localize } from '../model/EntityModel';
 import {
@@ -51,16 +53,28 @@ interface ActionsCommandProps {
 
 /** Fills in the form and saves it. */
 function ActionsCommand({ name, settings, icon, actions }: ActionsCommandProps) {
-  const { model } = useEav();
+  const { model, texts } = useEav();
   const record = useCurrentRecord();
+  const { show } = useMessages();
+  const label = getCommandLabel(name, settings, model.locale);
   const run = async ({ type, data }: FormAction): Promise<boolean> => {
-    if (type === 'SaveForm') return !!(await record?.save())?.ok;
-    for (const [attribute, value] of Object.entries(data)) record?.setValue(attribute, value);
-    return true;
+    if (!record) return false;
+    if (type === 'SaveForm') return (await record.save()).ok;
+    try {
+      // All of them first, so the form is not left half filled in.
+      const entity = model.get(record.entityName);
+      Object.keys(data).forEach((attribute) => getAttribute(model, entity, attribute));
+      Object.entries(data).forEach(([attribute, value]) => record.setValue(attribute, value));
+      return true;
+    } catch (error) {
+      const title = texts.workflow.failed(label);
+      show({ key: `command:${name}`, intent: 'error', title, text: getReason(error) });
+      return false;
+    }
   };
   useCommand({
     key: name,
-    label: getCommandLabel(name, settings, model.locale),
+    label,
     title: localize(settings, 'title', model.locale),
     icon,
     isDisabled: !record,

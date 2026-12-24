@@ -116,3 +116,21 @@ export const findCommands = (path: string[], ribbon: unknown, known: KnownNames)
       ...(hasCode ? [] : findIcon(place, getIconName(command), known)),
     ];
   });
+
+/** What the commands of a form fill in, and the entity does not have. */
+export function findFilledInGaps(
+  path: string[],
+  ribbon: unknown,
+  attributes: Attributes,
+  known: KnownNames,
+): LocalGap[] {
+  const names = Object.values(attributes).map((attribute) => attribute?.logicalName);
+  return entriesOf(ribbon).flatMap(([key, settings]): LocalGap[] => {
+    const command = known.commands.includes(key) ? null : readManifestCommand(settings);
+    if (command?.kind !== 'actions') return [];
+    return command.actions
+      .flatMap(({ data }) => Object.keys(data))
+      .filter((name) => !names.includes(name))
+      .map((detail) => ({ kind: 'command', path: [...path, 'ribbon', key], detail }));
+  });
+}

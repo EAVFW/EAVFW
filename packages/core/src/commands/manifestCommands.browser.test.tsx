@@ -28,6 +28,20 @@ describe('a command that is written in the manifest alone', () => {
     ]);
   });
 
+  it('says so when it fills in something the record does not have, and changes nothing', async () => {
+    const { Store } = finish.workflow.actions;
+    const Fill = { type: 'UpdateRecord', inputs: { data: { notes: 'All done', colour: 1 } } };
+    const manifest = withForm({
+      Finish: { text: 'Finish', workflow: { actions: { Store, Fill } } },
+    });
+    await open('/task/t1', { manifest });
+    await button('Finish').click();
+    await expect.element(page.getByText('Finish: failed')).toBeVisible();
+    await expect.element(page.getByText('"task" has no attribute named "colour"')).toBeVisible();
+    await expect.element(textbox('Notes')).toHaveValue('');
+    expect(server.sent('PATCH')).toEqual([]);
+  });
+
   it('says what is missing when it cannot save', async () => {
     await open('/task/t1', { manifest: withForm({ Finish: finish }) });
     await textbox('Name').fill('');

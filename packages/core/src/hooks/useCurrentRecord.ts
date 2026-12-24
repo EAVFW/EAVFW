@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { IRecord } from '@eavfw/manifest';
+import type { EntityDefinition, IRecord } from '@eavfw/manifest';
 
 import type { SaveResult } from '../data/saveRecord';
 import type { RecordFormState } from '../data/useRecordForm';
@@ -44,6 +44,13 @@ export const CurrentRecordContext = createContext<CurrentRecord | null>(null);
  */
 export const useCurrentRecord = (): CurrentRecord | null => useContext(CurrentRecordContext);
 
+/** @throws When the entity has no attribute with this logical name. */
+export function getAttribute(model: EntityModel, entity: EntityDefinition, name: string) {
+  const field = model.findField(entity, name);
+  if (!field) throw new Error(`"${entity.logicalName}" has no attribute named "${name}"`);
+  return field;
+}
+
 /** For a page of your own: `<CurrentRecordContext.Provider value={toCurrentRecord(model, form)}>`. */
 export function toCurrentRecord(model: EntityModel, form: RecordFormState): CurrentRecord {
   const { entity, record, values, isDirty, isSaving, save, reload } = form;
@@ -54,11 +61,7 @@ export function toCurrentRecord(model: EntityModel, form: RecordFormState): Curr
     values,
     isDirty,
     isSaving,
-    setValue: (name, value) => {
-      const field = model.findField(entity, name);
-      if (!field) throw new Error(`"${entity.logicalName}" has no attribute named "${name}"`);
-      form.setValue(field, value);
-    },
+    setValue: (name, value) => form.setValue(getAttribute(model, entity, name), value),
     setValues: form.setValues,
     save,
     reload,
