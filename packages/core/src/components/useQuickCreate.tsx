@@ -17,8 +17,16 @@ export interface QuickCreate {
   dialog: ReactNode;
 }
 
-/** A small form beside the page, for new records that are saved together with the one on it. */
-export function useQuickCreate(list: RecordListState, ribbon: unknown): QuickCreate {
+/**
+ * A small form beside the page, for new records that are saved together with the one on it.
+ *
+ * @param lookupName - Logical name of their lookup at the record on the page.
+ */
+export function useQuickCreate(
+  list: RecordListState,
+  ribbon: unknown,
+  lookupName: string,
+): QuickCreate {
   const { entity } = list;
   const added = useAddedRecords(entity.logicalName);
   /** Which of the records is open. The number after the last one is a new one. */
@@ -43,6 +51,7 @@ export function useQuickCreate(list: RecordListState, ribbon: unknown): QuickCre
         entityName={entity.logicalName}
         formName={formName}
         defaults={added.records[openIndex]}
+        knownLookup={lookupName}
         onDone={keep}
         onClose={close}
         placement="end"

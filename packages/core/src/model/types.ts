@@ -69,6 +69,8 @@ export interface RelatedModel {
   title: string;
   /** How they point at a record. */
   pointBack: PointBack;
+  /** Logical name of the lookup they do it with. */
+  lookupName: string;
   viewName?: string;
   filter?: string;
   /** Settings for the commands of this list. The view's are used when it has none. */

@@ -89,6 +89,7 @@ const getRelated = (
         entityName: candidate.logicalName,
         title: model.title(candidate, true),
         pointBack,
+        lookupName: attribute.logicalName,
         viewName: form.view as string | undefined,
         filter: form.filter as string | undefined,
         ribbon: form.ribbon,
@@ -257,3 +258,22 @@ const getColumnFields = (columns: ColumnModel[]): FieldModel[] =>
   columns.flatMap(({ sections }) =>
     sections.flatMap((section) => [...section.fields, ...getColumnFields(section.columns ?? [])]),
   );
+
+/** The form without a demand for this field, whatever the manifest says of it. */
+export const withOptionalField = (form: FormModel, name: string): FormModel => ({
+  ...form,
+  tabs: form.tabs.map((tab) => ({ ...tab, columns: tab.columns.map(makeOptional(name)) })),
+});
+
+const makeOptional =
+  (name: string) =>
+  (column: ColumnModel): ColumnModel => ({
+    ...column,
+    sections: column.sections.map((section) => ({
+      ...section,
+      columns: section.columns?.map(makeOptional(name)),
+      fields: section.fields.map((field) =>
+        field.logicalName === name ? { ...field, required: false } : field,
+      ),
+    })),
+  });

@@ -23,6 +23,9 @@ export const DIFFERENCES = {
   workflowWithoutRecord:
     'A workflow above a list is started at an address of its own, as there is no record to run it ' +
     'for. Its payload is the same. The name and id of a record, and the trigger, are left out.',
+  knownRecord:
+    'A new record made in a list on a form belongs to the record of that form, so its lookup at ' +
+    'it is not marked as one to fill in.',
   workflowsInOrder: 'A command that starts a workflow has its place by `data.order` as well.',
   commandsNeedCode: 'A command that no code answers to is reported, not shown.',
   actionFirst: 'In every dialog the button that does the work comes before the one that leaves.',

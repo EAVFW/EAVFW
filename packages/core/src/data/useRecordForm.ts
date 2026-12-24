@@ -39,11 +39,14 @@ export interface RecordFormOptions {
   defaults?: Values;
   /** The record is saved together with another one, so every tab is open from the start. */
   isDraft?: boolean;
+  /** Logical name of the lookup at the record it is saved together with. It need not be filled in. */
+  knownLookup?: string;
 }
 
 /** Load, edit and save one record. Knows nothing about how the form looks. */
 export function useRecordForm(options: RecordFormOptions) {
   const { entityName, recordId, formName, form: given, defaults, isDraft = false } = options;
+  const { knownLookup } = options;
   const { model } = useEav();
   const entity = model.get(entityName);
   const { onRequestInit } = useClientContext();
@@ -54,7 +57,7 @@ export function useRecordForm(options: RecordFormOptions) {
   const recordValues = useRecordValues({ entity, recordId, entries, defaults, isDraft });
   const { record, savedId, createdId, initial, values, edits, change } = recordValues;
   const { getNewest, getNewestValues } = recordValues;
-  const shownForm = useShownForm({ entity, formName, form: given }, values);
+  const shownForm = useShownForm({ entity, formName, form: given, knownLookup }, values);
   const { form, fullForm, getFormFor } = shownForm;
   const isNew = !savedId;
 

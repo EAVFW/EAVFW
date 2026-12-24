@@ -25,7 +25,7 @@ export interface RelatedListProps {
  */
 export function RelatedList({ related, recordId }: RelatedListProps) {
   const { kit, model, preset, texts, session } = useEav();
-  const { entityName, pointBack, viewName, title } = related;
+  const { entityName, pointBack, lookupName, viewName, title } = related;
   const list = useRecordList({
     entityName,
     viewName,
@@ -34,7 +34,7 @@ export function RelatedList({ related, recordId }: RelatedListProps) {
   });
   const { entity, isBusy } = list;
   const ribbon = related.ribbon ?? getView(entity, list.viewName)?.ribbon;
-  const quick = useQuickCreate(list, ribbon);
+  const quick = useQuickCreate(list, ribbon, lookupName);
   const words = texts.commands;
   const { create, remove, messages, dialog } = useListActions(
     list,

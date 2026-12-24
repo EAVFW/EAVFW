@@ -2,8 +2,9 @@ import { useCallback, useMemo } from 'react';
 import type { EntityDefinition, FormDefinition } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
+import type { ExpressionScope } from '../expressions';
 import { useExpressionScope } from '../hooks/useExpressionScope';
-import { buildFormModel, getFormName } from '../model/formModel';
+import { buildFormModel, getFormName, withOptionalField } from '../model/formModel';
 import type { FormModel } from '../model/types';
 import { applyRules } from '../rules/applyRules';
 import type { Values } from './values';
@@ -13,10 +14,13 @@ export interface ShownFormOptions {
   formName?: string;
   /** Used as it is, in place of one of the entity's. */
   form?: FormModel;
+  /** Logical name of a lookup whose record is known without being filled in. */
+  knownLookup?: string;
 }
 
 /** A form as it is for these values, and as it would be for others. */
-export function useShownForm({ entity, formName, form: given }: ShownFormOptions, values: Values) {
+export function useShownForm(options: ShownFormOptions, values: Values) {
+  const { entity, formName, form: given, knownLookup } = options;
   const { model, user, preset, extensions } = useEav();
   const { defaultForm } = preset;
   const { refineForm } = extensions;
@@ -38,7 +42,14 @@ export function useShownForm({ entity, formName, form: given }: ShownFormOptions
   const refined = useMemo(() => refine(values), [refine, values]);
   const fullForm = useMemo(() => build(refined), [build, refined]);
   const scope = useExpressionScope(values);
-  const form = useMemo(() => applyRules(fullForm, scope), [fullForm, scope]);
+  const show = useCallback(
+    (full: FormModel, forScope: ExpressionScope) => {
+      const shown = applyRules(full, forScope);
+      return knownLookup ? withOptionalField(shown, knownLookup) : shown;
+    },
+    [knownLookup],
+  );
+  const form = useMemo(() => show(fullForm, scope), [show, fullForm, scope]);
   return {
     form,
     /** What the rules hide included. */
@@ -46,7 +57,7 @@ export function useShownForm({ entity, formName, form: given }: ShownFormOptions
     getFormFor: (others: Values): FormModel => {
       const refinedForOthers = refine(others);
       const full = refinedForOthers === refined ? fullForm : build(refinedForOthers);
-      return applyRules(full, { ...scope, values: others });
+      return show(full, { ...scope, values: others });
     },
   };
 }

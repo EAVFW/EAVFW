@@ -26,7 +26,7 @@ const withRelated = (view: Settings) =>
   changeEntity('Order', (entity: EntityEntry) => withView(view)(entity));
 
 /** New orders are made in a small form, from the list on this tab of a customer. */
-const withQuickCreate = (tabName: string) =>
+const withQuickCreate = (tabName: string, more: Settings = {}) =>
   changeEntity('Order', (entity) => {
     const { Main } = entity.forms ?? {};
     const { Customer } = entity.attributes as Record<string, Settings>;
@@ -34,7 +34,7 @@ const withQuickCreate = (tabName: string) =>
       type: 'QuickCreate',
       name: 'Quick',
       layout: { tabs: { GENERAL: Main?.layout.tabs.GENERAL } },
-      columns: { Name: place('GENERAL') },
+      columns: { Name: place('GENERAL'), ...more },
     };
     const type = {
       ...(Customer.type as Settings),
@@ -154,6 +154,24 @@ describeParity([
       await user.open(ORDERS);
       await user.listCommand('New Order');
       await user.sees('fields', { Name: '' });
+      await user.fill('Name', 'Pump');
+      await user.answer('Save', differs('appLanguage', 'Gem'));
+      await user.sees('dialog', null);
+      await user.command('Save');
+      await user.sends([{ to: 'PATCH Customers/c1', body: { orders: [{ name: 'Pump' }] } }]);
+    },
+  },
+  {
+    name: 'a new record knows whose list it is in',
+    setup: { manifest: withQuickCreate('ORDERS', { Customer: place('GENERAL') }) },
+    run: async (user) => {
+      await user.open(ORDERS);
+      await user.listCommand('New Order');
+      await user.sees(
+        'fields',
+        { Name: '', 'Customer *': '' },
+        differs('knownRecord', { Name: '', Customer: '' }),
+      );
       await user.fill('Name', 'Pump');
       await user.answer('Save', differs('appLanguage', 'Gem'));
       await user.sees('dialog', null);

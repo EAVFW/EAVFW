@@ -17,6 +17,8 @@ export interface RecordDialogProps {
   formName?: string;
   /** What was filled in the last time, when it is not saved yet. */
   defaults?: Values;
+  /** See `RecordFormOptions`. */
+  knownLookup?: string;
   /** With the values of a record that is filled in but not saved. */
   onDone: (values: Values) => void;
   onClose: () => void;
@@ -26,10 +28,10 @@ export interface RecordDialogProps {
 
 /** Fill in a new record without leaving the page. Only the cancel button drops it unasked. */
 export function RecordDialog(props: RecordDialogProps) {
-  const { entityName, formName, defaults, onDone, onClose, placement } = props;
+  const { entityName, formName, defaults, knownLookup, onDone, onClose, placement } = props;
   const { kit, model, texts } = useEav();
   const entity = model.get(entityName);
-  const state = useRecordForm({ entityName, formName, defaults, isDraft: true });
+  const state = useRecordForm({ entityName, formName, defaults, knownLookup, isDraft: true });
   const tabs = useFormTabs(state);
   const hasStrip = state.tabs.length > 1;
   const { buttons } = state.form;
