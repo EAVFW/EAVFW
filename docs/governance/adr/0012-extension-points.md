@@ -16,18 +16,19 @@ also want to draw a page entirely by itself and still use the logic of the core.
 name. An entry goes from that name to a component or a function. Nothing registers itself when it is
 imported; `mergeExtensions` puts several objects together, and the last one wins.
 
-| Member       | Named in the manifest by                                  |
-| ------------ | --------------------------------------------------------- |
-| `controls`   | `control` on a field                                      |
-| `cells`      | `control` on a column of a view                           |
-| `panels`     | `control` on a tab, a section, a wizard step, a dashboard |
-| `views`      | `control` or `type` on a view                             |
-| `commands`   | A key in a `ribbon`                                       |
-| `checks`     | `scripts.preSave` on a form                               |
-| `scripts`    | The other `scripts` on a form                             |
-| `layouts`    | The layout of a page                                      |
-| `functions`  | `@name()` in an expression                                |
-| `refineForm` | Nothing: one function that may change a form              |
+| Member            | Named in the manifest by                                  |
+| ----------------- | --------------------------------------------------------- |
+| `controls`        | `control` on a field                                      |
+| `cells`           | `control` on a column of a view                           |
+| `panels`          | `control` on a tab, a section, a wizard step, a dashboard |
+| `views`           | `control` or `type` on a view                             |
+| `commands`        | A key in a `ribbon`                                       |
+| `checks`          | `scripts.preSave` on a form                               |
+| `scripts`         | The other `scripts` on a form                             |
+| `layouts`         | The layout of a page                                      |
+| `functions`       | `@name()` in an expression                                |
+| `refineForm`      | Nothing: one function that may change a form              |
+| `refineListQuery` | Nothing: one function that may change a list's query      |
 
 1. A command is a component that calls `useCommand`. It can use every hook, and what it returns, such
    as a dialog, is drawn on the page. There is no event bus.

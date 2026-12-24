@@ -158,7 +158,7 @@ function Label({ column, onSort, panel, stop }: LabelProps) {
         </span>
       )}
       <Icon name={column.icon} />
-      <span className={shared.cutText}>{column.label}</span>
+      <span className={shared.cutText}>{column.node ?? column.label}</span>
       {SortIcon && <SortIcon aria-hidden />}
     </>
   );

@@ -2,7 +2,8 @@ import type { EntityDefinition, ViewDefinition } from '@eavfw/manifest';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
-import type { ListViewProps } from './extensions';
+import { RecordTable } from './components/RecordTable';
+import type { Extensions, ListViewProps } from './extensions';
 import { testAppManifest, testRecords, withTask } from './testAppManifest';
 import { button, open, row, server } from './testPage';
 
@@ -31,6 +32,21 @@ describe('a view the app draws', () => {
     await button('Task 2').click();
     await expect.element(button('Delete')).toBeEnabled();
     await expect.element(pager('1 - 3 of 3 (1 selected)')).toBeVisible();
+  });
+
+  it('can be the usual table with headers and a query of its own', async () => {
+    const Loud = ({ list }: ListViewProps) => (
+      <RecordTable list={list} fillsHeight drawHeader={({ label }) => <em>{label}!</em>} />
+    );
+    const added: Extensions = {
+      views: { Loud },
+      refineListQuery: (query) => ({ ...query, $filter: "contains(name,'2')" }),
+    };
+    await open('/task', { extensions: added, manifest: withView({ type: 'Loud' }) });
+    await expect.element(page.getByText('Name!')).toBeVisible();
+    await expect.element(row('Task 2')).toBeVisible();
+    const filters = server.lists('Tasks').map((query) => query.get('$filter'));
+    expect(new Set(filters)).toEqual(new Set(["contains(name,'2')"]));
   });
 
   it('takes the whole place when it is the type of the view', async () => {

@@ -20,6 +20,8 @@ export interface SearchProps {
 export interface TableColumn {
   key: string;
   label: string;
+  /** Drawn instead of the label, which is still its name. */
+  node?: ReactNode;
   isNumeric: boolean;
   icon: IconName | null;
   sort: 'ascending' | 'descending' | null;

@@ -75,7 +75,7 @@ function HeaderName({ column }: { column: TableColumn }) {
   return (
     <>
       <Icon name={column.icon} />
-      <span className="max-w-[min(16rem,30cqw)] truncate">{column.label}</span>
+      <span className="max-w-[min(16rem,30cqw)] truncate">{column.node ?? column.label}</span>
       {column.sort && <Arrow aria-hidden className="h-3.5 w-3.5 shrink-0 text-primary" />}
     </>
   );

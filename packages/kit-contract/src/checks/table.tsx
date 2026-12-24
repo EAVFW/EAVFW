@@ -245,6 +245,10 @@ const headerChecks: Check[] = [
         said(header('Forfatter').element()),
         'a header without a filter says that it is filtered',
       ).not.toContain('Filtreret');
+      await expectElement(
+        page.getByRole('columnheader').getByText('Hylde'),
+        'a header the app draws is not shown',
+      ).toBeVisible();
       await show('Kun visning');
       expect(
         header('Titel').getByRole('button').elements(),

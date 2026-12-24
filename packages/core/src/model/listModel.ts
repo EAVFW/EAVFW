@@ -11,7 +11,12 @@ export interface ListSort {
   descending: boolean;
 }
 
+/** The parameters of the address, e.g. `$filter`. Those without a value are left out. */
+export type ListQuery = Record<string, string | number | undefined>;
+
 export interface ListQueryOptions {
+  /** Has the last word on what the server is asked for, both the rows and their number. */
+  refineQuery?: (query: ListQuery) => ListQuery;
   viewName?: string | null;
   filter?: string;
   /** One for each filtered column. */
@@ -101,7 +106,7 @@ export const joinFilters = (filters: Array<string | undefined>): string | undefi
   return parts.length > 1 ? parts.map((f) => `(${f})`).join(' and ') : parts[0];
 };
 
-export function toQueryString(query: Record<string, string | number | undefined>): string {
+export function toQueryString(query: ListQuery): string {
   return Object.entries(query)
     .filter(([, value]) => value !== undefined && value !== '')
     .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`)
@@ -117,6 +122,8 @@ export function buildListQuery(
 ): { rows: string; count: string } {
   const primary = model.primaryField(entity);
   const search = options.search?.trim();
+  const { refineQuery = (query) => query } = options;
+  const toText = (query: ListQuery) => toQueryString(refineQuery(query));
   const { viewName = Object.keys(entity.views ?? {})[0] } = options;
   const filter = joinFilters([
     viewName ? entity.views?.[viewName]?.filter : undefined,
@@ -127,7 +134,7 @@ export function buildListQuery(
   const fields = columns.map(({ field }) => field);
   const select = new Set(['id', ...getOwnNames(fields)]);
   return {
-    rows: toQueryString({
+    rows: toText({
       $select: [...select].join(','),
       $expand: buildExpand(model, fields),
       $filter: filter,
@@ -136,6 +143,6 @@ export function buildListQuery(
       $top: options.pageSize ?? undefined,
       $skip: options.pageSize === null ? undefined : options.page * options.pageSize,
     }),
-    count: toQueryString({ $select: 'id', $filter: filter, $top: 0, $count: 'true' }),
+    count: toText({ $select: 'id', $filter: filter, $top: 0, $count: 'true' }),
   };
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import type { IRecord } from '@eavfw/manifest';
 
 import type { RecordListState } from '../data/useRecordList';
@@ -17,10 +18,12 @@ export interface RecordTableProps {
   list: RecordListState;
   /** See `TableProps`. */
   fillsHeight: boolean;
+  /** Draws the header of a column. It is inside the header's button. */
+  drawHeader?: (column: ListColumnModel) => ReactNode;
 }
 
 /** The records of a list with sorting, filters, selection and paging. */
-export function RecordTable({ list, fillsHeight }: RecordTableProps) {
+export function RecordTable({ list, fillsHeight, drawHeader }: RecordTableProps) {
   const { kit, model, texts, preset, navigation } = useEav();
   const { entity, columns, sort, filters } = list;
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -37,18 +40,19 @@ export function RecordTable({ list, fillsHeight }: RecordTableProps) {
   return (
     <kit.Table
       label={model.title(entity, true)}
-      columns={columns.map(({ key, label, field, icon }) => ({
-        key,
-        label,
-        isNumeric: field.kind === 'integer' || field.kind === 'decimal',
-        icon,
+      columns={columns.map((column) => ({
+        key: column.key,
+        label: column.label,
+        node: drawHeader?.(column),
+        isNumeric: column.field.kind === 'integer' || column.field.kind === 'decimal',
+        icon: column.icon,
         sort:
-          sort?.logicalName === field.logicalName
+          sort?.logicalName === column.field.logicalName
             ? sort.descending
               ? 'descending'
               : 'ascending'
             : null,
-        filterHint: filters[key] ? texts.filtered : null,
+        filterHint: filters[column.key] ? texts.filtered : null,
       }))}
       rows={list.records.map(toRow)}
       onSort={preset.headerClickSorts ? sortBy : null}

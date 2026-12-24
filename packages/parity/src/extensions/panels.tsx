@@ -1,6 +1,8 @@
+import { RecordTable } from '@eavfw/core';
 import type { CellProps, ListViewProps, PanelProps } from '@eavfw/core';
 
 import type { AppSetup } from '../harness/Ui';
+import type { GridViewerProps } from '../oldUi/types/registrations';
 
 const HELLO = 'Drawn by the app';
 const Hello = () => <p>{HELLO}</p>;
@@ -30,4 +32,32 @@ const Board = ({ list }: ListViewProps) => <p>{`A board with ${list.records.leng
 export const boardView: Pick<AppSetup, 'inOldUi' | 'extensions'> = {
   inOldUi: ({ RegistereView }) => RegistereView('Board', OldBoard),
   extensions: { views: { Board } },
+};
+
+const ONLY_PADS = { $filter: "contains(name,'pads')" };
+const ColumnName = ({ name = '' }: { name?: string }) => <em>{`${name}!`}</em>;
+
+/** The usual list, with a query and headers of the app's own. */
+export const padsView: Pick<AppSetup, 'inOldUi' | 'extensions'> = {
+  inOldUi: ({ RegistereView, ModelDrivenGridViewer }) =>
+    RegistereView('Pads', (props: GridViewerProps) => (
+      <ModelDrivenGridViewer
+        {...props}
+        onHeaderRender={(header) => <ColumnName name={header?.column.name} />}
+        onBuildFetchQuery={(query) => ({ ...query, ...ONLY_PADS })}
+      />
+    )),
+  extensions: {
+    views: {
+      Pads: ({ list }: ListViewProps) => (
+        <RecordTable
+          list={list}
+          fillsHeight
+          drawHeader={({ label }) => <ColumnName name={label} />}
+        />
+      ),
+    },
+    refineListQuery: (query, { entityName }) =>
+      entityName === 'order' ? { ...query, ...ONLY_PADS } : query,
+  },
 };

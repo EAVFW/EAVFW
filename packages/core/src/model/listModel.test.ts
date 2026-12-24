@@ -19,6 +19,17 @@ describe('buildListQuery', () => {
     expect(query.get('$skip')).toBe('20');
     expect(new URLSearchParams(count).get('$top')).toBe('0');
   });
+
+  it('lets a page change the query for the rows and their number', () => {
+    const columns = buildListColumns(danishModel, rolePermission);
+    const { rows, count } = buildListQuery(danishModel, rolePermission, columns, {
+      page: 0,
+      pageSize: 10,
+      refineQuery: (query) => ({ ...query, $filter: 'a eq 1', $orderby: undefined }),
+    });
+    const read = (query: string) => new URLSearchParams(query).get('$filter');
+    expect([read(rows), read(count)]).toEqual(['a eq 1', 'a eq 1']);
+  });
 });
 
 describe('buildListColumns', () => {

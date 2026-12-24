@@ -3,7 +3,7 @@ import { place } from '../app/defineEntity';
 import type { EntityEntry, Settings } from '../app/defineEntity';
 import { withNotes } from '../app/moreEntities';
 import { makeOrders, makeTables } from '../app/tables';
-import { boardView, loudCell } from '../extensions/panels';
+import { boardView, loudCell, padsView } from '../extensions/panels';
 import { remindCommand } from '../extensions/remindCommand';
 import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
@@ -91,6 +91,18 @@ describeParity([
       await user.open('customer');
       await user.seesText('A board');
       await user.sees('rows', []);
+    },
+  },
+  {
+    name: 'the app changes the query and the headers of a list',
+    setup: {
+      ...padsView,
+      manifest: changeEntity('Order', withView({ type: 'Pads', columns: { Name: {} } })),
+    },
+    run: async (user) => {
+      await user.open('order');
+      await user.sees('rows', ['Brake pads']);
+      await user.seesText('Name!');
     },
   },
   {

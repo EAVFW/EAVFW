@@ -62,7 +62,7 @@ function HeaderCell({ column, table }: { column: TableColumn; table: TableProps 
   const content = (
     <>
       <Icon name={column.icon} />
-      {column.label}
+      {column.node ?? column.label}
     </>
   );
   return (

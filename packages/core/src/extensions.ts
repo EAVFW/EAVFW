@@ -8,6 +8,7 @@ import type { CurrentRecord } from './hooks/useCurrentRecord';
 import type { FieldProps, UiKit } from './kit';
 import { BUILT_IN_CONTROLS } from './model/builtInControls';
 import type { KnownNames } from './model/gapParts';
+import type { ListQuery } from './model/listModel';
 import type { FieldModel, ListColumnModel, Settings } from './model/types';
 
 /** A field with a control of its own. Spread the props on a kit part, or draw your own. */
@@ -72,6 +73,12 @@ export type RefineForm = (
   context: { entityName: string; formName: string; values: Values },
 ) => FormDefinition;
 
+/** Changes what the server is asked for, both the rows of a list and their number. Must not keep state. */
+export type RefineListQuery = (
+  query: ListQuery,
+  context: { entityName: string; viewName: string | null },
+) => ListQuery;
+
 /**
  * Everything an app adds, by the name the manifest uses. A plain object, given once.
  *
@@ -107,12 +114,14 @@ export interface Extensions {
   /** `@name()` in an expression. */
   functions?: ExpressionFunctions;
   refineForm?: RefineForm;
+  refineListQuery?: RefineListQuery;
 }
 
 /** Puts several together, e.g. a package's and the app's own. For the same name the last one wins. */
 export function mergeExtensions(...all: Extensions[]): Extensions {
-  const join = <K extends Exclude<keyof Extensions, 'refineForm'>>(part: K): Extensions[K] =>
-    Object.assign({}, ...all.map((extensions) => extensions[part]));
+  const join = <K extends Exclude<keyof Extensions, 'refineForm' | 'refineListQuery'>>(
+    part: K,
+  ): Extensions[K] => Object.assign({}, ...all.map((extensions) => extensions[part]));
   return {
     controls: join('controls'),
     cells: join('cells'),
@@ -124,12 +133,15 @@ export function mergeExtensions(...all: Extensions[]): Extensions {
     layouts: join('layouts'),
     functions: join('functions'),
     refineForm: refineInTurn(all.flatMap(({ refineForm }) => refineForm ?? [])),
+    refineListQuery: refineInTurn(all.flatMap(({ refineListQuery }) => refineListQuery ?? [])),
   };
 }
 
-const refineInTurn = (steps: RefineForm[]): RefineForm | undefined =>
+type Refine<T, C> = (definition: T, context: C) => T;
+
+const refineInTurn = <T, C>(steps: Array<Refine<T, C>>): Refine<T, C> | undefined =>
   steps.length > 0
-    ? (form, context) => steps.reduce((refined, step) => step(refined, context), form)
+    ? (definition, context) => steps.reduce((refined, step) => step(refined, context), definition)
     : undefined;
 
 /** The names the app and the kit can handle. The only source for `findGaps`. */

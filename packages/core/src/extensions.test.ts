@@ -26,6 +26,11 @@ describe('mergeExtensions', () => {
     const form = {} as Parameters<RefineForm>[0];
     const context = { entityName: 'task', formName: 'Main', values: {} };
     expect(refineForm?.(form, context)).toEqual({ title: 'ab' });
+    const { refineListQuery } = mergeExtensions(
+      { refineListQuery: (query) => ({ ...query, $top: 5 }) },
+      { refineListQuery: ({ $top, ...query }) => ({ ...query, $skip: $top }) },
+    );
+    expect(refineListQuery?.({}, { entityName: 'task', viewName: null })).toEqual({ $skip: 5 });
   });
 });
 

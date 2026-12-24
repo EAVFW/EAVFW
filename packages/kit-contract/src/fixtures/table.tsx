@@ -19,7 +19,7 @@ export const COLUMNS: TableColumn[] = [
   column('title', 'Titel'),
   column('author', 'Forfatter'),
   column('pages', 'Sider', { isNumeric: true }),
-  column('shelf', 'Placering'),
+  column('shelf', 'Placering', { node: <em>Hylde</em> }),
 ];
 
 const TITLES = ['Havets stemmer', 'Det stille fyr', 'Vinterhaven', 'Nattens kort', 'Under broen'];

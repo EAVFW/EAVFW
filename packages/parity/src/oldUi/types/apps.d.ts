@@ -112,7 +112,11 @@ export interface GridViewerProps {
 }
 
 export function ModelDrivenGridViewer(
-  props: GridViewerProps & { commands: (list: { selection: Selection }) => RibbonButton[] },
+  props: GridViewerProps & {
+    commands?: (list: { selection: Selection }) => RibbonButton[];
+    onHeaderRender?: (header?: { column: { name: string } }) => JSX.Element;
+    onBuildFetchQuery?: <T>(query: T) => T;
+  },
 ): JSX.Element;
 export function useProgressBarContext(): {
   showIndeterminateProgressIndicator: () => void;

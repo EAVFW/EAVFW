@@ -46,7 +46,7 @@ const NO_RECORDS: IRecord[] = [];
 
 /** Fetch, sort, filter, search, page and select the records of an entity. */
 export function useRecordList(options: RecordListOptions) {
-  const { model, preset, user } = useEav();
+  const { model, preset, user, extensions } = useEav();
   const { entityName, filter, hideColumn } = options;
   const { showSystemColumns } = preset;
   const entity = model.get(entityName);
@@ -88,6 +88,8 @@ export function useRecordList(options: RecordListOptions) {
       sort,
       page,
       pageSize,
+      refineQuery: (query) =>
+        extensions.refineListQuery?.(query, { entityName, viewName }) ?? query,
     });
   const [baseUrl, fetcher] = useJsonFetcher();
   const url = `${baseUrl}/entities/${entity.collectionSchemaName}`;
