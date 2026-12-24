@@ -52,6 +52,20 @@ export const makeSampleTables = (): Record<string, IRecord[]> => ({
   ] as IRecord[],
   Shelfs: named('shelf', ['Reol 1', '']),
   Branchs: named('branch', ['Hovedbiblioteket', 'Havnen']),
-  Events: [record('event-1', 'Oplæsning', 0, { kind: 'Foredrag', stars: 2 })],
-  Authors: named('author', ['Karen Holm', 'Jens Vang']),
+  Events: [
+    record('event-1', 'Oplæsning', 0, {
+      kind: 'Foredrag',
+      stars: 2,
+      starts: '19:30:00',
+      aboutid: 'author-1',
+      authorid: 'author-1',
+    }),
+  ],
+  Authors: [
+    record('author-1', 'Karen Holm', 0, {
+      email: 'karen@forfatter.test',
+      site: 'https://karen.test/',
+    }),
+    record('author-2', 'Jens Vang', 1),
+  ],
 });

@@ -59,7 +59,14 @@ const dialogForm = (columns: object, more: object = {}) => ({
 /** Has two forms for dialogs. The lookup on a book names the short one. */
 const author = {
   ...entity('Author', 'Forfatter', 'Forfattere', 4),
-  attributes: { Name: name, Country: attribute('Land', 'country', 'string'), ...common },
+  attributes: {
+    Name: name,
+    Country: attribute('Land', 'country', 'string'),
+    Email: attribute('E-mail', 'email', { type: 'string', format: 'email' }),
+    Site: attribute('Hjemmeside', 'site', { type: 'string', format: 'uri' }),
+    Portrait: attribute('Portræt', 'portrait', 'binary'),
+    ...common,
+  },
   forms: {
     Main: {
       type: 'Main',
@@ -71,7 +78,13 @@ const author = {
           },
         },
       },
-      columns: { Name: place('GENERAL', 'FIRST'), Country: place('GENERAL', 'FIRST') },
+      columns: {
+        Name: place('GENERAL', 'FIRST'),
+        Country: place('GENERAL', 'FIRST'),
+        Email: place('GENERAL', 'FIRST'),
+        Site: place('GENERAL', 'FIRST'),
+        Portrait: place('GENERAL', 'FIRST'),
+      },
     },
     Full: dialogForm({ Country: place('ONLY', 'FIRST') }),
     Short: dialogForm({}, { buttons: { save: { text: 'Tilføj' }, cancel: { text: 'Fortryd' } } }),
@@ -217,6 +230,14 @@ const event = {
     Kind: attribute('Form', 'kind', 'string'),
     Stars: attribute('Stjerner', 'stars', 'integer'),
     Room: attribute('Lokale', 'room', 'string'),
+    Starts: attribute('Begynder', 'starts', 'time'),
+    About: attribute('Handler om', 'aboutid', {
+      type: 'polylookup',
+      inline: true,
+      referenceTypes: ['Book', 'Author'],
+    }),
+    Book: lookup('Bog', 'bookid', 'Book'),
+    Author: lookup('Forfatter', 'authorid', 'Author'),
     ...common,
   },
   forms: {
@@ -228,6 +249,8 @@ const event = {
         Name: place('GENERAL', 'FIRST'),
         Kind: place('GENERAL', 'FIRST'),
         Room: place('GENERAL', 'FIRST', { visible: `@equals(formvalue('kind'), '${SMALL}')` }),
+        Starts: place('GENERAL', 'FIRST'),
+        About: place('GENERAL', 'FIRST'),
         Stars: place('GENERAL', 'FIRST', { control: 'Stars' }),
       },
     },
