@@ -19,6 +19,15 @@ export interface Navigation {
   navigate: (url: string, options?: { replace?: boolean }) => void;
   back: () => void;
   getParam: (name: string) => string | null;
+  /**
+   * Adds start values to an address of this app that shows an entity, for the next page. Gives the
+   * address back when it shows none. Leave out when a record that is saved on the way out should
+   * not be filled in on the next page.
+   */
+  withStartValues?: (
+    url: string,
+    getValues: (entityName: string) => Record<string, string>,
+  ) => string;
   /** Changes the address without leaving the page, so a guard is not asked. */
   setParam: (name: string, value: string) => void;
   /**

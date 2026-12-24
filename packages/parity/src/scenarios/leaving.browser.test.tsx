@@ -1,4 +1,4 @@
-import { BOTH_KITS, describeParity } from '../harness/describeParity';
+import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
 import type { User } from '../harness/User';
 
@@ -44,7 +44,6 @@ describeParity([
   },
   {
     name: 'the next page starts with the new record that was saved on the way out',
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('customer/new');
       await user.fill('Name', 'Dune Hotel');

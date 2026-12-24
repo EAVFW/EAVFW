@@ -125,6 +125,12 @@ function useTestNavigation(start: string): { address: string; navigation: Naviga
         url.searchParams.set(name, value);
         show([...now().slice(0, -1), url.pathname + url.search]);
       },
+      withStartValues: (url, getValues) => {
+        const { pathname, searchParams } = new URL(url, 'https://app.test');
+        const added = Object.entries(getValues(pathname.split('/')[1]));
+        added.forEach(([name, value]) => searchParams.set(name, value));
+        return added.length > 0 ? `${pathname}?${searchParams}` : url;
+      },
       guard: (handler) => {
         guard.current = handler;
         return () => {

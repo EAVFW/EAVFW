@@ -34,6 +34,14 @@ it('writes and reads what a new record starts with', async () => {
   expect(navigation.getParam('name')).toBe('A & B');
 });
 
+it('adds what the next page starts with to its address', () => {
+  const { withStartValues } = makeNextNavigation(Router, '/preview/fluent');
+  const getValues = (entity: string): Record<string, string> =>
+    entity === 'task' ? { projectid: 'p1' } : {};
+  expect(withStartValues?.(`${LIST}?view=All`, getValues)).toBe(`${LIST}?view=All&projectid=p1`);
+  expect(withStartValues?.('/preview/fluent/', getValues)).toBe('/preview/fluent/');
+});
+
 it('changes a value in the address without asking or adding a step', async () => {
   const navigation = makeNextNavigation(Router, '/preview/fluent');
   const guard = vi.fn(() => true);

@@ -81,6 +81,11 @@ const makeNavigation = (router: HashRouter): Navigation => ({
     url.searchParams.set(name, value);
     router.write(`#${url.pathname}${url.search}`, true);
   },
+  withStartValues: (url, getValues) => {
+    const next = toUrl(url);
+    const added = getValues(next.pathname.split('/')[1]);
+    return withQuery(`#${next.pathname}`, { ...Object.fromEntries(next.searchParams), ...added });
+  },
   guard: (handler) => router.setGuard(handler),
 });
 

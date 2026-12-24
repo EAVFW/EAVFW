@@ -22,6 +22,7 @@ export * from './model/navigationModel';
 export * from './model/numberText';
 export * from './model/roles';
 export * from './model/selection';
+export * from './model/linkValues';
 export * from './model/startValues';
 export * from './model/workflowInput';
 export * from './model/viewSettings';

@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 import { useEav } from '../EavProvider';
 import type { NavigationAttempt } from '../navigation';
 import { useSessionState } from '../useSession';
+import { getLinkValues } from '../model/linkValues';
 import { UnsavedDialog } from './UnsavedDialog';
 
 /** Asks before unsaved changes are lost. Part of the frame, so it is always there once. */
 export function LeaveGuard() {
-  const { navigation, session } = useEav();
+  const { model, navigation, session } = useEav();
   const hasUnsaved = useSessionState().page?.unsaved != null;
   const [attempt, setAttempt] = useState<NavigationAttempt | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -40,8 +41,18 @@ export function LeaveGuard() {
     if (!attempt || hasUnsaved) return;
     setAttempt(null);
     setGoesOn(false);
-    if (goesOn) attempt.proceed();
-  }, [attempt, hasUnsaved, goesOn]);
+    if (!goesOn) return;
+    // The next page can point at the record that was saved here.
+    const { entityName, recordId } = session.getState().page ?? {};
+    const url =
+      entityName && recordId
+        ? navigation.withStartValues?.(attempt.url, (next) =>
+            getLinkValues(model, next, { entityName, recordId }),
+          )
+        : undefined;
+    if (url && url !== attempt.url) navigation.navigate(url);
+    else attempt.proceed();
+  }, [attempt, hasUnsaved, goesOn, model, navigation, session]);
 
   const close = () => {
     setAttempt(null);

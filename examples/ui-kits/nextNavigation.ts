@@ -62,6 +62,11 @@ export function makeNextNavigation(router: NextRouter, base: string): Navigation
       const address = url.pathname + url.search;
       void router.replace(address, undefined, { shallow: true, scroll: false });
     },
+    withStartValues: (url, getValues) => {
+      const { pathname, searchParams } = new URL(url, 'http://localhost');
+      const added = getValues(pathname.slice(base.length).split('/')[1]);
+      return withQuery(pathname, { ...Object.fromEntries(searchParams), ...added });
+    },
     guard: (handler) => {
       guard = handler;
       router.beforePopState(onPop);
