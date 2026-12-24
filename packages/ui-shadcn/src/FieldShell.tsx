@@ -45,7 +45,10 @@ export function FieldShell({ field, isInline = false, children }: FieldShellProp
         </div>
       ) : (
         <div
-          className={cn(!isTopHidden && 'space-y-1', field.bodyCss && 'flex flex-col [&>*:last-child]:grow')}
+          className={cn(
+            !isTopHidden && 'space-y-1',
+            field.bodyCss && 'flex flex-col [&>*:last-child]:grow',
+          )}
           style={field.bodyCss}
         >
           {label}

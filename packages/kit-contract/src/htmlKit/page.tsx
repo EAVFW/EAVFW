@@ -96,7 +96,12 @@ export function Section({ title, toolbar, fillsHeight, css, children }: SectionP
 
 const fillStyle = { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } as const;
 
-const justify = { start: 'flex-start', fill: 'flex-start', end: 'flex-end', between: 'space-between' };
+const justify = {
+  start: 'flex-start',
+  fill: 'flex-start',
+  end: 'flex-end',
+  between: 'space-between',
+};
 
 /** The last child takes the room that is left. */
 const makeFillStyle = (children: ReactNode) => ({
