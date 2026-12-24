@@ -217,7 +217,7 @@ export function buildFormModel(
   };
 }
 
-type SectionContent = Pick<SectionModel, 'fields' | 'related'>;
+type SectionContent = Pick<SectionModel, 'fields' | 'related' | 'columns'>;
 
 /** What is in a section, from the names of its tab, column and itself. */
 type GetContent = (

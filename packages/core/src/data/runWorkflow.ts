@@ -6,7 +6,10 @@ export interface WorkflowRequest {
   workflow: string;
   /** What started it, e.g. `Manual`. */
   trigger: string;
-  payload: Values;
+  /** Leave out to send `values`. */
+  payload?: Values;
+  /** What a step of a wizard has been filled in with, in place of a payload. */
+  values?: Values;
   /** Run it for one record. Leave out for one that has none. */
   record?: { collection: string; id: string };
   baseUrl: string;
@@ -43,7 +46,16 @@ const LONGEST = 30 * 60 * 1000;
  * not answer, and a `signal` that stops the waiting, give a reason.
  */
 export async function runWorkflow(request: WorkflowRequest): Promise<WorkflowResult> {
-  const { workflow, trigger, payload, record, baseUrl, interval = INTERVAL, signal } = request;
+  const {
+    workflow,
+    trigger,
+    payload,
+    values,
+    record,
+    baseUrl,
+    interval = INTERVAL,
+    signal,
+  } = request;
   const runs = `/workflows/${encodeURIComponent(workflow)}/runs`;
   const place = record && `/entities/${record.collection}/records/${encodeURIComponent(record.id)}`;
   const ask = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -53,7 +65,7 @@ export async function runWorkflow(request: WorkflowRequest): Promise<WorkflowRes
     return response.json();
   };
   try {
-    const body = JSON.stringify({ trigger, payload });
+    const body = JSON.stringify({ trigger, payload, values });
     const { id } = await ask<{ id: string }>(`${place ?? ''}${runs}`, { method: 'POST', body });
     const run = `${runs}/${encodeURIComponent(id)}`;
     const end = Date.now() + LONGEST;

@@ -38,6 +38,7 @@ export * from './rules/applyRules';
 export * from './rules/findWarnings';
 export * from './wizards/useWizardSteps';
 export * from './wizards/WizardCommands';
+export * from './wizards/WizardMessages';
 export * from './wizards/wizardModel';
 export * from './data/deleteRecords';
 export * from './data/runWorkflow';

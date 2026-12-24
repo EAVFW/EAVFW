@@ -1,7 +1,7 @@
 import { changeEntity } from '../app/changeEntity';
 import type { EntityEntry, Settings } from '../app/defineEntity';
 import { helloPanel } from '../extensions/panels';
-import { BOTH_KITS, describeParity } from '../harness/describeParity';
+import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
 import type { Workflows } from '../harness/workflows';
 
@@ -166,7 +166,6 @@ describeParity([
         WHAT: steps.WHAT,
       }),
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.command('New');
@@ -188,7 +187,6 @@ describeParity([
         WHAT: steps.WHAT,
       }),
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.command('New');
@@ -203,7 +201,7 @@ describeParity([
   {
     name: 'a step runs a workflow when it opens',
     setup: {
-      workflows: calculate,
+      workflows: { Calculate: { ...calculate.Calculate, takesTime: true } },
       ...takeIn({
         WHO: { ...steps.WHO, actions: { count: { text: 'Count the parts' } } },
         WHAT: {
@@ -212,7 +210,6 @@ describeParity([
         },
       }),
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.command('New');
@@ -234,7 +231,6 @@ describeParity([
         WHAT: steps.WHAT,
       }),
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.command('New');

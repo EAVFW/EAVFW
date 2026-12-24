@@ -6,7 +6,8 @@ import { findWizardGaps } from './wizardGaps';
 
 const section = {
   html: '<p>Hello</p>',
-  schema: {},
+  schema: { properties: { name: { type: 'string' }, place: { type: 'object' } } },
+  columns: { C: { sections: { S: { control: 'Map' } } } },
   fields: { Name: { visible: '@isLate()' }, Hours: { control: 'Stars' }, Unknown: {} },
 };
 const wizards = {
@@ -29,13 +30,12 @@ const find = (...given: Parameters<typeof knownNames>) =>
 it('names what a wizard asks for and does not get', () => {
   expect(find({}, { iconNames: [] })).toEqual([
     ['wizard', 'onNew'],
-    ['wizard', 'onTransitionOut'],
-    ['wizard', 'schema'],
+    ['control', 'Map'],
+    ['wizard', 'place'],
     ['expression', 'visible'],
     ['control', 'Stars'],
     ['wizard', 'Unknown'],
     ['control', 'Summary'],
-    ['wizard', 'workflow'],
   ]);
 });
 
@@ -43,10 +43,12 @@ it('says nothing about what the app has registered', () => {
   const nothing = () => null;
   const extensions = {
     controls: { Stars: nothing },
-    panels: { Summary: nothing },
+    panels: { Summary: nothing, Map: nothing },
     functions: { isLate: () => true },
   };
-  expect(find(extensions, { iconNames: [] }).map(([kind]) => kind)).toEqual(
-    Array.from({ length: 5 }, () => 'wizard'),
-  );
+  expect(find(extensions, { iconNames: [] })).toEqual([
+    ['wizard', 'onNew'],
+    ['wizard', 'place'],
+    ['wizard', 'Unknown'],
+  ]);
 });

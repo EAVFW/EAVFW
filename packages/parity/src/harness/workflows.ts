@@ -16,15 +16,18 @@ export interface Workflow {
   run?: (input: Values, tables: Record<string, IRecord[]>) => WorkflowAnswer | void;
   /** The server never answers that it has started. */
   isEndless?: boolean;
+  /** It is still running the first time somebody asks. */
+  takesTime?: boolean;
 }
 
 export type Workflows = Record<string, Workflow>;
 
 const ADDRESS = /\/workflows\/([^/]+)\/(metadata|runs)(?:\/([^/]+))?(\/status)?$/;
 
-/** Runs the workflows of a scenario. Each is done at once, or never. */
+/** Runs the workflows of a scenario. Each is done at once unless it says otherwise. */
 export class WorkflowServer {
   private readonly answers: WorkflowAnswer[] = [];
+  private readonly askedFor = new Set<string>();
 
   constructor(
     private readonly workflows: Workflows,
@@ -42,8 +45,15 @@ export class WorkflowServer {
     if (!workflow) return new Response('{}', { status: 404 });
     if (kind === 'metadata') return reply(workflow.metadata ?? { schema: {}, uiSchema: {} });
     if (init?.method === 'POST') return reply({ id: this.start(workflow, String(init.body)) });
-    return reply(status ? { completed: true } : this.answers[Number(run?.slice(1)) - 1]);
+    if (status) return reply({ completed: this.isDone(workflow, String(run)) });
+    return reply(this.answers[Number(run?.slice(1)) - 1]);
   };
+
+  private isDone({ takesTime = false }: Workflow, run: string): boolean {
+    const isFirstTime = !this.askedFor.has(run);
+    this.askedFor.add(run);
+    return !(takesTime && isFirstTime);
+  }
 
   /** @returns The id of the run: `r1`, `r2` and so on. */
   private start({ run }: Workflow, input: string): string {

@@ -1,10 +1,13 @@
 import { FormColumns } from '../components/FormContent';
+import type { RecordFormState } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
 import { useConfirm } from '../hooks/useConfirm';
 import { CurrentRecordContext, toCurrentRecord } from '../hooks/useCurrentRecord';
 import { getControlName } from '../model/gapParts';
+import type { TabModel } from '../model/types';
 import { PanelSlot } from '../panels/PanelSlot';
 import { useWizardSteps } from './useWizardSteps';
+import { WizardMessages } from './WizardMessages';
 
 export interface WizardPanelProps {
   entityName: string;
@@ -18,7 +21,7 @@ export function WizardPanel({ entityName, wizardName, onClose }: WizardPanelProp
   const words = texts.wizard;
   const confirm = useConfirm();
   const wizard = useWizardSteps({ entityName, wizardName, onFinish: onClose });
-  const { form, steps, step, actions } = wizard;
+  const { form, steps, step, actions, work, runningAction, values, setValues } = wizard;
   const close = async () => {
     const question = {
       title: words.leaveTitle,
@@ -29,7 +32,6 @@ export function WizardPanel({ entityName, wizardName, onClose }: WizardPanelProp
   };
   if (!step) return null;
   const index = steps.indexOf(step);
-  const panel = getControlName(step.settings);
   return (
     <kit.Dialog
       isOpen
@@ -41,7 +43,13 @@ export function WizardPanel({ entityName, wizardName, onClose }: WizardPanelProp
       footer={
         <kit.Stack direction="row" align="end">
           {actions.map(({ key, label }) => (
-            <kit.Button key={key} intent="primary" onClick={() => wizard.goOn(key)}>
+            <kit.Button
+              key={key}
+              intent="primary"
+              disabled={work !== null}
+              busy={runningAction === key}
+              onClick={() => void wizard.goOn(key)}
+            >
               {label}
             </kit.Button>
           ))}
@@ -55,19 +63,28 @@ export function WizardPanel({ entityName, wizardName, onClose }: WizardPanelProp
           key,
           title,
           isDone: at < index,
-          isDisabled: at > index,
+          isDisabled: work !== null || at > index,
         }))}
         currentKey={step.key}
         onSelect={wizard.goBackTo}
         doneLabel={words.done}
       />
-      <CurrentRecordContext.Provider value={toCurrentRecord(model, form)}>
-        {panel ? (
-          <PanelSlot name={panel} place="step" settings={step.settings} entityName={entityName} />
+      <WizardMessages messages={wizard.messages} onClose={wizard.closeMessage} />
+      <CurrentRecordContext.Provider value={{ ...toCurrentRecord(model, form), values, setValues }}>
+        {work === 'entering' ? (
+          <kit.Loading label={texts.loading} shape="form" />
         ) : (
-          <FormColumns tab={step} state={form} recordId={null} place="step" />
+          <StepContent step={step} form={form} />
         )}
       </CurrentRecordContext.Provider>
     </kit.Dialog>
   );
+}
+
+function StepContent({ step, form }: { step: TabModel; form: RecordFormState }) {
+  const { settings } = step;
+  const panel = getControlName(settings);
+  if (!panel) return <FormColumns tab={step} state={form} recordId={null} place="step" />;
+  const { logicalName } = form.entity;
+  return <PanelSlot name={panel} place="step" settings={settings} entityName={logicalName} />;
 }

@@ -11,6 +11,8 @@ export interface WorkflowOptions {
   /** Leave out for `Manual`. */
   trigger?: string;
   payload?: Values;
+  /** In place of the payload, for a step of a wizard. */
+  values?: Values;
   /** Run it for one record. */
   record?: { entityName: string; id: string };
   /** Stops the waiting. The workflow itself goes on. */
@@ -36,12 +38,16 @@ export function useWorkflow(): (
   const [baseUrl] = useJsonFetcher();
   const runTask = useTask();
   return useCallback(
-    (workflow, { trigger = 'Manual', payload = {}, record, signal } = {}) =>
+    (
+      workflow,
+      { trigger = 'Manual', values, payload = values ? undefined : {}, record, signal } = {},
+    ) =>
       runTask(() =>
         runWorkflow({
           workflow,
           trigger,
           payload,
+          values,
           record: record && {
             collection: model.get(record.entityName).collectionSchemaName,
             id: record.id,

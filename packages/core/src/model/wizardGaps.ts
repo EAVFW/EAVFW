@@ -1,11 +1,11 @@
 import { entriesOf } from './EntityModel';
-import { findControl, findSettings, findUnknownExpressions } from './gapParts';
+import { findControl, findUnknownExpressions } from './gapParts';
 import type { Attributes, KnownNames, LocalGap } from './gapParts';
 import type { Settings } from './types';
 import { isKnownTrigger } from './wizardTriggers';
+import { getWidget, isKnownProperty } from './workflowInput';
+import type { WorkflowMetadata } from './workflowInput';
 
-const STEP_FEATURES = ['onTransitionIn', 'onTransitionOut'];
-const SECTION_FEATURES = ['columns', 'form', 'schema'];
 const FIELD_EXPRESSIONS = ['visible', 'readonly', 'disabled', 'required', 'label'];
 
 /** What the wizards of an entity ask for that nothing handles. */
@@ -34,17 +34,21 @@ const findStepGaps = (
 ): LocalGap[] => [
   ...findUnknownExpressions(path, step, ['visible', 'title'], known),
   ...findControl(path, step, known.panels),
-  ...findSettings('wizard', path, step, STEP_FEATURES),
-  ...entriesOf(step.actions).flatMap(([key, action]) =>
-    findSettings('wizard', [...path, 'actions', key], action, ['workflow']),
-  ),
-  ...entriesOf(step.columns).flatMap(([columnKey, column]) =>
+  ...findColumnGaps(path, step.columns, attributes, known),
+];
+
+const findColumnGaps = (
+  path: string[],
+  columns: unknown,
+  attributes: Attributes,
+  known: KnownNames,
+): LocalGap[] =>
+  entriesOf(columns).flatMap(([columnKey, column]) =>
     entriesOf(column.sections).flatMap(([key, section]) => {
       const place = [...path, 'columns', columnKey, 'sections', key];
       return findSectionGaps(place, section, attributes, known);
     }),
-  ),
-];
+  );
 
 const findSectionGaps = (
   path: string[],
@@ -54,7 +58,8 @@ const findSectionGaps = (
 ): LocalGap[] => [
   ...findUnknownExpressions(path, section, ['visible', 'title', 'html'], known),
   ...findControl(path, section, known.panels),
-  ...findSettings('wizard', path, section, SECTION_FEATURES),
+  ...findColumnGaps(path, section.columns, attributes, known),
+  ...findSchemaGaps(path, section, known),
   ...entriesOf(section.fields).flatMap(([key, field]): LocalGap[] => {
     const place = [...path, 'fields', key];
     if (!attributes[key]) return [{ kind: 'wizard', path: place, detail: key }];
@@ -64,3 +69,13 @@ const findSectionGaps = (
     ];
   }),
 ];
+
+function findSchemaGaps(path: string[], section: Settings, known: KnownNames): LocalGap[] {
+  const { schema, uiSchema = {} } = section as WorkflowMetadata;
+  return Object.entries(schema?.properties ?? {}).flatMap(([key, property]): LocalGap[] => {
+    const place = [...path, 'schema', key];
+    const control = getWidget(uiSchema[key]);
+    if (control) return findControl(place, { control }, known.controls);
+    return isKnownProperty(property) ? [] : [{ kind: 'wizard', path: place, detail: key }];
+  });
+}

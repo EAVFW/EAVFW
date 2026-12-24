@@ -51,7 +51,7 @@ export function readWorkflowInput(
       const settings = {
         required: required.includes(name),
         readonly: property.readOnly,
-        control: getControl(uiSchema[name]),
+        control: getWidget(uiSchema[name]),
       };
       return model.field(name, toAttribute(name, property, uiSchema[name]), settings);
     });
@@ -113,11 +113,17 @@ function getType(property: Property, ui: Settings): string {
   return ui['ui:widget'] === 'textarea' ? 'multilinetext' : 'string';
 }
 
+/** Whether there is a field for the property without a widget of its own. */
+export const isKnownProperty = (property: Property): boolean =>
+  ['choice', 'decimal', 'integer', 'boolean', 'string', 'date', 'datetime'].includes(
+    getType(property, {}),
+  );
+
 /** Those a form on the web has by itself. Any other is a control of the app. */
 const STANDARD_WIDGETS =
   /^(textarea|text|password|email|uri|date|date-?time|time|updown|range|radio|select|checkbox|hidden)$/i;
 
-function getControl(ui: Settings = {}): string | undefined {
+export function getWidget(ui: Settings = {}): string | undefined {
   const widget = ui['ui:widget'];
   return typeof widget === 'string' && !STANDARD_WIDGETS.test(widget) ? widget : undefined;
 }

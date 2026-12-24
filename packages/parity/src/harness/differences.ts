@@ -44,6 +44,9 @@ export const DIFFERENCES = {
   failedStepCanBeTriedAgain:
     'A step of a wizard whose workflow failed says why, and can be sent again.',
   deleteAsksFirst: 'Delete cannot be undone, so the new UI asks before it sends anything.',
+  buttonsRunTheirWorkflow:
+    'A button of a wizard that names a workflow runs that one in place of the one of its step.',
+  lastWordsAreShown: 'What the last workflow of a wizard says is shown when the wizard has closed.',
 } as const;
 
 export type DifferenceName = keyof typeof DIFFERENCES;
