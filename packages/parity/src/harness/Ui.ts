@@ -1,5 +1,8 @@
-import type { ControlRegistry } from '@eavfw/core';
+import type { Extensions } from '@eavfw/core';
 import type { IRecord, ManifestDefinition } from '@eavfw/manifest';
+
+import type { RegisterInOldUi } from '../oldUi/types/registrations';
+import type { Workflows } from './workflows';
 
 export type UiKey = 'old' | 'fluent' | 'shadcn';
 
@@ -8,7 +11,14 @@ export interface AppSetup {
   manifest: ManifestDefinition;
   tables: Record<string, IRecord[]>;
   roles: string[];
-  controls: ControlRegistry;
+  workflows: Workflows;
+  /** What the app adds to the new UI. */
+  extensions: Extensions;
+  /**
+   * The same for the old. Its registrations stay until the page is closed, so names are used once
+   * in a file.
+   */
+  inOldUi: RegisterInOldUi;
 }
 
 /** What a user can read off the screen, in one form for every UI. */
@@ -30,10 +40,22 @@ export interface Screen {
   rows: string[];
   /** `1 - 3 of 3 (0 selected)`. */
   pager: string;
+  /** Those of a wizard, marked as tabs are. */
+  steps: string[];
   /** The open one is marked: `> General`. One that cannot be opened: `Orders (off)`. */
   tabs: string[];
   /** Label and value. A required field: `Name *`. One that cannot be changed: `text (locked)`. */
   fields: Record<string, string | boolean>;
+  /** Labels of the fields, those beside each other together: `Name City`. */
+  fieldLines: string[];
+  /** Fields that are clearly narrower than the widest one. */
+  narrowFields: string[];
+  /** Whether the open choices of a lookup end with `New`. */
+  canCreate: boolean;
+  /** The name of what has the focus. */
+  focused: string;
+  /** What each card says, when a list is shown as cards. */
+  cards: string[];
   /** Errors at the fields, by label. */
   errors: Record<string, string>;
   messages: string[];
@@ -65,13 +87,25 @@ export interface Steps {
   filter: (column: string, operator: string, value?: string) => Promise<void>;
   clearFilter: (column: string) => Promise<void>;
   openTab: (title: string) => Promise<void>;
+  /** Goes to a step of the open wizard. */
+  openStep: (title: string) => Promise<void>;
   /** Types in a field, in the open dialog if there is one. */
   fill: (label: string, value: string) => Promise<void>;
   toggle: (label: string) => Promise<void>;
   openChoices: (label: string) => Promise<void>;
   choose: (label: string, option: string) => Promise<void>;
+  /** Chooses the kind of record, for a lookup that can point at several, then the record. */
+  chooseOfKind: (label: string, kind: string, option: string) => Promise<void>;
+  /** Chooses another form for the record. */
+  chooseForm: (name: string) => Promise<void>;
+  /** Presses keys where the focus is, e.g. `{ArrowDown}`. */
+  keys: (keys: string) => Promise<void>;
   /** Presses `New` in the choices of a lookup. */
   createFor: (label: string) => Promise<void>;
+  /** Presses a button on the page or in the open dialog, e.g. one the app has drawn. */
+  press: (name: string) => Promise<void>;
+  /** Presses a button on the card with this text. */
+  pressOn: (card: string, name: string) => Promise<void>;
   /** Presses a button in the open dialog. */
   answer: (button: string) => Promise<void>;
 }

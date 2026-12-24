@@ -1,14 +1,25 @@
-import type { ComponentType } from 'react';
 import Router from 'next/router';
 import { cleanup, render } from 'vitest-browser-react';
 import type { ManifestDefinition } from '@eavfw/manifest';
 
-import { byName, click, fill, findAll, need, textOf } from '../harness/dom';
+import {
+  byName,
+  click,
+  fill,
+  findAll,
+  makePressOn,
+  need,
+  press,
+  pressKeys,
+  textOf,
+} from '../harness/dom';
 import { chooseIn, makeFields } from '../harness/fields';
 import type { AppSetup, Driver, RunningUi, Steps } from '../harness/Ui';
 import globals from './globals.css?inline';
 import { prepareOldUi } from './prepareOldUi';
+import type { OldUiPackages } from './prepareOldUi';
 import {
+  findCreate,
   getColumnPanel,
   getCommands,
   getDialog,
@@ -19,8 +30,7 @@ import {
   getViewPicker,
   read,
 } from './readScreen';
-
-type App = ComponentType<{ manifest: ManifestDefinition }>;
+import { waitForCommands } from './waitForCommands';
 
 const form = makeFields(
   () => getFieldsIn(getScope()),
@@ -84,10 +94,25 @@ const steps: Omit<Steps, 'open'> = {
       findAll('.fui-Field label').find((element) => textOf(element) === label),
     ),
   openTab: (title) => click(`tab ${title}`, () => byName(findAll('[role="tab"]'), title)),
+  openStep: (title) =>
+    click(`step ${title}`, () => byName(findAll('[role="tab"]').reverse(), title)),
+  chooseOfKind: async (label, kind, option) => {
+    const find = (selector: string) => () =>
+      findAll('.fui-Field')
+        .find((field) => textOf(field.firstElementChild) === label)
+        ?.querySelector<HTMLElement>(selector);
+    await chooseIn(`kind of ${label}`, find('.ms-Dropdown'), kind);
+    await chooseIn(label, find('.fui-Combobox input'), option);
+  },
+  chooseForm: (name) =>
+    chooseIn('form picker', () => findAll('#web-container h3 ~ * .ms-Dropdown')[0], name),
   createFor: async (label) => {
     await form.steps.openChoices(label);
-    await click('New', () => byName(findAll('[role="listbox"] button'), 'New'));
+    await click('New', findCreate);
   },
+  press,
+  pressOn: makePressOn('.fui-Card'),
+  keys: pressKeys,
   answer: (button) =>
     click(`button ${button}`, () => byName(findAll('button', getDialog()), button)),
 };
@@ -113,7 +138,8 @@ function toAddress(place: string, { entities }: ManifestDefinition): string {
   return `${parts.filter(Boolean).join('')}/${search}`;
 }
 
-function start({ manifest }: AppSetup, App: App): RunningUi {
+function start({ manifest, inOldUi }: AppSetup, { App, apps }: OldUiPackages): RunningUi {
+  inOldUi(apps);
   const open = async (place: string) => {
     await cleanup();
     await Router.push(toAddress(place, manifest));
@@ -123,21 +149,22 @@ function start({ manifest }: AppSetup, App: App): RunningUi {
         <App manifest={manifest} />
       </>,
     );
+    await waitForCommands();
   };
   return { steps: { ...steps, open }, read: { ...read, ...form.read } };
 }
 
 /** `@eavfw/apps` itself, mounted as an app made from the template does it. */
 export function makeOldUi(): Driver {
-  let App: App | undefined;
+  let packages: OldUiPackages | undefined;
   return {
     key: 'old',
     load: async () => {
-      App = await prepareOldUi();
+      packages = await prepareOldUi();
     },
     start: (setup) => {
-      if (!App) throw new Error('Load the UI first');
-      return start(setup, App);
+      if (!packages) throw new Error('Load the UI first');
+      return start(setup, packages);
     },
   };
 }

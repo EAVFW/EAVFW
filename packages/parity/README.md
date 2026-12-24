@@ -29,13 +29,34 @@ A scenario says what a user does and finds, and nothing about buttons in the pag
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `open('order')`, `open('order/o1')`, `open('order/new?customerid=c1')` | goes to a place, in a page that is loaded anew                                                 |
 | `command`, `sort`, `filter`, `fill`, `choose`, `answer`, ...           | a step, see `Steps` in `src/harness/Ui.ts`                                                     |
+| `press('Double 1')`                                                    | a button the app has drawn                                                                     |
+| `openStep('Who')`                                                      | a step of the open wizard                                                                      |
 | `sees(part, expected)`                                                 | waits until a part of the screen is so, and checks that it stays so. The parts are in `Screen` |
+| `seesText(text)`, `seesNoText(text)`                                   | anywhere on the screen                                                                         |
 | `sends(requests)`                                                      | the changes the server got since last time, with address and body                              |
 | `reads(collection, query)`                                             | filter, order and page of the rows last asked for                                              |
 
 What is expected is what `@eavfw/apps` does. Run the scenario there first and write down what you see. A change that was sent and not named fails the scenario at its end.
 
 The app is the workshop in `src/app`: customers, orders and employees. A scenario that needs more gives its own `setup`, made from the workshop.
+
+`width` in a scenario is that of the window, for a list on a phone.
+
+## Workflows
+
+`setup.workflows` has the workflows of the app by name. `run` gets what was sent and may change the tables; `metadata` is what it asks for first. See `scenarios/commands.browser.test.tsx`.
+
+`@eavfw/apps` asks for the answer after a second, and in some places after five.
+
+## Code of the app
+
+What an app adds is in `src/extensions`, once for each way to add it. `inOldUi` registers it in `@eavfw/apps`, and `extensions` is the same for the new UI. Spread both into `setup`:
+
+```ts
+setup: { ...doubleControl, manifest: changeEntity('Order', withFields([...])) }
+```
+
+Registrations in `@eavfw/apps` last until the page is closed, which is as long as a test file runs. So a name is registered in one way only.
 
 ## A deliberate difference
 
@@ -55,6 +76,8 @@ The scenario fails when the two differ in another way, and when they no longer d
 ## Something not built yet
 
 Write the scenario, see it pass in `@eavfw/apps`, and add `waiting: BOTH_KITS`. It must then fail in the kits. The day it passes, the test says so: take the kit off the list.
+
+It can fail for another reason than the one you mean. Read the reason once, before you build: take `waiting` off and run it with `-t fluent`.
 
 ## A new step or part
 

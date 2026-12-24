@@ -1,4 +1,4 @@
-import { findAll, isOff, nameOf, textOf } from '../harness/dom';
+import { byName, findAll, isOff, nameOf, readFocused, textOf } from '../harness/dom';
 import { toField } from '../harness/fields';
 import type { Field } from '../harness/fields';
 import type { Screen } from '../harness/Ui';
@@ -31,7 +31,9 @@ const findControl = (label: HTMLLabelElement) =>
 export const getFieldsIn = (scope: ParentNode): Field[] =>
   findAll('label', scope).flatMap((label) => {
     const control = findControl(label as HTMLLabelElement);
-    return control && !label.contains(control) && textOf(label) ? [toField(label, control)] : [];
+    return control && !label.contains(control) && textOf(label)
+      ? [toField(textOf(label), control)]
+      : [];
   });
 
 const buttonsIn = (bars: ParentNode[]) => bars.flatMap((bar) => findAll('button', bar));
@@ -91,6 +93,8 @@ function readDialog(): Screen['dialog'] {
   return { title: textOf(dialog.querySelector('h1, h2')), buttons };
 }
 
+export const findCreate = () => byName(findAll('[role="tabpanel"] button'), 'New');
+
 export const read = {
   place: () => decodeURIComponent(window.location.hash.replace(/^#\/?/, '')),
   navigation: () =>
@@ -105,7 +109,15 @@ export const read = {
     findAll('main span')
       .map(textOf)
       .find((text) => /^\d+ - \d+ of/.test(text)) ?? '',
+  steps: () =>
+    findAll('ol button').map((step) => {
+      const name = textOf(step).replace(/ (Udført|Færdig)$/, '');
+      return isOff(step) ? `${name} (off)` : mark(name, step.ariaCurrent === 'step');
+    }),
   tabs: () => findAll('[role="tab"]').map(readTab),
+  canCreate: () => findCreate() !== undefined,
+  focused: readFocused,
+  cards: () => findAll('main li').map(textOf),
   messages: () =>
     findAll('main [role="alert"], main [role="status"]')
       .filter((message) => message.offsetWidth > 1)

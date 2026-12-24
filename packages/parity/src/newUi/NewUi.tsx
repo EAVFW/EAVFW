@@ -4,10 +4,21 @@ import { classicPreset } from '@eavfw/core';
 import { KITS, SampleApp } from '@eavfw/showcase/app';
 import type { LoadedKit } from '@eavfw/showcase/app';
 
-import { byName, click, fill, findAll, need, press, textOf } from '../harness/dom';
+import {
+  byName,
+  click,
+  fill,
+  findAll,
+  makePressOn,
+  need,
+  press,
+  pressKeys,
+  textOf,
+} from '../harness/dom';
 import { chooseIn, makeFields } from '../harness/fields';
 import type { AppSetup, Driver, RunningUi, Steps } from '../harness/Ui';
 import {
+  findCreate,
   getColumnPanel,
   getCommands,
   getDialog,
@@ -86,11 +97,22 @@ const steps: Omit<Steps, 'open'> = {
   },
   openTab: (title) =>
     click(`tab ${title}`, () => findAll('[role="tab"]').find((tab) => nameOfTab(tab) === title)),
+  openStep: (title) =>
+    click(`step ${title}`, () =>
+      findAll('ol button').find((step) => textOf(step).startsWith(title)),
+    ),
+  chooseOfKind: async (label, kind, option) => {
+    await chooseIn(`kind of ${label}`, () => getPicker(`${label}: type`, getScope()), kind);
+    await form.steps.choose(label, option);
+  },
+  chooseForm: (name) => chooseIn('form picker', () => getPicker('Formular', getScope()), name),
   createFor: async (label) => {
     await form.steps.openChoices(label);
-    await click('New', () => byName(findAll('[role="tabpanel"] button'), 'New'));
+    await click('New', findCreate);
   },
   press,
+  pressOn: makePressOn('main li'),
+  keys: pressKeys,
   answer: (button) =>
     click(`button ${button}`, () => byName(findAll('button', getDialog()), button)),
 };

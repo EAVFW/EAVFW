@@ -17,6 +17,7 @@ import { SWRConfig } from 'swr';
 
 import { ignoreHeldNavigation, onPageLoad } from './onPageLoad';
 import { ListPage, NewRecordPage, RecordPage } from './pages';
+import { onDrawAgain } from './waitForCommands';
 
 function Page() {
   const { asPath, query } = useRouter();
@@ -65,7 +66,11 @@ export function OldApp({ manifest }: { manifest: ManifestDefinition }) {
   useEffect(() => {
     const update = () => setRouter(readRouter());
     Router.events.on('routeChangeComplete', update);
-    return () => Router.events.off('routeChangeComplete', update);
+    const stop = onDrawAgain(update);
+    return () => {
+      Router.events.off('routeChangeComplete', update);
+      stop();
+    };
   }, []);
   useEffect(
     () =>

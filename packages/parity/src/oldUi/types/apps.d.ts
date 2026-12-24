@@ -74,4 +74,47 @@ export function ModelDrivenEntityViewer(props: {
 }): JSX.Element;
 
 export function RegisterFeature(name: string, feature: unknown): void;
-export function RegistereControl(name: string, control: ComponentType): void;
+
+interface RibbonButton {
+  key: string;
+  text?: string;
+  /** The text on a card. */
+  title?: string;
+  disabled?: boolean;
+  onClick?: () => void;
+}
+
+export function useRibbon(): {
+  registerButton: (button: RibbonButton, dependencies: unknown[]) => void;
+  events: { emit: (name: 'onSave') => void };
+};
+export function useSelectionContext(): {
+  selectionDetails: string;
+  selection: { getSelection: () => Array<{ id: string; name?: string }> };
+};
+export function useModelDrivenViewContext(): { mutate: () => void };
+export function useMessageContext(): {
+  addMessage: (key: string, draw: () => JSX.Element) => void;
+  removeMessage: (key: string) => void;
+};
+export function useFormChangeHandlerProvider(): { mutate: () => void };
+
+export function SimpleDialog(
+  props: Children & {
+    title: string;
+    hideDialog: boolean;
+    toggleHideDialog: () => void;
+    primaryButton: { children: string; onClick: () => void };
+  },
+): JSX.Element;
+
+export function RegistereRibbonButton(
+  name: string,
+  draw: (settings: { key: string }) => ReactNode,
+): void;
+export function RegisterWorkflowRibbonButton(
+  name: string,
+  settings: { workflow: string; title: string; text: string },
+): void;
+export function RegistereView(name: string, view: ComponentType<never>): void;
+export function RegistereControl(name: string, control: ComponentType<never>): void;

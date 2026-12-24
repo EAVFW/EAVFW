@@ -3,6 +3,7 @@
   "compilerOptions": {
     "paths": {
       "@eavfw/apps": ["./src/oldUi/types/apps.d.ts"],
+      "@eavfw/forms": ["./src/oldUi/types/forms.d.ts"],
       "@eavfw/next": ["./src/oldUi/types/next.d.ts"]
     }
   },

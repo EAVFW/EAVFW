@@ -16,6 +16,24 @@ export const DIFFERENCES = {
   errorsAtFields: 'Errors from the server are shown, at the field they are about.',
   savesOnlyChanges:
     'A save sends the changed values alone, so it does not undo what others changed meanwhile.',
+  commandsFollowRoles: 'A command with roles is hidden from those who do not have them.',
+  commandsNeedCode: 'A command that no code answers to is reported, not shown.',
+  listShownAnew: 'A command above a list can show the list anew.',
+  limitsAreChecked: 'A text longer than the manifest allows is pointed out before it is sent.',
+  oneOfSeveralIsShown: 'Of fields that exclude each other, only the one turned on last is on.',
+  schemaFieldHasLabel: 'A field with a schema of its own has its label like the others.',
+  everyKindOfField: 'A field of any type that can be written has a control.',
+  plainControlInstead: 'A field whose control is not known gets the usual one for its type.',
+  formPicker: 'The form picker shows the chosen form.',
+  createCanBeOff: 'A lookup can say that nothing is created from it.',
+  columnsInSections: 'A section can have columns of its own, with fields in them.',
+  checkedBeforeSave: 'The checks of the app are made before a save, and stop it.',
+  choiceNamesOnCards: 'A card shows the name of a choice, as a list does.',
+  onlyValuesAreSent: 'New records in a list are sent with their values alone.',
+  cardIsOneRecord: 'A command on a card is for the record of that card alone.',
+  wizardFields: 'The fields of an entity can be filled in on a step of a wizard.',
+  failedStepCanBeTriedAgain:
+    'A step of a wizard whose workflow failed says why, and can be sent again.',
   deleteAsksFirst: 'Delete cannot be undone, so the new UI asks before it sends anything.',
 } as const;
 

@@ -1,8 +1,10 @@
 import { MemoryServer } from '@eavfw/showcase/app';
 
 import type { AppSetup } from './Ui';
+import { WorkflowServer } from './workflows';
 
-const API = '/api/entities/';
+const API = '/api/';
+const ENTITIES = `${API}entities/`;
 const UNCHANGED = ['GET', undefined];
 
 export interface SentRequest {
@@ -14,6 +16,7 @@ export interface SentRequest {
 /** The in-memory server, with a list of what was asked of it. */
 export class RecordingServer {
   private readonly server: MemoryServer;
+  private readonly workflows: WorkflowServer;
   private readonly createdIds: string[] = [];
   /** Whether the last save sent values along that were on the server already. */
   sentUnchanged = false;
@@ -23,6 +26,7 @@ export class RecordingServer {
 
   constructor(private readonly setup: AppSetup) {
     this.server = new MemoryServer(setup.manifest, setup.tables);
+    this.workflows = new WorkflowServer(setup.workflows, setup.tables);
   }
 
   get isBusy(): boolean {
@@ -32,14 +36,23 @@ export class RecordingServer {
   readonly fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = new URL(String(input), window.location.origin);
     if (url.pathname.endsWith('/.auth/me')) return this.describeUser();
+    const address = url.pathname
+      .slice(API.length)
+      .replace(/^entities\//, '')
+      .replace('/records', '')
+      .replace(/\/$/, '');
+    if (this.workflows.isEndless(url.pathname, init)) {
+      await this.note('POST', url.pathname, address, init?.body);
+      return new Promise(() => undefined);
+    }
     this.pending += 1;
     try {
-      const address = url.pathname.slice(API.length).replace('/records', '').replace(/\/$/, '');
       if (UNCHANGED.includes(init?.method)) this.reads.push(url);
       else await this.note(init?.method ?? '', url.pathname, address, init?.body);
-      const response = await this.server.fetch(input, init);
+      const response = await this.answer(url, init);
       if (init?.method === 'POST' && response.ok) {
-        this.createdIds.push((await response.clone().json()).id);
+        const { id } = await response.clone().json();
+        if (id) this.createdIds.push(id);
       }
       return response;
     } finally {
@@ -64,7 +77,7 @@ export class RecordingServer {
   /** Filter, order and page of the last rows read from a table. */
   getLastRead(collection: string): string {
     const isRows = ({ pathname, searchParams }: URL) =>
-      pathname === `${API}${collection}` && searchParams.get('$top') !== '0';
+      pathname === `${ENTITIES}${collection}` && searchParams.get('$top') !== '0';
     const query = this.reads.filter(isRows).pop()?.searchParams;
     return ['$filter', '$orderby', '$top', '$skip']
       .filter((name) => query?.get(name))
@@ -79,6 +92,13 @@ export class RecordingServer {
       (known, id, index) => known.replaceAll(id, `created${index + 1}`),
       text,
     );
+  }
+
+  /** What the app asks for on its own, outside the tables, is always well received. */
+  private answer(url: URL, init?: RequestInit): Promise<Response> {
+    if (url.pathname.includes('/workflows/')) return this.workflows.answer(url.pathname, init);
+    if (url.pathname.startsWith(ENTITIES)) return this.server.fetch(url, init);
+    return Promise.resolve(new Response('{}'));
   }
 
   /** Of a changed record, only what differs from the one on the server. */

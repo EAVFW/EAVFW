@@ -1,4 +1,4 @@
-import { findAll, isOff, nameOf, textOf } from '../harness/dom';
+import { byName, findAll, isOff, nameOf, readFocused, textOf } from '../harness/dom';
 import { toField } from '../harness/fields';
 import type { Field } from '../harness/fields';
 import type { Screen } from '../harness/Ui';
@@ -18,12 +18,13 @@ export const getScope = (): ParentNode => getDialog() ?? document.querySelector(
 
 const CONTROLS = 'input, textarea, [role="combobox"], [role="spinbutton"], [role="switch"]';
 
-/** The label is the first thing in a field, except beside a checkbox. */
+/** The label is the first thing in a field, except beside a checkbox. Without one, its key. */
 export const getFieldsIn = (scope: ParentNode): Field[] =>
   findAll('.fui-Field:not(:has(.fui-Field))', scope).flatMap((field) => {
     const control = field.querySelector<HTMLElement>(CONTROLS);
     const label = field.querySelector('label') ?? field.firstElementChild;
-    return control && label ? [toField(label, control)] : [];
+    const name = textOf(label) || control?.getAttribute('name')?.split('_').pop();
+    return control && name ? [toField(name, control)] : [];
   });
 
 const itemsIn = (bars: ParentNode[]) => bars.flatMap((bar) => findAll('[role="menuitem"]', bar));
@@ -46,6 +47,9 @@ const readCells = (row: HTMLElement): string =>
 
 const mark = (name: string, isCurrent: boolean): string => (isCurrent ? `> ${name}` : name);
 
+const readTab = (tab: HTMLElement): string =>
+  isOff(tab) ? `${textOf(tab)} (off)` : mark(textOf(tab), tab.ariaSelected === 'true');
+
 export const getViewPicker = () => findAll(`${PAGE} [aria-label="Views"]`)[0];
 
 /** After a new record is saved, the parts of the path are in the query too. */
@@ -64,6 +68,8 @@ function readPlace(): string {
   return kind === 'views' ? `${entity}?view=${key}` : `${entity}${query}`;
 }
 
+export const findCreate = () => byName(findAll('[role="listbox"] button'), 'New');
+
 export const read = {
   place: readPlace,
   navigation: () =>
@@ -78,10 +84,11 @@ export const read = {
   columns: () => findAll('.ms-DetailsHeader [role="columnheader"]').map(textOf).filter(Boolean),
   rows: () => findAll('.ms-DetailsRow').map(readCells),
   pager: () => textOf(findAll('.Footer .ms-StackItem')[0]),
-  tabs: () =>
-    findAll('[role="tab"]').map((tab) =>
-      isOff(tab) ? `${textOf(tab)} (off)` : mark(textOf(tab), tab.ariaSelected === 'true'),
-    ),
+  steps: () => findAll('[role="dialog"] [aria-orientation="vertical"] [role="tab"]').map(readTab),
+  tabs: () => findAll(':not([aria-orientation="vertical"]) > [role="tab"]').map(readTab),
+  canCreate: () => findCreate() !== undefined,
+  focused: readFocused,
+  cards: () => findAll('.fui-Card').map(textOf),
   messages: () => findAll('.ms-MessageBar').map(textOf),
   dialog: (): Screen['dialog'] => {
     const dialog = getDialog();

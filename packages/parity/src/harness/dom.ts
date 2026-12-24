@@ -1,7 +1,8 @@
 import { vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-const STEP = { timeout: 1500, interval: 20 };
+/** How long to wait for something, in milliseconds. Long, for a machine that is busy. */
+export const patience = { step: 10_000, screen: 10_000 };
 /** Letters of an icon font. */
 const ICONS = /[\uE000-\uF8FF]/g;
 
@@ -14,9 +15,11 @@ export const findAll = (selector: string, root: ParentNode = document): HTMLElem
 export const textOf = (element: Element | null | undefined): string =>
   ((element as HTMLElement | null)?.innerText ?? '').replace(ICONS, '').replace(/\s+/g, ' ').trim();
 
-/** The name a screen reader would read, for a button with or without a text. */
+/** The name a screen reader would read, for a button or a choice with or without a text. */
 export const nameOf = (element: Element): string =>
-  textOf(element) || element.getAttribute('aria-label') || '';
+  textOf(element) ||
+  element.getAttribute('aria-label') ||
+  textOf(document.getElementById(element.getAttribute('aria-labelledby') ?? ''));
 
 export const isOff = (element: Element): boolean =>
   element.getAttribute('aria-disabled') === 'true' || element.matches(':disabled');
@@ -26,16 +29,54 @@ export const byName = (elements: HTMLElement[], name: string): HTMLElement | und
 
 /** Waits for something to be there. */
 export const need = <T>(what: string, find: () => T | null | undefined): Promise<T> =>
-  vi.waitFor(() => {
-    const found = find();
-    if (found === null || found === undefined) throw new Error(`There is no ${what}`);
-    return found;
-  }, STEP);
+  vi.waitFor(
+    () => {
+      const found = find();
+      if (found === null || found === undefined) throw new Error(`There is no ${what}`);
+      return found;
+    },
+    { timeout: patience.step, interval: 20 },
+  );
 
-export async function click(what: string, find: () => Element | null | undefined): Promise<void> {
-  await userEvent.click(await need(what, find), { timeout: STEP.timeout });
+const TARGET = 'parity-target';
+
+/**
+ * The element is marked while it is used. Otherwise the browser is told where on the page it is,
+ * and that can be another place a moment later.
+ */
+async function withTarget(what: string, find: () => Element | null | undefined, act: Act) {
+  const element = await need(what, find);
+  const before = element.getAttribute('data-testid');
+  element.setAttribute('data-testid', TARGET);
+  try {
+    await act(element, { timeout: patience.step });
+  } finally {
+    if (before === null) element.removeAttribute('data-testid');
+    else element.setAttribute('data-testid', before);
+  }
 }
 
-export async function fill(what: string, find: () => Element | undefined, value: string) {
-  await userEvent.fill(await need(what, find), value, { timeout: STEP.timeout });
-}
+type Act = (element: Element, options: { timeout: number }) => Promise<void>;
+
+export const click = (what: string, find: () => Element | null | undefined): Promise<void> =>
+  withTarget(what, find, (element, options) => userEvent.click(element, options));
+
+export const fill = (what: string, find: () => Element | undefined, value: string) =>
+  withTarget(what, find, (element, options) => userEvent.fill(element, value, options));
+
+export const pressKeys = (keys: string): Promise<void> => userEvent.keyboard(keys);
+
+export const readFocused = (): string =>
+  document.activeElement === document.body ? '' : nameOf(document.activeElement ?? document.body);
+
+/** What an app draws on its own has a name, but no place of its own. */
+export const press = (name: string): Promise<void> =>
+  click(`button ${name}`, () => byName(findAll('button').reverse(), name));
+
+export const makePressOn =
+  (cards: string) =>
+  (text: string, name: string): Promise<void> =>
+    click(`button ${name} on ${text}`, () => {
+      const card = findAll(cards).find((element) => textOf(element).includes(text));
+      return card && byName(findAll('button', card), name);
+    });

@@ -1,6 +1,6 @@
 import { userEvent } from 'vitest/browser';
 
-import { byName, click, fill, findAll, isOff, need, textOf } from './dom';
+import { byName, click, fill, findAll, isOff, nameOf, need, textOf } from './dom';
 import type { Screen } from './Ui';
 
 const OPEN_LISTS = '[role="listbox"]';
@@ -14,8 +14,7 @@ export interface Field {
 }
 
 /** A label with a star at the end is that of a field which must have a value. */
-export function toField(label: Element, control: HTMLElement): Field {
-  const text = textOf(label);
+export function toField(text: string, control: HTMLElement): Field {
   return { label: text.replace(/\s*\*$/, ''), isRequired: text.endsWith('*'), control };
 }
 
@@ -32,6 +31,10 @@ const isLocked = (control: HTMLElement): boolean =>
 
 const getOptions = () => findAll(OPEN_LISTS).flatMap((list) => findAll('[role="option"]', list));
 
+/** The label of a checkbox covers it. */
+const getTarget = (option: HTMLElement | undefined) =>
+  option instanceof HTMLInputElement ? option.labels?.[0] : option;
+
 /** Chooses in a list, whether the browser draws it or the page. */
 export async function chooseIn(
   what: string,
@@ -42,16 +45,19 @@ export async function chooseIn(
   if (control instanceof HTMLSelectElement) await userEvent.selectOptions(control, option);
   else {
     if (getOptions().length === 0) await click(what, () => control);
-    await click(`choice ${option}`, () => byName(getOptions(), option));
+    await click(`choice ${option}`, () => getTarget(byName(getOptions(), option)));
   }
 }
+
+const isSame = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** Reads and fills in the fields of a form through their labels. */
 export function makeFields(
   getFields: () => Field[],
   getErrorText: (control: HTMLElement) => string,
 ) {
-  const find = (label: string) => () => getFields().find((field) => field.label === label)?.control;
+  const find = (label: string) => () =>
+    getFields().find((field) => isSame(field.label, label))?.control;
 
   const readFields = (): Screen['fields'] =>
     Object.fromEntries(
@@ -73,6 +79,24 @@ export function makeFields(
         .filter(([, error]) => error),
     );
 
+  /** Fields are on a line when their middles are at the same height, give or take a little. */
+  const readLines = (): string[] => {
+    const lines = new Map<number, string[]>();
+    for (const { label, control } of getFields()) {
+      const { top, height } = control.getBoundingClientRect();
+      const middle = top + height / 2;
+      const line = [...lines.keys()].find((other) => Math.abs(other - middle) < 10) ?? middle;
+      lines.set(line, [...(lines.get(line) ?? []), label]);
+    }
+    return [...lines.values()].map((labels) => labels.join(' '));
+  };
+
+  const readNarrow = (): string[] => {
+    const widths = getFields().map(({ label, control }) => ({ label, width: control.offsetWidth }));
+    const widest = Math.max(...widths.map(({ width }) => width));
+    return widths.filter(({ width }) => width < widest * 0.8).map(({ label }) => label);
+  };
+
   const openChoices = async (label: string) => {
     const control = await need(`field ${label}`, find(label));
     if (!(control instanceof HTMLSelectElement)) await click(label, () => control);
@@ -81,8 +105,10 @@ export function makeFields(
   return {
     read: {
       fields: readFields,
+      fieldLines: readLines,
+      narrowFields: readNarrow,
       errors: readErrors,
-      options: () => getOptions().map(textOf),
+      options: () => getOptions().map(nameOf),
     },
     steps: {
       openChoices,

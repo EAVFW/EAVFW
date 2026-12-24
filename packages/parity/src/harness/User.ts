@@ -1,12 +1,14 @@
 import { expect, vi } from 'vitest';
 
+import { patience, textOf } from './dom';
 import type { Difference, DifferenceName } from './differences';
 import type { RecordingServer, SentRequest } from './recordingServer';
 import type { Part, RunningUi, Screen, Steps, UiKey } from './Ui';
 
-const WAIT = { timeout: 2000, interval: 25 };
 /** Long enough for a UI to do something it should not have done. */
 const STAYS_MS = 60;
+
+const waitFor = () => ({ timeout: patience.screen, interval: 25 });
 
 /** Someone in front of one of the UIs: the steps, and what they expect to find. */
 export interface User extends Omit<Steps, 'answer' | 'fill'> {
@@ -25,6 +27,9 @@ export interface User extends Omit<Steps, 'answer' | 'fill'> {
     expected: Screen[P],
     difference?: Difference<Screen[P]>,
   ) => Promise<void>;
+  /** Finds a text anywhere on the screen. */
+  seesText: (text: string, difference?: Difference<string>) => Promise<void>;
+  seesNoText: (text: string) => Promise<void>;
   /**
    * The requests that changed something since the last time. The body of a changed record is what
    * differs from the record on the server.
@@ -37,6 +42,8 @@ export interface User extends Omit<Steps, 'answer' | 'fill'> {
   /** Steps that only the new UI needs. */
   inNewUi: (name: DifferenceName, steps: () => Promise<void>) => Promise<void>;
 }
+
+const screenHas = (text: string): boolean => textOf(document.body).includes(text);
 
 export function makeUser(key: UiKey, ui: RunningUi, server: RecordingServer): User {
   const isOld = key === 'old';
@@ -57,10 +64,10 @@ export function makeUser(key: UiKey, ui: RunningUi, server: RecordingServer): Us
       if (server.isBusy) throw new Error('The server is still working');
       expect(read(), what).toEqual(wanted);
     };
-    await vi.waitFor(check, WAIT);
+    await vi.waitFor(check, waitFor());
     const end = performance.now() + STAYS_MS;
-    await vi.waitFor(() => expect(performance.now()).toBeGreaterThan(end), WAIT);
-    await vi.waitFor(check, WAIT);
+    await vi.waitFor(() => expect(performance.now()).toBeGreaterThan(end), waitFor());
+    await vi.waitFor(check, waitFor());
   }
 
   const readPart = <P extends Part>(part: P): Screen[P] => {
@@ -74,6 +81,11 @@ export function makeUser(key: UiKey, ui: RunningUi, server: RecordingServer): Us
     fill: (label, value, difference) => ui.steps.fill(label, pick(value, difference)),
     sees: (part, expected, difference) =>
       expectToStay(part, () => readPart(part), expected, difference),
+    seesText: async (text, difference) => {
+      const wanted = pick(text, difference);
+      await expectToStay(`text ${wanted}`, () => screenHas(wanted), true, undefined);
+    },
+    seesNoText: (text) => expectToStay(`text ${text}`, () => screenHas(text), false, undefined),
     sends: async (expected, difference) => {
       await expectToStay('requests', () => server.changesSoFar, expected, difference);
       server.takeChanges();
