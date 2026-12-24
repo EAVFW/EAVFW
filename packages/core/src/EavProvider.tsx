@@ -38,7 +38,8 @@ export interface EavProviderProps {
   area?: string;
   /** Null when nobody is signed in. */
   user: EavUser | null;
-  logo: { src: string; alt: string } | null;
+  /** Leave out for `/logo.png`. Null for none. */
+  logo?: { src: string; alt: string } | null;
   /** Windows LCID as used in the manifest, e.g. `1030`. */
   locale?: string;
   controls?: ControlRegistry;
@@ -56,10 +57,12 @@ const EavContext = createContext<EavContextValue | null>(null);
 
 const NO_CONTROLS: ControlRegistry = {};
 
+const DEFAULT_LOGO = { src: '/logo.png', alt: 'Logo' };
+
 /** Mount once, above the frame and the pages, so the session survives navigation. */
 export function EavProvider(props: PropsWithChildren<EavProviderProps>) {
-  const { manifest, kit, preset, navigation, appName, user, logo, children } = props;
-  const { area = null, locale = '1033', controls = NO_CONTROLS } = props;
+  const { manifest, kit, preset, navigation, appName, user, children } = props;
+  const { area = null, locale = '1033', controls = NO_CONTROLS, logo = DEFAULT_LOGO } = props;
   const [session] = useState(createSession);
   const model = useMemo(() => new EntityModel(manifest, locale), [manifest, locale]);
   const texts = useMemo(

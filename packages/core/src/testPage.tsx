@@ -28,6 +28,7 @@ export const open = (start: string, props: Partial<TestAppProps> = {}) =>
         kit={htmlKit}
         preset={classicPreset}
         manifest={testAppManifest}
+        logo={null}
         renderAddress={(address) => <output data-testid="address">{address}</output>}
         {...props}
       />

@@ -142,6 +142,7 @@ export interface TestAppProps {
   user?: EavUser | null;
   locale?: string;
   controls?: ControlRegistry;
+  logo?: { src: string; alt: string } | null;
   /** Draws the address, so a test can see where it is. */
   renderAddress: (address: string) => ReactNode;
 }
@@ -164,7 +165,6 @@ export function TestApp({ start, renderAddress, user = TEST_USER, ...props }: Te
           appName="DefaultApp"
           area={url.searchParams.get('area') ?? undefined}
           user={user}
-          logo={null}
         >
           {renderAddress(address)}
           <AppFrame>

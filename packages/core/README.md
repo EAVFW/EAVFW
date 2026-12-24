@@ -14,7 +14,6 @@ import { KitRoot, shadcnKit } from '@eavfw/ui-shadcn';
     navigation={navigation}
     appName="DefaultApp"
     user={user}
-    logo={null}
     locale="1030"
   >
     <AppFrame>
@@ -25,6 +24,8 @@ import { KitRoot, shadcnKit } from '@eavfw/ui-shadcn';
 ```
 
 Swap in `fluentKit` from `@eavfw/ui-fluent` (inside a `FluentProvider`) and nothing else changes.
+The logo is `/logo.png` unless `logo` names another; `null` is for none.
+
 Mount the provider and the frame once, above the pages; a page hands its commands and header to the
 frame with `usePageContent`.
 
