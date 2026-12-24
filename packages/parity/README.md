@@ -79,6 +79,24 @@ Write the scenario, see it pass in `@eavfw/apps`, and add `waiting: BOTH_KITS`. 
 
 It can fail for another reason than the one you mean. Read the reason once, before you build: take `waiting` off and run it with `-t fluent`.
 
+On a busy machine such a scenario can fail because it waits only briefly. The test is then green although the feature is there, so take the kit off yourself when you have built it.
+
+This is how `src/newUi` finds what a kit has not drawn before. Draw it so, or change the driver along with the kit:
+
+| Part or step                  | Found by                                                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `steps`, `openStep`           | a `button` in an `ol`. The current one has `aria-current="step"`, one that cannot be opened is disabled      |
+| `answer('Next')` in a wizard  | a button in the open dialog, with the words of `wizardWords.ts`. The server still gets `Next` as the trigger |
+| `cards`                       | each `li` in `main`, with all its text. A list with cards has no `tbody`                                     |
+| `pressOn(card, name)`         | a button with that name inside the `li`                                                                      |
+| `chooseForm`                  | a list of choices labelled `Formular`                                                                        |
+| `chooseOfKind('About', kind)` | a list of choices labelled `About: type`, beside the one labelled `About`                                    |
+| `press('Info')`               | a button named `Info` at the field                                                                           |
+| `canCreate`                   | a button named `New` below the choices of a lookup                                                           |
+| `fieldLines`                  | controls whose middles are at the same height, give or take 10 pixels                                        |
+| `narrowFields`                | controls less than 80 % as wide as the widest                                                                |
+| `focused`                     | the name of `document.activeElement`                                                                         |
+
 ## A new step or part
 
 Add it to `src/harness/Ui.ts` and to both drivers, `src/oldUi` and `src/newUi`. Only the drivers know the HTML.

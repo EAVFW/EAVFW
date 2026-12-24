@@ -7,8 +7,8 @@ const DRAW_AGAIN = 'parity:draw-again';
 const DRAW_AGAIN_MS = 1500;
 
 /**
- * On a busy machine the command bar can be done measuring its first, empty set of commands after
- * it was given the real ones. It then stays empty until the app is drawn again.
+ * A scenario begins when the commands are there. The app is drawn again while they are not, as it
+ * is by most of what a user does.
  */
 export async function waitForCommands(): Promise<void> {
   let next = performance.now() + DRAW_AGAIN_MS;
