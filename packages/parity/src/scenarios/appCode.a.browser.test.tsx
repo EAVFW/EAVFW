@@ -19,7 +19,9 @@ describeParity([
     run: async (user) => {
       await user.open('order/o1');
       await user.command('Add note');
-      await user.seesText('Add a note');
+      const title = 'Add a note';
+      const actionFirst = differs('actionFirst', { title, buttons: ['Send', 'Cancel'] });
+      await user.sees('dialog', { title, buttons: ['Cancel', 'Send'] }, actionFirst);
       await user.press('Use the usual note');
       await user.answer('Send');
       await user.sends([{ to: 'POST notes', body: { order: 'o1', text: 'Call first' } }]);

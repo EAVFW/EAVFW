@@ -28,8 +28,9 @@ const makeOldControl = (apps: OldApps) =>
 function Attach() {
   const record = useCurrentRecord();
   const attach = async () => {
-    const saved = record?.isDirty ? await record.save() : null;
-    if (saved?.ok !== false) await attachTo(record?.recordId);
+    if (!record) return;
+    const saved = record.isDirty ? await record.save() : { ok: true, id: record.recordId };
+    if (saved.ok) await attachTo(saved.id);
   };
   return <button onClick={() => void attach()}>Attach a file</button>;
 }

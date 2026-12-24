@@ -11,8 +11,8 @@ interface NoteProps {
 }
 
 const Note = ({ text, onChange }: NoteProps) => (
-  <button type="button" onClick={() => onChange('Call first')}>
-    {text || 'Use the usual note'}
+  <button role="switch" aria-checked={!!text} onClick={() => onChange('Call first')}>
+    Use the usual note
   </button>
 );
 
