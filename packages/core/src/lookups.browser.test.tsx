@@ -72,9 +72,11 @@ it('keeps a new record that is not saved yet when Escape follows the erasing', a
   await userEvent.keyboard('{Escape}');
   await expect.element(lookup).toHaveValue('Shed');
   await button('Save').click();
-  await expect.poll(() => server.sent('PATCH')[0]?.body).toMatchObject({
-    project: { name: 'Shed' },
-  });
+  await expect
+    .poll(() => server.sent('PATCH')[0]?.body)
+    .toMatchObject({
+      project: { name: 'Shed' },
+    });
 });
 
 describe.each(PRESETS)('searching in a lookup with the %s preset', (_, preset) => {
