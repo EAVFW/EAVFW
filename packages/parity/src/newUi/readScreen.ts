@@ -120,6 +120,7 @@ export const read = {
       return isOff(step) ? `${name} (off)` : mark(name, step.ariaCurrent === 'step');
     }),
   tabs: () => findAll('[role="tab"]').map(readTab),
+  fieldLinks: () => findAll('[role="tabpanel"] a').map(nameOf),
   canCreate: () => findCreate() !== undefined,
   focused: readFocused,
   cards: () => findAll('main li').map(textOf),

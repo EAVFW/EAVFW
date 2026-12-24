@@ -1,6 +1,22 @@
+import { changeEntity, withView } from '../app/changeEntity';
+import { place, tab } from '../app/defineEntity';
+import type { EntityEntry } from '../app/defineEntity';
 import { CHAIN, PADS } from '../app/shownRows';
 import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
+
+const quickForm = {
+  type: 'QuickCreate',
+  name: 'Quick',
+  layout: { tabs: { GENERAL: tab('General', 'LEFT') } },
+  columns: { Name: place('GENERAL') },
+};
+
+/** The New above the orders of a customer opens a dialog, and the orders are saved with it. */
+const withQuickOrders = changeEntity('Order', (order: EntityEntry) => ({
+  ...withView({ ribbon: { new: { supportQuickCreate: true } } })(order),
+  forms: { ...order.forms, Quick: quickForm },
+}));
 
 describeParity([
   {
@@ -58,6 +74,22 @@ describeParity([
       await user.inNewUi('deleteAsksFirst', () => user.answer('Slet'));
       await user.sees('rows', [CHAIN]);
       await user.sends([{ to: 'DELETE Orders/o2' }]);
+    },
+  },
+  {
+    name: 'two are created in a dialog, and saved with the record',
+    setup: { manifest: withQuickOrders },
+    run: async (user) => {
+      await user.open('customer/c1?tabName=ORDERS');
+      for (const name of ['Pump', 'Valve']) {
+        await user.listCommand('New Order');
+        await user.fill('Name', name);
+        await user.answer('Save', differs('appLanguage', 'Gem'));
+        await user.sees('dialog', null);
+      }
+      await user.command('Save');
+      const orders = [{ name: 'Pump' }, { name: 'Valve' }];
+      await user.sends([{ to: 'PATCH Customers/c1', body: { orders } }]);
     },
   },
   {

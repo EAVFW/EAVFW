@@ -86,6 +86,7 @@ export const read = {
   pager: () => textOf(findAll('.Footer .ms-StackItem')[0]),
   steps: () => findAll('[role="dialog"] [aria-orientation="vertical"] [role="tab"]').map(readTab),
   tabs: () => findAll(':not([aria-orientation="vertical"]) > [role="tab"]').map(readTab),
+  fieldLinks: () => findAll(`${PAGE} .fui-Field a`).map(nameOf),
   canCreate: () => findCreate() !== undefined,
   focused: readFocused,
   cards: () => findAll('.fui-Card').map(textOf),

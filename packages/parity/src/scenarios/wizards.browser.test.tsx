@@ -12,6 +12,14 @@ const inOneSection = (settings: Settings): Settings => ({
 const ask = (name: string, type: string, title: string): Settings =>
   inOneSection({ schema: { type: 'object', properties: { [name]: { type, title } } } });
 
+const askForName = inOneSection({
+  schema: {
+    type: 'object',
+    required: ['name'],
+    properties: { name: { type: 'string', title: 'Name' } },
+  },
+});
+
 const steps = {
   WHO: { title: 'Who', ...ask('name', 'string', 'Name') },
   WHAT: { title: 'What', ...ask('parts', 'integer', 'Parts') },
@@ -82,6 +90,19 @@ describeParity([
       await user.answer('Next', differs('appLanguage', 'Afslut'));
       await user.sees('steps', []);
       await user.sees('place', 'order');
+    },
+  },
+  {
+    name: 'a step that asks for a name is left without one',
+    setup: takeIn({ ...steps, WHO: { title: 'Who', ...askForName } }),
+    run: async (user) => {
+      await user.open('order');
+      await user.command('New');
+      await user.sees('steps', ['> Who', 'What (off)']);
+      await user.answer('Next', differs('appLanguage', 'Næste'));
+      const stays = differs('requiredFirst', ['> Who', 'What (off)']);
+      await user.sees('steps', ['Who', '> What'], stays);
+      await user.sees('errors', {}, differs('requiredFirst', { Name: 'Udfyld feltet' }));
     },
   },
   {

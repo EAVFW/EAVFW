@@ -67,7 +67,7 @@ describeParity([
         { to: 'POST workflows/Receive/runs', body: { trigger: 'Create', values } },
       ]);
       await user.sees('steps', []);
-      await user.inNewUi('lastWordsAreShown', () => user.seesText('Thanks for the order'));
+      await user.shows('Thanks for the order', false, differs('lastWordsAreShown', true));
     },
   },
   {

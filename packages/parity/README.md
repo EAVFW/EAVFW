@@ -33,6 +33,7 @@ A scenario says what a user does and finds, and nothing about buttons in the pag
 | `openStep('Who')`                                                      | a step of the open wizard                                                                      |
 | `sees(part, expected)`                                                 | waits until a part of the screen is so, and checks that it stays so. The parts are in `Screen` |
 | `seesText(text)`, `seesNoText(text)`                                   | anywhere on the screen                                                                         |
+| `shows(text, expected, difference)`                                    | whether a text is there, when that is where the two differ                                     |
 | `sends(requests)`                                                      | the changes the server got since last time, with address and body                              |
 | `reads(collection, query)`                                             | filter, order and page of the rows last asked for                                              |
 

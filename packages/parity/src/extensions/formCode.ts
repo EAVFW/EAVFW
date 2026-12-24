@@ -37,3 +37,29 @@ export const refinedForm: Pick<AppSetup, 'inOldUi' | 'extensions'> = {
     })),
   extensions: { refineForm: (form, { values }) => withoutMoney(form, values) },
 };
+
+const isHidden = ({ visible }: { visible?: unknown }, paid: unknown) =>
+  typeof visible === 'string' && paid !== true;
+
+/** What an expression engine makes of a form whose only expression asks whether it is paid. */
+const evaluate = (form: FormDefinition, paid: unknown): FormDefinition => ({
+  ...form,
+  columns: Object.fromEntries(
+    Object.entries(form.columns).map(([key, column]) => [
+      key,
+      { ...column, visible: !isHidden(column, paid) },
+    ]),
+  ),
+});
+
+/** An app gives the old UI an expression engine. The new UI has one. */
+export const visibleByPaid: Pick<AppSetup, 'inOldUi'> = {
+  inOldUi: ({ RegisterFeature }) =>
+    RegisterFeature(
+      'useEvaluateFormDefinition',
+      (form: FormDefinition, { paid }: Record<string, unknown>) => ({
+        evaluatedForm: evaluate(form, paid),
+        isLoadingForm: false,
+      }),
+    ),
+};

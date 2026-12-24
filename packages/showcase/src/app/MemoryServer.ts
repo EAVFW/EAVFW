@@ -2,7 +2,7 @@ import { EntityModel, getNavigationName, getPolyStorage, getTypeInfo } from '@ea
 import type { FieldModel, PolyStorage } from '@eavfw/core';
 import type { IRecord, ManifestDefinition } from '@eavfw/manifest';
 
-import { compareValues, readValue, toPredicate } from './odataFilter';
+import { compareValues, readExpandedNames, readValue, toPredicate } from './odataFilter';
 import type { Row } from './odataFilter';
 
 type Tables = Record<string, IRecord[]>;
@@ -53,19 +53,30 @@ export class MemoryServer {
   };
 
   private list(collection: string, query: URLSearchParams) {
-    const rows = this.tables[collection]
-      .map((row) => this.expand(collection, row))
-      .filter(toPredicate(query.get('$filter') ?? ''));
+    const isWanted = toPredicate(query.get('$filter') ?? '');
+    const rows = this.tables[collection].filter((row) => isWanted(this.expand(collection, row)));
     const [name, direction] = (query.get('$orderby') ?? '').split(' ');
     if (name) {
       rows.sort((a, b) =>
-        compareValues(readValue(a, name) ?? '', String(readValue(b, name) ?? '')),
+        compareValues(
+          readValue(this.expand(collection, a), name) ?? '',
+          String(readValue(this.expand(collection, b), name) ?? ''),
+        ),
       );
       if (direction === 'desc') rows.reverse();
     }
     const skip = Number(query.get('$skip') ?? 0);
     const top = Number(query.get('$top') ?? rows.length);
-    return { items: rows.slice(skip, skip + top), count: rows.length };
+    const items = rows.slice(skip, skip + top).map((row) => this.pickAsked(collection, row, query));
+    return { items, count: rows.length };
+  }
+
+  /** The row with the records beside it that `$expand` names, and no others. */
+  private pickAsked(collection: string, row: IRecord, query: URLSearchParams): Row {
+    const own = this.withKind(collection, row);
+    const asked = readExpandedNames(query.get('$expand') ?? '');
+    const isAsked = ([name]: [string, unknown]) => name in own || asked.includes(name);
+    return Object.fromEntries(Object.entries(this.expand(collection, row)).filter(isAsked)) as Row;
   }
 
   private create(collection: string, values: object): string {

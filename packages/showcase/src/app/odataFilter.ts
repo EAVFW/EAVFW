@@ -81,3 +81,13 @@ export function toPredicate(filter: string): Predicate {
   };
   return readOr();
 }
+
+/** What `$expand` names, without what is wanted inside each: `customer($select=name),owner`. */
+export function readExpandedNames(expand: string): string[] {
+  const outermost = expand.toLowerCase().replace(/\s/g, '');
+  const withoutInner = (text: string): string => {
+    const shorter = text.replace(/\([^()]*\)/g, '');
+    return shorter === text ? text : withoutInner(shorter);
+  };
+  return withoutInner(outermost).split(',');
+}

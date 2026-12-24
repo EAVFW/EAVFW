@@ -59,6 +59,13 @@ export const DIFFERENCES = {
   buttonsRunTheirWorkflow:
     'A button of a wizard that names a workflow runs that one in place of the one of its step.',
   lastWordsAreShown: 'What the last workflow of a wizard says is shown when the wizard has closed.',
+  saveCanBeHidden: 'The manifest can take Save off a form, as it can New and Delete.',
+  failureIsTold: 'A command whose workflow failed says why, and can be run again.',
+  undoneIsUnchanged: 'A change that is undone leaves nothing to save.',
+  closingAsksFirst: 'Escape asks before it closes a dialog or a wizard with something filled in.',
+  typedNameChangesNothing: 'A name typed in a lookup and not chosen leaves it as it was.',
+  anythingCanBeSearched: 'Rows can be found by a text with quotes, `&`, `%` and `#` in it.',
+  filesAreNotListed: 'A list leaves out a column of files, and says so.',
   deleteAsksFirst: 'Delete cannot be undone, so the new UI asks before it sends anything.',
 } as const;
 

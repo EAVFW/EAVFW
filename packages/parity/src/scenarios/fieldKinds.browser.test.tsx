@@ -90,6 +90,8 @@ describeParity([
     setup: withOrder([[attribute('Drawing', 'binary')]]),
     run: async (user) => {
       await user.open('order/o1');
+      await user.seesText('Drawing');
+      await user.shows('Vælg fil', false, differs('everyKindOfField', true));
       await user.inNewUi('everyKindOfField', async () => {
         const input = page.getByLabelText('Drawing');
         await userEvent.upload(input, new File(['a bell'], 'bell.txt'));
@@ -118,10 +120,8 @@ describeParity([
     }),
     run: async (user) => {
       await user.open('order/o1');
-      await user.inNewUi('plainControlInstead', async () => {
-        await user.seesText('Two new wheels');
-        await user.seesNoText('Ran');
-      });
+      await user.shows('Two new wheels', false, differs('plainControlInstead', true));
+      await user.seesNoText('Ran');
     },
   },
   {
@@ -171,6 +171,7 @@ describeParity([
     name: 'the record a lookup points at',
     run: async (user) => {
       await user.open('order/o1');
+      await user.sees('fieldLinks', [], differs('chosenRecordOpens', ['Åbn Birch Bikes']));
       await user.inNewUi('chosenRecordOpens', async () => {
         await user.follow('Åbn Birch Bikes');
         await user.sees('place', 'customer/c1');

@@ -44,6 +44,8 @@ export interface Screen {
   steps: string[];
   /** The open one is marked: `> General`. One that cannot be opened: `Orders (off)`. */
   tabs: string[];
+  /** The links among the fields of a form. */
+  fieldLinks: string[];
   /** Label and value. A required field: `Name *`. One that cannot be changed: `text (locked)`. */
   fields: Record<string, string | boolean>;
   /** Labels of the fields, those beside each other together: `Name City`. */

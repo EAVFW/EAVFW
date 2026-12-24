@@ -32,6 +32,8 @@ export interface User extends Omit<Steps, 'answer' | 'fill' | 'press'> {
   /** Finds a text anywhere on the screen. */
   seesText: (text: string, difference?: Difference<string>) => Promise<void>;
   seesNoText: (text: string) => Promise<void>;
+  /** Whether a text is anywhere on the screen, when that is where the two differ. */
+  shows: (text: string, expected: boolean, difference: Difference<boolean>) => Promise<void>;
   /**
    * The requests that changed something since the last time. The body of a changed record is what
    * differs from the record on the server.
@@ -91,6 +93,8 @@ export function makeUser(key: UiKey, ui: RunningUi, server: RecordingServer): Us
       await expectToStay(`text ${wanted}`, () => screenHas(wanted), true, undefined);
     },
     seesNoText: (text) => expectToStay(`text ${text}`, () => screenHas(text), false, undefined),
+    shows: (text, expected, difference) =>
+      expectToStay(`text ${text}`, () => screenHas(text), expected, difference),
     sends: async (expected, difference) => {
       await expectToStay('requests', () => server.changesSoFar, expected, difference);
       server.takeChanges();
