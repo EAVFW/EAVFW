@@ -65,7 +65,7 @@ export function useRecordForm(options: RecordFormOptions) {
   );
   const recordValues = useRecordValues({ entity, recordId, entries, defaults, isDraft });
   const { record, savedId, createdId, initial, values, edits, change } = recordValues;
-  const { getNewest, getNewestValues } = recordValues;
+  const { getNewestValues } = recordValues;
   const shownForm = useShownForm({ entity, formName, form: given, knownLookup }, values);
   const { form, fullForm, getFormFor } = shownForm;
   const isNew = !savedId;
@@ -109,7 +109,7 @@ export function useRecordForm(options: RecordFormOptions) {
   };
 
   const send = async (): Promise<SaveResult> => {
-    const sent = getNewest();
+    const sent = recordValues.startSave();
     const sentValues = { ...initial, ...sent.changes };
     setIsSaving(true);
     try {
@@ -136,6 +136,7 @@ export function useRecordForm(options: RecordFormOptions) {
       setOutcome('saved');
       return result;
     } finally {
+      recordValues.endSave();
       setIsSaving(false);
     }
   };
@@ -165,7 +166,7 @@ export function useRecordForm(options: RecordFormOptions) {
     ...actions,
     /**
      * Runs what changes the form, and returns a function that takes the change back. That one gives
-     * false when it is too late: the change has been saved, or changed again.
+     * false when it is too late: the change has been sent, or changed again.
      */
     changeForNow: recordValues.changeForNow,
     /**
