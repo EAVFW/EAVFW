@@ -42,10 +42,36 @@ export function buildCommands(
   const shown = Object.fromEntries(getShownEntries(ribbon, scope));
   return standard
     .filter(({ key }) => !all[key] || shown[key])
-    .map((command) => ({
-      ...command,
-      isDisabled: command.isDisabled || isTurnedOff(ribbon, command.key, scope),
-    }));
+    .map((command) => (isTurnedOff(ribbon, command.key, scope) ? turnOff(command) : command));
+}
+
+/** Also the commands in its menu. */
+const turnOff = (command: Command): Command => ({
+  ...command,
+  isDisabled: true,
+  more: command.more && { ...command.more, commands: command.more.commands.map(turnOff) },
+});
+
+export interface NamedCommand {
+  /** In the ribbon. Null for a command of the page itself. */
+  name: string | null;
+  command: Command;
+}
+
+const STANDARD_ORDER: Record<string, number | undefined> = { new: 0, save: 1, delete: 2 };
+
+/** By `data.order` in the ribbon. Those without one come last, in the order they are given. */
+export function sortCommands(commands: NamedCommand[], ribbon: unknown): Command[] {
+  const entries = Object.fromEntries(entriesOf(ribbon));
+  const getOrder = ({ name }: NamedCommand): number => {
+    if (name === null) return Infinity;
+    const { order } = (entries[name]?.data ?? {}) as { order?: unknown };
+    return typeof order === 'number' ? order : (STANDARD_ORDER[name] ?? Infinity);
+  };
+  const compare = (a: number, b: number) => (a === b ? 0 : a - b);
+  return [...commands]
+    .sort((a, b) => compare(getOrder(a), getOrder(b)))
+    .map(({ command }) => command);
 }
 
 export interface SaveState {

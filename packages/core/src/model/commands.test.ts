@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { ExpressionScope } from '../expressions';
 import { getTexts } from '../texts';
-import { buildCommands, buildSaveCommand, withManifestWords } from './commands';
+import { buildCommands, buildSaveCommand, sortCommands, withManifestWords } from './commands';
 import type { StandardCommand } from './commands';
 import { EntityModel } from './EntityModel';
 
@@ -55,14 +55,34 @@ describe('buildCommands', () => {
   });
 });
 
-it('disables both ways to save together', () => {
+it.each([
+  ['the form', true, undefined],
+  ['the manifest', false, { save: { disabled: true } }],
+])('disables both ways to save together, when %s says so', (_, isDisabled, ribbon) => {
   const save = buildSaveCommand(getTexts('1033', 'english').commands, {
-    isDisabled: true,
+    isDisabled,
     isBusy: false,
     onSave: vi.fn(),
     onSaveAndClose: vi.fn(),
   });
-  expect(save).toMatchObject({ isDisabled: true, more: { commands: [{ isDisabled: true }] } });
+  expect(buildCommands([save], ribbon, scope())).toMatchObject([
+    { isDisabled: true, more: { commands: [{ isDisabled: true }] } },
+  ]);
+});
+
+it('puts commands in the order the ribbon gives them, among the standard ones', () => {
+  const named = ['new', 'save', 'delete', 'last', 'first', 'second', 'word'].map((key) => ({
+    name: key,
+    command: { ...command('new'), key },
+  }));
+  const own = { name: null, command: { ...command('new'), key: 'page' } };
+  const ribbon = {
+    first: { data: { order: -1 } },
+    second: { data: { order: 0.5 } },
+    word: { data: { order: 'early' } },
+  };
+  const keys = sortCommands([...named, own], ribbon).map(({ key }) => key);
+  expect(keys).toEqual(['first', 'new', 'second', 'save', 'delete', 'last', 'word', 'page']);
 });
 
 describe('withManifestWords', () => {

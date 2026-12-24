@@ -6,20 +6,21 @@ import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
 import { useExpressionScope } from '../hooks/useExpressionScope';
 import type { Command } from '../kit';
-import { buildCommands, getShownEntries, isTurnedOff } from '../model/commands';
-import type { StandardCommand } from '../model/commands';
+import { buildCommands, getShownEntries, isTurnedOff, sortCommands } from '../model/commands';
+import type { NamedCommand, StandardCommand } from '../model/commands';
 import { ManifestCommand } from './ManifestCommand';
 import { CommandNameContext, CommandTargetContext } from './scope';
 import type { CommandTarget } from './scope';
 
-interface PlacedCommand {
+interface PlacedCommand extends NamedCommand {
   id: string;
-  name: string | null;
-  command: Command;
 }
 
 export interface CommandScopeState {
-  /** For the command bar: the standard ones, then the ribbon's, then those the page adds. */
+  /**
+   * For the command bar: by `data.order` in the ribbon. Without it the standard ones come first, then
+   * the ribbon's, then those the page adds.
+   */
   commands: Command[];
   target: CommandTarget;
   /** Names in the ribbon the user may see. */
@@ -62,14 +63,18 @@ export function useCommandScope(options: CommandScopeOptions): CommandScopeState
     [],
   );
   const names = getShownEntries(ribbon, scope).map(([name]) => name);
-  const order = ({ name }: PlacedCommand) => (name === null ? names.length : names.indexOf(name));
+  const place = ({ name }: PlacedCommand) => (name === null ? names.length : names.indexOf(name));
   const added = [...placed]
-    .sort((a, b) => order(a) - order(b))
-    .map(({ name, command }) => ({
-      ...command,
-      isDisabled: command.isDisabled || (name !== null && isTurnedOff(ribbon, name, scope)),
-    }));
-  return { commands: [...buildCommands(standard, ribbon, scope), ...added], target, names, ribbon };
+    .sort((a, b) => place(a) - place(b))
+    .map(({ name, command }) => {
+      const isDisabled = command.isDisabled || (name !== null && isTurnedOff(ribbon, name, scope));
+      return { name, command: { ...command, isDisabled } };
+    });
+  const own = buildCommands(standard, ribbon, scope).map((command) => ({
+    name: command.key,
+    command,
+  }));
+  return { commands: sortCommands([...own, ...added], ribbon), target, names, ribbon };
 }
 
 export interface CommandScopeProps {
