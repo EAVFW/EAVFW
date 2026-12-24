@@ -3,7 +3,9 @@ import { userEvent } from 'vitest/browser';
 import { byName, click, fill, findAll, isOff, nameOf, need, textOf } from './dom';
 import type { Screen } from './Ui';
 
-const OPEN_LISTS = '[role="listbox"]';
+/** A list where several can be chosen is a menu to a screen reader. */
+const OPEN_LISTS = '[role="listbox"], [role="menu"]';
+const OPTIONS = '[role="option"], [role="menuitemcheckbox"]';
 
 type Value = string | boolean;
 
@@ -29,7 +31,7 @@ function readValue(control: HTMLElement): Value {
 const isLocked = (control: HTMLElement): boolean =>
   isOff(control) || control.ariaReadOnly === 'true' || control.matches('input:read-only');
 
-const getOptions = () => findAll(OPEN_LISTS).flatMap((list) => findAll('[role="option"]', list));
+const getOptions = () => findAll(OPEN_LISTS).flatMap((list) => findAll(OPTIONS, list));
 
 /** The label of a checkbox covers it. */
 const getTarget = (option: HTMLElement | undefined) =>

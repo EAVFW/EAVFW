@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { knownNames } from '../extensions';
 import type { Extensions } from '../extensions';
+import { polyManifest } from '../fields/testPoly';
 import { testAppManifest } from '../testAppManifest';
 import { findGaps, getPageGaps } from './gaps';
 import type { Gap } from './gaps';
@@ -22,6 +23,7 @@ const manifest = {
         Owner: { logicalName: 'ownerid', type: { type: 'lookup', split: true } },
         Speed: { logicalName: 'speed', type: { type: 'integer', maximum: 130 } },
         Mail: { logicalName: 'mail', type: { type: 'string', maxLength: 50, format: 'email' } },
+        Mood: { logicalName: 'mood', type: { type: 'string', format: 'smiley' } },
       },
       wizards: { Import: { triggers: { onNew: {} } } },
       views: {
@@ -59,7 +61,7 @@ describe('findGaps', () => {
         'attributeType attributes/Shape/polygon',
         'attributeType attributes/Owner/lookup',
         'lookupOption attributes/Owner/split',
-        'fieldOption attributes/Mail/format',
+        'fieldOption attributes/Mood/format',
         'control forms/Main/layout/tabs/T/columns/C/sections/X/Map',
         'control forms/Main/columns/Shape/Drawing',
         'expression forms/Main/columns/Speed/visible',
@@ -77,20 +79,18 @@ describe('findGaps', () => {
     expect(findGaps(testAppManifest, known)).toEqual([]);
   });
 
-  it('accepts one dialog form named by a lookup, and reports a choice between several', () => {
-    const withForms = (forms: object) => ({
-      entities: {
-        Car: {
-          logicalName: 'car',
-          attributes: { Owner: { logicalName: 'ownerid', type: { type: 'lookup', forms } } },
-        },
-      },
-    });
-    const find = (forms: object) =>
-      findGaps(withForms(forms) as unknown as ManifestDefinition, known).map(toText);
-    const quick = { type: 'Modal' };
-    expect(find({ Quick: quick })).toEqual([]);
-    expect(find({ Quick: quick, Full: quick })).toEqual(['lookupOption attributes/Owner/forms']);
+  it('accepts a lookup of several kinds when it is known where they are kept', () => {
+    const find = (entities: object) =>
+      findGaps({ entities } as unknown as ManifestDefinition, known).map(toText);
+    expect(find(polyManifest.entities)).toEqual([]);
+    const { Trip } = polyManifest.entities;
+    expect(find({ Trip }).sort()).toEqual([
+      'attributeType attributes/Between/polylookup',
+      'attributeType attributes/Boat/lookup',
+      'attributeType attributes/Crew/lookup',
+      'attributeType attributes/Inline/polylookup',
+      'attributeType attributes/Split/polylookup',
+    ]);
   });
 
   it('reports only expressions that cannot be worked out', () => {
@@ -134,8 +134,10 @@ it('reports a view only when nothing draws it, and knows its pages', () => {
 it('reports a dashboard until the app has a panel for it', () => {
   const dashboards = { Overview: {}, Sales: { control: 'Chart' } };
   const find = (panels: string[]) =>
-    findGaps({ entities: {}, dashboards } as unknown as ManifestDefinition, { ...known, panels })
-      .map(({ detail }) => detail);
+    findGaps({ entities: {}, dashboards } as unknown as ManifestDefinition, {
+      ...known,
+      panels,
+    }).map(({ detail }) => detail);
   expect(find([])).toEqual(['Overview', 'Sales']);
   expect(find(['Overview', 'Chart'])).toEqual([]);
 });

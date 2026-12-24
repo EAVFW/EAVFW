@@ -1,13 +1,10 @@
 import type { RecordFormState } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
-import type { CustomControlProps } from '../extensions';
+import { KindControl } from '../fields/KindControl';
+import { readSchema } from '../fields/schemaField';
 import type { FieldProps } from '../kit';
-import { toCulture } from '../model/formatValue';
-import { toNumberText } from '../model/numberText';
+import { HTML_EDITORS } from '../model/builtInControls';
 import type { FieldModel } from '../model/types';
-import { getDateTexts } from './dateTexts';
-import { LookupControl } from './LookupControl';
-import { Missing } from './Missing';
 import { Registered } from './Registered';
 
 export interface RecordFieldProps {
@@ -17,13 +14,13 @@ export interface RecordFieldProps {
   state: RecordFormState;
 }
 
-/** Pick the kit's control for a field. */
-export function RecordField({ idBase, field, state }: RecordFieldProps) {
-  const { kit, model, preset, texts } = useEav();
-  const { values, errors, typed } = state;
+/** The app's own control for a field, or else the usual one for its kind. */
+export function RecordField({ idBase, field: given, state }: RecordFieldProps) {
+  const { extensions, texts } = useEav();
+  const schema = readSchema(given);
+  const field = schema?.field ?? given;
   const name = field.logicalName;
-  const value = values[name] ?? null;
-  const calculated = field.attribute.readonly ? texts.calculatedOnSave : null;
+  const stored = state.values[name] ?? null;
   const props = <T,>(): FieldProps<T> => ({
     id: `${idBase}-${name}`,
     label: field.label,
@@ -31,82 +28,23 @@ export function RecordField({ idBase, field, state }: RecordFieldProps) {
     description: field.description
       ? { text: field.description, buttonLabel: texts.about(field.label) }
       : null,
-    placeholder: calculated,
+    placeholder: field.attribute.readonly ? texts.calculatedOnSave : null,
     required: field.required,
     readOnly: field.readOnly,
-    errors: errors.fields[name] ?? [],
-    value: value as T | null,
-    onChange: (next) => state.setValue(field, next),
+    errors: state.errors.fields[name] ?? [],
+    value: (schema ? schema.toShown(stored) : stored) as T | null,
+    onChange: (next) => state.setValue(field, schema ? schema.toStored(next) : next),
   });
-
-  if (field.control) {
+  const controls = extensions.controls ?? {};
+  const names = field.format === 'html' ? [field.control, ...HTML_EDITORS] : [field.control];
+  const known = names.find((control) => control && controls[control]);
+  const Control = known && controls[known];
+  if (Control) {
     return (
-      <CustomControl {...props<unknown>()} name={field.control} field={field} values={values} />
+      <Registered>
+        <Control {...props<unknown>()} field={field} values={state.values} />
+      </Registered>
     );
   }
-
-  switch (field.kind) {
-    case 'text':
-      return <kit.TextField {...props<string>()} />;
-    case 'multiline':
-      return <kit.MultilineField {...props<string>()} rows={field.rows} />;
-    case 'integer':
-    case 'decimal': {
-      const stored = typeof value === 'number' ? toNumberText(value, model.locale) : null;
-      return (
-        <kit.NumberField
-          {...props<string>()}
-          value={typed[name] ?? stored}
-          integer={field.kind === 'integer'}
-        />
-      );
-    }
-    case 'boolean':
-      return <kit.BooleanField {...props<boolean>()} />;
-    case 'choice':
-      return (
-        <kit.ChoiceField
-          {...props<number>()}
-          options={field.options}
-          placeholder={calculated ?? (preset.showChoiceHint ? texts.choose : null)}
-        />
-      );
-    case 'date':
-    case 'datetime':
-      return (
-        <kit.DateField
-          {...props<string>()}
-          withTime={field.kind === 'datetime'}
-          culture={toCulture(model.locale)}
-          texts={getDateTexts(texts)}
-        />
-      );
-    case 'lookup':
-      if (!field.lookupEntity) return <Missing name={name} label={field.label} />;
-      return (
-        <LookupControl
-          {...props<string>()}
-          field={field}
-          entityName={field.lookupEntity}
-          state={state}
-        />
-      );
-    case 'unsupported':
-      return <Missing name={name} label={field.label} />;
-    default: {
-      const unhandled: never = field.kind;
-      throw new Error(`Unhandled field kind ${String(unhandled)}`);
-    }
-  }
-}
-
-/** The control the app has registered under the name, or a message that there is none. */
-function CustomControl({ name, ...props }: CustomControlProps & { name: string }) {
-  const Control = useEav().extensions.controls?.[name];
-  if (!Control) return <Missing name={name} label={props.label} />;
-  return (
-    <Registered>
-      <Control {...props} />
-    </Registered>
-  );
+  return <KindControl getProps={() => ({ field, state, shared: props() })} />;
 }

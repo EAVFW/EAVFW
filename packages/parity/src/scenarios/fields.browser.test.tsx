@@ -68,10 +68,16 @@ describeParity([
       ...withOrderFields([attribute('Rate', 'decimal'), { control: 'PercentageControl' }]),
       tables: { Orders: [{ ...makeTables().Orders[0], rate: 0.25 }] },
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
-      await user.sees('fields', { Name: 'New chain', Rate: '25%' });
+      const writable = { Name: 'New chain', Rate: '25' };
+      const old = { Name: 'New chain', Rate: '25%' };
+      await user.sees('fields', old, differs('percentCanBeWritten', writable));
+      await user.inNewUi('percentCanBeWritten', async () => {
+        await user.fill('Rate', '12,5');
+        await user.command('Save');
+        await user.sends([{ to: 'PATCH Orders/o1', body: { rate: 0.125 } }]);
+      });
     },
   },
   {
@@ -83,7 +89,6 @@ describeParity([
         uiSchema: { 'ui:field': 'StringField' },
       },
     ]),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       const labelled = { Name: 'New chain', Size: '' };
@@ -130,7 +135,6 @@ describeParity([
   {
     name: 'a control nobody has made',
     setup: withOrderFields([text('Tone'), { control: 'Nobody' }]),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       const instead = { Name: 'New chain', Tone: '' };
@@ -140,7 +144,6 @@ describeParity([
   {
     name: 'ids and days have a field',
     setup: withOrderFields([attribute('Code', 'guid')], [attribute('Due', 'date')]),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       const instead = { Name: 'New chain', Code: '', Due: '' };
@@ -232,7 +235,6 @@ describeParity([
   {
     name: 'several choices are records of their own',
     setup: withExtras(),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       await user.sees('fields', { Name: 'New chain', Extras: 'Bell' });
@@ -246,12 +248,15 @@ describeParity([
   {
     name: 'a lookup can point at records of several kinds',
     setup: withNotes,
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('note/n1');
       await user.chooseOfKind('About', 'Order', 'Oven door');
       await user.command('Save');
-      await user.sends([{ to: 'PATCH Notes/n1', body: { orderid: 'o3' } }]);
+      const saved = (body: object) => [{ to: 'PATCH Notes/n1', body }];
+      await user.sends(
+        saved({ orderid: 'o3' }),
+        differs('oneKindAtATime', saved({ customerid: null, orderid: 'o3' })),
+      );
     },
   },
   {
@@ -259,7 +264,6 @@ describeParity([
     setup: withOrderFields([
       lookup('Next', 'Order', { filter: "customerid eq '{{record/customerid}}'" }),
     ]),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       await user.openChoices('Next');
@@ -273,7 +277,6 @@ describeParity([
   {
     name: 'a lookup nothing is created from',
     setup: withOrderFields([lookup('Customer', 'Customer'), { disableCreate: true }]),
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       await user.openChoices('Customer');

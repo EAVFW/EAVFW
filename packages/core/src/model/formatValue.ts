@@ -2,7 +2,9 @@ import type { IRecord } from '@eavfw/manifest';
 
 import type { Preset } from '../preset';
 import { EntityModel, getNavigationName } from './EntityModel';
-import type { FieldModel } from './types';
+import { findFilledTarget } from './polyLookup';
+import { readPath, readRecord } from './readPath';
+import type { FieldKind, FieldModel } from './types';
 
 const CULTURES: Record<string, string> = { '1030': 'da-DK', '1033': 'en-US' };
 
@@ -42,9 +44,13 @@ export function formatValue(
   words: { yes: string; no: string },
   format: Preset['cellFormat'] = 'local',
 ): string {
-  const value = record[field.logicalName];
+  if (field.kind === 'polylookup') {
+    const target = findFilledTarget(field, record);
+    return target ? formatValue(model, target, record, words, format) : '';
+  }
+  const value = readPath(record, field.logicalName);
   if (field.kind === 'lookup' && field.lookupEntity) {
-    const related = record[getNavigationName(field.logicalName)] as IRecord | undefined | null;
+    const related = readRecord(record, getNavigationName(field.logicalName));
     return String(related?.[model.primaryField(model.get(field.lookupEntity))] ?? '');
   }
   if (value === null || value === undefined || value === '') return '';
@@ -54,8 +60,16 @@ export function formatValue(
   if (format === 'fixed') {
     return field.kind === 'datetime' ? toFixedDateTime(String(value)) : String(value);
   }
-  const culture = toCulture(model.locale);
-  switch (field.kind) {
+  return toLocalText(field.kind, value, toCulture(model.locale), words);
+}
+
+function toLocalText(
+  kind: FieldKind,
+  value: unknown,
+  culture: string,
+  words: { yes: string; no: string },
+): string {
+  switch (kind) {
     case 'boolean':
       return value ? words.yes : words.no;
     case 'date':
@@ -65,6 +79,8 @@ export function formatValue(
     case 'integer':
     case 'decimal':
       return Number(value).toLocaleString(culture);
+    case 'time':
+      return String(value).replace(/^(\d\d:\d\d):00$/, '$1');
     default:
       return String(value);
   }

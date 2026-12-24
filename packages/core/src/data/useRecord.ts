@@ -4,7 +4,7 @@ import { useJsonFetcher } from '@eavfw/manifest';
 import type { EntityDefinition, IRecord } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
-import { getNavigationName } from '../model/EntityModel';
+import { buildExpand } from '../model/expand';
 import { toQueryString } from '../model/listModel';
 import type { Values } from './values';
 
@@ -13,10 +13,10 @@ export function useRecord(entity: EntityDefinition, recordId: string | undefined
   const { model } = useEav();
   const [baseUrl, fetcher] = useJsonFetcher();
   const query = useMemo(() => {
-    const lookups = Object.entries(model.attributes(entity))
-      .map(([key, attribute]) => model.field(key, attribute))
-      .filter((field) => field.lookupEntity);
-    const expand = lookups.map((field) => getNavigationName(field.logicalName)).join(',');
+    const fields = Object.entries(model.attributes(entity)).map(([key, attribute]) =>
+      model.field(key, attribute),
+    );
+    const expand = buildExpand(model, fields, true);
     return expand && `?${toQueryString({ $expand: expand })}`;
   }, [model, entity]);
 

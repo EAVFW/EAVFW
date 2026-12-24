@@ -352,7 +352,7 @@ it('draws a control the app has registered, and says so when one is missing', as
   await unmount();
 
   await open('/task/t1', { manifest: withControl('Whisper'), extensions });
-  await expect.element(page.getByRole('tabpanel').getByRole('alert')).toBeVisible();
+  await expect.element(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Task 1');
   await expect.element(page.getByText('Name: Whisper')).toBeVisible();
 });
 

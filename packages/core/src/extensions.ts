@@ -6,6 +6,7 @@ import type { Values } from './data/values';
 import type { ExpressionFunctions } from './expressions';
 import type { CurrentRecord } from './hooks/useCurrentRecord';
 import type { FieldProps, UiKit } from './kit';
+import { BUILT_IN_CONTROLS } from './model/builtInControls';
 import type { KnownNames } from './model/gapParts';
 import type { FieldModel, ListColumnModel, Settings } from './model/types';
 
@@ -136,7 +137,7 @@ export function knownNames(extensions: Extensions, kit: Pick<UiKit, 'iconNames'>
   const { controls, cells, panels, views, commands, functions } = extensions;
   const namesOf = (part: object | undefined) => Object.keys(part ?? {});
   return {
-    controls: namesOf(controls),
+    controls: [...BUILT_IN_CONTROLS, ...namesOf(controls)],
     cells: namesOf(cells),
     panels: namesOf(panels),
     views: namesOf(views),

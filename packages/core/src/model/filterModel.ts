@@ -1,7 +1,8 @@
 import type { EntityModel } from './EntityModel';
-import { getNavigationName, getTypeInfo } from './EntityModel';
+import { getNavigationName } from './EntityModel';
 import { quote } from './listModel';
 import { parseNumber } from './numberText';
+import { getPolyStorage } from './polyLookup';
 import type { FieldModel } from './types';
 
 export type FilterOperator = 'contains' | 'equals' | 'onDay' | 'isEmpty' | 'isNotEmpty';
@@ -13,15 +14,18 @@ export interface ColumnFilter {
   value: string | number | boolean | null;
 }
 
-const isId = ({ attribute }: FieldModel): boolean => getTypeInfo(attribute).name === 'guid';
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+export const isId = (text: string): boolean => ID.test(text);
 
 /**
  * What makes sense for a kind of value. The first is what the panel starts with, so it is one that
  * needs a value. Empty when the column cannot be filtered.
  */
 export function getOperators(field: FieldModel): FilterOperator[] {
+  if (field.format === 'id') return ['equals', 'isEmpty', 'isNotEmpty'];
   switch (field.kind) {
+    case 'polylookup':
+      return isStored(field) ? ['contains', 'equals', 'isEmpty', 'isNotEmpty'] : [];
     case 'text':
     case 'multiline':
     case 'lookup':
@@ -34,10 +38,17 @@ export function getOperators(field: FieldModel): FilterOperator[] {
     case 'date':
     case 'datetime':
       return ['onDay', 'isEmpty', 'isNotEmpty'];
+    case 'choices':
+    case 'time':
+    case 'file':
     case 'unsupported':
-      return isId(field) ? ['equals', 'isEmpty', 'isNotEmpty'] : [];
+      return [];
   }
 }
+
+/** False when the value is in rows of another table, which a list cannot be sorted by. */
+export const isStored = ({ kind, attribute }: FieldModel): boolean =>
+  kind !== 'polylookup' || getPolyStorage(attribute) !== 'split';
 
 export const needsValue = (operator: FilterOperator): boolean =>
   operator !== 'isEmpty' && operator !== 'isNotEmpty';
@@ -52,6 +63,19 @@ const accept = (filter: string | null): BuiltFilter => ({ ok: true, filter });
 export function buildColumnFilter(
   model: EntityModel,
   field: FieldModel,
+  filter: ColumnFilter,
+): BuiltFilter {
+  if (field.kind !== 'polylookup') return buildFieldFilter(model, field, filter);
+  const parts = field.targets.flatMap((target) => {
+    const built = buildFieldFilter(model, target, filter);
+    return built.ok && built.filter ? [built.filter] : [];
+  });
+  return accept(parts.join(filter.operator === 'isEmpty' ? ' and ' : ' or ') || null);
+}
+
+function buildFieldFilter(
+  model: EntityModel,
+  field: FieldModel,
   { operator, value }: ColumnFilter,
 ): BuiltFilter {
   if (operator === 'isEmpty') return accept(`${field.logicalName} eq null`);
@@ -60,6 +84,11 @@ export function buildColumnFilter(
 
   const name = getFilterName(model, field);
   const text = String(value);
+  if (field.format === 'id') {
+    const id = text.trim();
+    if (id === '') return accept(null);
+    return isId(id) ? accept(`${name} eq ${id}`) : { ok: false, reason: 'notAnId' };
+  }
   switch (field.kind) {
     case 'integer':
     case 'decimal': {
@@ -73,11 +102,6 @@ export function buildColumnFilter(
     case 'date':
     case 'datetime':
       return accept(onDay(name, text, field.kind === 'datetime'));
-    case 'unsupported': {
-      const id = text.trim();
-      if (id === '') return accept(null);
-      return ID.test(id) ? accept(`${name} eq ${id}`) : { ok: false, reason: 'notAnId' };
-    }
     default:
       return accept(
         operator === 'equals' ? `${name} eq ${quote(text)}` : `contains(${name},${quote(text)})`,

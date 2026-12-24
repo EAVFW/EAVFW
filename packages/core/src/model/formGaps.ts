@@ -1,5 +1,6 @@
 import type { EntityDefinition } from '@eavfw/manifest';
 
+import { isKnownSchema } from '../fields/schemaField';
 import { entriesOf } from './EntityModel';
 import type { Settings } from './types';
 import { matches } from './formModel';
@@ -15,15 +16,10 @@ import type { Attributes, KnownNames, LocalGap } from './gapParts';
 const FIELD_EXPRESSIONS = ['visible', 'readonly', 'disabled', 'required', 'label'];
 
 const FIELD_OPTIONS = [
-  'schema',
-  'uiSchema',
   'styles',
-  'filter',
   'dependant',
   'radio_group',
   'default',
-  'disableCreate',
-  'searchForLabel',
   'query',
 ];
 
@@ -82,6 +78,7 @@ function findFieldGaps(
     ...findUnknownExpressions(path, field, FIELD_EXPRESSIONS, known),
     ...findExpressions(path, field, ['default']),
     ...findSettings('fieldOption', path, field, FIELD_OPTIONS),
+    ...(isKnownSchema(field.schema) ? [] : findSettings('fieldOption', path, field, ['schema'])),
     ...findControl(path, field, known.controls),
   ];
 }

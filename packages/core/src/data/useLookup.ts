@@ -5,19 +5,27 @@ import type { IRecord } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
 import type { LookupOption } from '../kit';
-import { buildSearchFilter, toQueryString } from '../model/listModel';
+import { buildSearchFilter, joinFilters, toQueryString } from '../model/listModel';
 import { useDebounced } from './useDebounced';
 
 const PAGE = 20;
 const NO_OPTIONS: LookupOption[] = [];
 
+interface SearchOptions {
+  url: string;
+  primary: string;
+  isOpen: boolean;
+  wanted: string;
+  filter: string | undefined;
+}
+
 /** Only what was found for the text as it is now, so Enter never chooses something else. */
-function useSearch(url: string, primary: string, isOpen: boolean, wanted: string) {
+function useSearch({ url, primary, isOpen, wanted, filter }: SearchOptions) {
   const [, fetcher] = useJsonFetcher();
   const text = useDebounced(wanted, 250);
   const query = toQueryString({
     $select: `id,${primary}`,
-    $filter: text ? buildSearchFilter(primary, text) : undefined,
+    $filter: joinFilters([filter, text ? buildSearchFilter(primary, text) : undefined]),
     $orderby: primary,
     $top: PAGE,
   });
@@ -37,12 +45,17 @@ function useSearch(url: string, primary: string, isOpen: boolean, wanted: string
   };
 }
 
+export interface LookupOptions {
+  entityName: string;
+  selectedId?: string | null;
+  /** The chosen record, when it is known already. */
+  selectedRecord?: IRecord | null;
+  /** Finds only the records that fit it. OData. */
+  filter?: string;
+}
+
 /** Search the records a lookup can point at, and name the selected one. */
-export function useLookup(
-  entityName: string,
-  selectedId?: string,
-  selectedRecord?: IRecord | null,
-) {
+export function useLookup({ entityName, selectedId, selectedRecord, filter }: LookupOptions) {
   const { model } = useEav();
   const entity = model.get(entityName);
   const primary = model.primaryField(entity);
@@ -50,7 +63,7 @@ export function useLookup(
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState<string | null>(null);
   const url = `${baseUrl}/entities/${entity.collectionSchemaName}`;
-  const found = useSearch(url, primary, isOpen, search?.trim() ?? '');
+  const found = useSearch({ url, primary, isOpen, wanted: search?.trim() ?? '', filter });
 
   const known =
     (selectedRecord?.id === selectedId && (selectedRecord?.[primary] as string | undefined)) ||

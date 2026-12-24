@@ -144,18 +144,21 @@ export interface FormOptions {
   defaultForm?: Preset['defaultForm'];
 }
 
-const getDialogForms = (forms: unknown): string[] =>
+const getDialogForms = (entity: EntityDefinition, forms: unknown): string[] =>
   entriesOf(forms)
-    .filter(([, form]) => form.type === 'Modal')
+    .filter(([key, form]) => form.type === 'Modal' && entity.forms?.[key])
     .map(([key]) => key);
 
-/** The form a lookup makes a new record with: the one it names, or else the entity's own. */
-export function getDialogFormName(
+/**
+ * The forms a lookup makes a new record with: those it names, or else the entity's own first one.
+ * Empty when there are none, and the entity's first form is used.
+ */
+export function getDialogFormNames(
   entity: EntityDefinition,
   lookup: AttributeDefinition,
-): string | undefined {
-  const named = getDialogForms(getTypeInfo(lookup).props.forms);
-  return [...named, ...getDialogForms(entity.forms)].find((key) => entity.forms?.[key]);
+): string[] {
+  const named = getDialogForms(entity, getTypeInfo(lookup).props.forms);
+  return named.length > 0 ? named : getDialogForms(entity, entity.forms).slice(0, 1);
 }
 
 /** Resolve a manifest form to tabs, columns, sections, fields and related lists. */

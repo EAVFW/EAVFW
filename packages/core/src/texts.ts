@@ -1,6 +1,8 @@
 import type { Preset } from './preset';
 import { danishRules, englishRules } from './words/ruleWords';
 import type { RuleTexts } from './words/ruleWords';
+import { danishFields, englishFields } from './words/fieldWords';
+import type { FieldTexts } from './words/fieldWords';
 import { danishWorkflow, englishWorkflow } from './words/commandWords';
 import type { WorkflowTexts } from './words/commandWords';
 import { danishWizard, englishWizard } from './words/wizardWords';
@@ -52,6 +54,7 @@ export interface DialogTexts {
 export interface Texts {
   commands: CommandTexts;
   dialog: DialogTexts;
+  fields: FieldTexts;
   wizard: WizardTexts;
   workflow: WorkflowTexts;
   rules: RuleTexts;
@@ -191,6 +194,7 @@ const danishCommands: CommandTexts = {
 };
 
 const english: Texts = {
+  fields: englishFields,
   commands: englishCommands,
   dialog: { save: 'Save', delete: 'Delete', discard: 'Cancel' },
   wizard: englishWizard,
@@ -262,6 +266,7 @@ const english: Texts = {
 
   unsupported: 'This page uses features that are not supported yet',
   missingControl: (control) => `No control is registered for ${control}`,
+  fields: danishFields,
 };
 
 const danish: Texts = {

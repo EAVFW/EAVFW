@@ -56,7 +56,6 @@ describeParity([
         withView({ columns: { Name: {}, 'Customer/City': { displayName: 'City' } } }),
       ),
     },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.sees('columns', ['Name', 'City']);
@@ -66,7 +65,6 @@ describeParity([
   {
     name: 'a column can point at records of several kinds',
     setup: withNotes,
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('note');
       await user.sees('rows', ['Call back | Birch Bikes', 'Order more | Brake pads']);

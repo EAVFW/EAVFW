@@ -26,6 +26,8 @@ export const DIFFERENCES = {
   schemaFieldHasLabel: 'A field with a schema of its own has its label like the others.',
   everyKindOfField: 'A field of any type that can be written has a control.',
   plainControlInstead: 'A field whose control is not known gets the usual one for its type.',
+  percentCanBeWritten: 'A share can be changed, and has its percent sign beside it.',
+  oneKindAtATime: 'A lookup that can point at several kinds points at one record.',
   formPicker: 'The form picker shows the chosen form.',
   createCanBeOff: 'A lookup can say that nothing is created from it.',
   columnsInSections: 'A section can have columns of its own, with fields in them.',

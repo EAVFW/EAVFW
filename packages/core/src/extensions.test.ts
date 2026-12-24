@@ -32,7 +32,7 @@ describe('mergeExtensions', () => {
 it('knownNames lists what the app and the kit can handle', () => {
   const extensions: Extensions = { controls: { A: nothing }, commands: { export: nothing } };
   expect(knownNames(extensions, { iconNames: ['add'] })).toEqual({
-    controls: ['A'],
+    controls: ['PercentageControl', 'ChoicesControl', 'A'],
     cells: [],
     panels: [],
     views: [],

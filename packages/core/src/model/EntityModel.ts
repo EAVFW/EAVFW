@@ -1,7 +1,8 @@
 import type { AttributeDefinition, EntityDefinition, ManifestDefinition } from '@eavfw/manifest';
 
 import type { ChoiceOption } from '../kit';
-import type { FieldKind, FieldModel, Settings } from './types';
+import { getTargets } from './polyLookup';
+import type { FieldKind, FieldModel, Settings, TextFormat } from './types';
 
 /** The named entries of a part of the manifest. Empty when the part is missing. */
 export const entriesOf = (part: unknown): Array<[string, Settings]> =>
@@ -28,6 +29,7 @@ export function getFieldKind(attribute: AttributeDefinition): FieldKind {
   switch (name) {
     case 'string':
     case 'text':
+    case 'guid':
       return 'text';
     case 'multilinetext':
       return 'multiline';
@@ -39,15 +41,47 @@ export function getFieldKind(attribute: AttributeDefinition): FieldKind {
       return 'boolean';
     case 'choice':
       return 'choice';
+    case 'choices':
+      return 'choices';
+    case 'time':
+      return 'time';
+    case 'binary':
+      return attribute.isRowVersion ? 'unsupported' : 'file';
     case 'date':
       return 'date';
     case 'datetime':
       return 'datetime';
     case 'lookup':
       return props.split || props.inline ? 'unsupported' : 'lookup';
+    case 'polylookup':
+      return 'polylookup';
     default:
       return 'unsupported';
   }
+}
+
+const FORMATS: Record<string, TextFormat> = {
+  email: 'email',
+  phone: 'tel',
+  tel: 'tel',
+  url: 'url',
+  uri: 'url',
+  html: 'html',
+};
+
+const toFormatName = (format: unknown): string => String(format).toLowerCase();
+
+/** The manifest spells formats both ways too: `Email` and `email`. */
+function getFormat(attribute: AttributeDefinition): TextFormat | undefined {
+  const { name, props } = getTypeInfo(attribute);
+  return name === 'guid' ? 'id' : FORMATS[toFormatName(props.format)];
+}
+
+/** Whether a field shows what the format says. */
+export function isKnownFormat(attribute: AttributeDefinition): boolean {
+  const { name, props } = getTypeInfo(attribute);
+  if (props.format === undefined) return true;
+  return name === 'binary' || toFormatName(props.format) in FORMATS;
 }
 
 const DEFAULT_ROWS = 2;
@@ -147,7 +181,7 @@ export class EntityModel {
   /** Logical name of the entity a lookup attribute points at. */
   private target(attribute: AttributeDefinition): string | undefined {
     const reference = getTypeInfo(attribute).props.referenceType;
-    return reference ? this.get(String(reference)).logicalName : undefined;
+    return reference ? this.find(String(reference))?.logicalName : undefined;
   }
 
   /** @param overrides - Settings from the form or view that win over the attribute. */
@@ -169,8 +203,10 @@ export class EntityModel {
       readOnly:
         attribute.readonly === true || overrides.readonly === true || overrides.disabled === true,
       rows: Number(overrides.rows ?? DEFAULT_ROWS),
-      options: kind === 'choice' ? getOptions(attribute, this.locale) : [],
+      options: kind === 'choice' || kind === 'choices' ? getOptions(attribute, this.locale) : [],
+      format: getFormat(attribute),
       lookupEntity: kind === 'lookup' ? this.target(attribute) : undefined,
+      targets: kind === 'polylookup' ? getTargets(this, attribute) : [],
       control: typeof control === 'object' ? control?.type : control,
       attribute,
       settings: overrides,

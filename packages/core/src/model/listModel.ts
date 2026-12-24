@@ -1,8 +1,10 @@
-import type { AttributeDefinition, EntityDefinition } from '@eavfw/manifest';
+import type { EntityDefinition } from '@eavfw/manifest';
 
-import { EntityModel, getFieldKind, getNavigationName } from './EntityModel';
+import type { EntityModel } from './EntityModel';
+import { canBeListed, findColumnField } from './columnField';
+import { buildExpand, getOwnNames } from './expand';
 import { isAllowed } from './roles';
-import type { ListColumnModel } from './types';
+import type { FieldModel, ListColumnModel, Settings } from './types';
 
 export interface ListSort {
   logicalName: string;
@@ -66,26 +68,22 @@ export function buildListColumns(
   const { user = null, showSystemColumns = false } = options;
   const attributes = model.attributes(entity);
   const view = viewName === null ? undefined : entity.views?.[viewName]?.columns;
-  const isSystemColumn = ({ isPrimaryKey, isRowVersion }: AttributeDefinition) =>
-    isPrimaryKey === true || isRowVersion === true;
+  const isShown = (field: FieldModel) => {
+    const isSystemColumn = field.attribute.isPrimaryKey || field.attribute.isRowVersion;
+    return isSystemColumn ? !view && showSystemColumns : canBeListed(field.kind);
+  };
   return Object.keys(view ?? attributes)
-    .filter((key) => attributes[key])
-    .filter((key) =>
-      isSystemColumn(attributes[key])
-        ? !view && showSystemColumns
-        : getFieldKind(attributes[key]) !== 'unsupported',
-    )
     .filter((key) => view?.[key]?.visible !== false && isAllowed(view?.[key]?.roles, user))
-    .map((key) => {
-      const attribute = attributes[key];
-      const overrides: Record<string, unknown> = view?.[key] ?? {};
-      const field = model.field(key, attribute, overrides);
+    .flatMap((key) => {
+      const overrides: Settings = { ...view?.[key] };
+      const field = findColumnField(model, entity, key, overrides);
+      if (!field || !isShown(field)) return [];
       return {
         key,
         field,
         label: field.label,
-        isPrimary: attribute.isPrimaryField === true,
-        icon: ((overrides.iconName ?? attribute.iconName) as string | undefined) ?? null,
+        isPrimary: field.attribute.isPrimaryField === true && !field.logicalName.includes('/'),
+        icon: ((overrides.iconName ?? field.attribute.iconName) as string | undefined) ?? null,
         defaultSort: SORT_DIRECTIONS.find((direction) => direction === overrides.sorted) ?? null,
       };
     });
@@ -126,16 +124,12 @@ export function buildListQuery(
     ...(options.columnFilters ?? []),
     search ? buildSearchFilter(primary, search) : undefined,
   ]);
-  const expand = columns.flatMap(({ field }) => {
-    if (!field.lookupEntity) return [];
-    const target = model.primaryField(model.get(field.lookupEntity));
-    return [`${getNavigationName(field.logicalName)}($select=${target})`];
-  });
-  const select = new Set(['id', ...columns.map((c) => c.field.logicalName)]);
+  const fields = columns.map(({ field }) => field);
+  const select = new Set(['id', ...getOwnNames(fields)]);
   return {
     rows: toQueryString({
       $select: [...select].join(','),
-      $expand: expand.join(','),
+      $expand: buildExpand(model, fields),
       $filter: filter,
       $orderby:
         options.sort && `${options.sort.logicalName} ${options.sort.descending ? 'desc' : 'asc'}`,

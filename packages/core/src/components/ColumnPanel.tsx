@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 
 import type { RecordListState } from '../data/useRecordList';
 import { useEav } from '../EavProvider';
-import { buildColumnFilter, getOperators, needsValue } from '../model/filterModel';
+import { buildColumnFilter, getOperators, isStored, needsValue } from '../model/filterModel';
 import type { ColumnFilter, FilterOperator } from '../model/filterModel';
 import { toCulture } from '../model/formatValue';
 import type { ListColumnModel } from '../model/types';
@@ -24,10 +24,12 @@ export function ColumnPanel({ column, list, onClose }: ColumnPanelProps) {
     list.setSort({ logicalName: column.field.logicalName, descending });
   return (
     <kit.Stack direction="column" align="between">
-      <kit.Stack direction="row" align="between">
-        <kit.Button onClick={() => sortBy(false)}>{words.sortAscending(words.to)}</kit.Button>
-        <kit.Button onClick={() => sortBy(true)}>{words.sortDescending(words.to)}</kit.Button>
-      </kit.Stack>
+      {isStored(column.field) && (
+        <kit.Stack direction="row" align="between">
+          <kit.Button onClick={() => sortBy(false)}>{words.sortAscending(words.to)}</kit.Button>
+          <kit.Button onClick={() => sortBy(true)}>{words.sortDescending(words.to)}</kit.Button>
+        </kit.Stack>
+      )}
       {operators.length > 0 && (
         <FilterForm column={column} list={list} onClose={onClose} operators={operators} />
       )}

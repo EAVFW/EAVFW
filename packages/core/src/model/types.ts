@@ -10,10 +10,20 @@ export type FieldKind =
   | 'decimal'
   | 'boolean'
   | 'choice'
+  /** Several options at once. They are rows of their own, see `useChoices`. */
+  | 'choices'
   | 'date'
   | 'datetime'
+  | 'time'
+  /** The content of a file on the record itself. */
+  | 'file'
   | 'lookup'
+  /** One of several lookups, one for each kind of record. See `FieldModel.targets`. */
+  | 'polylookup'
   | 'unsupported';
+
+/** What a text stands for, when it is more than a text. */
+export type TextFormat = 'email' | 'tel' | 'url' | 'html' | 'id';
 
 /** An entry as it is written in the manifest, for what the model does not say. */
 export type Settings = Record<string, unknown>;
@@ -22,6 +32,7 @@ export type Settings = Record<string, unknown>;
 export interface FieldModel {
   /** Key in the manifest, e.g. `Security Role`. */
   key: string;
+  /** With the way to it when it is on another record, e.g. `customer/city`. See `readPath`. */
   logicalName: string;
   kind: FieldKind;
   label: string;
@@ -32,8 +43,11 @@ export interface FieldModel {
   required: boolean;
   readOnly: boolean;
   options: ChoiceOption[];
+  format?: TextFormat;
   /** Logical name of the entity a lookup points at. */
   lookupEntity?: string;
+  /** The lookups a polymorphic lookup chooses between. Empty for other fields. */
+  targets: FieldModel[];
   /** Custom control named in the manifest. */
   control?: string;
   attribute: AttributeDefinition;

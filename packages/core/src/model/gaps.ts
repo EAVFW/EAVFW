@@ -1,15 +1,19 @@
 import type { AttributeDefinition, EntityDefinition, ManifestDefinition } from '@eavfw/manifest';
 
-import { entriesOf, EntityModel, getFieldKind, getTypeInfo } from './EntityModel';
+import { canBeListed, findColumnField } from './columnField';
+import { entriesOf, EntityModel, getTypeInfo, isKnownFormat } from './EntityModel';
 import type { Settings } from './types';
 import { findFormGaps } from './formGaps';
 import { findWizardGaps } from './wizardGaps';
 import { findRelatedForms } from './formModel';
 import { findCommands, findControl, findExpressions, findSettings } from './gapParts';
-import type { Attributes, Gap, GapKind, KnownNames, LocalGap } from './gapParts';
 import { getPanelName } from './dashboards';
+import type { Attributes, Gap, GapKind, KnownNames, LocalGap } from './gapParts';
 
 export type { Gap, GapKind, KnownNames } from './gapParts';
+
+/** Settings of a polymorphic lookup, which say nothing on a lookup of one kind. */
+const LIST_BLOCKERS = ['split', 'inline'];
 
 function findIcon(path: string[], settings: Settings, known: KnownNames): LocalGap[] {
   const icon = settings.iconName;
@@ -18,6 +22,7 @@ function findIcon(path: string[], settings: Settings, known: KnownNames): LocalG
 }
 
 function findAttributeGaps(
+  model: EntityModel,
   key: string,
   attribute: AttributeDefinition,
   known: KnownNames,
@@ -26,36 +31,33 @@ function findAttributeGaps(
   const path = ['attributes', key];
   const { name, props } = getTypeInfo(attribute);
   const gaps = findIcon(path, attribute, known);
-  if (getFieldKind(attribute) === 'unsupported') {
+  const { kind, targets, lookupEntity } = model.field(key, attribute);
+  const pointsNowhere =
+    (kind === 'lookup' && !lookupEntity) || (kind === 'polylookup' && targets.length === 0);
+  if (kind === 'unsupported' || pointsNowhere) {
     gaps.push({ kind: 'attributeType', path, detail: name });
   }
-  if (name === 'lookup') {
-    gaps.push(...findSettings('lookupOption', path, props, ['split', 'inline', 'filter']));
-    const dialogs = entriesOf(props.forms).filter(([, form]) => form.type === 'Modal');
-    if (dialogs.length > 1) gaps.push({ kind: 'lookupOption', path, detail: 'forms' });
+  if (name === 'lookup') gaps.push(...findSettings('lookupOption', path, props, LIST_BLOCKERS));
+  if (name === 'lookup' || name === 'polylookup') {
     const lists = entriesOf(props.forms).filter(([, form]) => form.type === 'Main');
     gaps.push(
       ...lists.flatMap(([formKey, form]) =>
         findCommands([...path, 'forms', formKey], form.ribbon, known),
       ),
     );
-  } else {
-    gaps.push(...findSettings('fieldOption', path, props, ['format']));
+  } else if (!isKnownFormat(attribute)) {
+    gaps.push({ kind: 'fieldOption', path, detail: 'format' });
   }
   return gaps;
 }
 
-function findViewGaps(
-  entity: EntityDefinition,
-  attributes: Attributes,
-  known: KnownNames,
-): LocalGap[] {
+function findViewGaps(model: EntityModel, entity: EntityDefinition, known: KnownNames): LocalGap[] {
   return entriesOf(entity.views).flatMap(([viewKey, view]) => {
     const path = ['views', viewKey];
     const columns = entriesOf(view.columns).flatMap(([key, column]) => {
       const place = [...path, 'columns', key];
-      const attribute = attributes[key];
-      const isShown = attribute && getFieldKind(attribute) !== 'unsupported';
+      const field = findColumnField(model, entity, key);
+      const isShown = field && canBeListed(field.kind);
       return [
         ...(isShown ? [] : [{ kind: 'viewColumn', path: place, detail: key } as const]),
         ...findControl(place, column, known.cells),
@@ -75,6 +77,7 @@ function findViewGaps(
 }
 
 function findEntityGaps(
+  model: EntityModel,
   entity: EntityDefinition,
   attributes: Attributes,
   known: KnownNames,
@@ -82,10 +85,10 @@ function findEntityGaps(
   return [
     ...findSettings('view', [], entity, ['control']),
     ...entriesOf(entity.attributes).flatMap(([key, attribute]) =>
-      findAttributeGaps(key, attribute as AttributeDefinition, known),
+      findAttributeGaps(model, key, attribute as AttributeDefinition, known),
     ),
     ...findFormGaps(entity, attributes, known),
-    ...findViewGaps(entity, attributes, known),
+    ...findViewGaps(model, entity, known),
     ...findWizardGaps(entity.wizards, attributes, known),
   ];
 }
@@ -95,7 +98,7 @@ export function findGaps(manifest: ManifestDefinition, known: KnownNames): Gap[]
   const model = new EntityModel(manifest, '');
   return [
     ...model.entities.flatMap((entity) =>
-      findEntityGaps(entity, model.attributes(entity), known).map((gap) => ({
+      findEntityGaps(model, entity, model.attributes(entity), known).map((gap) => ({
         ...gap,
         entityName: entity.logicalName,
       })),
@@ -147,9 +150,6 @@ export const getPageGaps = (
     .filter((gap) => isIn(path, gap) && (!unused || gap.path[path.length] !== unused))
     .map((gap) => toWords([...gap.path.slice(path.length), gap.detail]));
 
-/** Settings of a lookup that keep its list from being drawn. */
-const LIST_BLOCKERS = ['split', 'inline'];
-
 /** What is missing in the lists other entities have on a form, or the whole list. */
 export const getRelatedGaps = (
   model: EntityModel,
@@ -176,6 +176,7 @@ export function getDefaultListGaps(model: EntityModel, entityName: string): stri
   if (Object.keys(entity.views ?? {}).length > 0) return [];
   return Object.entries(model.attributes(entity))
     .filter(([, { isPrimaryKey, isRowVersion }]) => !isPrimaryKey && !isRowVersion)
-    .filter(([, attribute]) => getFieldKind(attribute) === 'unsupported')
-    .map(([key]) => key);
+    .map(([key, attribute]) => model.field(key, attribute))
+    .filter(({ kind }) => kind !== 'file' && !canBeListed(kind))
+    .map(({ key }) => key);
 }
