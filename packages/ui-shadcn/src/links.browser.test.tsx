@@ -19,7 +19,7 @@ it('keeps its own look on links when the app styles every link', async () => {
         title="Library"
         titleHref="#home"
         navigationToggle={null}
-        user={{ name: 'Test User', detail: null, roles: [], signOutHref: '#out' }}
+        user={{ name: 'Test User', detail: null, fullName: null, roles: [], signOutHref: '#out' }}
         texts={{
           titleHint: 'Home',
           openProfile: 'Open profile',

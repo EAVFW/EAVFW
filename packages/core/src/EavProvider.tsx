@@ -23,6 +23,7 @@ export type ControlRegistry = Record<string, ComponentType<CustomControlProps>>;
 
 export interface EavUser {
   name: string;
+  fullName?: string;
   email: string | null;
   roles: string[];
 }

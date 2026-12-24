@@ -43,8 +43,13 @@ function useUser(): EavUser | null {
   const profile = useUserProfile();
   return useMemo(() => {
     if (!profile) return null;
-    const { name, email, role } = profile;
-    return { name: String(name ?? ''), email: String(email ?? ''), roles: role ?? [] };
+    const { name, fullname, email, role } = profile;
+    return {
+      name: String(name ?? ''),
+      fullName: String(fullname ?? ''),
+      email: String(email ?? ''),
+      roles: role ?? [],
+    };
   }, [profile]);
 }
 

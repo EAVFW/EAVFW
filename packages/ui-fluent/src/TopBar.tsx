@@ -156,7 +156,7 @@ function Profile({ user, texts, isAtEnd }: ProfileProps) {
                 <a href={user.signOutHref} className={styles.signOut}>
                   {texts.signOut}
                 </a>
-                <p className={styles.name}>{user.name}</p>
+                {user.fullName && <p className={styles.name}>{user.fullName}</p>}
                 {user.roles.length > 0 && (
                   <ul className={styles.roles}>
                     {user.roles.map((role) => (

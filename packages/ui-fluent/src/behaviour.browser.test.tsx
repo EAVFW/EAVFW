@@ -165,6 +165,35 @@ describe('DateField', () => {
   });
 });
 
+it('shows a name in the profile only when the user has a full name', async () => {
+  const topBar = (fullName: string | null) => (
+    <TestRoot>
+      <fluentKit.TopBar
+        size="wide"
+        title="Bibliotek"
+        titleHref="#hjem"
+        navigationToggle={null}
+        user={{ name: 'Mikkel', detail: null, fullName, roles: ['Gæst'], signOutHref: '#log-ud' }}
+        texts={{
+          titleHint: 'Hjem',
+          openProfile: 'Åbn profil',
+          profileTitle: 'Brugerprofil',
+          signOut: 'Log ud',
+          close: 'Luk',
+        }}
+        onNavigate={vi.fn()}
+      />
+    </TestRoot>
+  );
+  const screen = await render(topBar('Mikkel Lund'));
+  await page.getByRole('button', { name: 'Åbn profil' }).click();
+  const profile = page.getByRole('dialog', { name: 'Brugerprofil' });
+  await expect.element(profile.getByText('Mikkel Lund')).toBeVisible();
+  await screen.rerender(topBar(null));
+  await expect.element(profile.getByText('Gæst')).toBeVisible();
+  await expect.element(profile.getByText('Mikkel')).not.toBeInTheDocument();
+});
+
 it('leaves the page usable when a dialog goes away while it is open', async () => {
   const page1 = <fluentKit.Button onClick={vi.fn()}>Næste</fluentKit.Button>;
   const dialog = (

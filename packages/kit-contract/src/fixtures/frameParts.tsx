@@ -11,6 +11,7 @@ const LOGO = `data:image/svg+xml,${encodeURIComponent(
 const user = {
   name: 'Mikkel Lund',
   detail: 'mikkel.lund@bibliotek.test',
+  fullName: 'Mikkel Lund',
   roles: ['Bibliotekar', 'Administrator'],
   signOutHref: '#log-ud',
 };

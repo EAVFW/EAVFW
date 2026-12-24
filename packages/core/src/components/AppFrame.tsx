@@ -76,6 +76,7 @@ function AppBar({ size, isOpen, onOpenChange }: NavigationState) {
   const info: UserInfo | null = user && {
     name: user.name || user.email || '',
     detail: user.name ? user.email : null,
+    fullName: user.fullName ?? null,
     roles: user.roles,
     signOutHref: getSignOutHref(),
   };
