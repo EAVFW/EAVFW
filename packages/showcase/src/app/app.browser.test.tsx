@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { sampleManifest } from './sampleManifest';
-import { isAt, link, prepareSampleApp } from './testSampleApp';
+import { isAt, link, prepareSampleApp } from './testPage';
 
 /** The words of the commands follow the preset. */
 const WORDS = {
