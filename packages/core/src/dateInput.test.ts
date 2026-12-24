@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { fromDateInput, toDateInput } from './dateInput';
+import { fromDateInput, isPlaceholderOnly, toDateInput } from './dateInput';
+import type { DateFieldProps } from './kit';
 
 describe('dates', () => {
   it('keeps a plain date as it is', () => {
@@ -24,4 +25,12 @@ describe('dates', () => {
     expect(toDateInput('soon', true)).toBe('');
     expect(fromDateInput('', true)).toBeNull();
   });
+});
+
+it('leaves a date to its placeholder only when nothing can be filled in', () => {
+  const field = { value: null, readOnly: true, placeholder: 'Later' } as DateFieldProps;
+  expect(isPlaceholderOnly(field)).toBe(true);
+  expect(isPlaceholderOnly({ ...field, readOnly: false })).toBe(false);
+  expect(isPlaceholderOnly({ ...field, value: '2026-01-02' })).toBe(false);
+  expect(isPlaceholderOnly({ ...field, placeholder: null })).toBe(false);
 });

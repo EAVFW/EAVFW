@@ -106,6 +106,11 @@ export const dateField = [
       { name: 'Dato og tid', value: '2024-03-15T10:30:00.000Z' },
       { name: 'Dato og tid, tom' },
       { name: 'Dato og tid, skrivebeskyttet', value: '2024-03-15T10:30:00.000Z', readOnly: true },
+      {
+        name: 'Dato og tid, skrivebeskyttet og tom',
+        readOnly: true,
+        placeholder: 'Beregnes ved gem',
+      },
     ],
     (kit, props) => <kit.DateField {...props} withTime culture="da-DK" texts={DATE_TEXTS} />,
   ),

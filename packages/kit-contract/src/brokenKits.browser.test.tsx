@@ -4,6 +4,7 @@ import type {
   ButtonProps,
   Command,
   CommandBarProps,
+  DateFieldProps,
   DialogProps,
   FieldProps,
   FrameProps,
@@ -167,6 +168,19 @@ function ForgetfulLookup(props: LookupFieldProps) {
   const chosen = props.options.find((option) => option.id === props.value);
   return <sound.LookupField {...props} selectedLabel={chosen?.label ?? ''} />;
 }
+/** The browser accepts the placeholder and never draws it. */
+function BrowserDateField({ id, label, placeholder, readOnly }: DateFieldProps) {
+  return (
+    <input
+      id={id}
+      aria-label={label}
+      type="date"
+      placeholder={placeholder ?? undefined}
+      readOnly={readOnly}
+    />
+  );
+}
+
 
 function StickyHeaderFrame({ header, commands, ...props }: FrameProps) {
   return (
@@ -333,6 +347,13 @@ const FAULTS: Fault[] = [
     complaint: /Nothing scrolls here/,
   },
   {
+  {
+    fault: 'a date without room for its placeholder',
+    part: 'DateField',
+    Broken: BrowserDateField,
+    check: 'shows its placeholder when empty',
+    complaint: /the placeholder is not shown/,
+  },
     fault: 'progress that pushes the page down',
     part: 'Frame',
     Broken: PushingFrame,

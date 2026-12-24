@@ -1,3 +1,5 @@
+import type { DateFieldProps } from './kit';
+
 const pad = (value: number): string => String(value).padStart(2, '0');
 
 /** Stored value to what `<input type="date">` and `datetime-local` accept. */
@@ -16,3 +18,7 @@ export function fromDateInput(text: string, withTime: boolean): string | null {
   if (!text) return null;
   return withTime ? new Date(text).toISOString() : text;
 }
+
+/** The browser's own date inputs draw no placeholder, so a text input takes their place. */
+export const isPlaceholderOnly = ({ value, readOnly, placeholder }: DateFieldProps): boolean =>
+  readOnly && !value && !!placeholder;

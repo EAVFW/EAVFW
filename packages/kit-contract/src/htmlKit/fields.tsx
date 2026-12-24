@@ -1,4 +1,4 @@
-import { controlProps, fromDateInput, toDateInput } from '@eavfw/core/kit';
+import { controlProps, fromDateInput, isPlaceholderOnly, toDateInput } from '@eavfw/core/kit';
 import type {
   ChoiceFieldProps,
   DateFieldProps,
@@ -91,6 +91,7 @@ export function ChoiceField(props: ChoiceFieldProps) {
 
 /** The browser's own calendar speaks the user's language, so `texts` is not needed. */
 export function DateField(props: DateFieldProps) {
+  if (isPlaceholderOnly(props)) return <TextField {...props} />;
   return (
     <FieldShell field={props}>
       <input

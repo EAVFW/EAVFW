@@ -2,14 +2,16 @@ import { useMemo } from 'react';
 import { Input, makeStyles, mergeClasses } from '@fluentui/react-components';
 import { DatePicker } from '@fluentui/react-datepicker-compat';
 import type { CalendarStrings } from '@fluentui/react-datepicker-compat';
-import { controlProps, fromDateInput, toDateInput } from '@eavfw/core/kit';
+import { controlProps, fromDateInput, isPlaceholderOnly, toDateInput } from '@eavfw/core/kit';
 import type { DateFieldProps } from '@eavfw/core/kit';
 
+import { TextField } from './fields';
 import { FieldShell, useReadOnlyClass } from './FieldShell';
 
 const useStyles = makeStyles({ input: { width: '100%', minWidth: 0 } });
 
 export function DateField(props: DateFieldProps) {
+  if (props.withTime && isPlaceholderOnly(props)) return <TextField {...props} />;
   return (
     <FieldShell field={props}>
       {props.withTime ? <DateTimeInput {...props} /> : <DateInput {...props} />}

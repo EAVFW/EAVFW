@@ -127,9 +127,7 @@ const placeholder: Check = {
   name: 'shows its placeholder when empty',
   run: async ({ show }) => {
     await show('Skrivebeskyttet og tom');
-    await expect
-      .element(control(), { message: 'the placeholder is not shown' })
-      .toHaveAttribute('placeholder', 'Beregnes ved gem');
+    expect(shown(), 'the placeholder is not shown').toBe('Beregnes ved gem');
   },
 };
 
@@ -189,6 +187,7 @@ export const booleanField: Check[] = [
 
 export const choiceField: Check[] = [
   ...sharedChecks('ChoiceField'),
+  placeholder,
   {
     name: 'shows the choice and reports another',
     run: async ({ show, callsTo }) => {
@@ -207,7 +206,10 @@ export const choiceField: Check[] = [
 function shown(): string {
   const element = control();
   if (element instanceof HTMLSelectElement) return element.selectedOptions[0]?.text ?? '';
-  if (element instanceof HTMLInputElement) return element.value || element.placeholder;
+  if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+    // A date input accepts a placeholder and draws none.
+    return element.value || (element.matches(':placeholder-shown') ? element.placeholder : '');
+  }
   return element.textContent ?? '';
 }
 
@@ -228,6 +230,16 @@ const calendarOpener = () =>
 
 export const dateField: Check[] = [
   ...sharedChecks('DateField'),
+  placeholder,
+  {
+    name: 'shows its placeholder when it has a time as well',
+    run: async ({ show }) => {
+      await show('Dato og tid, skrivebeskyttet og tom');
+      expect(shown(), 'the placeholder of a date with a time is not shown').toBe(
+        'Beregnes ved gem',
+      );
+    },
+  },
   {
     name: 'shows the date and reports another day',
     run: async ({ show, callsTo }) => {
@@ -273,6 +285,7 @@ const option = (name: string) => page.getByRole('option', { name });
 
 export const lookupField: Check[] = [
   ...sharedChecks('LookupField'),
+  placeholder,
   {
     name: 'opens, searches and chooses with the mouse',
     run: async ({ show, callsTo }) => {

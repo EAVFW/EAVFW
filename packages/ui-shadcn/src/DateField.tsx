@@ -1,17 +1,22 @@
 import { useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { Calendar as CalendarIcon, X } from 'lucide-react';
-import { controlProps, fromDateInput, toDateInput } from '@eavfw/core/kit';
+import { controlProps, fromDateInput, isPlaceholderOnly, toDateInput } from '@eavfw/core/kit';
 import type { DateFieldProps } from '@eavfw/core/kit';
 
 import { Calendar } from './Calendar';
 import { cn, control } from './cn';
+import { TextField } from './fields';
 import { FieldShell } from './FieldShell';
 import { IconButton } from './ui/button';
 import { PopoverBox } from './ui/popover';
 
 /** Typed in the browser's own date input, or chosen in a calendar in the app's language. */
 export function DateField(props: DateFieldProps) {
+  return isPlaceholderOnly(props) ? <TextField {...props} /> : <DateInput {...props} />;
+}
+
+function DateInput(props: DateFieldProps) {
   const { value, withTime, readOnly, onChange, texts } = props;
   const [isOpen, setIsOpen] = useState(false);
   const typed = toDateInput(value, withTime);
