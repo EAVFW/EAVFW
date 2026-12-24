@@ -8,7 +8,8 @@ on:
 
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    # The pinned Playwright has browsers for this one.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
