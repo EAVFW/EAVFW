@@ -98,7 +98,7 @@ export const findCommands = (path: string[], ribbon: unknown, known: KnownNames)
     const isKnown =
       STANDARD_COMMANDS.includes(key) ||
       known.commands.includes(key) ||
-      readManifestCommand(command)?.kind === 'actions';
+      readManifestCommand(command) !== null;
     if (!isKnown) return [{ kind: 'command', path: place, detail: key }];
     return [
       ...findUnknownExpressions(place, command, ['visible', 'disabled'], known),

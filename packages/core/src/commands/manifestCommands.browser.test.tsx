@@ -1,14 +1,11 @@
-import type { EntityDefinition } from '@eavfw/manifest';
 import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { useCommand } from '../hooks';
-import { testAppManifest, withTask } from '../testAppManifest';
+import { withTaskForm } from '../testAppManifest';
 import { button, open, server, textbox } from '../testPage';
 
-const main = testAppManifest.entities.Task.forms?.Main;
-const withForm = (ribbon: object) =>
-  withTask({ forms: { Main: { ...main, ribbon } } as EntityDefinition['forms'] });
+const withForm = (ribbon: object) => withTaskForm({ ribbon });
 
 const finish = {
   text: 'Finish',

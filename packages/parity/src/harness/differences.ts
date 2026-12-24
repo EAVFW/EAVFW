@@ -17,6 +17,8 @@ export const DIFFERENCES = {
   savesOnlyChanges:
     'A save sends the changed values alone, so it does not undo what others changed meanwhile.',
   commandsFollowRoles: 'A command with roles is hidden from those who do not have them.',
+  startsAtOnce:
+    'A workflow that asks for nothing starts without a dialog, and the page is shown anew.',
   commandsNeedCode: 'A command that no code answers to is reported, not shown.',
   listShownAnew: 'A command above a list can show the list anew.',
   limitsAreChecked: 'A text longer than the manifest allows is pointed out before it is sent.',

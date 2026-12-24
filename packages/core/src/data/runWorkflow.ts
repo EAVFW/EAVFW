@@ -13,6 +13,10 @@ export interface WorkflowRequest {
   onRequestInit?: (init: RequestInit) => RequestInit;
   /** Milliseconds between the questions to the server. */
   interval?: number;
+  /** Stops the waiting. The workflow itself goes on. */
+  signal?: AbortSignal;
+  /** The reason given when it has run for half an hour. It is not asked for any more then. */
+  tooSlow?: string;
 }
 
 export interface WorkflowAction {
@@ -32,14 +36,18 @@ interface WorkflowState {
 }
 
 const INTERVAL = 1000;
+const LONGEST = 30 * 60 * 1000;
 
-/** Starts a workflow and waits until the server says it has ended. Never throws. */
+/**
+ * Starts a workflow and waits until the server says it has ended. Never throws: a server that does
+ * not answer, and a `signal` that stops the waiting, give a reason.
+ */
 export async function runWorkflow(request: WorkflowRequest): Promise<WorkflowResult> {
-  const { workflow, trigger, payload, record, baseUrl, interval = INTERVAL } = request;
+  const { workflow, trigger, payload, record, baseUrl, interval = INTERVAL, signal } = request;
   const runs = `/workflows/${encodeURIComponent(workflow)}/runs`;
   const place = record && `/entities/${record.collection}/records/${encodeURIComponent(record.id)}`;
   const ask = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
-    const full: RequestInit = { credentials: 'include', ...init };
+    const full: RequestInit = { credentials: 'include', signal, ...init };
     const response = await fetch(`${baseUrl}${path}`, request.onRequestInit?.(full) ?? full);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response.json();
@@ -48,7 +56,11 @@ export async function runWorkflow(request: WorkflowRequest): Promise<WorkflowRes
     const body = JSON.stringify({ trigger, payload });
     const { id } = await ask<{ id: string }>(`${place ?? ''}${runs}`, { method: 'POST', body });
     const run = `${runs}/${encodeURIComponent(id)}`;
-    while (!(await ask<{ completed?: boolean }>(`${run}/status`)).completed) await wait(interval);
+    const end = Date.now() + LONGEST;
+    while (!(await ask<{ completed?: boolean }>(`${run}/status`)).completed) {
+      if (Date.now() > end) return { ok: false, reason: request.tooSlow ?? '' };
+      await wait(interval);
+    }
     const state = await ask<WorkflowState>(run);
     if (state.status?.toLowerCase() === 'failed') {
       return { ok: false, reason: state.failedReason ?? '' };

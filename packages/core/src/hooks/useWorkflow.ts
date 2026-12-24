@@ -13,6 +13,8 @@ export interface WorkflowOptions {
   payload?: Values;
   /** Run it for one record. */
   record?: { entityName: string; id: string };
+  /** Stops the waiting. The workflow itself goes on. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -29,12 +31,12 @@ export function useWorkflow(): (
   workflow: string,
   options?: WorkflowOptions,
 ) => Promise<WorkflowResult> {
-  const { model } = useEav();
+  const { model, texts } = useEav();
   const { onRequestInit } = useClientContext();
   const [baseUrl] = useJsonFetcher();
   const runTask = useTask();
   return useCallback(
-    (workflow, { trigger = 'Manual', payload = {}, record } = {}) =>
+    (workflow, { trigger = 'Manual', payload = {}, record, signal } = {}) =>
       runTask(() =>
         runWorkflow({
           workflow,
@@ -46,8 +48,10 @@ export function useWorkflow(): (
           },
           baseUrl,
           onRequestInit,
+          signal,
+          tooSlow: texts.workflow.tooSlow,
         }),
       ),
-    [model, onRequestInit, baseUrl, runTask],
+    [model, texts, onRequestInit, baseUrl, runTask],
   );
 }

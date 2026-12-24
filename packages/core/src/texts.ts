@@ -1,6 +1,8 @@
 import type { Preset } from './preset';
 import { danishRules, englishRules } from './words/ruleWords';
 import type { RuleTexts } from './words/ruleWords';
+import { danishWorkflow, englishWorkflow } from './words/commandWords';
+import type { WorkflowTexts } from './words/commandWords';
 import { danishWizard, englishWizard } from './words/wizardWords';
 import type { WizardTexts } from './words/wizardWords';
 
@@ -51,6 +53,7 @@ export interface Texts {
   commands: CommandTexts;
   dialog: DialogTexts;
   wizard: WizardTexts;
+  workflow: WorkflowTexts;
   rules: RuleTexts;
 
   home: string;
@@ -191,6 +194,7 @@ const english: Texts = {
   commands: englishCommands,
   dialog: { save: 'Save', delete: 'Delete', discard: 'Cancel' },
   wizard: englishWizard,
+  workflow: englishWorkflow,
   rules: englishRules,
 
   home: 'Home',
@@ -264,6 +268,7 @@ const danish: Texts = {
   commands: danishCommands,
   dialog: { save: 'Gem', delete: 'Slet', discard: 'Annuller' },
   wizard: danishWizard,
+  workflow: danishWorkflow,
   rules: danishRules,
 
   home: 'Hjem',

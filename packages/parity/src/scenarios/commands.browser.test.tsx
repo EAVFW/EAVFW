@@ -2,7 +2,7 @@ import { changeEntity, withForm, withView } from '../app/changeEntity';
 import { approveCommand } from '../extensions/approveCommand';
 import { finishCommand } from '../extensions/finishCommand';
 import { remindCommand } from '../extensions/remindCommand';
-import { BOTH_KITS, describeParity } from '../harness/describeParity';
+import { describeParity } from '../harness/describeParity';
 import { differs } from '../harness/differences';
 import type { AppSetup } from '../harness/Ui';
 
@@ -118,7 +118,6 @@ describeParity([
   {
     name: 'a workflow asks for what it needs before it starts, for the record of the form',
     setup: { ...sendReceipt, ...onForm({ Receipt: receipt }) },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order/o1');
       await user.command('Send receipt');
@@ -133,7 +132,6 @@ describeParity([
   {
     name: 'a workflow above a list starts with the values of the selected row',
     setup: { ...sendReceipt, ...onList({ Receipt: receipt }) },
-    waiting: BOTH_KITS,
     run: async (user) => {
       await user.open('order');
       await user.selectRow('New chain');

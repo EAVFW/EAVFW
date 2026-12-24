@@ -128,6 +128,17 @@ export function withTask(change: Partial<EntityDefinition>, rest: object = {}): 
   } as ManifestDefinition;
 }
 
+const { All } = testAppManifest.entities.Task.views ?? {};
+const { Main } = testAppManifest.entities.Task.forms ?? {};
+
+/** The same with something changed in the view of tasks. */
+export const withTaskView = (change: object): ManifestDefinition =>
+  withTask({ views: { All: { ...All, ...change } } as EntityDefinition['views'] });
+
+/** The same with something changed in the form of tasks. */
+export const withTaskForm = (change: object): ManifestDefinition =>
+  withTask({ forms: { Main: { ...Main, ...change } } as EntityDefinition['forms'] });
+
 /** The same with something changed in some of its entities. */
 export const withEntities = (
   changes: Record<string, object>,

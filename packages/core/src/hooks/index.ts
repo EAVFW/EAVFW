@@ -7,6 +7,7 @@ export * from './useCurrentRecord';
 export * from './useExpressionScope';
 export * from './useMessages';
 export * from './useNavigation';
+export * from './useReload';
 export * from './useTask';
 export * from './useWizard';
 export * from './useWorkflow';

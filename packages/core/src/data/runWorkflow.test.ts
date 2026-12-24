@@ -51,6 +51,25 @@ it('starts it for a record', async () => {
   expect(asked[0]).toBe('POST /api/entities/Tasks/records/t1/workflows/Send/runs');
 });
 
+it('gives up on one that never ends, and stops waiting when told to', async () => {
+  const endless = [{ body: { id: 'r1' } }, ...Array(3).fill({ body: { completed: false } })];
+  serve(...endless);
+  vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(Infinity);
+  expect(await runWorkflow({ ...ask, tooSlow: 'Still running' })).toEqual({
+    ok: false,
+    reason: 'Still running',
+  });
+  vi.restoreAllMocks();
+
+  const waiter = new AbortController();
+  vi.stubGlobal('fetch', async (_: string, { signal }: RequestInit) => {
+    signal?.throwIfAborted();
+    waiter.abort();
+    return new Response('{"id":"r1"}');
+  });
+  expect(await runWorkflow({ ...ask, signal: waiter.signal })).toMatchObject({ ok: false });
+});
+
 it('says so when the server refuses', async () => {
   serve({ status: 500 });
   expect(await runWorkflow(ask)).toEqual({ ok: false, reason: 'HTTP 500' });
