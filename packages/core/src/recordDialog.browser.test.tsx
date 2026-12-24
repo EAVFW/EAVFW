@@ -83,3 +83,63 @@ describe.each(PRESETS)('a new record from a lookup in %s', (_, preset) => {
     expect(server.sent('POST')).toEqual([]);
   });
 });
+
+describe.each(PRESETS)('a new record in a new record in %s', (_, preset) => {
+  const lookupTo = (name: string, referenceType: string) => ({
+    logicalName: `${name.toLowerCase()}id`,
+    schemaName: `${name}Id`,
+    displayName: name,
+    type: { type: 'lookup', referenceType },
+  });
+  const manifest = withEntities({
+    Person: {
+      logicalName: 'person',
+      schemaName: 'Person',
+      collectionSchemaName: 'Persons',
+      displayName: 'Person',
+      pluralName: 'Persons',
+      attributes: { Name: Project.attributes.Name, Id: Project.attributes.Id },
+      forms: { Short: modal({ Name: place }) },
+    },
+    Project: {
+      attributes: { ...Project.attributes, Lead: lookupTo('Lead', 'Person') },
+      forms: { Short: modal({ Name: place, Lead: place }) },
+    },
+  });
+  const project = page.getByRole('combobox', { name: 'Project Id' });
+  const lead = dialog('New Project').getByRole('combobox', { name: 'Lead' });
+  const createFrom = async (title: string, name: string) => {
+    await page.getByRole('button', { name: 'New', exact: true }).last().click();
+    const form = dialog(title);
+    await form.getByRole('textbox', { name: 'Name' }).fill(name);
+    return form;
+  };
+
+  it.each([
+    ['another record', 'a1'],
+    ['nothing', null],
+  ])('can be replaced by %s', async (_name, leadid) => {
+    server.tables.Persons = [{ id: 'a1', name: 'Anna' }];
+    await open('/task/new?name=Paint', { preset, manifest });
+    await project.click();
+    const form = await createFrom('New Project', 'Shed');
+    await lead.click();
+    const inner = await createFrom('New Person', 'Bo');
+    await inner.getByRole('button', { name: 'Save' }).click();
+    await expect.element(lead).toHaveValue('Bo');
+    await form.getByRole('button', { name: 'Save' }).click();
+
+    await project.click();
+    await page.getByRole('button', { name: 'New', exact: true }).last().click();
+    await expect.element(lead).toHaveValue('Bo');
+    await lead.click();
+    if (leadid) await page.getByRole('option', { name: 'Anna' }).click();
+    else await form.getByRole('button', { name: 'Clear' }).click();
+    await expect.element(lead).toHaveValue(leadid ? 'Anna' : '');
+    await form.getByRole('button', { name: 'Save' }).click();
+    await button('Save').click();
+    await expect
+      .poll(() => server.sent('POST')[0]?.body)
+      .toEqual({ name: 'Paint', project: { name: 'Shed', leadid } });
+  });
+});

@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import { useJsonFetcher } from '@eavfw/manifest';
 import type { EntityDefinition, IRecord } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
 import { getNavigationName } from '../model/EntityModel';
 import { toQueryString } from '../model/listModel';
+import type { Values } from './values';
 
 /** One record with the names of what its lookups point at. */
 export function useRecord(entity: EntityDefinition, recordId: string | undefined) {
@@ -20,16 +21,20 @@ export function useRecord(entity: EntityDefinition, recordId: string | undefined
   }, [model, entity]);
 
   const list = `${baseUrl}/entities/${entity.collectionSchemaName}`;
-  const { data, error, mutate } = useSWR<{ value: IRecord }>(
-    recordId ? `${list}/records/${encodeURIComponent(recordId)}${query}` : null,
-    { fetcher, revalidateOnFocus: false, revalidateOnReconnect: false },
-  );
+  const getKey = (id: string) => `${list}/records/${encodeURIComponent(id)}${query}`;
+  const { mutate } = useSWRConfig();
+  const { data, error } = useSWR<{ value: IRecord }>(recordId ? getKey(recordId) : null, {
+    fetcher,
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false,
+  });
   return {
     record: recordId ? data?.value : undefined,
     error: error as Error | undefined,
-    reload: mutate,
-    /** Where the entity's lists are fetched from. */
-    list,
+    /** Shows a record as it was saved, and fetches it again for what the server adds. */
+    showSaved: (id: string, values: Values) => mutate(getKey(id), { value: { ...values, id } }),
+    /** Fetches the lists of the entity again. */
+    reloadLists: () => mutate((key) => typeof key === 'string' && key.startsWith(`${list}?`)),
     baseUrl,
   };
 }

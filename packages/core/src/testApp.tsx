@@ -60,7 +60,7 @@ export class TestServer {
     return new Response(JSON.stringify(body ?? {}), { status });
   };
 
-  private answer({ method, url, body }: SentRequest): Answer {
+  answer({ method, url, body }: SentRequest): Answer {
     const [, , , collection, , id] = url.pathname.split('/');
     const table = (this.tables[collection] ??= []);
     const record = table.find((row) => row.id === id);

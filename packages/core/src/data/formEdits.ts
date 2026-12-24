@@ -11,7 +11,10 @@ import type { Values } from './values';
 
 /** What the user has changed and not saved. */
 export interface FormEdits {
-  /** By logical name. A record made from a lookup is kept under the lookup's navigation name. */
+  /**
+   * By logical name. A record made from a lookup is kept under the lookup's navigation name. What
+   * is `undefined` has been replaced by the other of the two, and is never sent.
+   */
   changes: Values;
   /** Numbers as typed, so "1," is not rewritten while typing. */
   typed: Record<string, string>;
@@ -22,7 +25,10 @@ export const NO_EDITS: FormEdits = { changes: {}, typed: {} };
 const isNumber = (field: FieldModel): boolean =>
   field.kind === 'integer' || field.kind === 'decimal';
 
-/** Text that is not a number stays as text, and `checkFields` finds it. */
+/**
+ * Text that is not a number stays as text, and `checkFields` finds it. In a lookup that started with
+ * a new record every choice is a change.
+ */
 export function editField(
   edits: FormEdits,
   initial: Values,
@@ -38,18 +44,19 @@ export function editField(
     typed[name] = value;
     if (parsed.ok) next = parsed.value;
   }
-  const changes = omit(edits.changes, name, ...draftNames(field));
-  if (!isSameValue(next, initial[name])) changes[name] = next;
+  const draftNames = field.kind === 'lookup' ? [getNavigationName(name)] : [];
+  const changes = omit(edits.changes, name, ...draftNames);
+  const replacesDraft = getLookupDraft(initial, field) !== null;
+  if (replacesDraft || !isSameValue(next, initial[name])) changes[name] = next;
+  if (replacesDraft) changes[getNavigationName(name)] = undefined;
   return { changes, typed };
 }
 
-const draftNames = (field: FieldModel): string[] =>
-  field.kind === 'lookup' ? [getNavigationName(field.logicalName)] : [];
-
-/** Point a lookup at a new record that is saved together with this one. */
+/** Point a lookup at a new record that is saved together with this one, instead of the chosen id. */
 export function editLookupDraft(edits: FormEdits, field: FieldModel, draft: Values): FormEdits {
-  const changes = omit(edits.changes, field.logicalName);
-  return { ...edits, changes: { ...changes, [getNavigationName(field.logicalName)]: draft } };
+  const name = field.logicalName;
+  const changes = { ...edits.changes, [name]: undefined, [getNavigationName(name)]: draft };
+  return { ...edits, changes };
 }
 
 /** The new record a lookup points at, or null when it points at a saved one or at nothing. */
@@ -82,17 +89,24 @@ export function checkFields(
   return errors;
 }
 
-/** Everything a new record is created with. A new record in a lookup replaces the chosen id. */
-export function toNewRecord(fields: FieldModel[], values: Values): Values {
-  const replaced = fields.filter((field) => getLookupDraft(values, field));
-  return omit(values, ...replaced.map((field) => field.logicalName));
+/**
+ * After a save: keep what the user changed while it was running. What was changed back is a change
+ * from what is saved now.
+ *
+ * @param before - The values the saved changes were made to.
+ */
+export function dropSaved(now: FormEdits, saved: FormEdits, before: Values): FormEdits {
+  const changedBack = Object.keys(saved.changes)
+    .filter((name) => !(name in now.changes))
+    .map((name) => [name, isRecord(saved.changes[name]) ? undefined : (before[name] ?? null)]);
+  const changedOn = Object.entries(now.changes).filter(
+    ([name, value]) => value !== saved.changes[name],
+  );
+  const typed = Object.entries(now.typed).filter(([name, text]) => text !== saved.typed[name]);
+  return {
+    changes: Object.fromEntries([...changedBack, ...changedOn]),
+    typed: Object.fromEntries(typed),
+  };
 }
 
-/** After a save: keep what the user changed while it was running. */
-export function dropSaved(now: FormEdits, saved: FormEdits): FormEdits {
-  const changes = Object.fromEntries(
-    Object.entries(now.changes).filter(([name, value]) => value !== saved.changes[name]),
-  );
-  const typed = Object.fromEntries(Object.entries(now.typed).filter(([name]) => name in changes));
-  return { changes, typed };
-}
+const isRecord = (value: unknown): boolean => typeof value === 'object' && value !== null;

@@ -1,19 +1,11 @@
-import { useMemo, useState } from 'react';
-import { useSWRConfig } from 'swr';
+import { useMemo, useRef, useState } from 'react';
 import { useClientContext } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
 import { buildFormModel, getFields } from '../model/formModel';
 import { getStartValues, readAddressValues } from '../model/startValues';
 import type { FieldModel } from '../model/types';
-import {
-  checkFields,
-  dropSaved,
-  editField,
-  editLookupDraft,
-  NO_EDITS,
-  toNewRecord,
-} from './formEdits';
+import { checkFields, dropSaved, editField, editLookupDraft, NO_EDITS } from './formEdits';
 import { omit } from './omit';
 import { saveRecord } from './saveRecord';
 import type { SaveResult } from './saveRecord';
@@ -45,20 +37,18 @@ export function useRecordForm(options: RecordFormOptions) {
     [model, entity, formName, user, preset],
   );
   const { onRequestInit } = useClientContext();
-  const { mutate: mutateCache } = useSWRConfig();
-  const { record, error, reload, list, baseUrl } = useRecord(entity, recordId);
-
   /** Set when a new record is saved, so saving once more does not make another one. */
-  const [created, setCreated] = useState<{ id: string; values: Values } | null>(null);
-  const isNew = !recordId && !created;
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const savedId = recordId ?? createdId ?? undefined;
+  const isNew = !savedId;
+  const { record, error, showSaved, reloadLists, baseUrl } = useRecord(entity, savedId);
   const address = JSON.stringify(
     recordId || isDraft ? {} : readAddressValues(model, entity, navigation.getParam),
   );
   const initial = useMemo<Values>(() => {
-    if (recordId) return record ?? {};
-    if (created) return created.values;
+    if (savedId) return record ?? {};
     return { ...getStartValues(model, entity, JSON.parse(address)), ...defaults };
-  }, [model, entity, recordId, record, created, address, defaults]);
+  }, [model, entity, savedId, record, address, defaults]);
 
   const [edits, setEdits] = useState(NO_EDITS);
   const [errors, setErrors] = useState<SaveErrors>(NO_ERRORS);
@@ -83,36 +73,41 @@ export function useRecordForm(options: RecordFormOptions) {
     return Object.keys(fields).length > 0 ? found : null;
   };
 
-  const save = async (): Promise<SaveResult> => {
+  const send = async (): Promise<SaveResult> => {
     const invalid = check();
     setOutcome(invalid ? 'failed' : null);
     if (invalid) return { ok: false, errors: invalid };
-    const id = recordId ?? created?.id;
-    const saved = edits;
     setIsSaving(true);
     try {
       const result = await saveRecord({
         model,
         entityName,
-        recordId: id,
-        values: id ? saved.changes : toNewRecord(getFields(form.tabs), values),
+        recordId: savedId,
+        values: savedId ? edits.changes : values,
         baseUrl,
         onRequestInit,
       });
-      setErrors(result.ok ? NO_ERRORS : result.errors);
-      setOutcome(result.ok ? 'saved' : 'failed');
       if (!result.ok) {
+        setErrors(result.errors);
+        setOutcome('failed');
         openTabsWithErrors(result.errors.fields);
         return result;
       }
-      if (recordId) await reload();
-      else setCreated({ id: result.id, values });
-      setEdits((now) => dropSaved(now, saved));
-      await mutateCache((key) => typeof key === 'string' && key.startsWith(`${list}?`));
+      void showSaved(result.id, values);
+      if (!recordId) setCreatedId(result.id);
+      setEdits((now) => dropSaved(now, edits, initial));
+      await reloadLists();
+      setOutcome('saved');
       return result;
     } finally {
       setIsSaving(false);
     }
+  };
+  const running = useRef<Promise<SaveResult> | null>(null);
+  /** One at a time: whoever asks while a save is running gets the answer of that one. */
+  const save = (): Promise<SaveResult> => {
+    running.current ??= send().finally(() => (running.current = null));
+    return running.current;
   };
 
   return {
@@ -137,9 +132,9 @@ export function useRecordForm(options: RecordFormOptions) {
     /** Marks what is missing or wrong, and returns it. Null when nothing is. */
     check,
     /** What a new record would be saved with. */
-    getNewRecord: () => toNewRecord(getFields(form.tabs), values),
+    getNewRecord: () => values,
     save,
-    createdId: created?.id ?? null,
+    createdId,
     errors,
     loadError: error,
     isLoading: !!recordId && !record && !error,

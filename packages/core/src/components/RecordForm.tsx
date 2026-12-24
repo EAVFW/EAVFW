@@ -27,15 +27,22 @@ export function RecordForm(props: RecordFormProps) {
 
 const TAB_PARAM = 'tabName';
 
+/** Where to go when a save went well. Null to stay. */
+type Goal = 'back' | 'record' | null;
+
 function RecordPage(props: RecordFormProps) {
   const { kit, model, texts, navigation } = useEav();
   const state = useRecordForm(props);
   const tabs = useFormTabs(state, navigation.getParam(TAB_PARAM));
   const [pending, dismissPending] = usePendingMessage();
-  const saveAndGo = useSaveAndGo(state, !props.recordId);
+  const [goal, setGoal] = useState<Goal>(null);
   const { entity, record, form, isLoading, isSaving, isDirty } = state;
   const name = entity.logicalName;
   const entityTitle = model.title(entity);
+  const saveAndGo = (next: Goal) => {
+    setGoal(next);
+    return state.save();
+  };
   const recordTitle = record && String(record[model.primaryField(entity)] || texts.unnamed);
 
   usePageContent({
@@ -58,8 +65,8 @@ function RecordPage(props: RecordFormProps) {
         buildSaveCommand(texts.commands, {
           isDisabled: !isDirty || isSaving,
           isBusy: isSaving,
-          onSave: () => void saveAndGo(false),
-          onSaveAndClose: () => void saveAndGo(true),
+          onSave: () => void saveAndGo(props.recordId ? null : 'record'),
+          onSaveAndClose: () => void saveAndGo('back'),
         }),
       ],
       form.ribbon,
@@ -90,8 +97,9 @@ function RecordPage(props: RecordFormProps) {
     ),
     contentFillsHeight: false,
     isBusy: isLoading || isSaving,
-    unsaved: isDirty ? { save: async () => (await state.save()).ok } : null,
+    unsaved: isDirty ? { save: async () => (await saveAndGo(null)).ok } : null,
   });
+  useGoWhenSaved(state, goal, setGoal);
 
   if (isLoading) return <kit.Loading label={texts.loading} shape="form" />;
   if (props.recordId && !record) return null;
@@ -99,29 +107,23 @@ function RecordPage(props: RecordFormProps) {
 }
 
 /**
- * Save, then go to the new record or back. The move waits until the page has told the frame that
- * nothing is unsaved, so the user is not asked about changes that are already saved.
+ * Goes on once the save is over, unless it failed or more was typed while it was running. Call it
+ * after `usePageContent`: the frame must know that nothing is unsaved, or it asks the user.
  */
-function useSaveAndGo(state: RecordFormState, isNew: boolean) {
+function useGoWhenSaved(state: RecordFormState, goal: Goal, setGoal: (goal: Goal) => void) {
   const { navigation, session, texts } = useEav();
-  const { createdId, entity, save } = state;
-  const [next, setNext] = useState<'back' | 'record' | null>(null);
+  const { createdId, entity, isDirty, isSaving, outcome } = state;
   useEffect(() => {
-    if (!next) return;
-    setNext(null);
-    if (next === 'back') {
+    if (!goal || isSaving || !outcome) return;
+    setGoal(null);
+    if (outcome === 'failed' || isDirty) return;
+    if (goal === 'back') {
       navigation.back();
     } else if (createdId) {
       session.setPendingMessage({ intent: 'success', title: texts.saved });
       navigation.navigate(navigation.recordUrl(entity.logicalName, createdId), { replace: true });
     }
-  }, [next, createdId, entity, navigation, session, texts]);
-
-  return async (andClose: boolean) => {
-    const { ok } = await save();
-    if (ok && andClose) setNext('back');
-    else if (ok && isNew) setNext('record');
-  };
+  }, [goal, setGoal, outcome, isSaving, isDirty, createdId, entity, navigation, session, texts]);
 }
 
 interface SaveMessagesProps {

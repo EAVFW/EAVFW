@@ -10,6 +10,8 @@ export function LeaveGuard() {
   const hasUnsaved = useSessionState().page?.unsaved != null;
   const [attempt, setAttempt] = useState<NavigationAttempt | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  /** The user has chosen to save and go on. */
+  const [goesOn, setGoesOn] = useState(false);
 
   useEffect(
     () =>
@@ -32,21 +34,32 @@ export function LeaveGuard() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [hasUnsaved]);
 
+  // The question falls away when everything is saved, also by a save that was already running.
+  useEffect(() => {
+    if (!attempt || hasUnsaved) return;
+    setAttempt(null);
+    setGoesOn(false);
+    if (goesOn) attempt.proceed();
+  }, [attempt, hasUnsaved, goesOn]);
+
+  const close = () => {
+    setAttempt(null);
+    setGoesOn(false);
+  };
   const stay = () => {
-    if (!isSaving) setAttempt(null);
+    if (!isSaving) close();
   };
   const leave = () => {
-    setAttempt(null);
+    close();
     attempt?.proceed();
   };
   const saveAndContinue = async () => {
-    const { page } = session.getState();
+    setGoesOn(true);
     setIsSaving(true);
-    const isSaved = (await page?.unsaved?.save()) ?? true;
+    const isSaved = await session.getState().page?.unsaved?.save();
     setIsSaving(false);
     // After a failure the page shows what is wrong.
-    if (isSaved) leave();
-    else stay();
+    if (isSaved === false) close();
   };
   return (
     <kit.Dialog
