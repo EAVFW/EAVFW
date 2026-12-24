@@ -28,6 +28,61 @@ The logo is `/logo.png` unless `logo` names another; `null` is for none.
 provider once and give them the address. A page of your own goes in `AppFrame` and hands its
 commands and header to the frame with `usePageContent`.
 
+## Add your own code
+
+Everything an app adds goes in one object, by the name the manifest uses:
+
+```tsx
+import { lazy } from 'react';
+import { useCommand, useCurrentRecord, useMessages } from '@eavfw/core';
+import type { Extensions } from '@eavfw/core';
+
+function ApproveCommand() {
+  const record = useCurrentRecord();
+  const { show } = useMessages();
+  const approve = async () => {
+    record?.setValue('status', 1);
+    const result = await record?.save();
+    if (result?.ok) show({ key: 'approved', intent: 'success', title: 'Approved' });
+  };
+  useCommand({ key: 'approve', label: 'Approve', onRun: approve });
+  return null;
+}
+
+const extensions: Extensions = {
+  commands: { approve: ApproveCommand }, // "ribbon": { "approve": {} }
+  controls: { Drawing: lazy(() => import('./Drawing')) }, // "control": "Drawing"
+  functions: { isWeekend: () => [0, 6].includes(new Date().getDay()) }, // "@isWeekend()"
+};
+
+<EavProvider extensions={extensions} {...others} />;
+```
+
+A name the manifest uses and nobody has added is shown on the page, and `findGaps` lists them all.
+ADR-0012 has the other kinds. Controls and commands registered with `@eavfw/apps` work through
+`adaptRegistrations` from `@eavfw/apps-adapter`.
+
+## Draw a page yourself
+
+Leave `kit` out and use the hooks. They have the roles, the checks and the saving:
+
+```tsx
+function MyTasks() {
+  const { records, setSearch, setPage } = useRecordList({ entityName: 'task' });
+  const { recordUrl } = useNavigation();
+  return records.map(({ id, name }) => (
+    <a key={id} href={recordUrl('task', id)}>
+      {name}
+    </a>
+  ));
+}
+```
+
+`useRecordForm` is the same for one record, `useWizardSteps` for a wizard, and `useCommandScope` gives
+the commands. `src/ownUi.browser.test.tsx` is a small app made this way.
+
+## Make a kit
+
 To build your own look, implement `UiKit` from `@eavfw/core/kit`, the only entry a kit may import.
 It also has what every kit needs: table rows and headers by mouse and keyboard, tab stops, a
 toolbar's arrow keys and which of its commands fit, links, field attributes and date input. To
