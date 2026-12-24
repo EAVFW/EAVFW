@@ -32,7 +32,8 @@ export function RelatedList({ related, recordId }: RelatedListProps) {
   );
   useEffect(() => (isBusy ? session.startTask() : undefined), [isBusy, session]);
 
-  const ribbon = list.viewName && entity.views?.[list.viewName]?.ribbon;
+  const ribbon =
+    related.ribbon ?? (list.viewName ? entity.views?.[list.viewName]?.ribbon : undefined);
   return (
     <kit.Section
       title={preset.sectionTitles ? title : null}

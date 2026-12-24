@@ -1,23 +1,13 @@
-import type { EntityDefinition, ManifestDefinition } from '@eavfw/manifest';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { classicPreset, modernPreset } from './preset';
-import { testAppManifest } from './testAppManifest';
+import { withTask } from './testAppManifest';
 import { button, dialog, open, row, server } from './testPage';
 
 const panel = dialog('Filter');
 const openPanel = (column: string) =>
   page.getByRole('columnheader', { name: column }).getByRole('button').last().click();
-
-function withTask(change: Partial<EntityDefinition>, rest: object = {}): ManifestDefinition {
-  const { entities } = testAppManifest;
-  return {
-    ...testAppManifest,
-    ...rest,
-    entities: { ...entities, Task: { ...entities.Task, ...change } },
-  } as ManifestDefinition;
-}
 
 describe('a list of an entity without a view', () => {
   const manifest = withTask({ views: undefined });

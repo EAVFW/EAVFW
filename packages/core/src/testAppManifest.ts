@@ -1,4 +1,4 @@
-import type { ManifestDefinition } from '@eavfw/manifest';
+import type { EntityDefinition, ManifestDefinition } from '@eavfw/manifest';
 
 const attribute = (displayName: string, type: unknown, rest: object = {}) => ({
   logicalName: displayName.toLowerCase().replace(/ /g, ''),
@@ -117,6 +117,16 @@ export const testAppManifest = {
     },
   },
 } as unknown as ManifestDefinition;
+
+/** The same with other settings for tasks, and for the manifest itself. */
+export function withTask(change: Partial<EntityDefinition>, rest: object = {}): ManifestDefinition {
+  const { entities } = testAppManifest;
+  return {
+    ...testAppManifest,
+    ...rest,
+    entities: { ...entities, Task: { ...entities.Task, ...change } },
+  } as ManifestDefinition;
+}
 
 /** The same with something changed in some of its entities. */
 export const withEntities = (

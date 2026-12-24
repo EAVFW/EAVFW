@@ -1,7 +1,8 @@
 import type { AttributeDefinition, EntityDefinition } from '@eavfw/manifest';
 
 import type { Preset } from '../preset';
-import { entriesOf, EntityModel, getTypeInfo, localize } from './EntityModel';
+import { entriesOf, EntityModel, getFieldKind, getTypeInfo, localize } from './EntityModel';
+import type { Settings } from './EntityModel';
 import { isAllowed } from './roles';
 import type { RoleRule } from './roles';
 import type { ColumnModel, FieldModel, FormModel, RelatedModel, TabModel } from './types';
@@ -28,37 +29,62 @@ export const matches = (
   sameKey(placement.column, column) &&
   sameKey(placement.section, section);
 
-function getRelated(
+/** A lookup that puts a list of its records on a form of the entity it points at. */
+export interface RelatedForm {
+  entity: EntityDefinition;
+  attributeKey: string;
+  attribute: AttributeDefinition;
+  formKey: string;
+  form: Settings;
+}
+
+/** The lists other entities have on a form, also those that point at the base entity. */
+export function findRelatedForms(
   model: EntityModel,
   entity: EntityDefinition,
   formName: string,
-): Array<RelatedModel & Placement> {
-  const targets = [entity.logicalName, entity.TPT && model.get(entity.TPT).logicalName];
-  const related: Array<RelatedModel & Placement> = [];
-  for (const candidate of model.entities) {
-    for (const attribute of Object.values(candidate.attributes)) {
+): RelatedForm[] {
+  const targets = entity.TPT ? [entity, model.get(entity.TPT)] : [entity];
+  const isTarget = (name: unknown) =>
+    targets.some((target) => target.logicalName === model.find(String(name))?.logicalName);
+  return model.entities.flatMap((candidate) =>
+    Object.entries(candidate.attributes).flatMap(([attributeKey, attribute]) => {
       const { name, props } = getTypeInfo(attribute);
-      if (name !== 'lookup' || !props.forms || props.split || props.inline) continue;
-      const target = model.find(String(props.referenceType));
-      if (!target || !targets.includes(target.logicalName)) continue;
-      for (const [key, form] of Object.entries(props.forms as Dictionary)) {
-        if (form.type !== 'Main' || (key !== formName && form.name !== formName)) continue;
-        related.push({
-          key: `${candidate.logicalName}.${attribute.logicalName}`,
-          entityName: candidate.logicalName,
-          title: model.title(candidate, true),
-          lookupName: attribute.logicalName,
-          viewName: form.view as string | undefined,
-          filter: form.filter as string | undefined,
-          tab: form.tab as string,
-          column: form.column as string,
-          section: form.section as string,
-        });
-      }
-    }
-  }
-  return related;
+      const references = (props.referenceTypes as unknown[] | undefined) ?? [props.referenceType];
+      if (name !== 'lookup' || !references.some(isTarget)) return [];
+      return entriesOf(props.forms)
+        .filter(([key, form]) => key === formName || form.name === formName)
+        .filter(([, form]) => form.type === 'Main')
+        .map(([formKey, form]) => ({
+          entity: candidate,
+          attributeKey,
+          attribute,
+          formKey,
+          form,
+        }));
+    }),
+  );
 }
+
+const getRelated = (
+  model: EntityModel,
+  entity: EntityDefinition,
+  formName: string,
+): Array<RelatedModel & Placement> =>
+  findRelatedForms(model, entity, formName)
+    .filter(({ attribute }) => getFieldKind(attribute) === 'lookup')
+    .map(({ entity: candidate, attribute, form }) => ({
+      key: `${candidate.logicalName}.${attribute.logicalName}`,
+      entityName: candidate.logicalName,
+      title: model.title(candidate, true),
+      lookupName: attribute.logicalName,
+      viewName: form.view as string | undefined,
+      filter: form.filter as string | undefined,
+      ribbon: form.ribbon,
+      tab: form.tab as string,
+      column: form.column as string,
+      section: form.section as string,
+    }));
 
 type Attributes = Array<[key: string, attribute: AttributeDefinition]>;
 

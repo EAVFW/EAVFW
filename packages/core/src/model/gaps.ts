@@ -3,6 +3,7 @@ import type { AttributeDefinition, EntityDefinition, ManifestDefinition } from '
 import { entriesOf, EntityModel, getFieldKind, getTypeInfo } from './EntityModel';
 import type { Settings } from './EntityModel';
 import { findFormGaps } from './formGaps';
+import { findRelatedForms } from './formModel';
 import { findCommands, findControl, findExpressions, findSettings } from './gapParts';
 import type { Attributes, Gap, GapKind, KnownNames, LocalGap } from './gapParts';
 
@@ -30,6 +31,10 @@ function findAttributeGaps(
     gaps.push(...findSettings('lookupOption', path, props, ['split', 'inline', 'filter']));
     const dialogs = entriesOf(props.forms).filter(([, form]) => form.type === 'Modal');
     if (dialogs.length > 1) gaps.push({ kind: 'lookupOption', path, detail: 'forms' });
+    const lists = entriesOf(props.forms).filter(([, form]) => form.type === 'Main');
+    gaps.push(
+      ...lists.flatMap(([formKey, form]) => findCommands([...path, 'forms', formKey], form.ribbon)),
+    );
   } else {
     gaps.push(...findSettings('fieldOption', path, props, LIMITS));
   }
@@ -125,13 +130,50 @@ const SEEN_ON_PAGE: GapKind[] = [
   'viewColumn',
 ];
 
-/** @param path - The form or view the page shows, e.g. `['forms', 'Main']`. */
-export const getPageGaps = (gaps: Gap[], entityName: string, path: string[]): string[] => {
-  const found = gaps
-    .filter((gap) => gap.entityName === entityName && SEEN_ON_PAGE.includes(gap.kind))
-    .filter((gap) => path.every((part, index) => gap.path[index] === part))
-    .map(({ path: place, detail }) => [...new Set([...place.slice(path.length), detail])]);
-  return found.map((names) => names.filter((name) => !CONTAINERS.includes(name)).join(': '));
-};
-
 const CONTAINERS = ['columns', 'layout', 'tabs', 'sections', 'ribbon'];
+
+const toWords = (names: string[]): string =>
+  [...new Set(names)].filter((name) => !CONTAINERS.includes(name)).join(': ');
+
+const isIn = (path: string[], gap: Gap): boolean =>
+  path.every((part, index) => gap.path[index] === part);
+
+/** @param path - The form or view the page shows, e.g. `['forms', 'Main']`. */
+export const getPageGaps = (gaps: Gap[], entityName: string, path: string[]): string[] =>
+  gaps
+    .filter((gap) => gap.entityName === entityName && SEEN_ON_PAGE.includes(gap.kind))
+    .filter((gap) => isIn(path, gap))
+    .map((gap) => toWords([...gap.path.slice(path.length), gap.detail]));
+
+/** Settings of a lookup that keep its list from being drawn. */
+const LIST_BLOCKERS = ['split', 'inline'];
+
+/** What is missing in the lists other entities have on a form, or the whole list. */
+export const getRelatedGaps = (
+  model: EntityModel,
+  gaps: Gap[],
+  entityName: string,
+  formName: string,
+): string[] =>
+  findRelatedForms(model, model.get(entityName), formName).flatMap(
+    ({ entity, attributeKey, formKey }) => {
+      const lookup = ['attributes', attributeKey];
+      const list = [...lookup, 'forms', formKey];
+      return gaps
+        .filter((gap) => gap.entityName === entity.logicalName && isIn(lookup, gap))
+        .filter((gap) => isIn(list, gap) || LIST_BLOCKERS.includes(gap.detail))
+        .map((gap) =>
+          toWords([model.title(entity, true), ...gap.path.slice(list.length), gap.detail]),
+        );
+    },
+  );
+
+/** Attributes that a list without a view would have shown. */
+export function getDefaultListGaps(model: EntityModel, entityName: string): string[] {
+  const entity = model.get(entityName);
+  if (Object.keys(entity.views ?? {}).length > 0) return [];
+  return Object.entries(model.attributes(entity))
+    .filter(([, { isPrimaryKey, isRowVersion }]) => !isPrimaryKey && !isRowVersion)
+    .filter(([, attribute]) => getFieldKind(attribute) === 'unsupported')
+    .map(([key]) => key);
+}

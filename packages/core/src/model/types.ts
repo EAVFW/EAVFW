@@ -45,6 +45,8 @@ export interface RelatedModel {
   lookupName: string;
   viewName?: string;
   filter?: string;
+  /** Settings for the commands of this list. The view's are used when it has none. */
+  ribbon?: unknown;
 }
 
 export interface SectionModel {
