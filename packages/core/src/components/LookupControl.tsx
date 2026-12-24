@@ -7,6 +7,7 @@ import type { RecordFormState } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
 import type { FieldProps } from '../kit';
 import { getNavigationName } from '../model/EntityModel';
+import { getDialogFormName } from '../model/formModel';
 import type { FieldModel } from '../model/types';
 import { RecordDialog } from './RecordDialog';
 
@@ -64,6 +65,8 @@ export function LookupControl({ field, entityName, state, ...props }: LookupCont
       {isCreating && (
         <RecordDialog
           entityName={entityName}
+          formName={getDialogFormName(entity, field.attribute)}
+          defaults={draft ?? undefined}
           onClose={() => setIsCreating(false)}
           onDone={(values) => {
             state.setDraft(field, values);

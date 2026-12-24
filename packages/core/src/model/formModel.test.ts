@@ -1,4 +1,4 @@
-import type { EntityDefinition } from '@eavfw/manifest';
+import type { AttributeDefinition, EntityDefinition } from '@eavfw/manifest';
 import { describe, expect, it } from 'vitest';
 
 import { buildFormModel, getDialogFormName, getFields } from './formModel';
@@ -64,7 +64,17 @@ describe('buildFormModel', () => {
   it('uses the form made for dialogs when there is one', () => {
     const forms = { Main: { type: 'Main' }, Quick: { type: 'Modal' } };
     const entity = { ...permission, forms } as unknown as EntityDefinition;
-    expect(getDialogFormName(entity)).toBe('Quick');
-    expect(getDialogFormName(permission)).toBeUndefined();
+    const lookup = rolePermission.attributes.Permission;
+    expect(getDialogFormName(entity, lookup)).toBe('Quick');
+    expect(getDialogFormName(permission, lookup)).toBeUndefined();
+  });
+
+  it('uses the dialog form a lookup names, when the entity has it', () => {
+    const forms = { Quick: { type: 'Modal' }, Full: { type: 'Modal' } };
+    const entity = { ...permission, forms } as unknown as EntityDefinition;
+    const naming = (name: string) =>
+      ({ type: { type: 'lookup', forms: { [name]: { type: 'Modal' } } } }) as AttributeDefinition;
+    expect(getDialogFormName(entity, naming('Full'))).toBe('Full');
+    expect(getDialogFormName(entity, naming('Gone'))).toBe('Quick');
   });
 });

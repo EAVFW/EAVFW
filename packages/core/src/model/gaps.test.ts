@@ -74,6 +74,22 @@ describe('findGaps', () => {
     expect(findGaps(testAppManifest, known)).toEqual([]);
   });
 
+  it('accepts one dialog form named by a lookup, and reports a choice between several', () => {
+    const withForms = (forms: object) => ({
+      entities: {
+        Car: {
+          logicalName: 'car',
+          attributes: { Owner: { logicalName: 'ownerid', type: { type: 'lookup', forms } } },
+        },
+      },
+    });
+    const find = (forms: object) =>
+      findGaps(withForms(forms) as unknown as ManifestDefinition, known).map(toText);
+    const quick = { type: 'Modal' };
+    expect(find({ Quick: quick })).toEqual([]);
+    expect(find({ Quick: quick, Full: quick })).toEqual(['lookupOption attributes/Owner/forms']);
+  });
+
   it('reports expressions instead of ignoring them', () => {
     expect(findGaps(testManifest, known).map(toText)).toEqual([
       'expression forms/Main/columns/Description/visible',

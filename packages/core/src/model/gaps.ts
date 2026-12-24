@@ -29,7 +29,7 @@ function findAttributeGaps(
   if (name === 'lookup') {
     gaps.push(...findSettings('lookupOption', path, props, ['split', 'inline', 'filter']));
     const dialogs = entriesOf(props.forms).filter(([, form]) => form.type === 'Modal');
-    if (dialogs.length > 0) gaps.push({ kind: 'lookupOption', path, detail: 'forms' });
+    if (dialogs.length > 1) gaps.push({ kind: 'lookupOption', path, detail: 'forms' });
   } else {
     gaps.push(...findSettings('fieldOption', path, props, LIMITS));
   }

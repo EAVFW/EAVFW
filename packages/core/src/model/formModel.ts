@@ -110,9 +110,19 @@ export interface FormOptions {
   defaultForm?: Preset['defaultForm'];
 }
 
-/** The form to use when a record is made in a dialog. */
-export const getDialogFormName = (entity: EntityDefinition): string | undefined =>
-  Object.entries(entity.forms ?? {}).find(([, form]) => form.type === 'Modal')?.[0];
+const getDialogForms = (forms: unknown): string[] =>
+  entriesOf(forms)
+    .filter(([, form]) => form.type === 'Modal')
+    .map(([key]) => key);
+
+/** The form a lookup makes a new record with: the one it names, or else the entity's own. */
+export function getDialogFormName(
+  entity: EntityDefinition,
+  lookup: AttributeDefinition,
+): string | undefined {
+  const named = getDialogForms(getTypeInfo(lookup).props.forms);
+  return [...named, ...getDialogForms(entity.forms)].find((key) => entity.forms?.[key]);
+}
 
 /** Resolve a manifest form to tabs, columns, sections, fields and related lists. */
 export function buildFormModel(

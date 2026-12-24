@@ -1,27 +1,28 @@
 import { useRecordForm } from '../data/useRecordForm';
 import type { Values } from '../data/values';
 import { useEav } from '../EavProvider';
-import { getDialogFormName } from '../model/formModel';
 import { FormContent } from './FormContent';
 import { FormTabs } from './FormTabs';
+import { GapMessage } from './GapMessage';
 import { useFormTabs } from './useFormTabs';
 
 export interface RecordDialogProps {
   entityName: string;
+  /** Leave out to use the first form. */
+  formName?: string;
+  /** What was filled in the last time, when it is not saved yet. */
+  defaults?: Values;
   /** With the values of a record that is filled in but not saved. */
   onDone: (values: Values) => void;
   onClose: () => void;
 }
 
 /** Fill in a new record without leaving the page. */
-export function RecordDialog({ entityName, onDone, onClose }: RecordDialogProps) {
+export function RecordDialog(props: RecordDialogProps) {
+  const { entityName, formName, defaults, onDone, onClose } = props;
   const { kit, model, texts } = useEav();
   const entity = model.get(entityName);
-  const state = useRecordForm({
-    entityName,
-    formName: getDialogFormName(entity),
-    isDraft: true,
-  });
+  const state = useRecordForm({ entityName, formName, defaults, isDraft: true });
   const tabs = useFormTabs(state);
   const { buttons } = state.form;
   const done = () => {
@@ -44,6 +45,7 @@ export function RecordDialog({ entityName, onDone, onClose }: RecordDialogProps)
       }
       texts={{ close: texts.close }}
     >
+      <GapMessage entityName={entity.logicalName} part="forms" name={state.form.name} />
       {state.tabs.length > 1 && <FormTabs label={model.title(entity)} state={tabs} />}
       <FormContent state={state} tabs={tabs} recordId={null} />
     </kit.Dialog>
