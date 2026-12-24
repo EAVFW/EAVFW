@@ -185,7 +185,7 @@ describe('Frame', () => {
 });
 
 describe('Tabs', () => {
-  it('skips a tab that cannot be opened', async () => {
+  it('stops at a tab that cannot be opened, without opening it', async () => {
     const onSelect = vi.fn();
     const items = ['One', 'Two', 'Three'].map((title) => ({
       key: title,
@@ -197,8 +197,8 @@ describe('Tabs', () => {
       <Tabs idBase="t" label="Parts" items={items} selectedKey="One" onSelect={onSelect} />,
     );
     await screen.getByRole('tab', { name: 'One' }).click();
-    await userEvent.keyboard('{ArrowRight}');
-    expect(onSelect).toHaveBeenLastCalledWith('Three');
+    await userEvent.keyboard('{ArrowRight}{Enter}{ArrowRight}{Enter}');
+    expect(onSelect.mock.calls).toEqual([['One'], ['Three']]);
   });
 });
 
