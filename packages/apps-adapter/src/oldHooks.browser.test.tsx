@@ -153,12 +153,17 @@ it('saves and goes back when old code asks for it', async () => {
 });
 
 it('gives old code the record with what it wants beside it, and the progress bar', async () => {
-  server.tables.Tasks[0].comments = [{ id: 'c1' }, { id: 'c2' }];
+  const comments = [{ id: 'c1' }, { id: 'c2' }];
+  server.override = ({ url }) =>
+    url.searchParams.get('$expand') === 'comments'
+      ? { body: { value: { ...server.tables.Tasks[0], comments } } }
+      : undefined;
   await openTask('Look');
   await expect.element(page.getByText('2 comments on Task 1')).toBeVisible();
   server.tables.Tasks[0].name = 'Task 1, renamed';
+  comments.push({ id: 'c3' });
   await button('Look').click();
-  await expect.element(page.getByText('2 comments on Task 1, renamed')).toBeVisible();
+  await expect.element(page.getByText('3 comments on Task 1, renamed')).toBeVisible();
   await expect.element(page.getByRole('progressbar')).toBeVisible();
   await button('Look').click();
   await expect.element(page.getByRole('progressbar')).not.toBeInTheDocument();

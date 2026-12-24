@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextType, PropsWithChildren } from 'react';
 import { FormDataContext } from '@eavfw/apps';
-import { useCurrentRecord, useEav } from '@eavfw/core';
+import { useCurrentRecord, useEav, useReload } from '@eavfw/core';
 import type { CurrentRecord } from '@eavfw/core';
 import { EAVFormContext } from '@eavfw/forms';
 import type { CollectedActions, EAVFormContextState } from '@eavfw/forms';
@@ -25,6 +25,7 @@ export function OldFormContexts({ children }: PropsWithChildren) {
 
 function InForm({ record, children }: PropsWithChildren<{ record: CurrentRecord }>) {
   const { expanded, addExpand } = useExpanded(record);
+  const reload = useReload();
   const actions = useOldActions(record, expanded);
   const state = toState(expanded);
   const form: ContextType<typeof EAVFormContext> = {
@@ -34,7 +35,7 @@ function InForm({ record, children }: PropsWithChildren<{ record: CurrentRecord 
     etag: '',
   };
   const data: ContextType<typeof FormDataContext> = {
-    mutate: () => void record.reload(),
+    mutate: () => void reload(),
     record: expanded,
     isLoading: false,
     onChangeCallback: (values, context) => {
