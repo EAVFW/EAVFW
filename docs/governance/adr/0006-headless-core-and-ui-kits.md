@@ -17,7 +17,7 @@ needs 6.x.
   `@eavfw/manifest`.
 - A UI kit implements the `UiKit` interface in `packages/core/src/kit.ts` and contains appearance
   only. It imports nothing from the core except `@eavfw/core/kit`: the contract, and the behaviour of
-  rows, links and fields that every kit shares.
+  tables, toolbars, links and fields that every kit shares.
 - `@eavfw/ui-fluent` (v9 only) is the first kit and keeps the look existing apps have.
   `@eavfw/ui-shadcn` is the second. shadcn/ui was chosen because its components are source code we
   own, on top of Radix, which handles focus and keyboard.

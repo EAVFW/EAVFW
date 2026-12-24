@@ -3,7 +3,7 @@
 The manifest-driven part of EAVFW without any appearance. Choose a look by passing a UI kit:
 
 ```tsx
-import { AppFrame, classicPreset, EavProvider, RecordList } from '@eavfw/core';
+import { classicPreset, EavPage, EavProvider } from '@eavfw/core';
 import { KitRoot, shadcnKit } from '@eavfw/ui-shadcn';
 
 <KitRoot>
@@ -16,9 +16,7 @@ import { KitRoot, shadcnKit } from '@eavfw/ui-shadcn';
     user={user}
     locale="1030"
   >
-    <AppFrame>
-      <RecordList entityName="permission" />
-    </AppFrame>
+    <EavPage entityName="permission" />
   </EavProvider>
 </KitRoot>;
 ```
@@ -26,12 +24,14 @@ import { KitRoot, shadcnKit } from '@eavfw/ui-shadcn';
 Swap in `fluentKit` from `@eavfw/ui-fluent` (inside `FluentRoot`) and nothing else changes.
 The logo is `/logo.png` unless `logo` names another; `null` is for none.
 
-Mount the provider and the frame once, above the pages; a page hands its commands and header to the
-frame with `usePageContent`.
+`EavPage` is the frame with a list in it, or a record when it gets a `recordId`. Mount it and the
+provider once and give them the address. A page of your own goes in `AppFrame` and hands its
+commands and header to the frame with `usePageContent`.
 
-To build your own look, implement `UiKit` from `@eavfw/core/kit`, the only entry a kit may import. It
-also has what every kit needs: table rows by mouse and keyboard, links, field attributes and date
-input. To change one component, spread a kit: `{ ...shadcnKit, Table: MyTable }`.
+To build your own look, implement `UiKit` from `@eavfw/core/kit`, the only entry a kit may import.
+It also has what every kit needs: table rows and headers by mouse and keyboard, tab stops, a
+toolbar's arrow keys and which of its commands fit, links, field attributes and date input. To
+change one component, spread a kit: `{ ...shadcnKit, Table: MyTable }`.
 
 A preset holds the eleven choices about behaviour that are not a matter of appearance.
 

@@ -11,9 +11,10 @@ the EAVFW template.
 
 ## How it fits together
 
-- **One page for every address.** `[[...path]].tsx` keeps the frame, the navigation and what a page
-  has said about unsaved changes while the user moves around. The template's `_app.tsx` makes a new
-  page when the values in the route change; a catch-all route does not trigger that.
+- **One page for every address.** `[[...path]].tsx` hands the address to `EavPage`, and keeps the
+  frame, the navigation and what a page has said about unsaved changes while the user moves around.
+  The template's `_app.tsx` makes a new page when the values in the route change; a catch-all route
+  does not trigger that.
 - **`nextNavigation.ts` is the only code that knows the router.** Core asks before unsaved changes
   are lost when the user follows a link in the frame or a list, uses a command, or presses the
   browser's Back or Forward. A `next/link` of your own is not asked about; use
