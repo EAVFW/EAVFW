@@ -48,7 +48,12 @@ export function RelatedList({ related, recordId }: RelatedListProps) {
       }
     >
       {messages}
-      <GapMessage entityName={entityName} part="views" name={list.viewName} />
+      <GapMessage
+        entityName={entityName}
+        part="views"
+        name={list.viewName}
+        unused={related.ribbon ? 'ribbon' : undefined}
+      />
       {list.isHidden ? (
         <kit.Message intent="warning" title={texts.noAccess} close={null} />
       ) : (

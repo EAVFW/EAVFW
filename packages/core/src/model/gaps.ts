@@ -138,11 +138,19 @@ const toWords = (names: string[]): string =>
 const isIn = (path: string[], gap: Gap): boolean =>
   path.every((part, index) => gap.path[index] === part);
 
-/** @param path - The form or view the page shows, e.g. `['forms', 'Main']`. */
-export const getPageGaps = (gaps: Gap[], entityName: string, path: string[]): string[] =>
+/**
+ * @param path - The form or view the page shows, e.g. `['forms', 'Main']`.
+ * @param unused - The part of it the page does not use, e.g. `ribbon`.
+ */
+export const getPageGaps = (
+  gaps: Gap[],
+  entityName: string,
+  path: string[],
+  unused?: string,
+): string[] =>
   gaps
     .filter((gap) => gap.entityName === entityName && SEEN_ON_PAGE.includes(gap.kind))
-    .filter((gap) => isIn(path, gap))
+    .filter((gap) => isIn(path, gap) && (!unused || gap.path[path.length] !== unused))
     .map((gap) => toWords([...gap.path.slice(path.length), gap.detail]));
 
 /** Settings of a lookup that keep its list from being drawn. */
