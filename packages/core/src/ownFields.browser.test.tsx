@@ -5,6 +5,7 @@ import { page } from 'vitest/browser';
 import { polyManifest } from './fields/testPoly';
 import { useChoices, useLookup, usePolyLookup, useRecordForm } from './index';
 import type { FieldModel, RecordFormState } from './index';
+import { makeHold } from './testHold';
 import { openOwnUi } from './testOwnUi';
 import { button, server } from './testPage';
 
@@ -36,7 +37,7 @@ interface PartProps {
 }
 
 function About({ field, form }: PartProps) {
-  const { targets, target, setTarget, id, choose } = usePolyLookup(field, form);
+  const { targets, target, setTarget, id, choose, isSent } = usePolyLookup(field, form);
   const entityName = target?.lookupEntity ?? '';
   const { options, selectedLabel, search, setSearch, setIsOpen } = useLookup({
     entityName,
@@ -57,7 +58,7 @@ function About({ field, form }: PartProps) {
         onChange={(event) => setSearch(event.target.value)}
       />
       {options.map((option) => (
-        <button key={option.id} onClick={() => choose(option.id)}>
+        <button key={option.id} disabled={isSent} onClick={() => choose(option.id)}>
           {option.label}
         </button>
       ))}
@@ -140,4 +141,30 @@ it('leaves a lookup of several kinds empty for the kind that was not chosen', as
   expect(addresses).not.toContain('/api/entities/Boats/records/c1');
   await button('crew').click();
   await expect.element(page.getByText('About crew Anders')).toBeVisible();
+});
+
+it('says that a new row of a lookup cannot be changed until its id is known', async () => {
+  const { isOver, release } = makeHold();
+  server.reset({
+    Trips: [{ id: 't1', name: 'Out' }],
+    Boats: [{ id: 'b1', name: 'Marie' }],
+    Crews: [],
+    Meals: [],
+  });
+  const tripboatreferences = [{ id: 'r1', boatid: 'b1', boat: { id: 'b1', name: 'Marie' } }];
+  server.override = ({ method, url }) => {
+    if (method === 'PATCH') return {};
+    if (server.sent('PATCH').length === 0 || !url.pathname.endsWith('/t1')) return undefined;
+    const value = { id: 't1', name: 'Out', tripboatreferences };
+    return isOver.then(() => ({ body: { value } }));
+  };
+  await openOwnUi(<MyTrip about="splitid" />, manifest);
+  await page.getByRole('textbox', { name: 'Find' }).fill('Mar');
+  await button('Marie').click();
+  await expect.element(button('Marie')).toBeEnabled();
+  await button('Save').click();
+  await expect.poll(() => server.sent('PATCH')).toHaveLength(1);
+  await expect.element(button('Marie')).toBeDisabled();
+  release();
+  await expect.element(button('Marie')).toBeEnabled();
 });

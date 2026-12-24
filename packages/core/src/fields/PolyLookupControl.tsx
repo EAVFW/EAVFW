@@ -12,6 +12,7 @@ import { useRecordLink } from './useRecordLink';
 export function PolyLookupControl({ field, state, shared }: FieldControlProps<string>) {
   const { kit, model, texts } = useEav();
   const poly = usePolyLookup(field, state);
+  const readOnly = shared.readOnly || poly.isSent;
   const scope = useExpressionScope(state.values);
   const entityName = poly.target?.lookupEntity;
   const link = useRecordLink(entityName, poly.id, poly.record);
@@ -19,7 +20,7 @@ export function PolyLookupControl({ field, state, shared }: FieldControlProps<st
   return (
     <kit.FieldFrame {...shared} id={`${shared.id}-frame`} errors={[]} link={link}>
       <kit.Stack direction="row" align="fill">
-        {!shared.readOnly && (
+        {!readOnly && (
           <kit.Picker
             label={texts.fields.kindOf(field.label)}
             isLabelHidden
@@ -36,6 +37,7 @@ export function PolyLookupControl({ field, state, shared }: FieldControlProps<st
         )}
         <LookupPicker
           {...shared}
+          readOnly={readOnly}
           key={poly.target.logicalName}
           isLabelHidden
           description={null}

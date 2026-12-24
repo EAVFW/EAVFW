@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { IRecord } from '@eavfw/manifest';
 
+import { isDraftSent } from '../data/formEdits';
 import type { RecordFormState } from '../data/useRecordForm';
 import type { Values } from '../data/values';
 import { choosePolyDraft, choosePolyRecord, readPolyLookup } from '../model/polyValues';
@@ -17,6 +18,8 @@ export interface PolyLookup {
   record: IRecord | undefined;
   /** A new record that is saved together with this one. */
   draft: Values | null;
+  /** It cannot be changed until the record is read again. */
+  isSent: boolean;
   choose: (id: string | null) => void;
   setDraft: (draft: Values) => void;
 }
@@ -42,6 +45,7 @@ export function usePolyLookup(field: FieldModel, form: RecordFormState): PolyLoo
   const { targets } = field;
   const find = (name: string | null) => targets.find(({ logicalName }) => logicalName === name);
   const current = readPolyLookup(field, form.values);
+  const stored = readPolyLookup(field, { ...form.record });
   // Right after a choice the record says only which id it has, and not of which kind.
   const kind = current.target ?? (picked?.id === current.id ? find(picked.kind) : undefined);
   const target = find(chosen) ?? kind ?? targets[0];
@@ -53,6 +57,7 @@ export function usePolyLookup(field: FieldModel, form: RecordFormState): PolyLoo
     id: isShown ? current.id : null,
     record: isShown ? current.record : undefined,
     draft: isShown ? current.draft : null,
+    isSent: isDraftSent(current.unsaved, stored.unsaved, form.isSaving),
     choose: (id) => {
       if (!target) return;
       setChosen(target.logicalName);

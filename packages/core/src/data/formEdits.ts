@@ -91,6 +91,15 @@ const getUnsent = (rows: unknown[], sent: unknown[]): unknown[] =>
   }, rows);
 
 /**
+ * Whether a new record in a lookup has been sent. Until the record it is on is read again nobody
+ * knows its id, so changing it would make another one.
+ *
+ * @param stored - The values the server has, or was sent.
+ */
+export const isDraftSent = (draft: Values | null, stored: Values | null, isSaving: boolean) =>
+  draft !== null && (isSaving || draft === stored);
+
+/**
  * After a save: keep what the user changed while it was running. What was changed back is a change
  * from what is saved now.
  *

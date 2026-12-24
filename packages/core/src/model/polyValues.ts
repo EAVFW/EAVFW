@@ -1,5 +1,6 @@
 import type { IRecord } from '@eavfw/manifest';
 
+import { isObject } from '../data/objects';
 import type { Values } from '../data/values';
 import { getNavigationName } from './EntityModel';
 import { getPolyStorage } from './polyLookup';
@@ -13,13 +14,26 @@ export interface PolyValue {
   record: IRecord | undefined;
   /** A new record that is saved together with this one. */
   draft: Values | null;
+  /** The new record, or the new row that points at the chosen one. */
+  unsaved: Values | null;
 }
 
-const NOTHING: PolyValue = { target: undefined, id: null, record: undefined, draft: null };
+const NOTHING: PolyValue = {
+  target: undefined,
+  id: null,
+  record: undefined,
+  draft: null,
+  unsaved: null,
+};
 
 /** `visitcustomerreferences/0/customerid` is a row in `visitcustomerreferences`. */
 const getRowsName = ({ logicalName }: FieldModel): string => logicalName.split('/')[0];
 const getLastName = ({ logicalName }: FieldModel): string => logicalName.split('/').pop() ?? '';
+
+const findNewRow = (values: Values, target: FieldModel): Values | null => {
+  const rows = values[getRowsName(target)];
+  return Array.isArray(rows) && isObject(rows[0]) && !rows[0].id ? rows[0] : null;
+};
 
 /** What a polymorphic lookup points at, in the values of a form. */
 export function readPolyLookup(field: FieldModel, values: Values): PolyValue {
@@ -35,8 +49,9 @@ export function readPolyLookup(field: FieldModel, values: Values): PolyValue {
   for (const target of field.targets) {
     const id = readPath(values, target.logicalName);
     const record = readRecord(values, getNavigationName(target.logicalName));
-    if (id) return { ...NOTHING, target, id: String(id), record };
-    if (record && !record.id) return { ...NOTHING, target, draft: record };
+    if (id)
+      return { ...NOTHING, target, id: String(id), record, unsaved: findNewRow(values, target) };
+    if (record && !record.id) return { ...NOTHING, target, draft: record, unsaved: record };
   }
   return NOTHING;
 }
