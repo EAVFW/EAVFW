@@ -20,24 +20,25 @@ We want to look at our components and compare them across kits. Packages ship ra
 
 Build `packages/showcase`, a private Vite app.
 
-1. It lists the kit parts and their fixtures from `@eavfw/kit-contract` and has no examples of its
-   own. A missing case is added as a fixture and is thereby also tested.
+1. It lists the kit parts and their fixtures from `@eavfw/kit-contract` and has no examples of parts
+   of its own. A missing case is added as a fixture and is thereby also tested.
 2. Each kit draws in its own iframe. That isolates CSS, pop-ups and the fixed frame, and gives each
    side a real width.
 3. The page has a kit switcher (one kit or all side by side), a width choice and a theme choice. The
    choices are in the address, so a view can be shared as a link.
 4. Below the fixture it shows the calls the kit made.
-5. A kit is added in one line in `kits.ts`: name, kit, root.
-6. Whole pages, composed by the core from an invented manifest, come after the first version.
+5. A kit is added with one entry in `kits.ts` and its root in `roots/`.
+6. It also shows a whole sample app in each kit (`src/app`): the core with an invented manifest and
+   a server in memory, which forgets everything when the page is loaded again.
 7. If we ever need written documentation or editable props for people outside the team, we move to
    Storybook. The fixtures move unchanged.
 
-| Rule                               | Checked by                                                       |
-| ---------------------------------- | ---------------------------------------------------------------- |
-| No examples outside `kit-contract` | Review                                                           |
-| Invented data only                 | Review                                                           |
-| Every kit draws every fixture      | The contract suite                                               |
-| Kits do not disturb each other     | Coexistence test: both roots together, computed styles unchanged |
+| Rule                                        | Checked by                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------- |
+| No examples of parts outside `kit-contract` | Review                                                           |
+| Invented data only                          | Review                                                           |
+| Every kit draws every fixture               | The contract suite                                               |
+| Kits do not disturb each other              | Coexistence test: both roots together, computed styles unchanged |
 
 ## Consequences
 

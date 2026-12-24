@@ -24,8 +24,8 @@ the EAVFW template.
 ## Checks
 
 The `*.browser.test.ts` files run the navigation and a page with two areas on Next's own router, in
-this repository's test run. `journey.mjs` runs one browser journey against either look in a running app. It needs
-`playwright-core` and, when the app asks for it, a signed-in `state.json`:
+this repository's test run. `journey.mjs` runs one browser journey against either look in a running
+app. It needs `playwright-core` and, when the app asks for it, a signed-in `state.json`:
 `node journey.mjs http://localhost:5100/preview/shadcn shadcn`.
 
 While developing against a checkout through `EAVFW_PACKAGES`, do not run `npm install` in the

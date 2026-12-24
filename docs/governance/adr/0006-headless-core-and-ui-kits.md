@@ -6,9 +6,9 @@ Proposed
 
 ## Context
 
-Lists, forms, saving and lookups are tied to Fluent UI inside `@eavfw/apps`, which mixes Fluent v8
-and v9. Building another look means rewriting the logic as well. RJSF does not solve it: this repo
-uses 5.x, and its shadcn theme needs 6.x.
+In `@eavfw/apps`, lists, forms, saving and lookups are built together with Fluent UI. Another look
+needs the same logic without it. RJSF does not give us that: this repo uses 5.x, and its shadcn theme
+needs 6.x.
 
 ## Decision
 
@@ -16,7 +16,8 @@ uses 5.x, and its shadcn theme needs 6.x.
   dirty tracking, required checks, saving and errors. It imports only React, SWR and
   `@eavfw/manifest`.
 - A UI kit implements the `UiKit` interface in `packages/core/src/kit.ts` and contains appearance
-  only. It imports nothing from the core except `@eavfw/core/kit`: the contract and its helpers.
+  only. It imports nothing from the core except `@eavfw/core/kit`: the contract, and the behaviour of
+  rows, links and fields that every kit shares.
 - `@eavfw/ui-fluent` (v9 only) is the first kit and keeps the look existing apps have.
   `@eavfw/ui-shadcn` is the second. shadcn/ui was chosen because its components are source code we
   own, on top of Radix, which handles focus and keyboard.

@@ -23,15 +23,17 @@ import { KitRoot, shadcnKit } from '@eavfw/ui-shadcn';
 </KitRoot>;
 ```
 
-Swap in `fluentKit` from `@eavfw/ui-fluent` (inside a `FluentProvider`) and nothing else changes.
+Swap in `fluentKit` from `@eavfw/ui-fluent` (inside `FluentRoot`) and nothing else changes.
 The logo is `/logo.png` unless `logo` names another; `null` is for none.
 
 Mount the provider and the frame once, above the pages; a page hands its commands and header to the
 frame with `usePageContent`.
 
-To build your own look, implement `UiKit` from `@eavfw/core/kit`, the only entry a kit may import. To
-change one component, spread a kit: `{ ...shadcnKit, Table: MyTable }`. A preset holds the eleven
-choices about behaviour that are not a matter of appearance.
+To build your own look, implement `UiKit` from `@eavfw/core/kit`, the only entry a kit may import. It
+also has what every kit needs: table rows by mouse and keyboard, links, field attributes and date
+input. To change one component, spread a kit: `{ ...shadcnKit, Table: MyTable }`.
+
+A preset holds the eleven choices about behaviour that are not a matter of appearance.
 
 `@eavfw/ui-shadcn` needs Tailwind 3 with `@eavfw/ui-shadcn/tailwind-preset.cjs`, the kit's
 `src/**/*.{ts,tsx}` in `content`, and `@eavfw/ui-shadcn/styles.css` imported once. Its styles only apply

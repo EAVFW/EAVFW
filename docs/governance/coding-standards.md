@@ -484,7 +484,7 @@ const EditorPanel = () => (
 
 ### Framework
 
-Use **Vitest** for all pure logic tests. There is currently no test runner configured in this repo -- tests will be added incrementally.
+Use **Vitest** for all pure logic tests. `npm test` runs every test. Files named `*.browser.test.tsx` run in a browser (see ADR-0009).
 
 ### File Naming and Location
 
