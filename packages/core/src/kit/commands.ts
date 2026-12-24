@@ -1,9 +1,11 @@
-import type { IconName } from './shared';
+import type { IconDrawing, IconName } from './shared';
 
 export interface Command {
   key: string;
   label: string;
-  icon: IconName | null;
+  /** Shown when the mouse is over it, for what the label does not say. */
+  title?: string;
+  icon: IconName | IconDrawing | null;
   isDisabled: boolean;
   /** Does not run while busy, and says so with `aria-busy`. */
   isBusy: boolean;

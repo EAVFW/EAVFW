@@ -4,6 +4,7 @@ import { useRecordForm } from '../data/useRecordForm';
 import { useEav } from '../EavProvider';
 import { useAppInfo } from '../hooks/useAppInfo';
 import { useCommand } from '../hooks/useCommand';
+import type { IconDrawing, IconName } from '../kit';
 import type { WorkflowInput } from '../model/workflowInput';
 import { useWorkflowCommand } from './useWorkflowCommand';
 import type { WorkflowCommandState } from './useWorkflowCommand';
@@ -14,7 +15,7 @@ export interface WorkflowCommandProps {
   label: string;
   /** Of the dialog and of messages. Leave out for the label. */
   title?: string;
-  icon?: string;
+  icon?: IconName | IconDrawing;
   /** Name or id. */
   workflow: string;
   isDisabled?: boolean;
@@ -38,6 +39,7 @@ export function WorkflowCommand(props: WorkflowCommandProps) {
   useCommand({
     key: name,
     label,
+    title: props.title,
     icon,
     isBusy,
     isDisabled: isDisabled || command.isDisabled,

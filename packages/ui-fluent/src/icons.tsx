@@ -12,7 +12,8 @@ import {
   SaveArrowRight20Regular,
 } from '@fluentui/react-icons';
 import type { FluentIcon } from '@fluentui/react-icons';
-import type { IconName, KnownIcon } from '@eavfw/core/kit';
+import { useIcon } from '@eavfw/core/kit';
+import type { IconDrawing, IconName, KnownIcon } from '@eavfw/core/kit';
 
 /** A straight bin with its lines, as in `@eavfw/apps`. Fluent 9 only has a tapered one. */
 const Bin = createFluentIcon('Bin', '20', [
@@ -42,16 +43,13 @@ const icons: Record<KnownIcon, FluentIcon> = {
 
 export const iconNames = Object.keys(icons) as KnownIcon[];
 
-const isKnown = (name: IconName): name is KnownIcon => Object.hasOwn(icons, name);
-
 export interface IconProps {
-  name: IconName | null;
+  name: IconName | IconDrawing | null;
   /** Only the entity icon has a filled form. */
   filled?: boolean;
 }
 
 export function Icon({ name, filled }: IconProps) {
-  if (!name || !isKnown(name)) return null;
-  const Drawn = filled && name === 'entity' ? Board20Filled : icons[name];
-  return <Drawn aria-hidden />;
+  const Drawn = useIcon(name, filled ? { ...icons, entity: Board20Filled } : icons);
+  return Drawn && <Drawn aria-hidden />;
 }

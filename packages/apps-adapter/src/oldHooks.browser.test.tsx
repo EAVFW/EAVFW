@@ -22,7 +22,8 @@ function registerListCommands(apps: OldApps) {
       mutate();
     };
     const disabled = chosen.length === 0;
-    useRibbon().registerButton({ key: name, text: 'Rename', disabled, onClick }, [
+    const look = { title: 'Gives them a new name', iconProps: { iconName: 'Rename' } };
+    useRibbon().registerButton({ key: name, text: 'Rename', ...look, disabled, onClick }, [
       selectionDetails,
     ]);
     return <p>{selectionDetails}</p>;
@@ -83,12 +84,23 @@ function registerFormCommands(apps: OldApps, { useEAVForm }: OldForms) {
   const workflow = {
     actions: { fill: { type: 'UpdateRecord', inputs: { data: { notes: 'Done' } } } },
   };
+  const iconProps = { iconName: 'Completed' };
   function Finish({ name }: { name: string }) {
-    apps.useRibbon().registerButton({ key: name, text: 'Finish', workflow }, []);
+    apps
+      .useRibbon()
+      .registerButton(
+        { key: name, text: 'Finish', title: 'Ends the task', iconProps, workflow },
+        [],
+      );
     return null;
   }
   apps.RegistereRibbonButton('Finish', ({ key }) => <Finish key={key} name={key} />);
-  apps.RegisterWorkflowRibbonButton('Send', { workflow: 'SendTask', text: 'Send' });
+  apps.RegisterWorkflowRibbonButton('Send', {
+    workflow: 'SendTask',
+    text: 'Send',
+    title: 'Sends it',
+    iconProps: { iconName: 'Send' },
+  });
 }
 
 /** For a lookup. What it edits is the record the lookup points at. */
@@ -122,6 +134,7 @@ it('gives a command above a list the selected rows, and fetches the list again',
   await openApp('/task', withTaskView({ ribbon: { Rename: {} } }), adaptRegistrations());
   await expect.element(page.getByText('No items selected')).toBeVisible();
   await expect.element(button('Rename')).toHaveAttribute('aria-disabled', 'true');
+  await expect.element(button('Rename')).toHaveAttribute('title', 'Gives them a new name');
   await row('Task 2').getByRole('checkbox').click();
   await expect.element(page.getByText('1 item selected: Task 2')).toBeVisible();
   await button('Rename').click();
@@ -167,6 +180,19 @@ it('gives old code the record with what it wants beside it, and the progress bar
   await expect.element(page.getByRole('progressbar')).toBeVisible();
   await button('Look').click();
   await expect.element(page.getByRole('progressbar')).not.toBeInTheDocument();
+});
+
+it('keeps the title and the icon of an old button', async () => {
+  const expectLook = async (name: string, title: string, icon: string) => {
+    await expect.element(button(name)).toHaveAttribute('title', title);
+    expect(button(name).element().querySelector('[data-icon-name]')).toHaveAttribute(
+      'data-icon-name',
+      icon,
+    );
+  };
+  await openTask('Finish', 'Send');
+  await expectLook('Finish', 'Ends the task', 'Completed');
+  await expectLook('Send', 'Sends it', 'Send');
 });
 
 it('does the actions old code gives a button', async () => {

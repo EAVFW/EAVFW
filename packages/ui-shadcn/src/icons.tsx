@@ -11,7 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import type { IconName, KnownIcon } from '@eavfw/core/kit';
+import { useIcon } from '@eavfw/core/kit';
+import type { IconDrawing, IconName, KnownIcon } from '@eavfw/core/kit';
 
 import { cn } from './cn';
 
@@ -30,12 +31,13 @@ const ICONS: Record<KnownIcon, LucideIcon> = {
 
 export const iconNames = Object.keys(ICONS) as KnownIcon[];
 
-const isKnown = (name: IconName | null): name is KnownIcon =>
-  name !== null && Object.hasOwn(ICONS, name);
+export interface IconProps {
+  name: IconName | IconDrawing | null;
+  className?: string;
+}
 
-/** Decoration beside a text or inside a named button. Nothing for a name the kit does not know. */
-export function Icon({ name, className }: { name: IconName | null; className?: string }) {
-  if (!isKnown(name)) return null;
-  const Drawing = ICONS[name];
-  return <Drawing aria-hidden className={cn('h-4 w-4 shrink-0', className)} />;
+/** Decoration beside a text or inside a named button. */
+export function Icon({ name, className }: IconProps) {
+  const Drawing = useIcon(name, ICONS);
+  return Drawing && <Drawing aria-hidden className={cn('h-4 w-4 shrink-0', className)} />;
 }

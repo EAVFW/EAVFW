@@ -42,7 +42,13 @@ export function CommandBar({ label, back, commands, texts }: CommandBarProps) {
             key={command.key}
             className={index < fitting ? 'flex shrink-0' : 'invisible flex shrink-0'}
           >
-            <UiButton variant="ghost" size="sm" {...runProps(command)} {...stop(command.key)}>
+            <UiButton
+              variant="ghost"
+              size="sm"
+              title={command.title}
+              {...runProps(command)}
+              {...stop(command.key)}
+            >
               <CommandIcon command={command} />
               {command.label}
             </UiButton>

@@ -60,6 +60,7 @@ function CommandButton({ command, isIconOnly, stop }: CommandButtonProps) {
         type="button"
         {...stop}
         aria-label={isIconOnly ? command.label : undefined}
+        title={command.title}
         aria-disabled={command.isDisabled}
         aria-busy={command.isBusy}
         onClick={() => !command.isDisabled && !command.isBusy && command.onRun()}
@@ -137,6 +138,7 @@ function CommandMenu({ label, commands, isTabStop }: CommandMenuProps) {
               type="button"
               role="menuitem"
               tabIndex={-1}
+              title={command.title}
               aria-disabled={command.isDisabled}
               onClick={() => {
                 if (command.isDisabled || command.isBusy) return;

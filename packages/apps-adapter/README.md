@@ -17,6 +17,13 @@ Call it once, after everything is registered. Keep the `UserProvider` of `@eavfw
 long as old code calls `useUserProfile`. Layouts and themes are not taken along: give the app's own in
 `extensions.layouts`, and the theme to the root of the kit.
 
+The buttons of old code keep their icons and titles. For an icon the manifest names, take the old one
+or draw your own; `findGaps` lists the names that are missing.
+
+```tsx
+const extensions = { icons: { Calendar: adaptIcon('Calendar'), Send: SendIcon } };
+```
+
 The hooks of `@eavfw/apps` and `@eavfw/forms` answer inside old code. In new code use these:
 
 | Old                                                 | New                                                        |

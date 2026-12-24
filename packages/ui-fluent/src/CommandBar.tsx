@@ -140,7 +140,7 @@ function CommandButton({ command, isIconOnly }: { command: Command; isIconOnly?:
       disabledFocusable={command.isDisabled || command.isBusy}
       aria-busy={command.isBusy || undefined}
       aria-label={isIconOnly ? command.label : undefined}
-      title={isIconOnly ? command.label : undefined}
+      title={isIconOnly ? command.label : command.title}
       className={mergeClasses(
         styles.button,
         isIconOnly && styles.back,
@@ -194,6 +194,7 @@ function CommandMenuItem({ command }: { command: Command }) {
   return (
     <MenuItem
       icon={command.icon ? <Icon name={command.icon} /> : undefined}
+      title={command.title}
       disabled={command.isDisabled || command.isBusy}
       onClick={() => run(command)}
     >

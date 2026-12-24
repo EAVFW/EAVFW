@@ -2,6 +2,7 @@
 export * from './src/kit';
 export * from './src/controlProps';
 export * from './src/dateInput';
+export { useIcon } from './src/icons';
 export * from './src/links';
 export type { RowKeyboard } from './src/rowGestures';
 export * from './src/tabStop';

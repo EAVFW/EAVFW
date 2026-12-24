@@ -37,6 +37,7 @@ export function CommandMenu({ label, commands, children }: CommandMenuProps) {
           {items.map((command) => (
             <DropdownMenu.Item
               key={command.key}
+              title={command.title}
               disabled={command.isDisabled || command.isBusy}
               onSelect={() => {
                 // First, so that a dialog the command opens gives focus back to a button that stays.

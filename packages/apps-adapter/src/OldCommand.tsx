@@ -5,6 +5,7 @@ import type { WorkFlowDialogProps } from '@eavfw/apps';
 import { WorkflowCommand } from '@eavfw/core';
 import type { RegisteredCommandProps } from '@eavfw/core';
 
+import { useOldIcon } from './adaptIcon';
 import { OldContexts } from './OldContexts';
 
 /** A command registered with `RegistereRibbonButton`, in core's command bar. */
@@ -38,13 +39,14 @@ function OldWorkflow(props: WorkFlowDialogProps) {
   const { ribbonkey, text = ribbonkey, title, iconProps, workflow, disabledHook } = props;
   const useIsDisabled = disabledHook ?? (() => false);
   const isDisabled = useIsDisabled();
+  const icon = useOldIcon(iconProps?.iconName);
   if (!workflow) throw new Error(`Give the command "${ribbonkey}" a workflow to start`);
   return (
     <WorkflowCommand
       name={ribbonkey}
       label={text}
       title={title}
-      icon={iconProps?.iconName}
+      icon={icon}
       workflow={workflow}
       isDisabled={isDisabled}
     />

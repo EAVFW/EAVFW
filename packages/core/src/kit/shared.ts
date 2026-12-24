@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { ComponentType, CSSProperties } from 'react';
 
 /** Icons every kit must be able to draw. */
 export type KnownIcon =
@@ -13,8 +13,11 @@ export type KnownIcon =
   | 'run'
   | 'attach';
 
-/** Manifest icon names pass through. A kit draws nothing for a name outside its `iconNames`. */
+/** Names in the manifest pass through. See `useIcon` for how a kit finds the drawing. */
 export type IconName = KnownIcon | (string & {});
+
+/** An icon the app has drawn. About 16 pixels, in the colour of the text around it. */
+export type IconDrawing = ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
 
 /** Decided by core from the window, so a kit can be shown narrow in a wide window. */
 export type LayoutSize = 'wide' | 'narrow';

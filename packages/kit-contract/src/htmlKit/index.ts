@@ -7,6 +7,7 @@ import * as fields from './fields';
 import * as frame from './frame';
 import { LookupField } from './LookupField';
 import * as page from './page';
+import { iconNames } from './shared';
 import { Table } from './Table';
 
 export { HtmlRoot } from './HtmlRoot';
@@ -17,18 +18,7 @@ export { HtmlRoot } from './HtmlRoot';
  */
 export const htmlKit: UiKit = {
   name: 'html',
-  iconNames: [
-    'add',
-    'save',
-    'saveAndClose',
-    'delete',
-    'back',
-    'close',
-    'filter',
-    'entity',
-    'run',
-    'attach',
-  ],
+  iconNames,
   ...frame,
   CommandBar,
   ...page,

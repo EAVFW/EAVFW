@@ -1,4 +1,4 @@
-import type { Command, KnownIcon, UiKit } from '@eavfw/core/kit';
+import type { Command, IconDrawing, KnownIcon, UiKit } from '@eavfw/core/kit';
 
 import type { Fixture, Recorder } from '../types';
 import { Box, LONG_TEXT } from './shared';
@@ -38,6 +38,12 @@ export const makePageCommands = (record: Recorder): Command[] => [
   makeSaveCommand(record, { isDisabled: true }),
   makeCommand(record, 'Slet', 'delete', { isDisabled: true }),
 ];
+
+const Plane: IconDrawing = (props) => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" data-icon="plane" {...props}>
+    <path d="M1 2l14 6-14 6 3-6z" />
+  </svg>
+);
 
 const bar = (kit: UiKit, back: Command | null, commands: Command[]) => (
   <kit.CommandBar
@@ -109,6 +115,13 @@ export const commandBar: Fixture[] = [
   {
     name: 'Uden tilbage',
     render: (kit, record) => bar(kit, null, [makeCommand(record, 'Opret udlån', 'add')]),
+  },
+  {
+    name: 'Eget ikon og forklaring',
+    render: (kit, record) =>
+      bar(kit, null, [
+        makeCommand(record, 'Send', null, { icon: Plane, title: 'Til alle, der har svaret' }),
+      ]),
   },
   { name: 'Ingen kommandoer', render: (kit) => bar(kit, null, []) },
   {

@@ -3,6 +3,7 @@ import type { PropsWithChildren } from 'react';
 import type { ManifestDefinition } from '@eavfw/manifest';
 
 import type { Extensions } from './extensions';
+import { IconsContext } from './icons';
 import type { UiKit } from './kit';
 import { withManifestWords } from './model/commands';
 import { EntityModel } from './model/EntityModel';
@@ -115,7 +116,9 @@ export function EavProvider(props: PropsWithChildren<EavProviderProps>) {
   const isUserKnown = props.user !== undefined;
   return (
     <EavContext.Provider value={value}>
-      {isUserKnown ? children : props.kit && <kit.Loading label={texts.loading} shape="form" />}
+      <IconsContext.Provider value={extensions.icons ?? null}>
+        {isUserKnown ? children : props.kit && <kit.Loading label={texts.loading} shape="form" />}
+      </IconsContext.Provider>
     </EavContext.Provider>
   );
 }

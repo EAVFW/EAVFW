@@ -2,6 +2,7 @@ import type { RegisteredCommandProps } from '../extensions';
 import { useEav } from '../EavProvider';
 import { useCommand } from '../hooks/useCommand';
 import { useCurrentRecord } from '../hooks/useCurrentRecord';
+import type { IconDrawing, IconName } from '../kit';
 import { localize } from '../model/EntityModel';
 import {
   getCommandLabel,
@@ -13,20 +14,26 @@ import type { FormAction } from '../model/manifestCommand';
 import type { Settings } from '../model/types';
 import { WorkflowCommand } from './WorkflowCommand';
 
+export interface ManifestCommandProps extends RegisteredCommandProps {
+  /** In place of the one the settings name. */
+  icon?: IconDrawing;
+}
+
 /** A command the app has no code for. The manifest says what it does. */
-export function ManifestCommand({ name, settings }: RegisteredCommandProps) {
+export function ManifestCommand({ name, settings, ...props }: ManifestCommandProps) {
   const { model } = useEav();
   const command = readManifestCommand(settings);
+  const icon = props.icon ?? getIconName(settings);
   switch (command?.kind) {
     case 'actions':
-      return <ActionsCommand name={name} settings={settings} actions={command.actions} />;
+      return <ActionsCommand {...{ name, settings, icon }} actions={command.actions} />;
     case 'workflow':
       return (
         <WorkflowCommand
           name={name}
           label={getCommandLabel(name, settings, model.locale)}
           title={localize(settings, 'title', model.locale)}
-          icon={getIconName(settings)}
+          icon={icon}
           workflow={command.workflow}
         />
       );
@@ -38,11 +45,12 @@ export function ManifestCommand({ name, settings }: RegisteredCommandProps) {
 interface ActionsCommandProps {
   name: string;
   settings: Settings;
+  icon: IconName | IconDrawing | undefined;
   actions: FormAction[];
 }
 
 /** Fills in the form and saves it. */
-function ActionsCommand({ name, settings, actions }: ActionsCommandProps) {
+function ActionsCommand({ name, settings, icon, actions }: ActionsCommandProps) {
   const { model } = useEav();
   const record = useCurrentRecord();
   const run = async ({ type, data }: FormAction): Promise<boolean> => {
@@ -53,7 +61,8 @@ function ActionsCommand({ name, settings, actions }: ActionsCommandProps) {
   useCommand({
     key: name,
     label: getCommandLabel(name, settings, model.locale),
-    icon: getIconName(settings),
+    title: localize(settings, 'title', model.locale),
+    icon,
     isDisabled: !record,
     onRun: () => void runActions(actions, run),
   });

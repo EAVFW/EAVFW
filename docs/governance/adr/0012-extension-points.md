@@ -25,6 +25,7 @@ imported; `mergeExtensions` puts several objects together, and the last one wins
 | `commands`        | A key in a `ribbon`                                       |
 | `checks`          | `scripts.preSave` on a form                               |
 | `scripts`         | `scripts.onInit` on a form                                |
+| `icons`           | `iconName` anywhere                                       |
 | `layouts`         | The layout of a page                                      |
 | `functions`       | `@name()` in an expression                                |
 | `refineForm`      | Nothing: one function that may change a form              |

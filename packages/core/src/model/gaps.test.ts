@@ -108,6 +108,19 @@ describe('findGaps', () => {
     );
   });
 
+  it('finds the icon of a command nobody has drawn', () => {
+    const send = { iconProps: { iconName: 'Send' }, workflow: 'SendMail' };
+    const views = { All: { columns: {}, ribbon: { send } } };
+    const Car = { ...manifest.entities.Car, attributes: {}, forms: {}, wizards: {}, views };
+    const find = (extensions: Extensions) =>
+      findGaps(
+        { entities: { Car } } as unknown as ManifestDefinition,
+        knownNames(extensions, { iconNames: ['add'] }),
+      ).map(toText);
+    expect(find({})).toEqual(['icon views/All/ribbon/send/Send']);
+    expect(find({ icons: { Send: () => null } })).toEqual([]);
+  });
+
   it('knows what the app has registered', () => {
     const nothing = () => null;
     const extensions = { commands: { export: nothing }, panels: { Map: nothing } };

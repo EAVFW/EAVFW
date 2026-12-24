@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
-import type { IconName } from '@eavfw/core/kit';
+import { useIcon } from '@eavfw/core/kit';
+import type { IconDrawing, IconName, KnownIcon } from '@eavfw/core/kit';
 
 /** Read aloud but not drawn. */
 export const hiddenStyle: CSSProperties = {
@@ -11,7 +12,28 @@ export const hiddenStyle: CSSProperties = {
   whiteSpace: 'nowrap',
 };
 
+export const iconNames: KnownIcon[] = [
+  'add',
+  'save',
+  'saveAndClose',
+  'delete',
+  'back',
+  'close',
+  'filter',
+  'entity',
+  'run',
+  'attach',
+];
+
 /** There are no pictures here, only a place where one would be. */
-export function Icon({ name }: { name: IconName | null }) {
-  return name && <span data-icon={name} aria-hidden />;
+const places = Object.fromEntries(
+  iconNames.map((name): [string, IconDrawing] => [
+    name,
+    (props) => <span data-icon={name} {...props} />,
+  ]),
+);
+
+export function Icon({ name }: { name: IconName | IconDrawing | null }) {
+  const Drawing = useIcon(name, places);
+  return Drawing && <Drawing aria-hidden />;
 }

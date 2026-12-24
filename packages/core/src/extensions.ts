@@ -5,7 +5,7 @@ import type { RecordListState } from './data/useRecordList';
 import type { Values } from './data/values';
 import type { ExpressionFunctions } from './expressions';
 import type { CurrentRecord } from './hooks/useCurrentRecord';
-import type { FieldProps, UiKit } from './kit';
+import type { FieldProps, IconDrawing, UiKit } from './kit';
 import { BUILT_IN_CONTROLS } from './model/builtInControls';
 import type { KnownNames } from './model/gapParts';
 import type { ListQuery } from './model/listModel';
@@ -109,6 +109,8 @@ export interface Extensions {
   checks?: Record<string, SaveCheck>;
   /** `scripts.onInit` on a form. */
   scripts?: Record<string, FormScript>;
+  /** `iconName` anywhere, and `icon` of a command. Wins over the kit's for the same name. */
+  icons?: Record<string, IconDrawing>;
   /** Around the page, by the name of the layout. */
   layouts?: Record<string, ComponentType<PropsWithChildren>>;
   /** `@name()` in an expression. */
@@ -130,6 +132,7 @@ export function mergeExtensions(...all: Extensions[]): Extensions {
     commands: join('commands'),
     checks: join('checks'),
     scripts: join('scripts'),
+    icons: join('icons'),
     layouts: join('layouts'),
     functions: join('functions'),
     refineForm: refineInTurn(all.flatMap(({ refineForm }) => refineForm ?? [])),
@@ -146,7 +149,8 @@ const refineInTurn = <T, C>(steps: Array<Refine<T, C>>): Refine<T, C> | undefine
 
 /** The names the app and the kit can handle. The only source for `findGaps`. */
 export function knownNames(extensions: Extensions, kit: Pick<UiKit, 'iconNames'>): KnownNames {
-  const { controls, cells, panels, views, commands, checks, scripts, functions } = extensions;
+  const { controls, cells, panels, views, commands, checks, scripts, functions, icons } =
+    extensions;
   const namesOf = (part: object | undefined) => Object.keys(part ?? {});
   return {
     controls: [...BUILT_IN_CONTROLS, ...namesOf(controls)],
@@ -157,6 +161,6 @@ export function knownNames(extensions: Extensions, kit: Pick<UiKit, 'iconNames'>
     checks: namesOf(checks),
     scripts: namesOf(scripts),
     functions: namesOf(functions),
-    icons: kit.iconNames,
+    icons: [...kit.iconNames, ...namesOf(icons)],
   };
 }

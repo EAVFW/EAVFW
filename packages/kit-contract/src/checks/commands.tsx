@@ -133,6 +133,18 @@ export const commandBar: Check[] = [
     },
   },
   {
+    name: 'draws an icon of the app, and shows the title of a command',
+    run: async ({ show }) => {
+      await show('Eget ikon og forklaring');
+      await expectElement(button('Send'), 'the title is not shown').toHaveAttribute(
+        'title',
+        'Til alle, der har svaret',
+      );
+      const icon = button('Send').element().querySelector('[data-icon=plane]');
+      expect(icon && isDrawn(icon), 'the icon is not drawn').toBe(true);
+    },
+  },
+  {
     name: 'has no overflow menu without need',
     run: async ({ show }) => {
       for (const name of ['Ingen kommandoer', 'Tilbage, opret, gem og slet']) {

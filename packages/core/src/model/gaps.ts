@@ -10,6 +10,7 @@ import {
   findCommands,
   findControl,
   findExpressions,
+  findIcon,
   findSettings,
   findUnknownExpressions,
 } from './gapParts';
@@ -21,12 +22,6 @@ export type { Gap, GapKind, KnownNames } from './gapParts';
 /** Settings of a polymorphic lookup, which say nothing on a lookup of one kind. */
 const LIST_BLOCKERS = ['split', 'inline'];
 
-function findIcon(path: string[], settings: Settings, known: KnownNames): LocalGap[] {
-  const icon = settings.iconName;
-  if (typeof icon !== 'string' || known.icons.includes(icon)) return [];
-  return [{ kind: 'icon', path, detail: icon }];
-}
-
 function findAttributeGaps(
   model: EntityModel,
   key: string,
@@ -37,7 +32,7 @@ function findAttributeGaps(
   const path = ['attributes', key];
   const { name, props } = getTypeInfo(attribute);
   const gaps = [
-    ...findIcon(path, attribute, known),
+    ...findIcon(path, (attribute as Settings).iconName, known),
     ...findUnknownExpressions(path, attribute, ['default'], known),
     ...entriesOf(attribute.validation).flatMap(([rule, settings]) =>
       findUnknownExpressions([...path, 'validation', rule], settings, ['isValid'], known),
@@ -73,7 +68,7 @@ function findViewGaps(model: EntityModel, entity: EntityDefinition, known: Known
       return [
         ...(isShown ? [] : [{ kind: 'viewColumn', path: place, detail: key } as const]),
         ...findControl(place, column, known.cells),
-        ...findIcon(place, column, known),
+        ...findIcon(place, column.iconName, known),
         ...findExpressions(place, column, ['visible']),
       ];
     });

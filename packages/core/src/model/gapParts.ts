@@ -3,7 +3,7 @@ import type { AttributeDefinition } from '@eavfw/manifest';
 import { canEvaluate, isExpression } from '../expressions';
 import { getControlName } from './controlName';
 import { entriesOf } from './EntityModel';
-import { readManifestCommand } from './manifestCommand';
+import { getIconName, readManifestCommand } from './manifestCommand';
 import type { Settings } from './types';
 
 export type GapKind =
@@ -97,15 +97,22 @@ export function findControl(
   return !name || known.includes(name) ? [] : [{ kind: 'control', path, detail: name }];
 }
 
+export function findIcon(path: string[], icon: unknown, known: KnownNames): LocalGap[] {
+  if (typeof icon !== 'string' || known.icons.includes(icon)) return [];
+  return [{ kind: 'icon', path, detail: icon }];
+}
+
 const STANDARD_COMMANDS = ['new', 'save', 'delete'];
 
 export const findCommands = (path: string[], ribbon: unknown, known: KnownNames): LocalGap[] =>
   entriesOf(ribbon).flatMap(([key, command]): LocalGap[] => {
     const place = [...path, 'ribbon', key];
-    const isKnown =
-      STANDARD_COMMANDS.includes(key) ||
-      known.commands.includes(key) ||
-      readManifestCommand(command) !== null;
-    if (!isKnown) return [{ kind: 'command', path: place, detail: key }];
-    return findUnknownExpressions(place, command, ['visible', 'disabled', 'visibleOnCard'], known);
+    const hasCode = STANDARD_COMMANDS.includes(key) || known.commands.includes(key);
+    if (!hasCode && !readManifestCommand(command)) {
+      return [{ kind: 'command', path: place, detail: key }];
+    }
+    return [
+      ...findUnknownExpressions(place, command, ['visible', 'disabled', 'visibleOnCard'], known),
+      ...(hasCode ? [] : findIcon(place, getIconName(command), known)),
+    ];
   });
