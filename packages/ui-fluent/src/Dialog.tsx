@@ -15,7 +15,11 @@ import { metrics } from './metrics';
 import { FocusReturn } from './shared';
 
 const useStyles = makeStyles({
-  surface: { maxWidth: metrics.dialogSmall },
+  surface: {
+    width: 'max-content',
+    minWidth: metrics.dialogSmall,
+    maxWidth: metrics.dialogSmallMax,
+  },
   large: { width: metrics.dialogLarge, maxWidth: metrics.dialogLarge },
   title: { overflowWrap: 'anywhere' },
   footer: { gridColumn: '1 / -1' },

@@ -169,13 +169,19 @@ describe('places', () => {
 });
 
 describe('dialogs', () => {
+  /** A dialog grows into place. */
+  const arrive = () => Promise.all(document.getAnimations().map((animation) => animation.finished));
+
   it('have the width of the window less a tenth when large', async () => {
     await show('Dialog', 'Stor med felter');
+    await arrive();
     expectEdges(page.getByRole('dialog').element(), { left: 64, right: 1216 });
   });
 
-  it('have three buttons on one line when small', async () => {
-    const buttons = ['Gem og fortsæt', 'Forlad siden', 'Bliv her'];
+  it.each([
+    [['Slet', 'Annuller'], 340],
+    [['Gem og fortsæt', 'Forlad siden', 'Bliv her'], 385],
+  ])('are as wide as the buttons need when small: %s', async (buttons, width) => {
     await render(
       <TestRoot>
         <kit.Dialog
@@ -197,7 +203,9 @@ describe('dialogs', () => {
         />
       </TestRoot>,
     );
-    expectEdges(page.getByRole('alertdialog').element(), { left: 450, right: 830 });
+    await arrive();
+    const box = page.getByRole('alertdialog').element().getBoundingClientRect();
+    expect(Math.abs(box.width - width), `is ${box.width} wide`).toBeLessThanOrEqual(TOLERANCE);
     const tops = page
       .getByRole('button')
       .elements()
