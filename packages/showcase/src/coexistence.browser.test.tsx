@@ -4,6 +4,8 @@ import type { KitPart } from '@eavfw/core/kit';
 import { getFixture } from '@eavfw/kit-contract';
 
 import type { LoadedKit } from './kits';
+import * as fluent from './roots/fluent';
+import * as shadcn from './roots/shadcn';
 
 const DRAWN: Array<[KitPart, string]> = [
   ['CommandBar', 'Tilbage, opret, gem og slet'],
@@ -16,9 +18,14 @@ const DRAWN: Array<[KitPart, string]> = [
   ['ChoiceField', 'Udfyldt'],
 ];
 
+/** The style sheets of each kit. */
+const FLUENT_STYLES = '[data-make-styles-bucket]';
+const SHADCN_STYLES = '[data-vite-dev-id*="/ui-shadcn/"]';
+
+/** Without pointer events, so that a mouse left somewhere by another test gives no hover colours. */
 function Sample({ loaded: { kit, Root }, id }: { loaded: LoadedKit; id: string }) {
   return (
-    <div id={id}>
+    <div id={id} style={{ pointerEvents: 'none' }}>
       <Root theme="light">
         {DRAWN.map(([part, name]) => (
           <div key={part}>{getFixture(part, name).render(kit, () => () => undefined)}</div>
@@ -50,29 +57,26 @@ function expectSame(together: ReturnType<typeof stylesIn>, alone: ReturnType<typ
   expect(changes).toEqual([]);
 }
 
-function setFluentStyles(isOn: boolean): void {
-  for (const sheet of document.styleSheets) {
-    const { ownerNode } = sheet;
-    if (ownerNode instanceof Element && ownerNode.hasAttribute('data-make-styles-bucket')) {
-      sheet.disabled = !isOn;
-    }
-  }
+function setStyles(selector: string, isOn: boolean): void {
+  const sheets = [...document.styleSheets].filter(
+    ({ ownerNode }) => ownerNode instanceof Element && ownerNode.matches(selector),
+  );
+  expect(sheets.length, `no style sheet matches ${selector}`).toBeGreaterThan(0);
+  sheets.forEach((sheet) => (sheet.disabled = !isOn));
 }
 
-async function drawAlone(loaded: LoadedKit, id: string): Promise<ReturnType<typeof stylesIn>> {
+async function drawWithout(otherStyles: string, loaded: LoadedKit, id: string) {
+  setStyles(otherStyles, false);
   await render(<Sample loaded={loaded} id={id} />);
   const styles = stylesIn(id);
   await cleanup();
+  setStyles(otherStyles, true);
   return styles;
 }
 
 it('two kits in one document leave each other alone', async () => {
-  const fluent = await import('./roots/fluent');
-  const fluentAlone = await drawAlone(fluent, 'fluent');
-  const shadcn = await import('./roots/shadcn');
-  setFluentStyles(false);
-  const shadcnAlone = await drawAlone(shadcn, 'shadcn');
-  setFluentStyles(true);
+  const fluentAlone = await drawWithout(SHADCN_STYLES, fluent, 'fluent');
+  const shadcnAlone = await drawWithout(FLUENT_STYLES, shadcn, 'shadcn');
 
   await render(
     <>

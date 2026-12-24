@@ -131,12 +131,14 @@ describe('Table', () => {
       return <fluentKit.Table {...table({ columnPanel })} />;
     }
     await show(<WithPanel />);
-    const opener = page.getByRole('button', { name: 'Titel' });
-    await opener.click();
+    // The element and not its role: right after the panel has closed, the page is still hidden from
+    // assistive technology, and a search by role finds nothing.
+    const opener = page.getByRole('button', { name: 'Titel' }).element();
+    await userEvent.click(opener);
     await expect.element(page.getByRole('dialog', { name: 'Filter' })).toBeVisible();
     await userEvent.keyboard('{Escape}');
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-    await expect.poll(() => document.activeElement).toBe(opener.element());
+    await expect.poll(() => document.activeElement).toBe(opener);
   });
 });
 

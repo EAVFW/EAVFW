@@ -1,12 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { render } from 'vitest-browser-react';
 
-import { KITS } from '../kits';
-import { MemoryServer } from './MemoryServer';
-import { SampleApp } from './SampleApp';
-import { sampleManifest } from './sampleManifest';
-import { makeSampleTables } from './sampleTables';
+import { isAt, link, prepareSampleApp } from './testSampleApp';
 
 /** The words of the commands follow the preset. */
 const WORDS = {
@@ -14,34 +9,11 @@ const WORDS = {
   shadcn: { create: 'Opret udlån', remove: 'Slet' },
 };
 
-beforeEach(() => {
-  vi.stubGlobal('fetch', new MemoryServer(sampleManifest, makeSampleTables()).fetch);
-});
-afterEach(() => vi.unstubAllGlobals());
-
-const link = (name: string) => page.getByRole('link', { name, exact: true });
 const row = (name: string) => page.getByRole('row').filter({ hasText: name });
-const isAt = (address: string) => expect.poll(() => window.location.hash).toBe(address);
 
 describe.each(['fluent', 'shadcn'] as const)('the lists of an app in %s', (key) => {
   const words = WORDS[key];
-
-  async function open(address: string): Promise<void> {
-    const entry = KITS.find((kit) => kit.key === key);
-    if (!entry) throw new Error(`No kit named ${key}`);
-    const loaded = await entry.load();
-    window.history.pushState(null, '', address);
-    await render(
-      <SampleApp
-        loaded={loaded}
-        preset={entry.preset}
-        theme="light"
-        manifest={sampleManifest}
-        appName="Library"
-        logo={null}
-      />,
-    );
-  }
+  const open = prepareSampleApp(key);
 
   it('hides the command the lookup of a related list hides', async () => {
     await open('#/book/book-1?tabName=LOANS');

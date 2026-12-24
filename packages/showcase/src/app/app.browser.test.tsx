@@ -1,13 +1,9 @@
 import type { ManifestDefinition } from '@eavfw/manifest';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { render } from 'vitest-browser-react';
 
-import { KITS } from '../kits';
-import { MemoryServer } from './MemoryServer';
-import { SampleApp } from './SampleApp';
 import { sampleManifest } from './sampleManifest';
-import { makeSampleTables } from './sampleTables';
+import { isAt, link, prepareSampleApp } from './testSampleApp';
 
 /** The words of the commands follow the preset. */
 const WORDS = {
@@ -26,36 +22,13 @@ const twoAreaManifest = {
   },
 } as unknown as ManifestDefinition;
 
-beforeEach(() => {
-  vi.stubGlobal('fetch', new MemoryServer(sampleManifest, makeSampleTables()).fetch);
-});
-afterEach(() => vi.unstubAllGlobals());
-
-const link = (name: string) => page.getByRole('link', { name, exact: true });
 const button = (name: string) => page.getByRole('button', { name, exact: true });
 const field = (name: string) => page.getByRole('textbox', { name });
 const leaveDialog = page.getByRole('alertdialog', { name: 'Data er ikke gemt' });
-const isAt = (address: string) => expect.poll(() => window.location.hash).toBe(address);
 
 describe.each(['fluent', 'shadcn'] as const)('a whole app in %s', (key) => {
   const words = WORDS[key];
-
-  async function open(address: string, manifest = sampleManifest): Promise<void> {
-    const entry = KITS.find((kit) => kit.key === key);
-    if (!entry) throw new Error(`No kit named ${key}`);
-    const loaded = await entry.load();
-    window.history.pushState(null, '', address);
-    await render(
-      <SampleApp
-        loaded={loaded}
-        preset={entry.preset}
-        theme="light"
-        manifest={manifest}
-        appName="Library"
-        logo={null}
-      />,
-    );
-  }
+  const open = prepareSampleApp(key);
 
   it('goes from the list to a record, its tabs and its related records', async () => {
     await open('#/book');

@@ -292,6 +292,8 @@ describe('pager', () => {
 describe('colours', () => {
   it('are exactly as before', async () => {
     await show('Frame', 'Liste');
+    // Away from the rows, where another test may have left the mouse.
+    await userEvent.hover(region('topbar'));
     expect(background(region('topbar'))).toBe('#094080');
     expect(background(region('navigation', NAVIGATION))).toBe('#094080');
     expect(background(region('navigation', NAVIGATION_FOOTER))).toBe('#094080');
