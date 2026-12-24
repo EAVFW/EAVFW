@@ -42,6 +42,12 @@ it('adds what the next page starts with to its address', () => {
   expect(withStartValues?.('/preview/fluent/', getValues)).toBe('/preview/fluent/');
 });
 
+it('can be at the root of the app', () => {
+  const { homeUrl, listUrl, recordUrl, withStartValues } = makeNextNavigation(Router, '');
+  expect([homeUrl, listUrl('task'), recordUrl('task', 't1')]).toEqual(['/', '/task/', '/task/t1/']);
+  expect(withStartValues?.('/task/new/', (entity) => ({ entity }))).toBe('/task/new/?entity=task');
+});
+
 it('changes a value in the address without asking or adding a step', async () => {
   const navigation = makeNextNavigation(Router, '/preview/fluent');
   const guard = vi.fn(() => true);

@@ -15,8 +15,8 @@ they are. Both UIs can live in one app, so move one step at a time and stop wher
 Follow `examples/ui-kits`. It adds `/preview/fluent/...` beside the pages you have, with the same
 manifest, sign-in and data. Use this to begin with:
 
-- `fluentKit` in `FluentRoot`, with the themes the app registers today as `defaultTheme` and
-  `topBarTheme`. The app looks the way it does now.
+- `fluentKit` in `FluentRoot`, with the app's themes for Fluent v9. An app made from the template
+  registers them as `defaultV2Theme` and `topBarV2Theme`. The app looks the way it does now.
 - `classicPreset`, which has the habits users know: 100 rows, a double click opens.
 - `EAVApp` and `UserProvider` around it, as today. The first has the address of the API. The second has
   who is signed in, which `Preview.tsx` hands on to `EavProvider`.
@@ -32,8 +32,9 @@ import { adaptRegistrations } from '@eavfw/apps-adapter';
 export const extensions = adaptRegistrations();
 ```
 
-Give it to `<EavProvider extensions={extensions}>`. Controls, views and commands written for
-`@eavfw/apps` now run in the new pages. See the adapter's README for what the old hooks answer.
+Give it to `<EavProvider extensions={extensions}>`. Add the package to
+`NEXT_TRANSPILE_MODULES` like the others. Controls, views and commands written for `@eavfw/apps` now
+run in the new pages. See the adapter's README for what the old hooks answer.
 
 These are not brought along. Write them again, most are a few lines:
 
@@ -43,7 +44,7 @@ These are not brought along. Write them again, most are a few lines:
 | A function named in `scripts.onInit` of a form      | `scripts`: `(record) => void`. It runs once; change the record with `record.setValue`                                                   |
 | `RegisterFeature('useEvaluateFormDefinition', ...)` | Often nothing, as the core works out the expressions in the manifest. `functions` adds one of your own, and `refineForm` changes a form |
 | `RegisterFeature('FormLayout', ...)` and the others | `layouts`, by the same names. Give `<EavPage layout="...">` the one to use. `AppFrame` is the core's own frame                          |
-| `defaultTheme` and `topBarTheme`                    | The props of `FluentRoot`, or the variables in the styles of `ui-shadcn`                                                                |
+| `defaultV2Theme` and `topBarV2Theme`                | The props of `FluentRoot`, or the variables in the styles of `ui-shadcn`                                                                |
 
 ## 3. See what is missing
 
@@ -63,8 +64,8 @@ it('knows everything the manifest uses', () => {
 | `control`, `view`, `command`   | Add the name to `controls`, `cells`, `panels`, `views` or `commands`, or take it out of the manifest |
 | `dashboard`                    | Add a panel with the name of the dashboard or of its `control`                                       |
 | `expression`                   | Add the function to `functions`                                                                      |
-| `fieldPlacement`               | The field names a tab, a column or a section that the form does not have                             |
-| `viewColumn`                   | The view names an attribute the entity does not have, or one that is no text                         |
+| `fieldPlacement`               | The entity has no such attribute, or the form no such tab, column or section                         |
+| `viewColumn`                   | The entity has no such attribute, or it does not fit in a cell, like a file or several choices       |
 | `icon`                         | The kit has no picture with that name                                                                |
 | `attributeType` and the others | The core has nothing for it. Use a control of your own, or accept it                                 |
 
@@ -110,8 +111,9 @@ A control gets its value, `onChange`, label and errors as props, so spread them 
 one fits: `<kit.TextField {...props} value={String(props.value ?? '')} />`. `packages/core/README.md`
 shows how a command is written, ADR-0012 lists the other kinds, and the README of the adapter has a
 table from old hooks to new. When nothing old is left, remove
-`@eavfw/apps-adapter`, then `@eavfw/apps` and `@eavfw/forms`, and `EAVApp`: give `EAVClientProvider`
-from `@eavfw/manifest` the address of the API, and `EavProvider` the user.
+`@eavfw/apps-adapter`, then `@eavfw/apps` and `@eavfw/forms`. Two things in `@eavfw/apps` need something
+in their place first: `EAVApp`, where `EAVClientProvider` from `@eavfw/manifest` takes the address of the
+API, and `UserProvider`, as `EavProvider` only takes the user and does not ask the server who it is.
 
 ## 7. Another look, if you want one
 
