@@ -46,6 +46,11 @@ export const makeSampleTables = (): Record<string, IRecord[]> => ({
   Loans: Array.from({ length: 30 }, (_, index) => loan(index)),
   Borrowers: named('borrower', ['Mikkel Lund', 'Anders Berg', 'Sofie Dahl']),
   Employees: named('employee', ['Demo Admin', 'System']),
+  AudioBooks: [
+    { ...book(0), reader: 'Sofie Dahl' },
+    { ...book(1), reader: 'Anders Berg' },
+  ] as IRecord[],
+  Shelfs: named('shelf', ['Reol 1', '']),
   Branchs: named('branch', ['Hovedbiblioteket', 'Havnen']),
   Authors: named('author', ['Karen Holm', 'Jens Vang']),
 });

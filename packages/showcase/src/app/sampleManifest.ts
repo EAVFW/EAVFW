@@ -124,13 +124,41 @@ const book = {
   },
 };
 
+/** A book with a reader. Its record has the same id as the book. */
+const audioBook = {
+  ...entity('AudioBook', 'Lydbog', 'Lydbøger', 11),
+  TPT: 'Book',
+  attributes: { Reader: attribute('Indlæser', 'reader', 'string') },
+  forms: {
+    Main: {
+      ...book.forms.Main,
+      columns: { Name: place('GENERAL', 'FIRST'), Reader: place('GENERAL', 'FIRST') },
+    },
+  },
+};
+
+const reservation = entity('Reservation', 'Reservation', 'Reservationer', 9);
+
+const loanPlace = { app: 'Library', area: 'Drift', group: 'Bibliotek' };
+
 const loan = {
   ...entity('Loan', 'Udlån', 'Udlån', 6),
+  sitemap: {
+    all: { ...loanPlace, order: 6 },
+    fees: { ...loanPlace, order: 12, title: 'Gebyrer', viewName: 'Fees' },
+  },
   attributes: {
     Name: name,
     Book: lookup('Bog', 'bookid', 'Book', {
       required: true,
-      forms: { Main: { type: 'Main', name: 'Main', ...place('LOANS', 'FIRST') } },
+      forms: {
+        Main: {
+          type: 'Main',
+          name: 'Main',
+          ...place('LOANS', 'FIRST'),
+          ribbon: { delete: { visible: false } },
+        },
+      },
     }),
     Borrower: lookup('Låner', 'borrowerid', 'Borrower', { required: true }),
     Due: attribute('Afleveres', 'due', 'date'),
@@ -148,23 +176,40 @@ const loan = {
       title: 'Alle udlån',
       columns: { Name: {}, Borrower: {}, Due: { sorted: 'descending' }, Status: {}, Fee: {} },
     },
+    Fees: { title: 'Gebyrer', selection: false, columns: { Name: {}, Fee: {} } },
   },
+};
+
+/** Its list has no view, and an attribute that cannot be shown. */
+const branch = {
+  ...entity('Branch', 'Afdeling', 'Afdelinger', 1),
+  attributes: { Name: name, Position: attribute('Placering', 'position', 'point'), ...common },
 };
 
 /** Invented. A library, with books that have loans. */
 export const sampleManifest = {
   apps: { Library: { title: 'Biblioteket' } },
-  errorMessages: {},
+  errorMessages: { '1030': { 'in-use': 'Bruges stadig af {0} andre' } },
   entities: {
-    Branch: entity('Branch', 'Afdeling', 'Afdelinger', 1),
+    Branch: branch,
     Shelf: entity('Shelf', 'Reol', 'Reoler', 2),
     Publisher: publisher,
     Author: author,
     Book: book,
+    AudioBook: audioBook,
     Loan: loan,
     Borrower: entity('Borrower', 'Låner', 'Lånere', 7),
     Employee: entity('Employee', 'Medarbejder', 'Medarbejdere', 8),
-    Reservation: entity('Reservation', 'Reservation', 'Reservationer', 9),
+    Reservation: {
+      ...reservation,
+      attributes: {
+        ...reservation.attributes,
+        AudioBook: lookup('Lydbog', 'audiobookid', 'AudioBook', {
+          split: true,
+          forms: { Main: { type: 'Main', ...place('LOANS', 'FIRST') } },
+        }),
+      },
+    },
     Event: entity('Event', 'Arrangement', 'Arrangementer', 10),
   },
 } as unknown as ManifestDefinition;

@@ -60,7 +60,11 @@ export class MemoryServer {
     if (init?.method === 'POST') return reply(200, { id: this.create(collection, values) });
     if (!id) return reply(200, this.list(collection, url.searchParams));
     if (!row) return reply(404);
-    if (init?.method === 'DELETE') table.splice(table.indexOf(row), 1);
+    if (init?.method === 'DELETE') {
+      const uses = this.countUses(collection, id);
+      if (uses > 0) return reply(409, { errors: [{ Code: 'in-use', ErrorArgs: [uses] }] });
+      table.splice(table.indexOf(row), 1);
+    }
     if (init?.method === 'PATCH') {
       Object.assign(row, this.withRelated(collection, values), {
         modifiedon: new Date().toISOString(),
@@ -114,6 +118,16 @@ export class MemoryServer {
     if (!isTaken) return related;
     const place = { EntityCollectionSchemaName: collection, AttributeSchemaName: 'name' };
     return [{ Error: 'Navnet er brugt', ...place }, ...related];
+  }
+
+  /** How many records have a lookup that points at this one. */
+  private countUses(collection: string, id: string): number {
+    return Object.entries(this.tables).reduce((count, [other, rows]) => {
+      const lookups = this.lookups(other).filter(({ target }) => target === collection);
+      const isUse = (row: IRecord) =>
+        lookups.some((lookup) => (row as Row)[lookup.logicalName] === id);
+      return count + rows.filter(isUse).length;
+    }, 0);
   }
 
   /** The record with the records its lookups point at. */
