@@ -21,6 +21,7 @@ export const DIFFERENCES = {
     'A workflow that asks for nothing starts without a dialog, and the page is shown anew.',
   commandsNeedCode: 'A command that no code answers to is reported, not shown.',
   standardFirst: 'New and Delete come before the commands of the app, above every list.',
+  tabCommands: 'The commands of a tab are there while it is open.',
   recordShownAnew: 'A command on a form can show the record anew.',
   listShownAnew: 'A command above a list can show the list anew.',
   limitsAreChecked: 'A text longer than the manifest allows is pointed out before it is sent.',

@@ -52,7 +52,7 @@ function findLayoutGaps(
     return [
       ...findUnknownExpressions(place, tab, ['visible', 'title'], known),
       ...findControl(place, tab, known.panels),
-      ...findCommands(place, tab.ribbon, { ...known, commands: [] }),
+      ...findCommands(place, tab.ribbon, known),
     ];
   });
   const inSections = sections.flatMap(({ settings, path: inForm }) => {

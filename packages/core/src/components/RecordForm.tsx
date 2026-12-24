@@ -7,7 +7,7 @@ import { useEav } from '../EavProvider';
 import { PageInfoContext } from '../hooks/useAppInfo';
 import { CurrentRecordContext, toCurrentRecord } from '../hooks/useCurrentRecord';
 import { useWizardForNew } from '../hooks/useWizard';
-import { buildSaveCommand } from '../model/commands';
+import { buildSaveCommand, joinRibbons } from '../model/commands';
 import { readAddressValues } from '../model/startValues';
 import { usePageContent } from '../useSession';
 import { WizardCommands } from '../wizards/WizardCommands';
@@ -101,7 +101,7 @@ function RecordPage({ onCreated, onStartOver, ...props }: RecordPageProps) {
         onSaveAndClose: () => void saveAndGo('back'),
       }),
     ],
-    ribbon: form.ribbon,
+    ribbon: joinRibbons(form.ribbon, tabs.selected?.settings.ribbon),
     values: state.values,
   });
   const info = useMemo(

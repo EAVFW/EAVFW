@@ -97,6 +97,28 @@ describeParity([
     },
   },
   {
+    name: 'a tab has commands of its own',
+    setup: {
+      ...noteCommand,
+      manifest: changeEntity('Customer', (entity) => {
+        const layout = entity.forms?.Main?.layout as { tabs: Record<string, object> };
+        const { GENERAL, ORDERS } = layout.tabs;
+        return withForm({
+          layout: { tabs: { GENERAL, ORDERS: { ...ORDERS, ribbon: { Note: {} } } } },
+        })(entity);
+      }),
+    },
+    run: async (user) => {
+      const standard = ['New', 'Save (off)'];
+      await user.open('customer/c1');
+      await user.sees('commands', standard);
+      await user.openTab('Orders');
+      await user.sees('commands', standard, differs('tabCommands', [...standard, 'Add note']));
+      await user.openTab('General');
+      await user.sees('commands', standard);
+    },
+  },
+  {
     name: 'a command shows a list on a form anew',
     setup: {
       ...finishCommand,

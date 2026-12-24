@@ -24,6 +24,10 @@ export const getShownEntries = (
       isAllowed(roles as RoleRule | undefined, scope.user) && resolveFlag(visible, scope, true),
   );
 
+/** The commands of a form with those of the tab that is open. For the same name the tab decides. */
+export const joinRibbons = (form: unknown, tab: unknown): unknown =>
+  tab ? { ...(form as object | undefined), ...(tab as object) } : form;
+
 /** Whether the entry with this name is `disabled`. */
 export const isTurnedOff = (ribbon: unknown, name: string, scope: ExpressionScope): boolean =>
   resolveFlag(Object.fromEntries(entriesOf(ribbon))[name]?.disabled, scope, false);
