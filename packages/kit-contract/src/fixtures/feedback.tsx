@@ -1,6 +1,7 @@
 import type { DialogProps, UiKit } from '@eavfw/core/kit';
 
 import type { Fixture, Recorder } from '../types';
+import { makeCommand } from './commands';
 import { DATE_TEXTS, GENRES } from './fields';
 import { makeLookup } from './lookup';
 import { Box, Keep, LONG_TEXT, LONG_WORD, makeField } from './shared';
@@ -170,6 +171,19 @@ export const dialog: Fixture[] = [
               <kit.ChoiceField
                 {...makeField<number>('dialog-genre', 'Genre', null, record('onChange'))}
                 options={GENRES}
+              />
+              <kit.CommandBar
+                label="Værktøjer"
+                back={null}
+                commands={[
+                  makeCommand(record, 'Hent', null, {
+                    more: {
+                      label: 'Flere måder at hente på',
+                      commands: [makeCommand(record, 'Hent alt')],
+                    },
+                  }),
+                ]}
+                texts={{ overflow: 'Flere kommandoer' }}
               />
             </>
           ),

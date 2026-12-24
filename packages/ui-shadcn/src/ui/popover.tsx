@@ -1,27 +1,18 @@
-import { forwardRef, useEffect } from 'react';
+import { forwardRef } from 'react';
 import type { ComponentPropsWithoutRef, PropsWithChildren } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 
 import { cn } from '../cn';
+import { useCloseOnEscape } from '../useCloseOnEscape';
 
 export interface PopoverRootProps extends PropsWithChildren {
   open: boolean;
   onOpenChange: (isOpen: boolean) => void;
 }
 
-/** Escape closes the pop-up and nothing else, also when there is a dialog around it. */
+/** Closes on Escape without closing what is around it. */
 export function PopoverRoot({ open, onOpenChange, children }: PopoverRootProps) {
-  useEffect(() => {
-    if (!open) return undefined;
-    const close = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      // Before a dialog hears it: that listens on the document.
-      event.stopPropagation();
-      onOpenChange(false);
-    };
-    window.addEventListener('keydown', close, true);
-    return () => window.removeEventListener('keydown', close, true);
-  }, [open, onOpenChange]);
+  useCloseOnEscape(open, onOpenChange);
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       {children}

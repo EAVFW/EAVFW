@@ -1,7 +1,11 @@
 import { useMemo } from 'react';
 import { Input, makeStyles, mergeClasses } from '@fluentui/react-components';
-import { DatePicker } from '@fluentui/react-datepicker-compat';
-import type { CalendarStrings } from '@fluentui/react-datepicker-compat';
+import {
+  renderDatePicker_unstable as renderDatePicker,
+  useDatePicker_unstable as useDatePicker,
+  useDatePickerStyles_unstable as useDatePickerStyles,
+} from '@fluentui/react-datepicker-compat';
+import type { CalendarStrings, DatePickerProps } from '@fluentui/react-datepicker-compat';
 import { controlProps, fromDateInput, isPlaceholderOnly, toDateInput } from '@eavfw/core/kit';
 import type { DateFieldProps } from '@eavfw/core/kit';
 
@@ -60,6 +64,18 @@ function DateInput(props: DateFieldProps) {
       popupSurface={{ 'aria-label': label }}
     />
   );
+}
+
+/** Fluent's own takes Escape also when it is closed, and then a dialog around it never closes. */
+function DatePicker(props: DatePickerProps) {
+  const state = useDatePicker(props, null);
+  const { root, popupSurface } = state;
+  const { onKeyDown } = root;
+  root.onKeyDown = (event) => {
+    if (event.key !== 'Escape' || popupSurface) onKeyDown?.(event);
+  };
+  useDatePickerStyles(state);
+  return renderDatePicker(state);
 }
 
 /** `YYYY-MM-DD` as a day where the user is, not in Greenwich. */

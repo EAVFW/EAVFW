@@ -99,7 +99,12 @@ function CommandMenu({ label, commands, isTabStop }: CommandMenuProps) {
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     event.stopPropagation();
-    if (event.key === 'Escape') close();
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      // Or the browser closes a dialog around it.
+      event.preventDefault();
+      close();
+    }
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (step) stepFocus([...event.currentTarget.querySelectorAll('button')], step, true);
   };

@@ -201,13 +201,18 @@ export const dialog: Check[] = [
       const openers: Array<[Locator, Locator]> = [
         [page.getByRole('combobox', { name: 'Vejleder' }), page.getByRole('option')],
         [button('Om navnet'), page.getByText('Som på titelbladet.')],
-        [button('Åbn kalender'), page.getByRole('grid')],
+        [button('Flere måder at hente på'), page.getByRole('menuitem', { name: 'Hent alt' })],
       ];
-      // The browser draws the list of a `<select>`, and closes it itself.
+      const born = document.getElementById('dialog-dato');
+      // What the browser draws itself, it also closes itself.
+      const calendar = button('Åbn kalender');
+      if (!born?.matches('[type="date"]') || calendar.elements().length > 0) {
+        openers.push([calendar, page.getByRole('grid')]);
+      }
       if (!(genre.element() instanceof HTMLSelectElement)) {
         openers.push([genre, page.getByRole('option', { name: 'Digte' })]);
       }
-      for (const [opener, popUp] of openers.filter(([{ length }]) => length > 0)) {
+      for (const [opener, popUp] of openers) {
         await click(opener);
         await expectVisible(popUp, 'the pop-up does not open');
         await userEvent.keyboard('{Escape}');
@@ -216,6 +221,7 @@ export const dialog: Check[] = [
           .toEqual([]);
         expect(callsTo('onClose'), 'Escape in a pop-up closes the dialog too').toEqual([]);
       }
+      born?.focus();
       await userEvent.keyboard('{Escape}');
       expect(callsTo('onClose'), 'Escape no longer closes the dialog').toHaveLength(1);
     },

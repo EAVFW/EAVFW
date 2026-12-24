@@ -1,10 +1,11 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import type { Command } from '@eavfw/core/kit';
 
 import { Icon } from './icons';
 import { useKitContainer } from './KitRoot';
+import { useCloseOnEscape } from './useCloseOnEscape';
 
 export interface CommandMenuProps {
   label: string;
@@ -16,10 +17,12 @@ export interface CommandMenuProps {
 /** A command's own extra choices follow it in the same list. */
 export function CommandMenu({ label, commands, children }: CommandMenuProps) {
   const opener = useRef<HTMLButtonElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  useCloseOnEscape(isOpen, setIsOpen);
   const items = commands.flatMap((command) => [command, ...(command.more?.commands ?? [])]);
   const hasIcons = items.some((command) => command.icon);
   return (
-    <DropdownMenu.Root modal={false}>
+    <DropdownMenu.Root modal={false} open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenu.Trigger ref={opener} asChild>
         {children}
       </DropdownMenu.Trigger>
