@@ -1,5 +1,5 @@
 import { ESLint } from 'eslint';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const eslint = new ESLint();
 
@@ -98,6 +98,9 @@ const samples: Array<[name: string, rule: string, file: string, code: string]> =
   ['unused code', '@typescript-eslint/no-unused-vars', CORE, 'const a = 1;\nexport const b = 2;'],
   ['a default export', syntax, KIT, 'export default 1;'],
 ];
+
+// The first test loads the whole configuration.
+vi.setConfig({ testTimeout: 30_000 });
 
 describe('rules for the new packages', () => {
   it.each(samples)('stops %s', async (_name, rule, file, code) => {
