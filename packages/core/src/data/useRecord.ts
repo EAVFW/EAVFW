@@ -41,8 +41,11 @@ export function useRecord(entity: EntityDefinition, recordId: string | undefined
     showSaved: (id: string, values: Values) => mutate(getKey(id), { value: { ...values, id } }),
     /** Fetches the record again. */
     reload: async () => void (await fetchRecord()),
-    /** Fetches the lists of the entity again. */
-    reloadLists: () => fetchAgain(`${list}?`),
+    /** Fetches the lists of the entity again, and those of the collections named. */
+    reloadLists: async (collections: string[]) => {
+      const names = new Set([entity.collectionSchemaName, ...collections]);
+      await Promise.all([...names].map((name) => fetchAgain(`${baseUrl}/entities/${name}?`)));
+    },
     baseUrl,
   };
 }

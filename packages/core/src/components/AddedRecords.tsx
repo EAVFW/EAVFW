@@ -39,7 +39,11 @@ export function AddedRecords({ list, added, onOpen }: AddedRecordsProps) {
             key: '$remove',
             content: texts.remove,
             href: null,
-            node: <kit.Button onClick={() => added.remove(index)}>{texts.remove}</kit.Button>,
+            node: (
+              <kit.Button disabled={added.isSaving} onClick={() => added.remove(index)}>
+                {texts.remove}
+              </kit.Button>
+            ),
           },
         ],
       }))}
@@ -47,7 +51,7 @@ export function AddedRecords({ list, added, onOpen }: AddedRecordsProps) {
       columnPanel={null}
       selection={null}
       openOn={preset.openRowOn}
-      onOpen={(id) => onOpen(Number(id))}
+      onOpen={(id) => !added.isSaving && onOpen(Number(id))}
       onNavigate={() => undefined}
       isLoading={false}
       loadingLabel={texts.loading}

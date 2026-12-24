@@ -5,7 +5,7 @@ import type { EntityModel } from '../model/EntityModel';
 import { parseNumber } from '../model/numberText';
 import type { FieldModel } from '../model/types';
 import { isNumber } from '../rules/limits';
-import { omit } from './objects';
+import { isObject, omit } from './objects';
 import { isSameValue } from './values';
 import type { Values } from './values';
 
@@ -80,24 +80,46 @@ export function getLookupDraft(values: Values, field: FieldModel): Values | null
   return field.kind === 'lookup' && record && !record.id ? record : null;
 }
 
+const isSame = (a: unknown, b: unknown): boolean =>
+  a === b || JSON.stringify(a) === JSON.stringify(b);
+
+/** The rows that were not among the sent ones. A row that is there twice was sent once. */
+const getUnsent = (rows: unknown[], sent: unknown[]): unknown[] =>
+  sent.reduce<unknown[]>((left, row) => {
+    const position = left.findIndex((other) => isSame(other, row));
+    return left.filter((_, index) => index !== position);
+  }, rows);
+
 /**
  * After a save: keep what the user changed while it was running. What was changed back is a change
  * from what is saved now.
  *
  * @param before - The values the saved changes were made to.
+ * @param isRows - Whether a name holds rows of their own, that are sent one by one.
  */
-export function dropSaved(now: FormEdits, saved: FormEdits, before: Values): FormEdits {
-  const changedBack = Object.keys(saved.changes)
-    .filter((name) => !(name in now.changes))
-    .map((name) => [name, isRecord(saved.changes[name]) ? undefined : (before[name] ?? null)]);
-  const changedOn = Object.entries(now.changes).filter(
-    ([name, value]) => value !== saved.changes[name],
-  );
+export function dropSaved(
+  now: FormEdits,
+  saved: FormEdits,
+  before: Values,
+  isRows: (name: string) => boolean,
+): FormEdits {
+  const changedBack = Object.entries(saved.changes)
+    .filter(([name]) => !(name in now.changes))
+    .map(([name, value]) => [
+      name,
+      isRows(name) || isObject(value) ? undefined : (before[name] ?? null),
+    ]);
+  const changedOn = Object.entries(now.changes).flatMap(([name, value]) => {
+    const sent = saved.changes[name];
+    if (value === sent) return [];
+    if (!isRows(name) || !Array.isArray(value) || !Array.isArray(sent)) return [[name, value]];
+    const unsent = getUnsent(value, sent);
+    const isAllSent = unsent.length === 0 && (value.length > 0 || sent.length === 0);
+    return isAllSent ? [] : [[name, unsent]];
+  });
   const typed = Object.entries(now.typed).filter(([name, text]) => text !== saved.typed[name]);
   return {
     changes: Object.fromEntries([...changedBack, ...changedOn]),
     typed: Object.fromEntries(typed),
   };
 }
-
-const isRecord = (value: unknown): boolean => typeof value === 'object' && value !== null;

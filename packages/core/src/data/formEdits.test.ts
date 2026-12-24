@@ -49,30 +49,58 @@ describe('a new record in a lookup', () => {
 });
 
 describe('dropSaved', () => {
+  const isRows = (key: string) => key.startsWith('tasks');
   const saved = { changes: { name: 'A', amount: 1 }, typed: { amount: '1' } };
   const before = { name: 'O' };
 
   it('keeps what was changed while the save was running', () => {
     const now = { changes: { name: 'AB', amount: 1 }, typed: { amount: '1' } };
-    expect(dropSaved(now, saved, before)).toEqual({ changes: { name: 'AB' }, typed: {} });
+    expect(dropSaved(now, saved, before, isRows)).toEqual({ changes: { name: 'AB' }, typed: {} });
   });
 
   it('keeps a number that is still being typed', () => {
     const now = { changes: { name: 'A', amount: 1 }, typed: { amount: '1,' } };
-    expect(dropSaved(now, saved, before)).toEqual({ changes: {}, typed: { amount: '1,' } });
+    expect(dropSaved(now, saved, before, isRows)).toEqual({ changes: {}, typed: { amount: '1,' } });
   });
 
   it('makes a change of what was changed back', () => {
     const now = { changes: {}, typed: {} };
-    expect(dropSaved(now, saved, before).changes).toEqual({ name: 'O', amount: null });
+    expect(dropSaved(now, saved, before, isRows).changes).toEqual({ name: 'O', amount: null });
+  });
+
+  it('keeps only the rows that were not sent', () => {
+    const sent = { changes: { tasks: [{ name: 'Dig' }], 'tasks@deleted': ['t1'] }, typed: {} };
+    const changes = { tasks: [{ name: 'Dig' }, { name: 'Dig' }], 'tasks@deleted': ['t1', 't2'] };
+    expect(dropSaved({ changes, typed: {} }, sent, {}, isRows).changes).toEqual({
+      tasks: [{ name: 'Dig' }],
+      'tasks@deleted': ['t2'],
+    });
+    expect(dropSaved(sent, structuredClone(sent), {}, isRows).changes).toEqual({});
+  });
+
+  it('keeps that all rows were taken away', () => {
+    const sent = { changes: { tasks: [{ id: 't1' }] }, typed: {} };
+    const now = { changes: { tasks: [], 'tasks@deleted': ['t1'] }, typed: {} };
+    expect(dropSaved(now, sent, {}, isRows).changes).toEqual(now.changes);
+  });
+
+  it('takes a value that is a list for one value', () => {
+    const sent = { changes: { tags: ['a'] }, typed: {} };
+    const now = { changes: { tags: ['a', 'b'] }, typed: {} };
+    expect(dropSaved(now, sent, {}, () => false).changes).toEqual({ tags: ['a', 'b'] });
+    expect(dropSaved(NO_EDITS, sent, { tags: ['c'] }, () => false).changes).toEqual({
+      tags: ['c'],
+    });
   });
 
   it('takes back a new record in a lookup', () => {
     const drafted = editLookupDraft(NO_EDITS, lookup, { name: 'A' });
-    const { changes } = dropSaved(NO_EDITS, drafted, {
-      permissionid: 'p1',
-      permission: { id: 'p1' },
-    });
+    const { changes } = dropSaved(
+      NO_EDITS,
+      drafted,
+      { permissionid: 'p1', permission: { id: 'p1' } },
+      isRows,
+    );
     expect(changes).toStrictEqual({ permissionid: 'p1', permission: undefined });
   });
 });

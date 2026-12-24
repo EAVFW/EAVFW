@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { makeHold } from './testHold';
 import { testAppManifest, withTask } from './testAppManifest';
 import { button, dialog, open, PRESETS, row, server, textbox } from './testPage';
 
@@ -74,5 +75,48 @@ describe.each(PRESETS)('quick create with the %s preset', (_, preset) => {
     await button('Save').click();
     await expect.poll(() => server.sent('POST').length).toBe(1);
     expect(server.sent('POST')[0].body).toEqual({ name: 'Shed', tasks: [{ name: 'Dig a hole' }] });
+  });
+
+  it('sends a record once, also when another is added while it is being saved', async () => {
+    const { isOver, release } = makeHold();
+    const bodies = () => server.sent('PATCH').map(({ body }) => body);
+    server.override = ({ method, body }) => {
+      if (method !== 'PATCH') return undefined;
+      const [{ name }] = body?.tasks as [{ name: string }];
+      const isFirst = bodies().length === 1;
+      return (isFirst ? isOver : Promise.resolve()).then(() => {
+        server.tables.Tasks.push({ id: name, name });
+        return {};
+      });
+    };
+    await open('/project/p1', { preset, manifest: quick });
+    await addTask('Dig');
+    await button('Save').click();
+    await expect.poll(bodies).toHaveLength(1);
+    const remove = rows.getByRole('button', { name: 'Remove' });
+    await expect.element(remove).toBeDisabled();
+    await rows.getByText('Dig').dblClick();
+    await expect.element(dialog('New Task')).not.toBeInTheDocument();
+
+    await addTask('Paint');
+    release();
+    await expect.element(rows.getByText('Dig')).not.toBeInTheDocument();
+    await expect.element(rows.getByText('Paint')).toBeVisible();
+    await expect.element(row('Dig')).toBeVisible();
+
+    await button('Save').click();
+    await expect.element(rows).not.toBeInTheDocument();
+    await expect.element(row('Paint')).toBeVisible();
+    expect(bodies()).toEqual([{ tasks: [{ name: 'Dig' }] }, { tasks: [{ name: 'Paint' }] }]);
+  });
+
+  it('fetches the list again after a save, and not when nothing was saved', async () => {
+    await open('/project/p1', { preset, manifest: quick });
+    await expect.element(row('Task 1')).toBeVisible();
+    const fetched = server.lists('Tasks').length;
+    await addTask('Dig');
+    await rows.getByRole('button', { name: 'Remove' }).click();
+    await expect.element(rows).not.toBeInTheDocument();
+    expect(server.lists('Tasks')).toHaveLength(fetched);
   });
 });

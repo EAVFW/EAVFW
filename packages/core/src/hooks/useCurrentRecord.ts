@@ -16,6 +16,8 @@ export interface CurrentRecord {
   /** With what the user has changed. By logical name. As drawn: `setValue` shows here afterwards. */
   values: Values;
   isDirty: boolean;
+  /** From the moment a save begins until the server has answered. */
+  isSaving: boolean;
   /** Like typing in the field. The name is a logical name; the attribute need not be on the form. */
   setValue: (name: string, value: unknown) => void;
   /** Several at once. A name that is no attribute is kept as it is, and `undefined` drops it. */
@@ -44,13 +46,14 @@ export const useCurrentRecord = (): CurrentRecord | null => useContext(CurrentRe
 
 /** For a page of your own: `<CurrentRecordContext.Provider value={toCurrentRecord(model, form)}>`. */
 export function toCurrentRecord(model: EntityModel, form: RecordFormState): CurrentRecord {
-  const { entity, record, values, isDirty, save, reload } = form;
+  const { entity, record, values, isDirty, isSaving, save, reload } = form;
   return {
     entityName: entity.logicalName,
     recordId: form.recordId,
     record: record ?? null,
     values,
     isDirty,
+    isSaving,
     setValue: (name, value) => {
       const field = model.findField(entity, name);
       if (!field) throw new Error(`"${entity.logicalName}" has no attribute named "${name}"`);

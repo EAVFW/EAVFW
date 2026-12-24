@@ -4,6 +4,7 @@ import type { FormDefinition } from '@eavfw/manifest';
 
 import { useEav } from '../EavProvider';
 import { getFields, getFormName } from '../model/formModel';
+import { getRowCollections, isRowsName } from '../model/rowNames';
 import type { FormModel, Settings, TabModel } from '../model/types';
 import { getEditActions } from './editActions';
 import { dropSaved } from './formEdits';
@@ -118,8 +119,8 @@ export function useRecordForm(options: RecordFormOptions) {
       }
       void recordValues.showSaved(result.id, sentValues);
       if (!recordId) recordValues.setCreatedId(result.id);
-      change((now) => dropSaved(now, sent, initial));
-      await recordValues.reloadLists();
+      change((now) => dropSaved(now, sent, initial, (name) => isRowsName(model, entity, name)));
+      await recordValues.reloadLists(getRowCollections(model, entity, Object.keys(sent.changes)));
       setOutcome('saved');
       return result;
     } finally {

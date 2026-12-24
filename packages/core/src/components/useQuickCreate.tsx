@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { RecordListState } from '../data/useRecordList';
@@ -19,15 +19,13 @@ export interface QuickCreate {
 
 /** A small form beside the page, for new records that are saved together with the one on it. */
 export function useQuickCreate(list: RecordListState, ribbon: unknown): QuickCreate {
-  const { entity, reload } = list;
+  const { entity } = list;
   const added = useAddedRecords(entity.logicalName);
   /** Which of the records is open. The number after the last one is a new one. */
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const formName = added.canAdd ? getQuickCreateForm(entity, ribbon) : null;
   const count = added.records.length;
   const hasRecords = count > 0;
-  // Once they are saved they are in the list.
-  useEffect(() => (hasRecords ? () => void reload() : undefined), [hasRecords, reload]);
 
   const close = () => setOpenIndex(null);
   const keep = (record: Values) => {

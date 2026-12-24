@@ -25,6 +25,8 @@ export function useAddedRecords(entityName: string) {
     records,
     /** False outside a form. */
     canAdd: parent !== null,
+    /** While they are being saved they can neither be changed nor removed. */
+    isSaving: parent?.isSaving ?? false,
     add: (record: Values) => keep([...records, record]),
     replace: (index: number, record: Values) =>
       keep(records.map((old, position) => (position === index ? record : old))),
