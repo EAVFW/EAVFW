@@ -30,6 +30,7 @@ export * from './data/useRecordForm';
 export * from './data/useRecordList';
 export * from './components/AppFrame';
 export * from './components/ConfirmDialog';
+export * from './components/EavPage';
 export * from './components/RecordDialog';
 export * from './components/RecordField';
 export * from './components/RecordForm';

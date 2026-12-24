@@ -4,9 +4,7 @@ import { SWRConfig } from 'swr';
 import { EAVClientProvider } from '@eavfw/manifest';
 import type { IRecord, ManifestDefinition } from '@eavfw/manifest';
 
-import { AppFrame } from './components/AppFrame';
-import { RecordForm } from './components/RecordForm';
-import { RecordList } from './components/RecordList';
+import { EavPage } from './components/EavPage';
 import { EavProvider } from './EavProvider';
 import type { ControlRegistry, EavUser } from './EavProvider';
 import type { UiKit } from './kit';
@@ -167,15 +165,7 @@ export function TestApp({ start, renderAddress, user = TEST_USER, ...props }: Te
           user={user}
         >
           {renderAddress(address)}
-          <AppFrame>
-            {recordId && (
-              <RecordForm
-                entityName={entityName}
-                recordId={recordId === 'new' ? undefined : recordId}
-              />
-            )}
-            {entityName && !recordId && <RecordList entityName={entityName} viewName={viewName} />}
-          </AppFrame>
+          <EavPage entityName={entityName} recordId={recordId} viewName={viewName} />
         </EavProvider>
       </EAVClientProvider>
     </SWRConfig>

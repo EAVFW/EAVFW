@@ -1,5 +1,5 @@
 import { createElement, useSyncExternalStore } from 'react';
-import { AppFrame, classicPreset, EavProvider, RecordList } from '@eavfw/core';
+import { classicPreset, EavPage, EavProvider } from '@eavfw/core';
 import { htmlKit, HtmlRoot } from '@eavfw/kit-contract';
 import { EAVClientProvider } from '@eavfw/manifest';
 import Router from 'next/router';
@@ -28,7 +28,6 @@ function App() {
     'http://localhost',
   );
   const entityName = address.pathname.split('/')[3];
-  const list = entityName ? createElement(RecordList, { entityName }) : null;
   const provided = {
     manifest: twoAreaManifest,
     kit: htmlKit,
@@ -42,7 +41,7 @@ function App() {
   return createElement(
     EAVClientProvider,
     { baseUrl: '/api' },
-    createElement(EavProvider, provided, createElement(AppFrame, null, list)),
+    createElement(EavProvider, provided, createElement(EavPage, { entityName })),
   );
 }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AppFrame, EavProvider, RecordForm, RecordList } from '@eavfw/core';
+import { EavPage, EavProvider } from '@eavfw/core';
 import type { EavUser, Preset } from '@eavfw/core';
 import { EAVClientProvider } from '@eavfw/manifest';
 import type { ManifestDefinition } from '@eavfw/manifest';
@@ -22,7 +22,7 @@ export interface SampleAppProps {
 /** A whole app: core and a kit, put together as an app would do it. */
 export function SampleApp({ loaded, theme, ...app }: SampleAppProps) {
   const { address, navigation } = useHashNavigation();
-  const { entityName, recordId, viewName, area } = address;
+  const { area, ...page } = address;
   const [cache] = useState(() => new Map());
   const { kit, Root } = loaded;
   return (
@@ -37,17 +37,7 @@ export function SampleApp({ loaded, theme, ...app }: SampleAppProps) {
             area={area}
             locale="1030"
           >
-            <AppFrame>
-              {entityName && recordId && (
-                <RecordForm
-                  entityName={entityName}
-                  recordId={recordId === 'new' ? undefined : recordId}
-                />
-              )}
-              {entityName && !recordId && (
-                <RecordList entityName={entityName} viewName={viewName} />
-              )}
-            </AppFrame>
+            <EavPage {...page} />
           </EavProvider>
         </EAVClientProvider>
       </SWRConfig>

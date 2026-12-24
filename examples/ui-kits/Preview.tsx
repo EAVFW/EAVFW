@@ -3,14 +3,7 @@ import type { ReactNode } from 'react';
 import Router, { useRouter } from 'next/router';
 import { webDarkTheme, webLightTheme } from '@fluentui/react-components';
 import { useUserProfile } from '@eavfw/apps';
-import {
-  AppFrame,
-  classicPreset,
-  EavProvider,
-  modernPreset,
-  RecordForm,
-  RecordList,
-} from '@eavfw/core';
+import { classicPreset, EavPage, EavProvider, modernPreset } from '@eavfw/core';
 import type { EavUser } from '@eavfw/core';
 import { fluentKit, FluentRoot } from '@eavfw/ui-fluent';
 import { KitRoot, shadcnKit } from '@eavfw/ui-shadcn';
@@ -76,17 +69,11 @@ export function Preview() {
       logo={LOGO}
       locale="1030"
     >
-      <AppFrame>
-        {entityName && recordId && (
-          <RecordForm
-            entityName={entityName}
-            recordId={recordId === 'new' ? undefined : recordId}
-          />
-        )}
-        {entityName && !recordId && (
-          <RecordList entityName={entityName} viewName={query.view as string | undefined} />
-        )}
-      </AppFrame>
+      <EavPage
+        entityName={entityName}
+        recordId={recordId}
+        viewName={query.view as string | undefined}
+      />
     </EavProvider>,
   );
 }
