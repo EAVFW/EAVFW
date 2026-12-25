@@ -1,6 +1,6 @@
 import { useExpressionParser } from '@eavfw/expressions';
 import { useBoolean, useId } from '@fluentui/react-hooks';
-import { useContext, useMemo, useState } from 'react';
+import { ComponentType, useContext, useMemo, useState } from 'react';
 import {
   Callout,
   FontWeights,
@@ -17,7 +17,7 @@ import {
   ThemeContext,
 } from '@fluentui/react';
 import { useWarnings } from './WarningContext';
-import { useDescriptionRenderFunc } from './DescriptionComponentContext';
+import { DescriptionComponentProps, useDescriptionRenderFunc } from './DescriptionComponentContext';
 
 import { tokens } from '@fluentui/react-theme';
 import { makeStyles } from '@fluentui/react-components';
@@ -138,7 +138,9 @@ export const EAVFWLabel = ({
   const [isInfoCalloutVisibleOnHover, setIsInfoCalloutVisibleOnHover] = useState(false);
   const [isWarningCalloutVisibleOnHover, setIsWarningCalloutVisibleOnHover] = useState(false);
   const requiredStyles = useRequiredStyles();
-  const { renderFunc: DescriptionComponent } = useDescriptionRenderFunc();
+  const { renderFunc } = useDescriptionRenderFunc();
+  // An app with the first types of React 18 can only use a component that returns an element.
+  const DescriptionComponent = renderFunc as ComponentType<DescriptionComponentProps>;
 
   return (
     <div className={requiredStyles.label}>

@@ -7,15 +7,18 @@ import {
 import { ExpressionParserVisibilityHost } from './ExpressionParserVisibilityHost';
 
 const StyleInjector = ({ children, isLoading }: PropsWithChildren<{ isLoading: boolean }>) => {
-  const StyledChildren = () =>
-    React.Children.map(children, (child) =>
-      React.isValidElement<{ style?: React.CSSProperties; className?: string }>(child)
-        ? React.cloneElement(child, {
-            style: { ...child.props.style, display: isLoading ? 'none' : 'block' },
-            ['data-loading' as string]: isLoading,
-          })
-        : child,
-    );
+  const StyledChildren = () => (
+    <>
+      {React.Children.map(children, (child) =>
+        React.isValidElement<{ style?: React.CSSProperties; className?: string }>(child)
+          ? React.cloneElement(child, {
+              style: { ...child.props.style, display: isLoading ? 'none' : 'block' },
+              ['data-loading' as string]: isLoading,
+            })
+          : child,
+      )}
+    </>
+  );
   return <StyledChildren />;
 };
 
