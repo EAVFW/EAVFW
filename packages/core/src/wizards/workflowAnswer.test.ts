@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { readAnswer, readMessage } from './wizardMessages';
+import { readAnswer, readMessage } from './workflowAnswer';
 
 it('reads a message, and how long a short one is shown', () => {
   expect(readMessage('a', { title: 'Ready', detailedMessage: '<b>Four</b>' })).toEqual({

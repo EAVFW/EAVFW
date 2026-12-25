@@ -13,7 +13,7 @@ import { applyRules } from '../rules/applyRules';
 import { mergeValues, toShownValues, toStoredValues } from './schemaSections';
 import { useStepWorkflows } from './useStepWorkflows';
 import type { StepWork } from './useStepWorkflows';
-import type { WizardMessage } from './wizardMessages';
+import type { WizardMessage } from './workflowAnswer';
 import { buildWizard } from './wizardModel';
 
 export interface WizardAction {
