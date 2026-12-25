@@ -16,6 +16,8 @@ const topBarTheme = {
   colorNeutralForeground1: 'white',
   colorNeutralForeground2: 'white',
   colorNeutralForeground3: 'white',
+  colorBrandForegroundLink: 'white',
+  colorBrandForegroundLinkHover: 'white',
 };
 
 export function Root({ children }: { children: ReactNode }) {

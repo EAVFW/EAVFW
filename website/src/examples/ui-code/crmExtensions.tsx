@@ -68,7 +68,6 @@ export const forLists: Extensions = {
 /** A text stops the save, and is shown. Null lets it go on. */
 export const forSaving: Extensions = {
   checks: {
-    valueWhenWon: ({ stage, value }) =>
-      stage === 2 && !value ? 'Fill in the value first' : null,
+    valueWhenWon: ({ stage, value }) => (stage === 2 && !value ? 'Fill in the value first' : null),
   },
 };

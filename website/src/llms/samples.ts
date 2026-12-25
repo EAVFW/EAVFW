@@ -2,6 +2,7 @@ const files: Record<string, string> = import.meta.glob(
   [
     '../examples/**/*.{ts,tsx,css,json,cs}',
     '../../../examples/own-ui/*.{ts,tsx}',
+    '../../../examples/ui-kits/*.{ts,tsx}',
     '../../../packages/playground/src/samples/*',
   ],
   { query: '?raw', import: 'default', eager: true },

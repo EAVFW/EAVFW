@@ -6,6 +6,7 @@
   },
   "entities": {
     "Deal": {
+      "pluralName": "Deals",
       "attributes": {
         "Name": {
           "type": "string",

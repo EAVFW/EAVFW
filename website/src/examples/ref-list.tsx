@@ -17,9 +17,7 @@ export function DealList() {
         {list.records.map((deal) => (
           <li key={deal.id}>
             <a href={recordUrl('deal', deal.id)}>
-              {list.columns
-                .map(({ field }) => formatValue(model, field, deal, texts))
-                .join(', ')}
+              {list.columns.map(({ field }) => formatValue(model, field, deal, texts)).join(', ')}
             </a>
           </li>
         ))}

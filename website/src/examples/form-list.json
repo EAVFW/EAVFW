@@ -26,6 +26,7 @@
       }
     },
     "Contact": {
+      "pluralName": "Contacts",
       "attributes": {
         "Name": { "type": "string", "isPrimaryField": true },
         "Email": { "type": "string" },

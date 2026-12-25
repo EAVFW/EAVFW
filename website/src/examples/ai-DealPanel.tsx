@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import {
   CommandScope,
   CurrentRecordContext,
@@ -7,7 +6,6 @@ import {
   useDelete,
   useEav,
   useNavigation,
-  usePageContent,
   useRecordForm,
   useSaveAndGo,
   useUnsavedChanges,
@@ -29,7 +27,6 @@ export function DealPanel({ recordId }: { recordId?: string }) {
   const save = () => saveAndGo(recordId ? null : 'record');
   const unsaved = useUnsavedChanges({ ...form, save: () => saveAndGo(null) });
   const deletion = useDelete('deal', recordId ? [recordId] : []);
-  useOpenRecord('deal', recordId);
   const isUnchanged = recordId !== undefined && !form.isDirty;
   const { save: saveLabel, delete: deleteLabel } = texts.commands;
   const scope = useCommandScope({
@@ -73,25 +70,6 @@ export function DealPanel({ recordId }: { recordId?: string }) {
       </CommandScope>
     </CurrentRecordContext.Provider>
   );
-}
-
-/** Tells core which record the page shows, so a workflow in the ribbon starts for that record. */
-function useOpenRecord(entityName: string, recordId: string | null = null): void {
-  const page = useMemo(
-    () => ({
-      entityName,
-      recordId,
-      viewName: null,
-      commands: [],
-      header: null,
-      messages: null,
-      contentFillsHeight: false,
-      isBusy: false,
-      unsaved: null,
-    }),
-    [entityName, recordId],
-  );
-  usePageContent(page);
 }
 
 /** How the last save went. What is wrong with a field is written at the field. */

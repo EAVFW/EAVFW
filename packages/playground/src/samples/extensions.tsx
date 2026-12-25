@@ -42,5 +42,5 @@ function WinCommand() {
 export const extensions: Extensions = {
   controls: { Stars },
   commands: { win: WinCommand },
-  functions: { isLarge: (value) => Number(value ?? 0) > 50000 },
+  functions: { isLarge: ([value]) => Number(value ?? 0) > 50000 },
 };

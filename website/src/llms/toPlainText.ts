@@ -6,7 +6,8 @@ const attribute = (tag: string, name: string): string | undefined =>
   new RegExp(`\\b${name}=(?:"([^"]*)"|'([^']*)'|{'([^']*)'}|{"([^"]*)"}|{\`([^\`]*)\`})`)
     .exec(tag)
     ?.slice(1)
-    .find((value) => value !== undefined);
+    .find((value) => value !== undefined)
+    ?.replaceAll('\\n', '\n');
 
 const fence = (language: string, text: string, title: string): string =>
   `\`\`\`${language} title="${title}"\n${text.trimEnd()}\n\`\`\``;
@@ -39,6 +40,7 @@ export function toPlainText(mdx: string): string {
             ? fence('json', findSample(file), `manifest.json: ${attribute(tag, 'title')}`)
             : '';
         })
+        .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
         .replace(TAGS, '');
     })
     .join('')

@@ -40,3 +40,7 @@ h1#_top {
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
+/* An option such as --dataSource is one word. */
+.sl-markdown-content td:first-child code {
+  white-space: nowrap;
+}

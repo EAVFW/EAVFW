@@ -16,6 +16,7 @@
   },
   "entities": {
     "Deal": {
+      "pluralName": "Deals",
       "attributes": {
         "Name": {
           "type": "string",
@@ -82,6 +83,7 @@
       }
     },
     "Ticket": {
+      "pluralName": "Tickets",
       "attributes": {
         "Name": {
           "type": "string",

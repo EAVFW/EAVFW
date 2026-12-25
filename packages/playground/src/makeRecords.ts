@@ -69,12 +69,15 @@ export function makeRecords(manifest: ManifestDefinition, earlier: Tables = {}):
     const fields = Object.entries(model.attributes(entity)).map(([key, attribute]) =>
       model.field(key, attribute),
     );
+    const lookups = fields.filter((field) => field.lookupEntity);
     const make = (index: number): IRecord => {
       const time = new Date(START - index * DAY).toISOString();
       const values = fields.map((field) => {
         if (field.lookupEntity) {
           const target = model.get(field.lookupEntity).logicalName;
-          return [field.logicalName, `${target}-${(index % 4) + 1}`];
+          // Two lookups do not walk in step, so that no pair of them comes twice.
+          const step = lookups.indexOf(field) * Math.floor(index / 4);
+          return [field.logicalName, `${target}-${((index + step) % 4) + 1}`];
         }
         if (field.attribute.isPrimaryField)
           return [field.logicalName, makeName(logicalName, index)];

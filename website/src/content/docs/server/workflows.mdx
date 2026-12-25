@@ -18,7 +18,12 @@ For something that must happen as part of a save, write a [plugin](../plugins/) 
 When the steps only fill in the form and save it, the manifest is enough. Open the deal and press
 **Mark as won**.
 
-<LiveApp manifest={wonDeal} title="A command that fills in and saves" address="#/deal/deal-1" height={360} />
+<LiveApp
+  manifest={wonDeal}
+  title="A command that fills in and saves"
+  address="#/deal/deal-1"
+  height={360}
+/>
 
 The command is a few lines in the `ribbon` of the form:
 
@@ -131,13 +136,13 @@ public class SendOffer : Workflow, IWorkflowInputs<SendOfferInput>
   `Succeded`, and in the browser's actions above it is `Succeeded`.
 - Text that begins with `@` is an expression, worked out when the action is about to run.
 
-| Expression                                | Gives                                                   |
-| ----------------------------------------- | ------------------------------------------------------- |
-| `triggerBody()?['recordId']`              | The record the workflow was started for                 |
-| `triggerBody()?['entityName']`            | Its entity, as the collection name, for example `Deals` |
-| `triggerBody()?['payload']?['Message']`   | An answer from the user                                 |
-| `outputs('Send')?['body']?['dealId']`     | Something an earlier action returned                    |
-| `items('Each')?['id']`                    | The current item in a loop named `Each`                 |
+| Expression                              | Gives                                                   |
+| --------------------------------------- | ------------------------------------------------------- |
+| `triggerBody()?['recordId']`            | The record the workflow was started for                 |
+| `triggerBody()?['entityName']`          | Its entity, as the collection name, for example `Deals` |
+| `triggerBody()?['payload']?['Message']` | An answer from the user                                 |
+| `outputs('Send')?['body']?['dealId']`   | Something an earlier action returned                    |
+| `items('Each')?['id']`                  | The current item in a loop named `Each`                 |
 
 ## Write the actions
 
@@ -277,10 +282,8 @@ A ready-made UI draws the form for you. In [a UI of your own](../../ui/your-own-
 `Question` and `TaskField` are files from `examples/own-ui`. Register the command under
 `extensions.commands`, and place it in the ribbon as `"sendOffer": {}`.
 
-The hook starts the workflow for the record that the page has told core about. The ready-made pages do
-that. On a page you draw yourself, call `usePageContent`:
-
-<Sample file="ai-DealPanel.tsx" from="/** Tells core" before="/** How the last save" title="DealPanel.tsx" />
+The hook starts the workflow for the open record. On a form you draw yourself, that is the record in
+`CurrentRecordContext`, as in the page [an agent made](../../ai/ask-for-a-ui/).
 
 To start a workflow from other code, use `run` from `useWorkflow`, and name the record yourself.
 

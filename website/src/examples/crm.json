@@ -2,6 +2,7 @@
   "apps": { "CRM": { "title": "Harbour CRM" } },
   "entities": {
     "Deal": {
+      "pluralName": "Deals",
       "attributes": {
         "Name": { "type": "string", "isPrimaryField": true },
         "Company": { "type": { "type": "lookup", "referenceType": "Company" } },
