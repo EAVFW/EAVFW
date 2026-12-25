@@ -1,5 +1,123 @@
 ---
 title: Views
+description: Decide which columns a list has, which records it shows and which commands stand above it.
 ---
 
-To do.
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import views from '../../../examples/manifest-views.json';
+
+A view is a list of records with the columns, the order and the filter you chose. This entity has two. Change between them in the app:
+
+<LiveApp manifest={views} title="Orders with two views" address="#/order" kit="shadcn" height={520} />
+
+<Sample file="manifest-views.json" from={'      "views": {'} before={'    "Customer": {\n      "pluralName"'} title="In the entity Order" />
+
+An entity without a view still has a list. It shows every attribute that fits in a cell. Write a view as soon as you know which columns people look for.
+
+## Choose the columns
+
+`columns` has the keys of the attributes, in the order they are shown. An empty object is enough. To change a column, put a setting in it:
+
+| Key | What it does |
+| --- | --- |
+| `displayName` | Another name for the column in this view. |
+| `sorted` | `ascending` or `descending`: how the list is sorted from the start. |
+| `visible` | `false` leaves the column out. |
+| `iconName` | An icon in the head of the column. |
+| `control` | The name of a cell of your own. See [Extensions](../../ui/extensions/). |
+| `roles` | `{ "allowed": ["Managers"] }` shows the column to those roles only. |
+
+The primary field links to the record, and a lookup links to the record it points at. Attributes of the types `choices` and `binary` cannot be columns.
+
+## Show a value from another record
+
+Write the way through the lookup with a slash. This column has the city of the customer on the order:
+
+```json
+"Customer/City": { "displayName": "Ships to" }
+```
+
+Both parts are keys from the manifest: the lookup `Customer`, and `City` on the entity it points at.
+
+## Sort the list
+
+Write `sorted` on one column. If several columns have it, the first one decides. The user can sort by another column at any time.
+
+## Filter the records
+
+`filter` is an OData filter with logical names, not the keys of the manifest:
+
+| You want | Filter |
+| --- | --- |
+| One option of a choice | `stage eq 2` |
+| All options but one | `stage ne 2` |
+| Numbers from 1000 | `total ge 1000` |
+| Records without a customer | `customerid eq null` |
+| Customers in a city | `customer/city eq 'Bergen'` |
+| Two at the same time | `stage eq 0 and total ge 1000` |
+
+A choice is compared with its number. To reach through a lookup, use its logical name without `id`.
+
+What the user searches for or filters by is added to the filter of the view. It makes the list shorter, never longer.
+
+## Give a list several views
+
+Write one entry in `views` for each. The first one is what opens. With more than one, the user gets a menu to change between them. `title` is the name in that menu.
+
+Make a view for each question people come with, such as "Which orders are open?". That is easier than a list where everyone sets the same filters every day.
+
+To offer a view to some roles only, add `"roles": { "allowed": ["Managers"] }`. In a view, `roles` decides what the UI shows.
+
+## Set the number of rows
+
+```json
+"paging": { "pageSize": 50 }
+```
+
+Without it, a page has 25 rows with `modernPreset` and 100 with `classicPreset`. `"paging": false` shows all records at once. Use it only for lists that stay short.
+
+`"selection": false` takes away the boxes for choosing rows.
+
+## Change the commands
+
+The commands above a list are its **ribbon**. "New" and "Delete" are there without you writing anything. Name them to change them:
+
+```json
+"ribbon": {
+  "new": { "visible": false },
+  "delete": { "roles": { "allowed": ["Managers"] } }
+}
+```
+
+| Key | What it does |
+| --- | --- |
+| `visible` | `false`, or an expression, hides the command. |
+| `disabled` | `true`, or an expression, shows the command but turns it off. |
+| `roles` | Shows the command to those roles only. |
+| `text`, `iconProps.iconName` | The name and the icon of a command you add. |
+| `data.order` | A number for its place. The lowest comes first. |
+
+An entry with another name is a command you add. Give it `workflow` with the name of a [workflow](../../server/workflows/) to run that for the chosen rows. For anything else, write the command in the app as an [extension](../../ui/extensions/) with the same name.
+
+For a short form in a dialog instead of a page, write `"new": { "supportQuickCreate": true }` and give the entity a [form](../../manifest/forms/) of the type `QuickCreate`.
+
+## Show cards on a phone
+
+`"mobile": true` turns the rows into cards where there is little room. The primary field is the heading. Choose others with `useAsCardTitle` and `useAsCardSubtitle` on the columns:
+
+```json
+"Open": {
+  "title": "Open orders",
+  "mobile": true,
+  "columns": {
+    "Name": {},
+    "Customer": { "useAsCardSubtitle": true },
+    "Total": {}
+  }
+}
+```
+
+The other columns become lines on the card. The commands you add to the ribbon are on each card too. Keep one off the cards with `"visibleOnCard": false`.
+
+Next, lay out the page of one record in [Forms](../../manifest/forms/). To draw the list yourself and keep the view, see [Your own UI](../../ui/your-own-ui/).

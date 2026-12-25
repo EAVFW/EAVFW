@@ -1,5 +1,178 @@
 ---
-title: Ready made ui
+title: A ready-made UI
+description: Put a list and a form for every entity in a Next app, in Fluent or shadcn, from the manifest alone.
 ---
 
-To do.
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import crm from '../../../examples/crm.json';
+
+One page in your app is enough to get a list and a form for every entity in the manifest, with
+navigation, search, lookups and dialogs around them.
+
+<LiveApp manifest={crm} title="The same app in two kits" address="#/deal" kit="shadcn" />
+
+Choose Fluent when the app lives among Microsoft 365 apps, or when your users know an earlier EAVFW
+app. Otherwise choose shadcn. It has a dark theme, and its colours are CSS variables.
+
+## Put it in a Next app
+
+<Steps>
+
+1. Install the core and a kit.
+
+   <Tabs syncKey="kit">
+     <TabItem label="Fluent">
+
+   ```bash
+   npm install @eavfw/core @eavfw/ui-fluent
+   ```
+
+   The kit uses `@fluentui/react-components` and `@fluentui/react-datepicker-compat`. An app made from
+   the template has both.
+
+     </TabItem>
+     <TabItem label="shadcn">
+
+   ```bash
+   npm install @eavfw/core @eavfw/ui-shadcn tailwindcss@3 autoprefixer
+   ```
+
+     </TabItem>
+   </Tabs>
+
+2. Let Next compile the packages. They are published as TypeScript. An app made from the template
+   lists them in `.env`, so add yours to the end of the line:
+
+   ```ini
+   NEXT_TRANSPILE_MODULES=@eavfw/apps … @eavfw/core @eavfw/ui-fluent
+   ```
+
+   In other apps, write them in `next.config.js`:
+
+   ```js
+   transpilePackages: ['@eavfw/core', '@eavfw/manifest', '@eavfw/ui-fluent'],
+   ```
+
+3. For shadcn, set up Tailwind. Skip this for Fluent.
+
+   ```js
+   // tailwind.config.js
+   const { dirname, join } = require('node:path');
+   const kit = dirname(require.resolve('@eavfw/ui-shadcn/package.json'));
+
+   module.exports = {
+     presets: [require('@eavfw/ui-shadcn/tailwind-preset.cjs')],
+     content: [join(kit, 'src/**/*.{ts,tsx}')],
+   };
+   ```
+
+   ```js
+   // postcss.config.js
+   module.exports = { plugins: { tailwindcss: {}, autoprefixer: {} } };
+   ```
+
+   Then import the styles once, in `_app.tsx`. They only apply inside the root of the kit, so the
+   other pages of the app stay as they are.
+
+   ```tsx
+   import '@eavfw/ui-shadcn/styles.css';
+   ```
+
+4. Copy `nextNavigation.ts` from
+   [`examples/ui-kits`](https://github.com/EAVFW/EAVFW/tree/main/examples/ui-kits) to
+   `src/components`. It is the only code that knows the router.
+
+5. Write the component that draws the app, next to it.
+
+   <Sample file="ui-next/Crm.tsx" title="src/components/Crm.tsx" />
+
+6. Give it one page that takes every address below `/crm`.
+
+   ```tsx
+   // src/pages/crm/[[...path]].tsx
+   import dynamic from 'next/dynamic';
+
+   const Crm = dynamic(() => import('../../components/Crm').then((m) => m.Crm), { ssr: false });
+   ```
+
+   Draw `<Crm manifest={manifest} user={user} />` in it. `ssr: false` is needed because the address
+   and the size of the window are only known in the browser.
+
+</Steps>
+
+`examples/ui-kits` is the whole of this for an app made from the template: both kits side by side, the
+page with the layout the template expects, and the user from the template's own sign-in.
+
+The provider and the page stay where they are while the user moves around. Do not make a page for each
+entity.
+
+## Change the kit
+
+A kit has a root that goes around everything and holds the look. For shadcn, change three names in
+`Crm.tsx`:
+
+```tsx
+import { modernPreset } from '@eavfw/core';
+import { KitRoot, shadcnKit } from '@eavfw/ui-shadcn';
+
+<KitRoot theme="light">{/* the provider, with kit={shadcnKit} preset={modernPreset} */}</KitRoot>;
+```
+
+Your own controls and commands keep working when they draw with `useEav().kit`.
+
+## Choose the habits
+
+A preset holds the habits that are not a matter of look. Any preset goes with any kit. Choose
+`modernPreset` for a new app, and `classicPreset` when the users come from an earlier EAVFW app.
+
+| Setting | What it decides | Classic, then modern |
+| --- | --- | --- |
+| `rowsPerPage` | Rows on a page, when the view does not say | `100`, `25` |
+| `openRowOn` | How a row is opened with the mouse | `'doubleClick'`, `'click'` |
+| `headerClickSorts` | Sort, or open the panel of the column | `false`, `true` |
+| `showListTitle` | The title above a list | `false`, `true` |
+| `showListSearch` | The search box above a list | `false`, `true` |
+| `showSystemColumns` | Key and row version, for an entity without a view | `true`, `false` |
+| `cellFormat` | `31-12-2027 13:00:00`, or as the language writes it | `'fixed'`, `'local'` |
+| `commandWords` | The language of the built-in commands | `'english'`, `'app'` |
+| `defaultForm` | What an entity without a form shows | `'allAttributes'`, `'editableAttributes'` |
+| `sectionTitles` | The titles of the sections in a form | `false`, `true` |
+| `showChoiceHint` | A hint in an empty choice | `false`, `true` |
+
+Change one of them by spreading a preset:
+
+```tsx
+const preset: Preset = { ...modernPreset, rowsPerPage: 50 };
+```
+
+## What `EavPage` shows
+
+| You give it                 | It shows                                                          |
+| --------------------------- | ----------------------------------------------------------------- |
+| Nothing                     | The frame. With an `area` on the provider, its first dashboard    |
+| `entityName`                | The list, in its first view                                       |
+| `entityName`, `viewName`    | The list, in that view                                            |
+| `entityName`, `recordId`    | The record. `new` as the id is a new one                          |
+| `dashboardName`             | A dashboard of the manifest                                       |
+| `children`                  | A page of your own                                                |
+
+`layout` names what goes around the page: `FormLayout` is the usual frame, `AppPickerLayout` the frame
+without navigation, and `EmptyLayout` nothing. You can [add your own](../extensions/).
+
+## Add a page of your own
+
+Put it in `EavPage` as children, and the top bar and the navigation are around it:
+
+```tsx
+<EavPage>
+  <Pipeline />
+</EavPage>
+```
+
+The page tells the frame its title and commands with `usePageContent`, and draws with the kit:
+
+<Sample file="ui-report.tsx" from="function Pipeline()" title="Pipeline.tsx" />
+
+Next, [add your own controls and commands](../extensions/), or [change the theme](../theming/).

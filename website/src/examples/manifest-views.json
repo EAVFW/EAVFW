@@ -1,0 +1,41 @@
+{
+  "apps": { "Sales": { "title": "Sales" } },
+  "entities": {
+    "Order": {
+      "pluralName": "Orders",
+      "attributes": {
+        "Name": { "type": "string", "isPrimaryField": true },
+        "Customer": { "type": { "type": "lookup", "referenceType": "Customer" } },
+        "Stage": {
+          "type": { "type": "choice", "options": { "New": 0, "Sent": 1, "Paid": 2 } }
+        },
+        "Total": { "type": "decimal" }
+      },
+      "views": {
+        "Open": {
+          "title": "Open orders",
+          "filter": "stage ne 2",
+          "columns": {
+            "Name": {},
+            "Stage": {},
+            "Total": { "sorted": "descending" },
+            "Customer/City": { "displayName": "Ships to" }
+          }
+        },
+        "Paid": {
+          "title": "Paid orders",
+          "filter": "stage eq 2",
+          "columns": { "Name": {}, "Customer": {}, "Total": {} },
+          "ribbon": { "new": { "visible": false } }
+        }
+      }
+    },
+    "Customer": {
+      "pluralName": "Customers",
+      "attributes": {
+        "Name": { "type": "string", "isPrimaryField": true },
+        "City": { "type": "string" }
+      }
+    }
+  }
+}

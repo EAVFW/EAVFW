@@ -1,5 +1,120 @@
 ---
-title: Project tour
+title: A tour of the project
+description: The folders of a new solution, what is generated in them, and which file you change for what.
 ---
 
-To do.
+import { FileTree } from '@astrojs/starlight/components';
+
+Most of what you do happens in one file, `src/Crm.Models/manifest.json`. Here is where the rest is, in the app from the [quick start](../quick-start/). Your own names take the place of `Crm` and `Portal`.
+
+## Know which file to change
+
+| You want to | Change |
+| --- | --- |
+| Add an entity, an attribute, a view, a form or a place in the navigation | `src/Crm.Models/manifest.json` |
+| Run your own code when a record is saved | A class in `src/Crm.BusinessLogic`, see [Plugins](../../server/plugins/) |
+| Add a service or an endpoint, or change how people sign in | `apps/Crm.Portal/Startup.cs` |
+| Draw a page, or add a control or a command | `apps/Crm.Portal/src` |
+| Change the colours | `apps/Crm.Portal/src/themes` |
+| Change the logo | `apps/Crm.Portal/public/logo.svg` |
+| Change a setting of the server | `apps/Crm.Portal/appsettings.json` |
+| Change the database or the first administrator on your own machine | `apps/Crm.AppHost/AppHost.cs` |
+| Raise the version of the framework | `Directory.Build.props`, `.config/dotnet-tools.json` and `package.json` |
+
+## See the whole solution
+
+<FileTree>
+
+- apps
+  - Crm.AppHost starts everything on your own machine
+    - AppHost.cs
+  - Crm.Portal the web app
+    - Startup.cs yours to change
+    - Startup.g.cs belongs to the template
+    - appsettings.json
+    - next.config.js
+    - public
+    - src the frontend, in TypeScript
+      - components
+      - pages
+      - themes
+      - manifest.ts reads the generated manifest
+- src
+  - Crm.Models the manifest, and the C# classes made from it
+    - **manifest.json** the file you change most
+    - manifests earlier versions
+  - Crm.BusinessLogic your plugins and workflows
+  - Crm.Common shared by the other projects
+  - Crm.ServiceDefaults logs, traces and health checks
+- tests
+  - Crm.AppHost.Tests starts the app and signs in with a browser
+- scripts
+- .config
+  - dotnet-tools.json the version of `eavfw-manifest`
+- .mcp.json lets a coding agent read the state of a running app
+- AGENTS.md what a coding agent reads first
+- Crm.sln
+- Directory.Build.props the version of the framework
+- package.json the commands below
+
+</FileTree>
+
+## Tell the two apps apart
+
+`Crm.Portal` is your app. It is an ASP.NET Core server with the API and the sign-in, and it also serves the frontend, which Next.js builds to static files. This is what you put on a server.
+
+`Crm.AppHost` is only for your own machine and for tests. It starts the database, the mail server, the build of the frontend and the portal, and tells them where the others are. [Aspire](../../server/aspire/) explains each part.
+
+## Know what is generated
+
+Never edit these. A build, or `npm run gm`, makes them again.
+
+| Generated | What it is | Made by |
+| --- | --- | --- |
+| `src/Crm.Models/obj/manifest.g.json` | Your manifest with everything filled in | `npm run gm` |
+| `src/Crm.Models/Generated` | A C# class for each entity | The build |
+| `apps/Crm.Portal/wwwroot` | The frontend, ready to be served | `npm run build-app` |
+
+These are made too, but you keep them:
+
+| File | What to do with it |
+| --- | --- |
+| `src/Crm.Models/manifests/*.g.json` | A copy of each earlier version, for the migrations. Commit them and leave them as they are |
+| `apps/Crm.AppHost/.data/sqlite-db.db` | Your local database, when you use SQLite. It is not in Git. Stop the app and delete the folder `.data` to begin with an empty one |
+
+Open `manifest.g.json` when you need an exact name. The API and the UI use the logical name, such as `modifiedon`, and C# uses the schema name, such as `ModifiedOn`.
+
+## Read the manifest you begin with
+
+The new manifest is not empty. The template has added entities from three extensions:
+
+| Extension | Some of its entities |
+| --- | --- |
+| Security model | `Identity`, `System User`, `Security Group`, `Security Role`, `Permission` |
+| Documents | `Document` |
+| Configuration | `Server`, `Environment Variable` |
+
+They are ordinary entities in your own file. It also has `variables`, with pieces that are used many times:
+
+| Variable | What it gives you |
+| --- | --- |
+| `audit` | Owner, created and modified, for `attributes` |
+| `TAB_General` | A tab with two columns, for a form |
+| `PrimaryInformation` | A place in the first column of that tab |
+| `sitemaps` | A place in the navigation, under Administration |
+
+[Your first change](../first-change/) uses three of them.
+
+## Learn the commands
+
+Run them in the root of the solution.
+
+| Command | What it does |
+| --- | --- |
+| `npm run gm` | Makes the generated manifest |
+| `npm run build` | Makes the generated manifest, the frontend and the server |
+| `npm run build-app` | Makes the frontend alone |
+| `dotnet run --project apps/Crm.AppHost --launch-profile http` | Starts everything |
+| `dotnet tool run eavfw-manifest` | Runs [the manifest tool](../../reference/manifest-tool/) for other things, such as a new version |
+
+Now [make your first change](../first-change/), or read how [the manifest](../../manifest/overview/) is put together.

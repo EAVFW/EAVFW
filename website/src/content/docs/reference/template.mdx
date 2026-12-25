@@ -1,5 +1,170 @@
 ---
-title: Template
+title: The templates
+description: Every option of dotnet new eavfw and dotnet new eavfw-nextjs, and what is made and run when you use them.
 ---
 
-To do.
+import { FileTree } from '@astrojs/starlight/components';
+
+The package `EAVFW.Templates` has the templates an app begins with. Install it once:
+
+```bash
+dotnet new install EAVFW.Templates
+```
+
+| Template | What it makes |
+| --- | --- |
+| `eavfw` | A whole solution: models, server, the frontend, Aspire and a first test |
+| `eavfw-nextjs` | The Next.js frontend alone. `eavfw` runs it for you |
+| `eavfw-ado` | Pipelines for Azure DevOps, for a solution you already have |
+
+## Make a new app
+
+```bash
+dotnet new eavfw -o acme \
+  --namespace Acme --appName Crm \
+  --databaseName acmecrm --dataSource postgresql \
+  --yourUserName "Kim Doe" --yourUserEmail kim@example.test \
+  --allow-scripts yes
+```
+
+`--allow-scripts yes` lets the template restore the packages, add the extensions and make the frontend
+when the files are in place. Without it, `dotnet new` asks before each of these steps.
+
+You always give these:
+
+| Option | What it is |
+| --- | --- |
+| `--namespace` | The first part of every project name, like `Acme` in `Acme.Models` |
+| `--appName` | The name of the web app, like `Crm` in `Acme.Crm` |
+| `--databaseName` | The name of the database |
+| `--yourUserName`, `--yourUserEmail` | The first administrator. You sign in with this address, so give your own. `dotnet new` does not ask for them if you forget |
+
+### Choose the database
+
+| Option | What it is | When left out |
+| --- | --- | --- |
+| `--dataSource` | `sqlserver`, `postgresql` or `sqlite` | `sqlserver` |
+| `--schemaName` | The schema the tables are in | `dbo` |
+
+Choose `sqlite` to try things out, since there is no server to run. [Data
+sources](../../server/data-sources/) helps you choose for a real app.
+
+### Choose the extensions
+
+| Option | What it is | When left out |
+| --- | --- | --- |
+| `--withSecurityModel` | `EAVFW.Extensions.SecurityModel`: users, groups, roles and permissions as entities | `true` |
+| `--withDocuments` | `EAVFW.Extensions.Documents` | `true` |
+| `--withConfiguration` | `EAVFW.Extensions.Configuration` | `true` |
+| `--skipExtensions` | Adds none of them | `false` |
+
+Keep all three to begin with. The code of the template uses the entities of the security model, so
+without it you have more to change before the solution builds. Add an extension later with
+[`eavfw-manifest install`](../manifest-tool/#add-an-extension).
+
+### Leave out steps
+
+| Option | What is left out |
+| --- | --- |
+| `--skipPortal` | The Next.js frontend. Add it later with `npm run eavfw-nextjs` |
+| `--skipRestore` | `dotnet restore`, which gets the NuGet packages |
+| `--skipRestoreNoCache` | `dotnet tool restore`, which gets `eavfw-manifest`. The extensions need it, so use this with `--skipExtensions` |
+| `--skipGitCommit` | `git init` and the commits. Use it inside a repository you already have |
+
+### Choose versions and ports
+
+| Option | What it is | When left out |
+| --- | --- | --- |
+| `--dotnetSDK` | The SDK in `global.json` | `10.0.100` |
+| `--targetFramework` | The framework of the projects | `net10.0` |
+| `--reactTypesVersion`, `--reactDomTypesVersion` | The versions of `@types/react` and `@types/react-dom` | `18.2.0` |
+| `--HttpsPort` | The port of the web app | A free one from 44300 to 44399 |
+| `--sendgrid_api_token` | The password for sending sign-in mails, kept in the user secrets of the app | Not set |
+
+### Work on the framework itself
+
+| Option | What it is | When left out |
+| --- | --- | --- |
+| `--useLocalReferences` | Refers to the source of the framework in place of the NuGet packages | `false` |
+| `--useNpmLink` | Links the `@eavfw` packages from a checkout | `false` |
+| `--npmLinkPath` | Where that checkout is, from the AppHost | `../../../..` |
+
+You do not need these to build an app.
+
+`--yourUserPrincipalName` fills in a name in a command in the README. `--withBuild` and
+`--withManifestGeneration` are accepted, and change nothing in what is made.
+
+## Options every template has
+
+These belong to `dotnet new`:
+
+| Option | What it is |
+| --- | --- |
+| `-o` | The folder to make the files in |
+| `--dry-run` | Shows what would be made, and makes nothing |
+| `--force` | Goes on when files would be replaced |
+| `--allow-scripts` | `yes`, `no` or `prompt`. `prompt` when left out |
+
+`dotnet new eavfw -h` shows the options with their short names.
+
+## What is made
+
+<FileTree>
+
+- acme
+  - apps
+    - Acme.AppHost runs everything with Aspire
+    - Acme.Crm the server, and the frontend in `src`
+  - src
+    - Acme.Models
+      - manifest.json the manifest you write
+      - manifest.schema.json
+    - Acme.BusinessLogic your plugins and workflows
+    - Acme.Common
+    - Acme.ServiceDefaults
+  - tests
+    - Acme.AppHost.Tests
+  - scripts
+  - .config
+    - dotnet-tools.json `eavfw-manifest`
+  - AGENTS.md what a coding agent needs to know
+  - .mcp.json
+  - package.json
+
+</FileTree>
+
+When the files are there, the template does this, in this order:
+
+1. Makes a git repository with the branch `main`, and commits the files.
+2. Restores the NuGet packages and the tools.
+3. Adds the extensions to the manifest and to the project of the models.
+4. Runs `scripts/setup.js`, which makes the frontend with `eavfw-nextjs`.
+5. Commits the result.
+
+Then start the app with `aspire run` in the new folder.
+
+## Add the frontend on its own
+
+`npm run eavfw-nextjs` in the root of the solution runs this with your names filled in:
+
+```bash
+dotnet new eavfw-nextjs --namespace Acme --appName Crm --allow-scripts yes
+```
+
+| Option | What it is | When left out |
+| --- | --- | --- |
+| `--namespace` | The same as when you made the solution. Required | |
+| `--appName` | The same as when you made the solution. Required | |
+| `--skipCertGen` | Does not make a certificate for running the frontend with HTTPS | `false` |
+| `--skipGitCommit` | Does not commit the new files | `false` |
+
+The pages it makes use `@eavfw/apps`. [Move to the new UI](../../update/to-the-new-ui/) shows how to put
+the new one beside it.
+
+## Add pipelines for Azure DevOps
+
+`npm run eavfw-add-ado` makes the files for the pipelines and adds their project to the solution. The
+template behind it, `eavfw-ado`, takes `--namespace` and `--appName`.
+
+Read the [quick start](../../start/quick-start/) to make your first app, or the [tour of a
+project](../../start/project-tour/) to learn what each folder is for.

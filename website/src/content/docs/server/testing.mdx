@@ -1,5 +1,311 @@
 ---
 title: Testing
+description: Test your entities and plugins against a real database in seconds, and the whole app with the Aspire test host.
 ---
 
-To do.
+import { FileTree } from '@astrojs/starlight/components';
+
+You have two kinds of tests to choose between:
+
+| Test | Starts | Use it for |
+| --- | --- | --- |
+| Server test | The endpoints and your plugins on a server in memory, with a SQLite file | Rules, plugins, queries |
+| App test | Everything: database, mail, server and UI | Signing in, and a few of the most important paths |
+
+Write server tests first. They need no Docker and no browser, so you can run them after every change.
+
+## Test a rule
+
+This test sends the same request as the UI and looks at the answer:
+
+```csharp title="tests/Acme.Tests/DealTests.cs"
+using System.Net;
+using System.Net.Http.Json;
+using Acme.Models;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Newtonsoft.Json.Linq;
+
+namespace Acme.Tests;
+
+[TestClass]
+public class DealTests
+{
+    [TestMethod]
+    public async Task AWonDealNeedsAValue()
+    {
+        await using var app = await TestApp.StartAsync();
+
+        var answer = await app.CreateClient().PostAsJsonAsync(
+            "/api/entities/Deals/records", new { name = "New website", status = 1 });
+
+        Assert.AreEqual(HttpStatusCode.Conflict, answer.StatusCode);
+        StringAssert.Contains(await answer.Content.ReadAsStringAsync(), "A won deal needs a value");
+    }
+}
+```
+
+`TestApp` is a class of your own. It starts the app with an empty database, so tests do not see each
+other's records.
+
+## Make the test project
+
+<FileTree>
+
+- src
+  - Acme.Models
+  - Acme.BusinessLogic
+- tests
+  - Acme.Tests
+    - Acme.Tests.csproj
+    - TestApp.cs
+    - DealTests.cs
+
+</FileTree>
+
+The project refers to your plugins, SQLite and the test server, and takes a copy of the complete manifest:
+
+```xml title="tests/Acme.Tests/Acme.Tests.csproj"
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="EAVFramework.Sqlite" Version="$(EAVFrameworkVersion)" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.2" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="MSTest.TestAdapter" Version="3.6.3" />
+    <PackageReference Include="MSTest.TestFramework" Version="3.6.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Acme.BusinessLogic/Acme.BusinessLogic.csproj" />
+    <None Include="../../src/Acme.Models/obj/manifest.g.json" Link="manifest.g.json"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
+```
+
+`EAVFrameworkVersion` is in `Directory.Build.props` in the root of an app made from the template.
+
+## Start the app in a test
+
+This is the whole of `TestApp`. It registers the same things as `Startup.g.cs`, with a database file of
+its own and a user who is always signed in:
+
+```csharp title="tests/Acme.Tests/TestApp.cs"
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using Acme.BusinessLogic;
+using Acme.Models;
+using EAVFramework;
+using EAVFramework.Configuration;
+using EAVFramework.DataSources.Sqlite;
+using EAVFramework.Endpoints;
+using EAVFramework.Hosting;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.OData;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Microsoft.OData.UriParser;
+using Newtonsoft.Json.Linq;
+
+namespace Acme.Tests;
+
+/// <summary>The app on a server in memory, with a SQLite file of its own.</summary>
+public sealed class TestApp : IAsyncDisposable
+{
+    public static readonly Guid UserId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+
+    private readonly IHost host;
+
+    private TestApp(IHost host) => this.host = host;
+
+    public HttpClient CreateClient() => host.GetTestClient();
+
+    public static async Task<TestApp> StartAsync()
+    {
+        var file = Path.Combine(AppContext.BaseDirectory, $"{Guid.NewGuid():N}.db");
+
+        var host = new HostBuilder()
+            .ConfigureWebHost(web => web
+                .UseTestServer()
+                .ConfigureServices(services => AddServices(services, $"Data Source={file}"))
+                .Configure(app => app
+                    .UseDeveloperExceptionPage()
+                    .UseRouting()
+                    .UseAuthentication()
+                    .UseAuthorization()
+                    .UseEndpoints(endpoints => endpoints.MapEAVFrameworkRoutes<DynamicContext>(false))))
+            .Build();
+
+        await using (var scope = host.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<EAVDBContext<DynamicContext>>().MigrateAsync();
+
+        await host.StartAsync();
+        return new TestApp(host);
+    }
+
+    /// <summary>Runs code against the database of the app, as the user of the test.</summary>
+    public async Task UseAsync(Func<EAVDBContext<DynamicContext>, ClaimsPrincipal, Task> action)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", UserId.ToString())], "Test"));
+        await action(scope.ServiceProvider.GetRequiredService<EAVDBContext<DynamicContext>>(), user);
+    }
+
+    private static void AddServices(IServiceCollection services, string connectionString)
+    {
+        services.AddRouting();
+        services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestUser>("Test", null);
+        services.AddAuthorizationBuilder()
+            .AddPolicy("EAVAuthorizationPolicy", policy => policy.RequireAuthenticatedUser());
+
+        // Every signed-in user of the test may save.
+        services.AddSingleton<IAuthorizationHandler, DefaultCreateRecordRequirementHandler>();
+        services.AddSingleton<IAuthorizationHandler, DefaultUpdateRecordRequirementHandler>();
+
+        services.AddOptions<DynamicContextOptions>().Configure(options =>
+        {
+            options.Manifests = [JToken.Parse(File.ReadAllText("manifest.g.json"))];
+            options.Schema = "dbo";
+            options.EnableDynamicMigrations = true;
+            options.Namespace = "Acme.Models";
+            options.DTOAssembly = typeof(Deal).Assembly;
+        });
+        services.AddDbContext<DynamicContext>(options => options.UseEAVSqlite(connectionString, "dbo"));
+
+        services.AddEAVFramework<DynamicContext>("dbo")
+            .WithPluginsDiscovery<PluginConfiguration>();
+
+        services.AddScoped(sp =>
+        {
+            var odata = new Microsoft.AspNetCore.OData.ODataOptions();
+            odata.AddRouteComponents("/api/", sp.GetRequiredService<IMigrationManager>().Model,
+                parts => parts.AddSingleton<ODataUriResolver>());
+            return Options.Create(odata);
+        });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await host.StopAsync();
+        host.Dispose();
+    }
+}
+
+/// <summary>Signs every request in as the same user.</summary>
+public sealed class TestUser(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        var identity = new ClaimsIdentity([new Claim("sub", TestApp.UserId.ToString())], Scheme.Name);
+        return Task.FromResult(AuthenticateResult.Success(new(new ClaimsPrincipal(identity), Scheme.Name)));
+    }
+}
+```
+
+The sample is for an app without extensions. When yours has some, add what `Startup.g.cs` registers for
+them, such as `DTOBaseClasses`.
+
+SQLite is a good choice here also when the app runs on another database: your manifest and plugins are
+the same. Test what differs between databases, such as SQL you wrote yourself, on the one you use. [Data
+sources](../data-sources/#know-the-limits) lists the differences.
+
+## Test what a plugin saves
+
+Create a record, then read it back with what the plugin made:
+
+```csharp
+[TestMethod]
+public async Task ANewDealGetsItsFirstActivity()
+{
+    await using var app = await TestApp.StartAsync();
+    var client = app.CreateClient();
+
+    var answer = await client.PostAsJsonAsync(
+        "/api/entities/Deals/records", new { name = "New website", status = 0 });
+    answer.EnsureSuccessStatusCode();
+    var id = JObject.Parse(await answer.Content.ReadAsStringAsync())["id"];
+
+    var deal = JObject.Parse(await client.GetStringAsync(
+        $"/api/entities/Deals/records/{id}?$expand=activities"))["value"];
+    Assert.AreEqual("Call about New website", (string)deal["activities"][0]["name"]);
+}
+```
+
+## Test code that saves
+
+Call your code with the database and the user of the test:
+
+```csharp
+[TestMethod]
+public async Task ADealSavedFromCodeIsCheckedToo()
+{
+    await using var app = await TestApp.StartAsync();
+
+    await app.UseAsync(async (db, user) =>
+    {
+        db.Add(new Deal { Name = "New website", Status = StatusOptions.Won });
+
+        var result = await db.SaveChangesAsync(user);
+
+        Assert.AreEqual("A won deal needs a value", result.Errors.Single().Error);
+    });
+}
+```
+
+Run them all:
+
+```bash
+npm run gm
+dotnet test tests/Acme.Tests
+```
+
+`npm run gm` makes the complete manifest again. You need it after a change in `manifest.json`.
+
+## Test the whole app
+
+The template comes with `tests/Acme.AppHost.Tests`. It starts your AppHost, opens a browser, signs in
+through the link in the mail and takes pictures on the way. Docker must be running.
+
+```bash
+dotnet test tests/Acme.AppHost.Tests
+```
+
+The first run takes some minutes, as it installs a browser and builds the frontend. The pictures and a video
+are in the folder `videos`.
+
+Copy the test when you want to test more. It starts the app like this:
+
+```csharp
+var appHost = await DistributedApplicationTestingBuilder
+    .CreateAsync<Projects.Acme_AppHost>([], (options, settings) =>
+    {
+        settings.EnvironmentName = "local";
+    });
+
+await using var app = await appHost.BuildAsync();
+await app.StartAsync();
+
+await app.Services.GetRequiredService<ResourceNotificationService>()
+    .WaitForResourceAsync("acmecrm-model", KnownResourceStates.Finished)
+    .WaitAsync(TimeSpan.FromMinutes(3));
+
+var address = app.GetEndpoint("acmecrm-portal", "http");
+```
+
+Wait for the model before you open the app. When it is finished, the tables and the first administrator
+are there. The names of the resources begin with the name you gave the database: `acmecrm-model` and
+`acmecrm-portal` for `--databaseName acmecrm`.
+
+[Aspire](../aspire/) explains each of the resources, and [Plugins](../plugins/) has the classes these
+tests are about.

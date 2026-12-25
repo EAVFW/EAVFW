@@ -1,5 +1,109 @@
 ---
 title: Packages
+description: The npm and NuGet packages of EAVFW, what each is for, and which ones you need.
 ---
 
-To do.
+An app made from the [template](../template/) already refers to the packages of its server. Come here to
+see which one to add for a new UI, another database or one more extension.
+
+## Choose the packages for the UI
+
+| You want | Install |
+| --- | --- |
+| to draw everything yourself | `@eavfw/core`, `swr` |
+| the look of Fluent UI | the same and `@eavfw/ui-fluent`, `@fluentui/react-components`, `@fluentui/react-datepicker-compat` |
+| the look of shadcn/ui | the same as the first and `@eavfw/ui-shadcn`, `tailwindcss@3` |
+| to move an app from `@eavfw/apps` | `@eavfw/apps-adapter` as well. It uses the `@fluentui/react` 8 your app has |
+
+```bash
+npm install @eavfw/core swr @eavfw/ui-fluent \
+  @fluentui/react-components @fluentui/react-datepicker-compat
+```
+
+| Package | What it is for |
+| --- | --- |
+| `@eavfw/core` | Reads the manifest and does the work of an app: data, rules, saving, commands, wizards. Hooks, and pages that a kit draws |
+| `@eavfw/ui-fluent` | A kit drawn with Fluent UI v9: `fluentKit` and `FluentRoot` |
+| `@eavfw/ui-shadcn` | A kit drawn with shadcn/ui: `shadcnKit`, `KitRoot`, its styles and a preset for Tailwind |
+| `@eavfw/apps-adapter` | Runs controls and commands written for `@eavfw/apps` in the new UI |
+| `@eavfw/manifest` | The types of the manifest and the calls to the API. Comes with the core |
+
+The core needs React 18.2 and `swr` 2.
+
+The packages are TypeScript, without a build step, so your app compiles them. In Next.js, name them in
+`transpilePackages`:
+
+```js
+transpilePackages: ['@eavfw/core', '@eavfw/manifest', '@eavfw/ui-fluent'],
+```
+
+For `@eavfw/ui-shadcn`, also let Tailwind read the source of the kit, so it finds the classes. [Ready-made
+UI](../../ui/ready-made-ui/) shows the files.
+
+### Packages of the earlier UI
+
+You meet these in apps made with `@eavfw/apps`. A new UI does not need them.
+
+| Package | What it is for |
+| --- | --- |
+| `@eavfw/apps` | The earlier UI: pages, controls, ribbon |
+| `@eavfw/forms` | Its forms |
+| `@eavfw/expressions` | Its expressions in the manifest. The core has its own |
+| `@eavfw/hooks`, `@eavfw/utils` | Small functions the others share |
+| `@eavfw/next` | Its layouts and pages for Next.js |
+| `@eavfw/codeeditor` | A control with the Monaco editor |
+| `@eavfw/rich-text-editor` | A control for formatted text |
+| `@eavfw/task-management` | Components for tasks |
+| `@eavfw/query` | Reads records from the API in React Server Components |
+
+## Choose the packages for the server
+
+| You want | Add |
+| --- | --- |
+| a server with SQL Server | `EAVFramework` |
+| PostgreSQL | `EAVFramework.PostgreSql` as well |
+| SQLite | `EAVFramework.Sqlite` as well |
+| C# classes for your entities | `EAVFramework.SourceGenerator`, in the project of the models |
+
+```bash
+dotnet add package EAVFramework.PostgreSql
+```
+
+They work with .NET 8, 9 and 10. Give all packages whose names begin with `EAVFramework` the same version.
+The template keeps it in `EAVFrameworkVersion` in `Directory.Build.props`.
+
+### Run it with Aspire
+
+These go in the AppHost:
+
+| Package | What it is for |
+| --- | --- |
+| `EAVFramework.Extensions.Aspire.Hosting` | Runs the app, its frontend and SQL Server |
+| `EAVFramework.Extensions.Aspire.Hosting.PostgreSql` | Adds `WithPostgreSqlDB` |
+| `EAVFramework.Extensions.Aspire.Hosting.Sqlite` | Adds `WithSqliteDB` |
+
+### Add an extension
+
+An extension brings entities for the manifest and the code that goes with them. Add those that change the
+manifest with [`eavfw-manifest install`](../manifest-tool/#add-an-extension), not with
+`dotnet add package`.
+
+| Package | What it is for |
+| --- | --- |
+| `EAVFW.Extensions.SecurityModel` | Users, groups, roles, permissions and shared records as entities |
+| `EAVFW.Extensions.WorkflowEngine` | Workflows in C# that run in the background, on Hangfire |
+| `EAVFW.Extensions.DynamicManifest` | Manifests that are written and published inside a running app |
+| `EAVFW.Extensions.Infrastructure` | What the server of the template is set up with, such as serving the frontend, logging and a health check |
+
+The template also adds `EAVFW.Extensions.Documents` and `EAVFW.Extensions.Configuration`.
+
+## Tools
+
+| Package | What it is for |
+| --- | --- |
+| `EAVFW.Templates` | [The templates](../template/) for `dotnet new` |
+| `EAVFW.Extensions.Manifest.ManifestEnricherTool` | [`eavfw-manifest`](../manifest-tool/), the command line tool |
+| `EAVFW.Extensions.Manifest.SDK` | What the tool is made of, for a program of your own that reads a manifest |
+
+To begin, follow the [quick start](../../start/quick-start/). It makes an app with the packages of the
+server and the tools in place.

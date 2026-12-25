@@ -1,0 +1,27 @@
+{
+  "apps": { "Buying": { "title": "Buying" } },
+  "entities": {
+    "Supplier": {
+      "pluralName": "Suppliers",
+      "attributes": {
+        "Name": { "type": "string", "isPrimaryField": true },
+        "Email": { "type": { "type": "string", "format": "email" } },
+        "Website": { "type": { "type": "string", "format": "url" } },
+        "Notes": { "type": "multilinetext" },
+        "Rating": { "type": "integer" },
+        "Credit Limit": { "type": "decimal" },
+        "Preferred": { "type": "boolean" },
+        "Terms": {
+          "type": {
+            "type": "choice",
+            "options": { "Prepaid": 0, "14 days": 1, "30 days": 2 }
+          }
+        },
+        "Customer Since": { "type": "date" },
+        "Next Call": { "type": "datetime" },
+        "Opens At": { "type": "time" },
+        "Contract": { "type": "binary" }
+      }
+    }
+  }
+}

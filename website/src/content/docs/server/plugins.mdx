@@ -1,5 +1,206 @@
 ---
 title: Plugins
+description: Run your own C# before and after a record is saved, to check it, fill it in or do more work.
 ---
 
-To do.
+A plugin is a class that runs when a record is created, changed or deleted. It runs no matter where the
+save comes from: a form, your own UI, a script or other C# code. Put the rules of your business here.
+
+## Write your first plugin
+
+This one refuses a won deal without a value. Put it in the project `Acme.BusinessLogic`:
+
+```csharp title="src/Acme.BusinessLogic/CheckDealPlugin.cs"
+using System.Threading.Tasks;
+using Acme.Models;
+using EAVFramework;
+using EAVFramework.Plugins;
+
+namespace Acme.BusinessLogic
+{
+    /// <summary>A deal can be won only when it has a value.</summary>
+    [PluginRegistration(EntityPluginExecution.PreValidate, EntityPluginOperation.Create)]
+    [PluginRegistration(EntityPluginExecution.PreValidate, EntityPluginOperation.Update)]
+    public class CheckDealPlugin : IPlugin<DynamicContext, Deal>
+    {
+        public Task Execute(PluginContext<DynamicContext, Deal> context)
+        {
+            var deal = context.Input;
+
+            if (deal.Status == StatusOptions.Won && deal.Value is null)
+                context.AddValidationError(x => x.Value, "A won deal needs a value", "Value");
+
+            return Task.CompletedTask;
+        }
+    }
+}
+```
+
+Build and run the app, and save a won deal without a value. The form shows the text at the field, and
+nothing is saved.
+
+`Deal` and `StatusOptions` are generated from your manifest when you build, one class for each entity
+and one enum for each choice. You do not register the class anywhere else: the app finds every plugin in
+this project by its attributes.
+
+## Choose when it runs
+
+| Stage | Runs | Use it to |
+| --- | --- | --- |
+| `PreValidate` | First, for every record in the save | Check the record and refuse it |
+| `PreOperation` | Right before the save | Fill in or work out values |
+| `PostOperation` | After the save, in the same transaction | Create or change other records |
+| `PostOperation`, async | When everything is saved | Tell other systems, send mail |
+
+The operation is `Create`, `Update` or `Delete`. Give the class one attribute for each combination it
+needs.
+
+If a plugin adds an error in `PreValidate`, the save stops there. An error or an exception in
+`PreOperation` or `PostOperation` takes back the whole save, with the records other plugins made.
+
+## Fill in values
+
+Change `context.Input` before the save, and the change is saved with the record. This sample and the next
+ones leave out the `using` lines and the namespace:
+
+```csharp title="src/Acme.BusinessLogic/CloseDealPlugin.cs"
+/// <summary>Writes down when a deal was won or lost.</summary>
+[PluginRegistration(EntityPluginExecution.PreOperation, EntityPluginOperation.Create)]
+[PluginRegistration(EntityPluginExecution.PreOperation, EntityPluginOperation.Update)]
+public class CloseDealPlugin : IPlugin<DynamicContext, Deal>
+{
+    public Task Execute(PluginContext<DynamicContext, Deal> context)
+    {
+        var deal = context.Input;
+
+        if (deal.Status is StatusOptions.Won or StatusOptions.Lost)
+            deal.ClosedOn ??= DateTime.UtcNow;
+        else
+            deal.ClosedOn = null;
+
+        return Task.CompletedTask;
+    }
+}
+```
+
+## Create other records
+
+Add them to `context.DB` in `PostOperation`. They go through their own plugins and are saved together
+with the first record:
+
+```csharp title="src/Acme.BusinessLogic/FirstActivityPlugin.cs"
+/// <summary>Gives a new deal its first activity.</summary>
+[PluginRegistration(EntityPluginExecution.PostOperation, EntityPluginOperation.Create)]
+public class FirstActivityPlugin : IPlugin<DynamicContext, Deal>
+{
+    public Task Execute(PluginContext<DynamicContext, Deal> context)
+    {
+        context.DB.Add(new Activity { Name = $"Call about {context.Input.Name}", DealId = context.Input.Id });
+
+        return Task.CompletedTask;
+    }
+}
+```
+
+You do not call `SaveChangesAsync` in a plugin. The save that is under way takes your records along.
+
+## Tell other systems
+
+Do this after the save, with `mode: EntityPluginMode.Async`. Then nobody is told about a record that was
+refused.
+
+```csharp title="src/Acme.BusinessLogic/AnnounceDealPlugin.cs"
+/// <summary>Tells the log about a new deal when it is saved.</summary>
+[PluginRegistration(EntityPluginExecution.PostOperation, EntityPluginOperation.Create, mode: EntityPluginMode.Async)]
+public class AnnounceDealPlugin(ILogger<AnnounceDealPlugin> logger) : IPlugin<DynamicContext, Deal>
+{
+    public Task Execute(PluginContext<DynamicContext, Deal> context)
+    {
+        logger.LogInformation("New deal {Name}", context.Input.Name);
+
+        return Task.CompletedTask;
+    }
+}
+```
+
+The constructor takes any service the app has registered. The record is already saved
+when this runs. Catch what can go wrong and write it to the log, so that the caller does not get an error
+for a deal that was saved.
+
+For work with several steps, or work that takes long, write a [workflow](../workflows/) instead.
+
+## Look up what the context gives you
+
+| On `context` | What it is |
+| --- | --- |
+| `Input` | The record that is being saved |
+| `DB` | The database: `Set<T>()`, `Add`, `Update`, `Remove`, `FindAsync` |
+| `User` | The signed-in user, as a `ClaimsPrincipal` |
+| `Operation` | `Create`, `Update` or `Delete` |
+| `AddValidationError` | Refuses the save with an error at an attribute |
+
+`AddValidationError` also takes an object, when the caller needs a code or values for the text.
+It is in `EAVFramework.Validation`:
+
+```csharp
+context.AddValidationError(new ValidationError
+{
+    Code = "won-needs-value",
+    Error = "A won deal needs a value",
+    AttributeSchemaName = "Value",
+    EntityCollectionSchemaName = "Deals"
+});
+```
+
+[The API](../api/#read-the-errors) shows how the errors look to the caller.
+
+## Decide the order
+
+Plugins in the same stage run by `order`, lowest first. It is 0 when you leave it out:
+
+```csharp
+[PluginRegistration(EntityPluginExecution.PreValidate, EntityPluginOperation.Create, order: 10)]
+```
+
+Give an order only when one plugin needs the result of another.
+
+## Run a plugin for every entity
+
+Use `DynamicEntity`, the class all records come from:
+
+```csharp
+public class LogSavesPlugin : IPlugin<DynamicContext, DynamicEntity>
+```
+
+## Register a plugin by hand
+
+`Startup.g.cs` calls `.WithPluginsDiscovery<PluginConfiguration>()`, which finds the plugins in the
+project where `PluginConfiguration` is. Do the same for a plugin library of your own, with a class from
+that library.
+
+To register a class that has no attributes, use `AddPlugin` in `ConfigureEAVFW` in
+`Startup.cs`:
+
+```csharp
+builder.AddPlugin<LogSavesPlugin, DynamicContext, DynamicEntity>(
+    EntityPluginExecution.PostOperation, EntityPluginOperation.Create);
+```
+
+## Save records from C#
+
+Take `EAVDBContext<DynamicContext>` in the constructor of your own service. Saves you make with it run
+the plugins:
+
+```csharp
+db.Add(new Deal { Name = "New website", Status = StatusOptions.Won });
+
+var result = await db.SaveChangesAsync(user);
+
+foreach (var error in result.Errors)
+    logger.LogWarning("Not saved: {Error}", error.Error);
+```
+
+`user` is the `ClaimsPrincipal` the save is made for. Look at `Errors` after each save: a refused save
+does not throw.
+
+Next, [write a test](../testing/) that shows your plugin works.

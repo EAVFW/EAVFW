@@ -1,5 +1,136 @@
 ---
 title: Aspire
+description: Start the database, the mail server, the app and the frontend with one command, and find your way in the dashboard.
 ---
 
-To do.
+Aspire starts everything your app needs on your own machine, in the right order:
+
+```bash
+npm run aspire
+```
+
+You need the Aspire CLI, and Docker for the mail server and for PostgreSQL or SQL Server. The command
+writes the address of the dashboard. Open it, wait until everything is running, and press the link **EAV Dev
+Portal (Hot Reload)** at `acmecrm-portal-next-dev`.
+
+## See what is started
+
+The names begin with the name you gave the database, here `acmecrm`:
+
+| Resource | What it is |
+| --- | --- |
+| `sqlite-db`, `postgres` with `postgres-db`, or `sqlserver` with `sql-db` | The database |
+| `mail-server` | Mailpit. Catches every mail the app sends |
+| `acmecrm-model` | Makes the tables from the manifest, and adds the permissions and the first administrator. It ends when it is done |
+| `acmecrm-portal-npm-install` | Gets the packages of the frontend |
+| `acmecrm-portal-eav-build` | Builds the frontend. It is skipped when nothing has changed |
+| `acmecrm-portal` | The app: the server, and the UI as it was built |
+| `acmecrm-portal-next-dev` | The UI with hot reload |
+
+To sign in, write your mail address in the app. Then open the link **Read mail here** at `mail-server` and
+press the link in the mail.
+
+## Read the AppHost
+
+All of it is set up in `apps/Acme.AppHost/AppHost.cs`:
+
+```csharp title="apps/Acme.AppHost/AppHost.cs"
+var builder = DistributedApplication.CreateBuilder(args);
+
+builder
+    .AddEAVFWApp<Acme_Crm>("acmecrm-portal", "build-app",
+        builder.Configuration.GetValue<string>("Aspire_LaunchProfile") ?? "http")
+    .WithHotReload()
+    .WithEnvironment("ASPNETCORE_ENVIRONMENT", "local")
+    .WithEnvironment("DOTNET_ENVIRONMENT", "local")
+    .ForwardEnvironmentVariables<Acme_Crm>()
+    .WithSqliteDB()
+    .WithMailPit()
+    .WithEAVModel<Acme_Models, DynamicContext, Identity, Signin>(
+        "acmecrm-model",
+        "kim@example.test",
+        Guid.Parse("0b0e0e62-6a0c-4b57-9d0c-8f1a3c5e7d21"),
+        "Kim Doe");
+
+builder.Build().Run();
+```
+
+| Method | What it does |
+| --- | --- |
+| `AddEAVFWApp<TProject>(name, npmBuildCommand, launchProfile)` | Adds the app, and the npm steps before it. `build-app` is a script in `package.json` |
+| `WithHotReload()` | Runs the script `dev` of the frontend beside the app |
+| `ForwardEnvironmentVariables<TProject>()` | Passes settings on to the app, see [below](#give-the-app-a-setting) |
+| `WithSqliteDB()`, `WithPostgreSqlDB()`, `WithSqlServerDB()` | Adds the database. Choose one, and put it before `WithEAVModel` |
+| `WithMailPit()` | Adds the mail server and tells the app to use it |
+| `WithEAVModel<…>(name, email, id, userName)` | Makes the tables, and the first administrator with this mail address |
+| `WithNpmLink(path)` | Uses frontend packages from a folder on your machine. For work on the framework itself |
+
+The app waits for the database and the model, so you do not order the start yourself.
+
+## Change the UI while it runs
+
+Use the link with **Hot Reload** in the dashboard while you work on the frontend. A change in a React
+file shows at once.
+
+After a change in the manifest, stop the command and start it again: the tables and the C# classes come
+from it as well.
+Read [Migrations](../migrations/) before you change a manifest that is in use.
+
+## Change the C# code
+
+After a change in a plugin or in `AppHost.cs`, stop the command and start it again. The code is then built
+again, and the frontend is not when nothing in it has changed.
+
+## Keep or remove the database
+
+The records are there the next time you start.
+
+| Database | Where the records are | Options |
+| --- | --- | --- |
+| SQLite | `.data/sqlite-db.db` beside the AppHost | `databaseName`, `path`, `schema` |
+| PostgreSQL | A Docker volume | `serverName`, `databaseName`, `schema`, `caseInsensitive` |
+| SQL Server | A Docker volume | `serverName`, `databaseName` |
+
+To begin again with an empty database, stop Aspire and delete the file or the volume.
+
+`schema` must be the one the app uses: `DBSchema` in the settings, or `dbo`.
+
+If your AppHost already has a database, give that resource to `WithPostgreSqlDB` or `WithSqlServerDB` as
+the first argument.
+
+## Give the app a setting
+
+Settings of your own, such as a key for a service, belong in the user secrets of the AppHost. Begin the
+name with the project, `Acme_Crm` for `Acme.Crm`:
+
+```bash
+dotnet user-secrets set "Acme_Crm__Prices__Key" "my-key" --project apps/Acme.AppHost
+```
+
+`ForwardEnvironmentVariables` takes the beginning off, and the app gets the environment variable
+`Prices__Key`. In the code you read it as `Prices:Key`.
+
+Settings that are the same for everyone go in `AppHost.cs` with `WithEnvironment`.
+
+## Find out what is wrong
+
+Look at the resources from the top of the list: a resource waits for the ones it needs, so the first one with an
+error is the one to look at. Open its log in the dashboard.
+
+`acmecrm-model` tries again when the database is not ready yet. In its log you can follow how far it is:
+
+| In the log | It has |
+| --- | --- |
+| `[EAVFW DB CREATE READY]` | made the database |
+| `[EAVFW MIGRATION READY]` | brought the tables up to the manifest |
+| `[EAVFW SIGNIN READY]` | made a link to sign in with |
+| `[EAVFW MODEL READY]` | finished |
+
+If it gives up after ten tries, the log of the AppHost itself has `[EAVFW MODEL FAILED]`, and the error
+right after it.
+
+A coding agent can read the same things: `.mcp.json` in the template starts `aspire mcp start`, which
+gives it the resources and their logs.
+
+[Testing](../testing/) shows how a test starts the same AppHost. [Data sources](../data-sources/) helps
+you choose the database.

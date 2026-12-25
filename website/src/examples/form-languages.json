@@ -1,0 +1,99 @@
+{
+  "apps": {
+    "CRM": {
+      "title": "Harbour CRM"
+    }
+  },
+  "localization": {
+    "new": {
+      "value": "Add",
+      "locale": {
+        "1030": {
+          "value": "Tilføj"
+        }
+      }
+    }
+  },
+  "errorMessages": {
+    "1030": {
+      "high-discount": "Mere end {0} procent er usædvanligt."
+    },
+    "1033": {
+      "high-discount": "More than {0} per cent is unusual."
+    }
+  },
+  "entities": {
+    "Deal": {
+      "displayName": "Aftale",
+      "pluralName": "Aftaler",
+      "locale": {
+        "1033": {
+          "displayName": "Deal",
+          "pluralName": "Deals"
+        }
+      },
+      "attributes": {
+        "Name": {
+          "type": "string",
+          "isPrimaryField": true,
+          "displayName": "Navn",
+          "locale": {
+            "1033": {
+              "displayName": "Name"
+            }
+          }
+        },
+        "Stage": {
+          "displayName": "Fase",
+          "locale": {
+            "1033": {
+              "displayName": "Stage"
+            }
+          },
+          "type": {
+            "type": "choice",
+            "options": {
+              "New": {
+                "value": 0,
+                "text": "Ny",
+                "locale": {
+                  "1033": {
+                    "displayName": "New"
+                  }
+                }
+              },
+              "Won": {
+                "value": 1,
+                "text": "Vundet",
+                "locale": {
+                  "1033": {
+                    "displayName": "Won"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Discount": {
+          "displayName": "Rabat",
+          "type": "integer",
+          "locale": {
+            "1033": {
+              "displayName": "Discount"
+            }
+          },
+          "validation": {
+            "high": {
+              "type": "warning",
+              "isValid": "@lessOrEquals(formvalue('discount'), 20)",
+              "messageCode": "high-discount",
+              "messageArgs": [
+                20
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,178 @@
 ---
 title: Rules
+description: Show, hide, require and lock fields from what has been typed, and give messages, with expressions in the manifest.
 ---
 
-To do.
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import rules from '../../../examples/form-rules.json';
+
+A rule is an expression in the manifest, such as `@equal(formvalue('stage'), 3)`. The form works it out again each time a value changes.
+
+Try it. Set the stage to Lost, and the form asks for a reason. Set it to Won, and the value is locked. Type a value above 20000, or a discount above 20.
+
+<LiveApp manifest={rules} title="A deal with rules" address="#/deal/deal-1" kit="shadcn" height={640} />
+
+## Show a field when it is needed
+
+Put `visible` on the field in the form:
+
+```json
+"Reason": {
+  "tab": "GENERAL", "column": "ONE", "section": "DEAL",
+  "visible": "@equal(formvalue('stage'), 3)",
+  "required": true
+}
+```
+
+`formvalue` takes the logical name of an attribute. A choice has the number of its option as its value, so `3` is Lost here.
+
+A field that is not shown is not checked either. That is why `required` can be `true` all the time.
+
+`visible` also works on a tab, a section, a command in a `ribbon` and a step of a wizard.
+
+## Require or lock a field
+
+`required` and `readonly` on the field take `true`, `false` or an expression:
+
+```json
+"Value": {
+  "tab": "GENERAL", "column": "ONE", "section": "DEAL",
+  "readonly": "@equal(formvalue('stage'), 2)"
+}
+```
+
+When the rule holds everywhere, write it on the attribute instead:
+
+```json
+"Name": { "type": { "type": "string", "required": true } },
+"Number": { "type": "string", "readonly": true }
+```
+
+The form can add to what the attribute says, but not take it away. `required: false` on a form does not help when the attribute is required.
+
+## Set limits
+
+Limits stand in the `type` of the attribute. The form shows its own message when a value is outside them.
+
+```json
+"Discount": { "type": { "type": "integer", "minimum": 0, "maximum": 100 } },
+"Phone": { "type": { "type": "string", "minLength": 8, "maxLength": 20 } }
+```
+
+| Key | For |
+| --- | --- |
+| `minLength`, `maxLength` | The number of characters in a text |
+| `minimum`, `maximum` | The lowest and the highest number that is allowed |
+| `exclusiveMinimum`, `exclusiveMaximum` | The same, but the number itself is not allowed |
+
+`minLength` can also stand on the field in one form.
+
+## Warn without stopping
+
+A warning is shown at the field, and the user can still save. It stands in `validation` on the attribute, under a key you choose:
+
+```json
+"Discount": {
+  "type": "integer",
+  "validation": {
+    "high": {
+      "type": "warning",
+      "isValid": "@lessOrEquals(formvalue('discount'), 20)",
+      "message": "A discount of @{formvalue('discount')} per cent is more than usual."
+    }
+  }
+}
+```
+
+`isValid` says when all is well. The warning comes when it gives `false`. For a message in several languages, use `messageCode` as in [Languages](../../manifest/languages/).
+
+## Put values in a text
+
+Inside a text, write the expression in `@{…}`. This works in the title of a tab or a section, in a `label`, in a message, and in the `html` of a section:
+
+```json
+"LARGE": {
+  "visible": "@greater(formvalue('value'), 20000)",
+  "html": "<p>A deal of @{formatNumber(formvalue('value'), 'N0')} needs two signatures.</p>"
+}
+```
+
+## Write an expression
+
+An expression is a call of a function. There are no operators, so `a > b` is `greater(a, b)`. Calls go inside each other:
+
+```text
+@and(equal(formvalue('stage'), 2), greater(formvalue('value'), 20000))
+@if(empty(formvalue('name')), 'New deal', formvalue('name'))
+@record().name
+```
+
+- Texts stand in single quotes. Write two of them for a quote inside: `'it''s'`.
+- `true`, `false`, `null` and numbers are written as they are.
+- `.name` reads a value inside an object. `?.name` gives `null` when there is no object.
+- `@@` is a plain `@` in a text.
+- The names of functions are written exactly as here, with capital letters where they are shown.
+- `and`, `or`, `if` and `not` count only `true` as yes. A text or a number does not count.
+- A number is never equal to a text. `equal(50, '50')` is `false`.
+
+## Look up a function
+
+| About | Functions |
+| --- | --- |
+| The form | `formvalue`, `record`, `year` |
+| Logic | `if`, `and`, `or`, `not`, `bool`, `equal`, `equals`, `greater`, `greaterOrEquals`, `less`, `lessOrEquals` |
+| Numbers | `add`, `sub`, `mul`, `div`, `mod`, `int`, `float`, `min`, `max`, `rand` |
+| Text | `concat`, `toLower`, `toUpper`, `trim`, `string`, `startsWith`, `endsWith`, `indexOf`, `lastIndexOf`, `replace`, `split`, `substring`, `formatNumber`, `guid` |
+| Lists | `length`, `empty`, `contains`, `first`, `last`, `skip`, `take`, `join`, `union`, `intersection`, `array`, `createArray`, `range` |
+| Encoding | `base64`, `base64ToString`, `base64ToBinary`, `binary`, `dataUri`, `dataUriToBinary` |
+
+A few that need a word more:
+
+| Function | What it gives |
+| --- | --- |
+| `formvalue('name')` | What is in the form now. `formvalue()` gives every value. |
+| `record()` | The record as it was last fetched, without what has been typed since |
+| `year()` | This year, as a text |
+| `div(11, 5)` | `2`. Two whole numbers give a whole number. |
+| `formatNumber(n, 'N0')` | A number as text: `N2`, `F1`, `P0`, `D4` or a pattern such as `#,##0.00`. A language can be the third value: `'da-DK'`. |
+| `contains(a, b)` | Whether the text or the list `a` has `b` in it |
+| `rand(1, 7)` | A whole number from 1 to 6 |
+
+## Add a function of your own
+
+When an expression gets long, give it a name in TypeScript. A function gets a list with its values.
+
+<Sample file="form-Rules.tsx" />
+
+Hand the object to `EavProvider` as `extensions`. Now `@isWeekend(formvalue('closedate'))` works everywhere an expression does. See [Extensions](../../ui/extensions/).
+
+## Stop a save with code of your own
+
+The sample above also has a check. Name it on the form:
+
+```json
+"Main": {
+  "type": "Main",
+  "scripts": { "preSave": "wonNeedsValue" }
+}
+```
+
+A check gets the values of the form by logical name. The text it returns stops the save and is shown. `null` lets the save go on. A check may be `async`, so it can ask a service first.
+
+## Know what runs where
+
+| What you write | Where it runs |
+| --- | --- |
+| `visible`, `required`, `readonly`, warnings and other `@` expressions | In the browser, each time a value changes |
+| Limits, and whether a required field is filled in | In the browser, when the user leaves the field and when the form is saved |
+| Functions and checks in `extensions` | In the browser |
+| A text in square brackets, such as `[variables('unit')]` | Once, when the manifest tool builds the manifest. The app sees the result. |
+| `required` and `maxLength` in `type` | They also shape the column in the database |
+| A plugin in C# | On the server, when a record is saved |
+
+The rules in the manifest help a person fill in the form. For a rule on the server, write a [plugin](../../server/plugins/). The message of a plugin can point at an attribute, and is then shown at that field.
+
+If an expression cannot be worked out, a `visible` part is shown, and a field is neither required nor locked by it.
+
+Next, ask for the fields in steps with [Wizards](../../manifest/wizards/).

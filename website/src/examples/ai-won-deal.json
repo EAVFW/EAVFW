@@ -1,0 +1,41 @@
+{
+  "apps": { "CRM": { "title": "Harbour CRM" } },
+  "entities": {
+    "Deal": {
+      "attributes": {
+        "Name": { "type": "string", "isPrimaryField": true },
+        "Value": { "type": "decimal" },
+        "Stage": {
+          "type": { "type": "choice", "options": { "New": 0, "Proposal": 1, "Won": 2 } }
+        }
+      },
+      "forms": {
+        "Main": {
+          "type": "Main",
+          "name": "Main",
+          "layout": {
+            "tabs": {
+              "GENERAL": { "title": "General", "columns": { "FIRST": { "sections": { "MAIN": {} } } } }
+            }
+          },
+          "columns": {
+            "Name": { "tab": "GENERAL", "column": "FIRST", "section": "MAIN" },
+            "Value": { "tab": "GENERAL", "column": "FIRST", "section": "MAIN" },
+            "Stage": { "tab": "GENERAL", "column": "FIRST", "section": "MAIN" }
+          },
+          "ribbon": {
+            "won": {
+              "text": "Mark as won",
+              "workflow": {
+                "actions": {
+                  "fill": { "type": "UpdateRecord", "inputs": { "data": { "stage": 2 } } },
+                  "store": { "type": "SaveForm", "runAfter": { "fill": ["Succeeded"] } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

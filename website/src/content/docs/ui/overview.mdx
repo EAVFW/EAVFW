@@ -1,5 +1,70 @@
 ---
-title: Overview
+title: Three ways to a UI
+description: How the logic and the look are kept apart, and whether to draw the UI yourself, use a ready-made one or mix the two.
 ---
 
-To do.
+import LiveApp from '../../../components/LiveApp.astro';
+import crm from '../../../examples/crm.json';
+
+You choose how much of the UI you draw. Below is one manifest with three UIs. The first is a board
+somebody drew for this app. The other two are ready-made, and there is no code for them in the app.
+Move a deal to another stage, and change between them.
+
+<LiveApp
+  manifest={crm}
+  title="One manifest, three UIs"
+  address="#/deal"
+  kit="own"
+  kits={['own', 'fluent', 'shadcn']}
+/>
+
+## The logic and the look
+
+`@eavfw/core` is all of the logic and none of the look. It is a set of React hooks that read the
+manifest, fetch records, search, sort and filter, work out the rules of a form, check what is typed
+and save what has changed.
+
+A **kit** is a set of React components that only draw: a table, a text field, a dialog. Two come
+ready-made, and a kit can be yours.
+
+| Package             | What it has                                                                 |
+| ------------------- | --------------------------------------------------------------------------- |
+| `@eavfw/core`       | The hooks, and whole pages that a kit draws. No styles                      |
+| `@eavfw/ui-fluent`  | A kit made with Fluent UI v9, for apps that should look like Microsoft 365  |
+| `@eavfw/ui-shadcn`  | A kit made with shadcn/ui and Tailwind, light and dark, coloured by CSS variables |
+| `@eavfw/manifest`   | The types of the manifest, and where the API is                             |
+
+## Choose one
+
+| Way                                       | You write                              | Choose it when                                                      |
+| ----------------------------------------- | -------------------------------------- | ------------------------------------------------------------------- |
+| [Your own UI](../your-own-ui/)            | The components. The hooks do the rest  | The app has users who should feel at home in it, or a design to follow |
+| [A ready-made UI](../ready-made-ui/)      | One page and the setup                 | Colleagues need lists and forms for many entities, today            |
+| A mix                                     | The pages that matter most             | A few screens carry the work, and the rest is upkeep                |
+
+If you are in doubt, begin with the mix. Put a ready-made UI on all of the manifest, so every entity
+has a list and a form from the first day. Then draw the one or two pages people spend their time in.
+Both use the same hooks, the same address of the API and the same manifest, so nothing is written
+twice.
+
+A coding agent changes the balance. The components of a page of your own are ordinary React without
+logic in them, which is work an agent does well. See [Ask for a UI](../../ai/ask-for-a-ui/).
+
+## Ways to mix
+
+From the smallest step to the largest:
+
+| You want                                        | Do this                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------ |
+| Another way to fill in one field                | [Add a control](../extensions/)                              |
+| A button that does something of your own        | [Add a command](../extensions/)                              |
+| Other colours, corners and logo                 | [Change the theme](../theming/)                              |
+| Another table or button everywhere              | [Replace one part of a kit](../make-a-kit/)                  |
+| A page of your own in the frame of a kit        | [Give `EavPage` children](../ready-made-ui/#add-a-page-of-your-own) |
+| Everything your own                             | [Leave the kit out](../your-own-ui/)                         |
+
+The names in the manifest are what holds it together. The hooks take logical names, such as `deal`,
+and give you the labels, the columns, the choices and the rules that are written for them. Change the
+manifest, and both your own pages and the ready-made ones follow.
+
+Go on with [Your own UI](../your-own-ui/), or put [a ready-made UI](../ready-made-ui/) in an app first.

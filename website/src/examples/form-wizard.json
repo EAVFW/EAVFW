@@ -1,0 +1,104 @@
+{
+  "apps": {
+    "CRM": {
+      "title": "Harbour CRM"
+    }
+  },
+  "entities": {
+    "Deal": {
+      "attributes": {
+        "Name": {
+          "type": "string",
+          "isPrimaryField": true
+        },
+        "Company": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Company"
+          }
+        },
+        "Value": {
+          "type": "decimal"
+        },
+        "Close date": {
+          "type": "date"
+        },
+        "Approver": {
+          "type": "string"
+        }
+      },
+      "wizards": {
+        "NewDeal": {
+          "title": "New deal",
+          "triggers": {
+            "START": {
+              "ribbon": "NEW"
+            }
+          },
+          "tabs": {
+            "WHO": {
+              "title": "Customer",
+              "columns": {
+                "ONE": {
+                  "sections": {
+                    "MAIN": {
+                      "fields": {
+                        "Name": {
+                          "required": true
+                        },
+                        "Company": {}
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "MONEY": {
+              "title": "Money",
+              "columns": {
+                "ONE": {
+                  "sections": {
+                    "MAIN": {
+                      "fields": {
+                        "Value": {
+                          "required": true
+                        },
+                        "Close date": {}
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "APPROVAL": {
+              "title": "Approval",
+              "visible": "@greater(formvalue('value'), 50000)",
+              "columns": {
+                "ONE": {
+                  "sections": {
+                    "MAIN": {
+                      "fields": {
+                        "Approver": {
+                          "required": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Company": {
+      "pluralName": "Companies",
+      "attributes": {
+        "Name": {
+          "type": "string",
+          "isPrimaryField": true
+        }
+      }
+    }
+  }
+}

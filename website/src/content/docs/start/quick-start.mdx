@@ -1,5 +1,141 @@
 ---
 title: Quick start
+description: Make a new app from the template, start it on your own machine and sign in, with one SQLite file as the database.
 ---
 
-To do.
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+You make a new app, start it and sign in. The app is a small CRM with the namespace `Crm`. Its database is a SQLite file, so there is no database server to set up.
+
+<Aside type="caution" title="The release is on its way">
+This page describes the coming release. Until its packages are published, [build them from source](#try-it-before-the-release) first. The rest of the page is then the same.
+</Aside>
+
+## Get these first
+
+| You need | For |
+| --- | --- |
+| .NET SDK 10 | The server, the templates and the manifest tool |
+| Node.js 20 with npm | The frontend |
+| Docker, running | The mail server that catches the sign-in mail |
+| Git | The template puts your new app in a repository |
+
+## Make the app
+
+On Windows, use a shell that takes `\` at the end of a line, such as Git Bash, or write each command on one line.
+
+<Steps>
+
+1. Install the templates:
+
+   ```bash
+   dotnet new install EAVFW.Templates
+   ```
+
+2. Make a folder for the app, and the solution in it:
+
+   ```bash
+   mkdir my-crm
+   cd my-crm
+
+   dotnet new eavfw \
+     --namespace Crm --appName Portal \
+     --databaseName crm --dataSource sqlite \
+     --yourUserName "Ada Example" --yourUserEmail admin@example.test \
+     --skipPortal --allow-scripts yes
+   ```
+
+   The name and the mail address are the first administrator, and you sign in with that address. It can be an invented one, because the mail stays on your machine. `--allow-scripts yes` lets the template restore packages and add the entities for users, roles and documents.
+
+3. Add the frontend:
+
+   ```bash
+   dotnet new eavfw-nextjs \
+     --namespace Crm --appName Portal \
+     --skipCertGen --skipGitCommit
+   ```
+
+4. Generate the complete manifest. The C# classes and the frontend are made from it:
+
+   ```bash
+   npm run gm
+   ```
+
+5. Commit, so you can see what you change later:
+
+   ```bash
+   git add .
+   git commit -m "New app"
+   ```
+
+</Steps>
+
+[The templates](../../reference/template/) has every option, also for PostgreSQL and SQL Server.
+
+## Start it
+
+```bash
+dotnet run --project apps/Crm.AppHost --launch-profile http
+```
+
+This one command starts everything the app needs, in the right order. It installs the npm packages, builds the frontend, makes the database with its tables, and starts the mail server and the app. The first start takes several minutes. Later ones skip the build when nothing in the frontend or the manifest has changed.
+
+The terminal writes a link that signs you in to the dashboard. Open it to follow along: each part of the app is a line there, with its state and its log. The app is ready when `crm-portal` is running.
+
+## Sign in
+
+You sign in with a link in a mail. There is no password.
+
+<Steps>
+
+1. Open the app at [http://localhost:5100](http://localhost:5100).
+
+2. Write `admin@example.test` and press **Login**.
+
+3. In the dashboard, press **Read mail here** at `mail-server`. The mail is there.
+
+4. Press the link in the mail. You are signed in, and see the app **Crm**.
+
+</Steps>
+
+Open the app and you find the entities that came with the template, such as servers, documents and security roles. Your own come next.
+
+Stop the app with Ctrl+C. The records are still there when you start again: the database is the file `apps/Crm.AppHost/.data/sqlite-db.db`.
+
+## When it does not start
+
+- **`crm-portal` waits.** It waits for a line above it in the dashboard. Open the log of the first one that is not finished.
+- **`mail-server` does not start.** Docker must be running, also with SQLite.
+- **A port is in use.** The app uses 5100 and the dashboard 15100. Change them in `Properties/launchSettings.json` in `apps/Crm.Portal` and `apps/Crm.AppHost`.
+
+## Try it before the release
+
+Build the packages into a folder, and let NuGet look there too. You need the code of the coming release in three repositories, side by side in an empty folder:
+
+```bash
+git clone https://github.com/EAVFW/EAVFramework.git
+git clone https://github.com/EAVFW/EAVFW.Extensions.Manifest.ManifestEnricherTool.git
+git clone https://github.com/EAVFW/EAVFW.Templates.git
+```
+
+In the same folder, make the packages:
+
+```bash
+dotnet new nugetconfig
+mkdir packages
+dotnet nuget add source ./packages --name eavfw --configfile nuget.config
+
+dotnet pack EAVFramework/EAVFramework.sln -p:PackageVersion=5.2.0 -o packages
+dotnet pack EAVFW.Extensions.Manifest.ManifestEnricherTool/src/EAVFW.Extensions.Manifest.ManifestEnricherTool \
+  -p:PackageVersion=4.2.0 -o packages
+```
+
+Install the templates from their folders. This takes the place of step 1 above:
+
+```bash
+dotnet new install EAVFW.Templates/templates/EAVFW EAVFW.Templates/templates/EAVFW.NextJS
+```
+
+Then go on from step 2 and make `my-crm` in this folder, so that it finds `nuget.config`.
+
+Now [make your first change](../first-change/), or take a [tour of the project](../project-tour/) to see what you got.

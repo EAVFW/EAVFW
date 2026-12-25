@@ -1,5 +1,59 @@
 ---
 title: Words
+description: What the words of EAVFW mean, in the manifest, the UI and on the server.
 ---
 
-To do.
+## In the manifest
+
+| Word | What it means |
+| --- | --- |
+| Manifest | The JSON file that describes your app. You write `manifest.json`, and the [tool](../manifest-tool/) makes the complete one, `manifest.g.json` |
+| Entity | A kind of record, such as Company or Deal. It has a table, an API and pages |
+| Attribute | One value of an entity, such as the name or the amount |
+| Record | One company, one deal |
+| Primary field | The attribute that names a record in lists and lookups, marked with `isPrimaryField` |
+| Lookup | An attribute that points at a record of another entity |
+| Polymorphic lookup | A lookup that can point at records of several entities |
+| Choice | An attribute with a fixed set of answers, stored as a number |
+| Display name | What people read, such as "Closing date" |
+| Schema name | The name in the database and in C#, such as `ClosingDate` |
+| Logical name | The schema name in lower case, `closingdate`. It is the name in the API and in the values of a form |
+| View | A list of records: which columns, which filter, which order |
+| Form | What you see when you open a record, with tabs, columns, sections and fields |
+| Ribbon | Where the manifest names the commands of a view or a form |
+| Wizard | Several steps that people go through one at a time |
+| Expression | A piece of text the framework works out, such as `@equals(…)` in a form |
+| App | A group of areas with a title. One manifest can have several |
+| Area | A part of an app, with a menu of its own |
+| Dashboard | A page that belongs to an app and not to an entity |
+
+## In the UI
+
+| Word | What it means |
+| --- | --- |
+| Core | `@eavfw/core`: what an app does, without a look |
+| Kit | The parts an app is drawn with, such as a table, a text field and a dialog. `fluentKit` and `shadcnKit` are ready to use |
+| Root | The component around a kit that holds its theme: `FluentRoot` or `KitRoot` |
+| Preset | The habits of an app, such as rows on a page and whether one click or two opens a record |
+| Extensions | The object with your own code, by the names the manifest uses |
+| Control | What a field is edited with. The manifest names yours with `control` |
+| Cell | What a value is shown with in a list |
+| Panel | Something of your own on a tab, in a section, on a step of a wizard or on a dashboard |
+| Command | A button in the command bar, and what it does |
+| Check | A function that runs before a save and can stop it with a message |
+| Gap | A name the manifest uses that nothing in the app answers to |
+
+## On the server
+
+| Word | What it means |
+| --- | --- |
+| Data source | The kind of database: SQL Server, PostgreSQL or SQLite |
+| Context | `DynamicContext`, the Entity Framework context with your entities in it |
+| Schema | The part of the database the tables are in, `dbo` unless you choose another. SQLite has none |
+| Migration | The change from one version of the manifest to the next, made in the database |
+| Plugin | A C# class that runs when a record is created, changed, deleted or read |
+| Workflow | A series of steps in C# that runs in the background |
+| Extension | A package that brings entities and code, such as the security model. Not to be confused with `extensions` in the UI |
+| AppHost | The Aspire project that starts the database, the server and the frontend together |
+
+To see most of them at work, read [Your first change](../../start/first-change/).

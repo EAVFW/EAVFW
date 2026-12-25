@@ -1,5 +1,100 @@
 ---
 title: Theming
+description: Give a ready-made UI your colours, corners, dark mode and logo.
 ---
 
-To do.
+import { Aside } from '@astrojs/starlight/components';
+import Sample from '../../../components/Sample.astro';
+
+The look of a ready-made UI sits in the root of the kit, the component that goes around everything.
+You change it there, once. The manifest and the pages do not know about it.
+
+| Kit    | Root         | You change                     |
+| ------ | ------------ | ------------------------------ |
+| shadcn | `KitRoot`    | CSS variables                  |
+| Fluent | `FluentRoot` | A theme object from Fluent v9  |
+
+## Colour the shadcn kit
+
+Write the variables you want to change in a stylesheet, and import it after
+`@eavfw/ui-shadcn/styles.css`:
+
+<Sample file="ui-crm.css" title="crm.css" />
+
+A colour is three numbers, hue, saturation and lightness, without `hsl()` around them. The kit adds
+that itself, so it can make a colour lighter where it needs to.
+
+| Variable                                          | Where it is used                                 |
+| ------------------------------------------------- | ------------------------------------------------ |
+| `--background`, `--foreground`                    | The page and dialogs, and their text                            |
+| `--card`                                          | Sections, tables, fields and the command bar                     |
+| `--sidebar`                                       | The navigation and the top bar                                   |
+| `--primary`, `--primary-foreground`               | The main button and links, and the text on it    |
+| `--accent`, `--accent-foreground`                 | What is chosen or has the mouse over it          |
+| `--muted`, `--muted-foreground`                   | Quiet areas and help texts                       |
+| `--border`, `--input`, `--ring`                   | Lines, the edge of a field, and the focus ring   |
+| `--destructive`, `--destructive-foreground`       | Delete buttons and errors                        |
+| `--success`, `--warning`                          | Messages and warnings                                         |
+| `--overlay`                                       | What is behind a dialog                          |
+| `--radius`                                        | The corners. A length, such as `0.5rem`          |
+
+Change a colour and the one for the text on it together, and check that the text is easy to read.
+
+## Choose light or dark
+
+`KitRoot` takes `theme`. Leave it out to follow the setting of the visitor:
+
+```tsx
+<KitRoot theme="system">…</KitRoot> // or "light", or "dark"
+```
+
+Your own dark colours have to be written twice, as in the stylesheet above. One place is for when the
+app says `dark`, and the other for when the visitor's setting does.
+
+Fluent has no such switch. Give `FluentRoot` another theme:
+
+```tsx
+<FluentRoot theme={isDark ? webDarkTheme : webLightTheme}>…</FluentRoot>
+```
+
+## Colour the Fluent kit
+
+`FluentRoot` takes any theme for Fluent v9. Make one from sixteen shades of your colour with
+`createLightTheme`:
+
+<Sample file="ui-theme.tsx" title="Root.tsx" />
+
+`topBarTheme` is for the bar at the top and the navigation. Leave it out, and they look like the rest.
+Every value of a theme can be changed by spreading it, as `topBarTheme` does here.
+
+`FluentRoot` fills the window. With `isContained` it fills the element it is in.
+
+## Set the logo and the name
+
+The logo above the navigation is given to the provider. The name of the app is its `title` in the manifest.
+
+```tsx
+<EavProvider logo={{ src: '/harbour.svg', alt: 'Harbour' }} {...others}>
+```
+
+Without `logo` it is `/logo.png`. Write `logo={null}` for none.
+
+## Change one field or section
+
+`styles` in the manifest is CSS for one place in a form. `container` is for the whole field or section,
+and `field` for the label and the control of a field.
+
+```json
+"Value": {
+  "tab": "GENERAL", "column": "FIRST", "section": "DEAL",
+  "styles": { "container": { "maxWidth": "12rem" } }
+}
+```
+
+<Aside type="tip">
+  Use `styles` for a width now and then. When you find yourself changing the same thing in many
+  places, replace the part of the kit instead.
+</Aside>
+
+[Make a kit](../make-a-kit/) shows how to replace a part, and [Your own UI](../your-own-ui/) how to do
+without a kit.

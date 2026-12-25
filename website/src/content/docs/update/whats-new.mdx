@@ -1,5 +1,78 @@
 ---
-title: Whats new
+title: What's new
+description: What you can do with this release that you could not do before, and what stays as it is.
 ---
 
-To do.
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import crm from '../../../examples/crm.json';
+
+You can now draw the whole UI yourself and still use everything the framework knows about your manifest.
+Here is one manifest with three looks: two that are ready to use, and one that is drawn from scratch.
+Choose one above the app.
+
+<LiveApp manifest={crm} title="One manifest, three looks" address="#/deal" kits={['fluent', 'shadcn', 'own']} />
+
+## What stays
+
+Your manifest, your endpoints, your plugins and your SQL Server database stay as they are. The packages
+`@eavfw/apps` and `@eavfw/forms` are still there, and the new UI can run beside them in the same app. You
+decide when to move, and how far.
+
+## Make your own UI
+
+`@eavfw/core` has the logic of an app without a look: loading, paging, filters, lookups, validation,
+rules, saving, commands and wizards. It comes as React hooks. You write the markup, or ask a coding agent to.
+
+<Sample file="ref-list.tsx" title="DealList.tsx" />
+
+This is a list with search, drawn with nothing but HTML. The example
+[`own-ui`](https://github.com/EAVFW/EAVFW/tree/main/examples/own-ui) is a whole app made in this way.
+Begin with [Your own UI](../../ui/your-own-ui/).
+
+## Or take one that is ready
+
+| You want | Use |
+| --- | --- |
+| the look your app has today | `@eavfw/ui-fluent`, drawn with Fluent UI v9 |
+| shadcn/ui | `@eavfw/ui-shadcn`, drawn with Radix and Tailwind |
+
+Both are kits: they draw, and the core does the rest. You can change kit without changing your manifest
+or your commands. A preset decides the habits of the app, such as how many rows a page has and whether one
+click or two opens a record. Read [Ready-made UI](../../ui/ready-made-ui/).
+
+## Add your own code in one place
+
+Controls, commands, views, checks and icons of your own go in one object, `extensions`, by the names the
+manifest uses. `findGaps` reads the manifest and tells you which names nobody has added, so a test finds a
+missing one before your users do. Read [Extensions](../../ui/extensions/).
+
+## Keep the data in PostgreSQL or SQLite
+
+You choose between SQL Server, PostgreSQL and SQLite, with the same manifest, API and plugins. One set of tests asks all three for the same answers, and the few differences are written down.
+
+- **PostgreSQL** for an app with many users, when you want an open source database.
+- **SQLite** for a tool, a demo or a test. The database is a file, so there is nothing to install.
+
+`dotnet new eavfw --dataSource sqlite` makes an app that uses it, and `WithSqliteDB()` or
+`WithPostgreSqlDB()` runs it with Aspire. Workflows can keep their jobs outside SQL Server too. Read
+[Data sources](../../server/data-sources/).
+
+## Start everything with one command
+
+An app made from the template starts with `aspire run`: the database, the tables, the server and the
+frontend, with hot reload of the frontend and a mailbox for the mails it sends. Read
+[Aspire](../../server/aspire/).
+
+## Let a coding agent do more
+
+The manifest is a text file, the hooks are typed, and the kits are source code you can read, so an agent
+has what it needs to build a UI and check it. A new app has an `AGENTS.md` that tells the agent how the
+project works, and there are skills that make, run and check an app. Read
+[Work with AI](../../ai/overview/).
+
+## Move an app you have
+
+Take the steps in any order, or only one of them. [Move to the new UI](../to-the-new-ui/) begins with the
+Fluent kit, since it looks as before. [Move to another database](../to-another-database/) is for the
+server.

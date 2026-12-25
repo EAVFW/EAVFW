@@ -1,5 +1,227 @@
 ---
-title: Api
+title: The API
+description: Query, read, create, change and delete records over HTTP, and read the answers and errors.
 ---
 
-To do.
+Every entity in your manifest gets its own endpoints. There is nothing to write and nothing to
+generate. A query for the biggest open deals looks like this:
+
+```http
+GET /api/entities/Deals
+    ?$select=name,value
+    &$filter=status eq 0
+    &$orderby=value desc
+    &$top=10
+    &$count=true
+```
+
+```json
+{
+  "items": [{ "name": "New website", "value": 1200.5, "$type": "deal" }],
+  "count": 1
+}
+```
+
+The address is one line. It is split here to be easier to read.
+
+In your own UI, use the [hooks](../../ui/hooks/) first. They call these endpoints for you and know the
+manifest. Call the API yourself from scripts, integrations and tests.
+
+## Find the address
+
+| You want to | Send |
+| --- | --- |
+| find records | `GET /api/entities/Deals` |
+| read one record | `GET /api/entities/Deals/records/{id}` |
+| create a record | `POST /api/entities/Deals/records` |
+| change a record | `PATCH /api/entities/Deals/records/{id}` |
+| delete a record | `DELETE /api/entities/Deals/records/{id}` |
+
+`Deals` is the plural name of the entity without spaces. Attributes go by their logical name, which is
+in small letters without spaces: `Closed On` becomes `closedon`. A lookup has `id` at the end:
+`Company` becomes `companyid`. You find every name in `obj/manifest.g.json`.
+
+`/api` is the `RoutePrefix` in `Startup.g.cs`.
+
+## Query records
+
+The options are OData options. Encode them as you do any other query string.
+
+| Option | Example |
+| --- | --- |
+| `$select` | `name,value` |
+| `$filter` | `value gt 100 and contains(name,'web')` |
+| `$orderby` | `value desc,name` |
+| `$top`, `$skip` | `$top=25&$skip=50` |
+| `$count` | `true` adds the number of all records that match, also when `$top` takes fewer |
+| `$expand` | `company($select=id,name),activities` |
+| `$apply` | `groupby((status),aggregate($count as total,value with sum as sum))` |
+
+Give `$orderby` when you use `$skip`, so that the pages follow each other.
+
+Filters on other kinds of values:
+
+| You look for | Filter |
+| --- | --- |
+| a choice, by its number | `status eq 1` |
+| a record it points to | `companyid eq 1e35bd5f-ebb2-4118-93ea-e4f4c3d0a06d` |
+| something on that record | `company/name eq 'Example Ltd'` |
+| something on the records that point here | `activities/any(a: contains(a/name,'Call'))` |
+| a date | `closedon ge 2027-01-01T00:00:00Z` |
+
+Each group from `$apply` is an item: `{ "status": 0, "total": 1, "sum": 1200.5 }`.
+
+## Read one record
+
+`$select` and `$expand` work here too. The record is in `value`:
+
+```http
+GET /api/entities/Deals/records/b346fe2f-5e1c-4a5f-a4b3-941061bf37aa
+    ?$expand=company($select=id,name)
+```
+
+```json
+{
+  "value": {
+    "company": {
+      "id": "1e35bd5f-ebb2-4118-93ea-e4f4c3d0a06d",
+      "name": "Example Ltd",
+      "$type": "company"
+    },
+    "id": "b346fe2f-5e1c-4a5f-a4b3-941061bf37aa",
+    "name": "New website",
+    "companyid": "1e35bd5f-ebb2-4118-93ea-e4f4c3d0a06d",
+    "status": 0,
+    "value": 1200.5,
+    "$type": "deal"
+  }
+}
+```
+
+An attribute without a value is not in the answer. `$type` is the logical name of the entity. When there
+is no record with the id, the status is 404.
+
+## Create a record
+
+```http
+POST /api/entities/Deals/records
+Content-Type: application/json
+
+{
+  "name": "New website",
+  "status": 0,
+  "value": 1200.5,
+  "companyid": "1e35bd5f-ebb2-4118-93ea-e4f4c3d0a06d"
+}
+```
+
+```json
+{ "id": "b346fe2f-5e1c-4a5f-a4b3-941061bf37aa" }
+```
+
+You can create related records in the same request. This makes a deal, its company and an activity:
+
+```json
+{
+  "name": "New website",
+  "company": { "name": "Example Ltd" },
+  "activities": [{ "name": "Lunch" }]
+}
+```
+
+They are saved together: all of them, or none if one is refused.
+
+## Change a record
+
+Send only what changes. `null` empties an attribute.
+
+```http
+PATCH /api/entities/Deals/records/b346fe2f-5e1c-4a5f-a4b3-941061bf37aa
+Content-Type: application/json
+
+{
+  "status": 0,
+  "value": null,
+  "activities": [{ "name": "Send the offer" }],
+  "activities@deleted": ["bf2dfbc5-ef1a-48a0-b50a-ca6de58f9383"]
+}
+```
+
+A list adds the records in it and leaves the others alone. To remove some, put their ids in a second
+list with `@deleted` after the name. The answer is the id of the record you changed.
+
+## Delete a record
+
+`DELETE` answers with the id. Reading the record afterwards gives 404.
+
+## Read the errors
+
+When a [plugin](../plugins/) refuses a save, the status is 409 and the answer has a list of errors:
+
+```json
+{
+  "errors": [
+    {
+      "Error": "A won deal needs a value",
+      "AttributeSchemaName": "Value",
+      "EntityCollectionSchemaName": "Deals"
+    }
+  ]
+}
+```
+
+| Key | What it is |
+| --- | --- |
+| `Error` | The text to show |
+| `Code` | A fixed name for the error, when it has one |
+| `ErrorArgs` | Values that belong in the text, such as the largest number allowed |
+| `AttributeSchemaName` | The attribute it is about |
+| `EntityCollectionSchemaName` | The entity it is about |
+
+Use `Code` in programs and show `Error` to people. The forms in the UI put the text at the right field.
+
+The database can refuse a save as well, for example when a [key](../migrations/#add-a-key-or-an-index)
+says a value must be unique. Turn on `AnswerSaveFailures` to get those answers in the same shape. In an
+app made from the template it goes in `CustomConfigureServices` in `Startup.cs`:
+
+```csharp
+services.Configure<EAVFrameworkOptions>(options =>
+    options.Endpoints.AnswerSaveFailures = true);
+```
+
+| `Code` | When |
+| --- | --- |
+| `err-duplicate-key` | Another record already has the value |
+| `err-foreign-key` | The record it points to is not there, or other records still point to the one you delete |
+
+To have required attributes answered in the same way, add `.AddRequired()` to the builder in
+`ConfigureEAVFW`. The code is then `err-required`.
+
+## Sign in
+
+The endpoints use the cookie of the signed-in user. In a browser, send it along with
+`credentials: 'include'`.
+
+| Address | What it does |
+| --- | --- |
+| `/account/login?returnUrl=/` | The page where the user signs in |
+| `/.auth/login/passwordless?email=kim@example.test&redirectUri=/` | Sends a mail with a link |
+| `/.auth/login/passwordless/callback?token=…` | The link in the mail. Signs in and goes on to the app |
+| `/.auth/me` | Who is signed in |
+| `/.auth/logout?post_logout_redirect_uri=/` | Signs out |
+
+`/.auth/me` answers with the claims of the user, or with status 401 when nobody is signed in:
+
+```json
+{
+  "sub": "0b0e0e62-6a0c-4b57-9d0c-8f1a3c5e7d21",
+  "name": "Kim Doe",
+  "email": "kim@example.test"
+}
+```
+
+A claim the user has several of, such as `role`, is a list. `readUser` in `@eavfw/core` turns the answer
+into a user object.
+
+To run your own code when a record is saved, go on to [Plugins](../plugins/). To call the endpoints from
+a test, see [Testing](../testing/).

@@ -1,5 +1,197 @@
 ---
 title: Migrations
+description: Change the manifest, give it a new version, and bring the tables of a running app along.
 ---
 
-To do.
+import { FileTree, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+You do not write migrations. You change the manifest and give it a new version, and the framework works
+out what to change in the tables by comparing the versions.
+
+## Make a new version
+
+Do this when the version you have is in use somewhere, on a server or on the machine of a colleague. In
+the first days of an app, when you alone have a database, you can delete it and start again instead.
+
+<Steps>
+
+1. Make the complete manifest and commit your work:
+
+   ```bash
+   npm run gm
+   git commit -am "Version 1.0.0 of the model"
+   ```
+
+2. Keep this version and begin the next:
+
+   ```bash
+   dotnet tool run eavfw-manifest manifest new-migration src/Acme.Models
+   ```
+
+3. Now change `manifest.json`, for example with a new attribute:
+
+   ```json
+   "Email": { "type": { "type": "text", "maxLength": 200 } }
+   ```
+
+4. Make the complete manifest again with `npm run gm`, and run the app.
+
+</Steps>
+
+The second step copies the complete manifest to the folder `manifests` and raises the version in
+`manifest.json` from `1.0.0` to `1.0.1`. Do it before you make the change, so that the copy is the
+version you had. If the folder `manifests` is not there, make it first.
+
+<FileTree>
+
+- src
+  - Acme.Models
+    - manifest.json version 1.0.1, the one you edit
+    - manifests
+      - manifest.1.0.0.g.json
+    - obj
+      - manifest.g.json the complete 1.0.1
+
+</FileTree>
+
+Commit the files in `manifests`, and leave them as they are. The framework needs every version to bring
+a database from where it is to the newest one. Keep nothing but these files in the folder.
+
+## Know what changes the tables
+
+| In the manifest | In the database |
+| --- | --- |
+| A new entity | A new table |
+| A new attribute | A new column, empty in the records you have |
+| A new lookup | A new column with a foreign key |
+| A longer `maxLength` | The column is changed |
+| Another type | The column is changed, when the [data source allows it](../data-sources/#change-the-type-of-an-attribute) |
+| A key that is new, changed or gone | An index is made, made again or removed |
+| Forms, views, ribbons and apps | Nothing |
+
+A column is made without a demand for a value when you add an attribute to an entity that already has a
+table, also when the attribute is `required`. The records you have can then stay as they are.
+
+## Change a name
+
+An attribute is known by its key, `Phone` here. The framework makes the name of the column and the name in
+the API from the display name, or from the key when there is no display name.
+
+To show another name and keep the column, write the names out:
+
+```json
+"Phone": {
+  "displayName": "Telephone",
+  "schemaName": "Phone",
+  "logicalName": "phone",
+  "type": { "type": "text", "maxLength": 40 }
+}
+```
+
+`schemaName` is the column, `logicalName` the name in the API and in filters. You find the ones you have
+in `obj/manifest.g.json`; copy them from there before you change the display name.
+
+If you change the key itself, you get a new attribute with a new column. Give the key a new name only
+while you have no records.
+
+For names in other languages, use [`locale`](../../manifest/languages/). It does not touch the column.
+
+## Add a key or an index
+
+`keys` on an entity makes an index. A list of attributes is a key where the values must be unique:
+
+```json
+"Company": {
+  "keys": {
+    "UQ_VatNumber": ["Vat Number"],
+    "IX_Name": { "columns": ["Name"], "unique": false }
+  },
+  "attributes": {
+    "Name": { "isPrimaryField": true, "type": { "type": "text", "maxLength": 100 } },
+    "Vat Number": { "type": { "type": "text", "maxLength": 20 } }
+  }
+}
+```
+
+The second one is an index without that demand. Add it for attributes that people filter and sort by in
+large tables. The names in the list are the keys of the attributes.
+
+Companies without a VAT number can be as many as you like: only values count. Before you add a unique key
+to a table with records, see that no two have the same value.
+
+## Bring a database up to date
+
+### On your own machine
+
+The AppHost does it when it starts:
+
+- With PostgreSQL and SQLite, on every start.
+- With SQL Server, when the database is empty. For a database with tables, write the script and run it,
+  as below.
+
+A version runs once in each database. If you change the manifest and see no new column, look at whether the
+version is a new one.
+
+### On a server
+
+Run the tool when you release, before the new version of the app starts:
+
+<Tabs syncKey="database">
+  <TabItem label="PostgreSQL">
+
+```bash
+dotnet tool run eavfw-manifest sql apply --data-source PostgreSql \
+  --connection-string "$CONNECTION_STRING" \
+  --project src/Acme.Models
+```
+
+  </TabItem>
+  <TabItem label="SQLite">
+
+```bash
+dotnet tool run eavfw-manifest sql apply --data-source Sqlite \
+  --connection-string "Data Source=app.db" \
+  --project src/Acme.Models
+```
+
+  </TabItem>
+  <TabItem label="SQL Server">
+
+```bash
+npm run eavfw-gen-migrations
+
+dotnet tool run eavfw-manifest sql apply -S acme.database.windows.net -d acmecrm \
+  -i obj/dbinit/init.sql -v DBName=acmecrm DBSchema=dbo
+```
+
+  </TabItem>
+</Tabs>
+
+The database is made if it is not there, on PostgreSQL and SQLite. The script for SQL Server works from
+any earlier version. [The manifest tool](../../reference/manifest-tool/) has the options, also for signing in
+from a pipeline.
+
+Make a backup first, as with every change to a database in use.
+
+### From C#
+
+In a test, or in a small program of your own, call `MigrateAsync` on the context:
+
+```csharp
+await using var scope = app.Services.CreateAsyncScope();
+
+await scope.ServiceProvider
+    .GetRequiredService<EAVDBContext<DynamicContext>>()
+    .MigrateAsync();
+```
+
+`DynamicContextOptions.Manifests` must then have all the versions, the newest first.
+
+## See if a database is up to date
+
+The versions a database has had are in the table `__MigrationsHistory`, in rows such as `dbo_1_0_1`. An
+app made from the template also answers on `/.well-known/ready`, which is unhealthy when a version is
+missing.
+
+Read [Data sources](../data-sources/) for what each database allows, and [Aspire](../aspire/) for what
+happens when you start the app on your own machine.

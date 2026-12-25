@@ -1,5 +1,188 @@
 ---
 title: Entities and attributes
+description: Choose the type of each attribute, and say what is required, what a new record starts with and what the user may not edit.
 ---
 
-To do.
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import types from '../../../examples/manifest-types.json';
+import settings from '../../../examples/manifest-settings.json';
+
+Give an attribute a type, and you get a column in the database, a field on the form and a cell in the list. Here is one supplier with most of the types:
+
+<LiveApp manifest={types} title="A supplier with a field for each type" address="#/supplier/supplier-1" height={640} />
+
+<Sample file="manifest-types.json" title="manifest.json" />
+
+## Add an entity
+
+An entity needs a key, a `pluralName` and its attributes. The key is the name of one record, in the singular: `Supplier`, `Order Line`. You can use spaces.
+
+| Key | What it does |
+| --- | --- |
+| `pluralName` | The name of the list. The table and the address in the API are named after it. |
+| `attributes` | What you know about each record. |
+| `keys` | What may not occur twice, see [below](#keep-values-unique). |
+| `forms`, `views`, `sitemap` | How it looks in the app. See [Forms](../../manifest/forms/), [Views](../../manifest/views/) and [Apps and navigation](../../manifest/apps-and-navigation/). |
+
+## Choose a type
+
+Write the type as a word, `"type": "integer"`, or as an object when it has settings: `"type": { "type": "integer", "minimum": 1 }`. Both mean the same.
+
+| Type | On a form | In a list | Column in SQL Server |
+| --- | --- | --- | --- |
+| `string`, `text` | One line of text | Text | `nvarchar(100)`, or your `maxLength` |
+| `multilinetext` | Several lines of text | Text | `nvarchar(max)` |
+| `integer` | Whole number | Number | `int` |
+| `decimal` | Number | Number | `decimal(18,4)` |
+| `boolean` | On or off | Yes or no | `bit` |
+| `choice` | One of your options | The name of the option | `int` |
+| `choices` | Several of your options | Not shown | A table of its own |
+| `date` | A day | Day | `datetime2` |
+| `datetime` | A day and a time | Day and time | `datetime2` |
+| `time` | A time of the day | Time | `time` |
+| `binary` | A file | Not shown | `varbinary(max)` |
+| `guid` | Text | Text | `uniqueidentifier` |
+| `lookup` | Search for a record | A link to the record | `uniqueidentifier` |
+| `polylookup` | Choose a kind, then a record | A link to the record | See [Relations](../../manifest/relations/) |
+
+PostgreSQL and SQLite get the columns that fit there. [Data sources](../../server/data-sources/) says what differs.
+
+The primary field, which is the name of the record, is `nvarchar(255)` when it has no `maxLength`.
+
+## Say what a text holds
+
+A `string` can have a `format`. The app then shows a link and, on a phone, the right keyboard.
+
+| Format | Shown as |
+| --- | --- |
+| `email` | A link that starts a mail |
+| `phone` | A link that starts a call |
+| `url` | A link to the page |
+| `html` | Text with its formatting, where it cannot be edited |
+
+```json
+"Email": { "type": { "type": "string", "format": "email" } }
+```
+
+## Name the record
+
+Mark one attribute with `"isPrimaryField": true`. It is what people know the record by: its link in lists, its text in lookups, and what the search box looks in.
+
+```json
+"Name": { "type": "string", "isPrimaryField": true }
+```
+
+Give every entity one. A lookup can only point at an entity that has it.
+
+You do not write a key for the database. The tool adds an `Id` of the type `guid`.
+
+## Set the rules of an attribute
+
+Open this form. It is a new order, so it shows what a record starts with:
+
+<LiveApp manifest={settings} title="A new order with default values" address="#/order/new" height={520} />
+
+<Sample file="manifest-settings.json" title="manifest.json" />
+
+### Require a value
+
+Write `"required": true` inside `type`:
+
+```json
+"Quantity": { "type": { "type": "integer", "required": true } }
+```
+
+The form marks the field and asks for a value before it saves. The column in the database cannot be empty either. The form does not ask for a `boolean` or a `choice`, so give those a default.
+
+To ask for a value on one form only, write `required` on the field in that [form](../../manifest/forms/). To ask for it only sometimes, use a [rule](../../manifest/rules/).
+
+### Start with a value
+
+`default` stands beside `type`. It is a value, or an expression that gives one. The form fills it in on a new record. For a `choice`, write the number of the option.
+
+### Explain an attribute
+
+`description` is the help text on the field. Write it for the person who fills in the form.
+
+### Show it without editing
+
+`"readonly": true` shows the value in the form without letting the user change it. Use it for what your server code or a workflow fills in. All letters in the word are small.
+
+### Set limits
+
+These stand inside `type`, and the form tells the user when a value is outside them:
+
+| Key | For |
+| --- | --- |
+| `minLength`, `maxLength` | Texts |
+| `minimum`, `maximum` | Numbers, with the limit itself allowed |
+| `exclusiveMinimum`, `exclusiveMaximum` | Numbers, without the limit itself |
+
+`maxLength` is also the length of the column. For a `decimal` you set the digits of the column with `sql`:
+
+```json
+"Rate": { "type": { "type": "decimal", "sql": { "precision": 18, "scale": 2 } } }
+```
+
+## Add a choice
+
+Use a `choice` when there are a few options that seldom change. Each option has a name and a number:
+
+```json
+"Terms": {
+  "type": {
+    "type": "choice",
+    "options": { "Prepaid": 0, "14 days": 1, "30 days": 2 }
+  }
+}
+```
+
+The database keeps the number, so you can give an option another name later. Do not give its number to another option.
+
+An option can also be an object. Then `text` is what people see:
+
+```json
+"options": {
+  "Prepaid": { "value": 0, "text": "Paid before delivery" },
+  "14 days": 1
+}
+```
+
+If the users should add options themselves, make an entity and a [lookup](../../manifest/relations/) instead.
+
+## Let the user choose several
+
+`choices` keeps any number of options. It needs a `name` and a `pluralName`, because the tool makes an entity for it with one row for each option that is on:
+
+```json
+"Sells": {
+  "type": {
+    "type": "choices",
+    "name": "Supplier Product",
+    "pluralName": "Supplier Products",
+    "options": { "Paper": 1, "Ink": 2, "Furniture": 3 }
+  }
+}
+```
+
+A `choices` attribute is not shown in lists. If you need to sort or filter by the value, use `choice`.
+
+## Keep values unique
+
+`keys` on the entity names the attributes whose values may only occur once:
+
+```json
+"Supplier": {
+  "pluralName": "Suppliers",
+  "keys": { "IX_Number": ["Number"] },
+  "attributes": {
+    "Name": { "type": "string", "isPrimaryField": true },
+    "Number": { "type": { "type": "string", "maxLength": 20 } }
+  }
+}
+```
+
+The key of the entry is the name of the index in the database. With two attributes in the list, it is the pair that may only occur once.
+
+Next, connect your entities with [Relations](../../manifest/relations/).

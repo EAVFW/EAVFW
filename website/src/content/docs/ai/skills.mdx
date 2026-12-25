@@ -1,5 +1,85 @@
 ---
 title: Skills
+description: Install the EAVFW skills in your project, and know which one to use for a new project, a check or an error.
 ---
 
-To do.
+import { FileTree } from '@astrojs/starlight/components';
+
+A skill is a file with instructions that a coding agent reads when a task needs it. The EAVFW
+repository has five. With them you can ask for a new project in one sentence, and have the agent find
+out why an app does not start.
+
+## Choose a skill
+
+| Skill                 | Use it to                                                              | Ask for example                                    |
+| --------------------- | ---------------------------------------------------------------------- | -------------------------------------------------- |
+| `eavfw-init`          | Make a new project, build it, start it and see that it runs            | `/eavfw-init a small CRM for a harbour`             |
+| `eavfw-scaffold`      | Make a new project step by step, and choose the names yourself         | `/eavfw-scaffold`                                  |
+| `validate-eavfw`      | Check a running app: its resources, logs, addresses and sign-in        | `/validate-eavfw`                                  |
+| `debug-eavfw`         | Match an error against known ones, or go through the steps to find it  | `/debug-eavfw The build cannot find the entity classes` |
+| `eavfw-scaffold-dev`  | Try changes of the framework itself, from a clone of its repository    | `/eavfw-scaffold-dev`                              |
+
+Begin with `eavfw-init`. Choose `eavfw-scaffold` when you want to decide each option. You only need
+`eavfw-scaffold-dev` when you work on EAVFW.
+
+The skills make a project with SQL Server, and `validate-eavfw` looks for it. For PostgreSQL or
+SQLite, make the project as in the [quick start](../../start/quick-start/), and use `debug-eavfw`
+when something is wrong.
+
+## Add them to your project
+
+Copy the folders from `.claude/skills` in the
+[EAVFW repository](https://github.com/EAVFW/EAVFW) to the same place in your project:
+
+<FileTree>
+
+- MyCrm/
+  - .claude/
+    - skills/
+      - debug-eavfw/
+        - SKILL.md
+      - validate-eavfw/
+        - SKILL.md
+  - .mcp.json
+  - AGENTS.md
+  - src/
+
+</FileTree>
+
+You have no project yet when you use `eavfw-init`, so put that one in your home folder, in
+`~/.claude/skills`.
+
+Claude Code finds them there. Start one by its name with a slash, or describe the task and let the
+agent choose. With another agent, ask it to read the file:
+
+```text wrap title="Prompt"
+Read .claude/skills/debug-eavfw/SKILL.md and follow it. The portal starts, and stops again at once.
+```
+
+`validate-eavfw` and `debug-eavfw` read the state and the logs of the app through Aspire's MCP server.
+A new project has it in `.mcp.json`. Start the app before you use them.
+
+## Write one for your own screens
+
+When you have asked for a few screens, you know what you repeat. Put it in a skill of your own. This
+one is a good beginning:
+
+```md wrap title=".claude/skills/new-screen/SKILL.md"
+---
+name: new-screen
+description: Build or change a screen in src/own-ui. Use for lists, forms, boards and start pages.
+---
+
+1. Read src/own-ui/AGENTS.md and src/own-ui/README.md, and follow the rules.
+2. Take the names from src/MyCrm.Models/obj/manifest.g.json. Say it if a view or a form is missing.
+3. Copy the nearest file in src/own-ui. Keep the calls to the hooks, and change the look.
+4. Use the colours and the spacing in src/own-ui/style.css.
+5. Run the type check.
+6. Go through "Try this before you are done" in AGENTS.md, and report each point.
+```
+
+`style.css` stands for your own style sheet. Keep the skill short, and let it refer to files instead of
+repeating them.
+
+Next, see [prompts for a UI](../ask-for-a-ui/), or make a project with the
+[quick start](../../start/quick-start/).

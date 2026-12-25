@@ -1,5 +1,191 @@
 ---
-title: Your own ui
+title: Your own UI
+description: Build a list, a record and a board in your own components, on hooks that fetch, check and save.
 ---
 
-To do.
+import { Steps, Aside } from '@astrojs/starlight/components';
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import crm from '../../../examples/crm.json';
+
+You draw, and the hooks do the rest. The board below is about eighty lines of React and a
+stylesheet. Drag a deal to another stage and it is saved. The other buttons show what a ready-made UI
+makes of the same manifest.
+
+<LiveApp
+  manifest={crm}
+  title="A board of your own"
+  address="#/deal"
+  kit="own"
+  kits={['own', 'fluent', 'shadcn']}
+/>
+
+On this page you build a small CRM from an empty page: a list, a record, and then this board.
+
+## What you write, and what you do not
+
+| The hooks do                                                      | You draw                            |
+| ----------------------------------------------------------------- | ----------------------------------- |
+| Read entities, columns, choices and labels from the manifest      | Tables, cards, boards, what you like |
+| Fetch the records, and fetch them again after a change            | What is shown while they load       |
+| Search, sort, filter and split in pages                           | The search box and the buttons      |
+| Work out which fields are shown, required and read-only           | One element for each kind of field  |
+| Check what is typed, and place each error at its field            | The error text                      |
+| Save the values that have changed                                 | The save button                     |
+| Leave out views, columns and commands the user has no role for    | The menu and the toolbar            |
+
+The hooks draw nothing and bring no styles. Use Tailwind, CSS modules, a component library or your
+own design system.
+
+## Set up
+
+<Steps>
+
+1. Install the packages.
+
+   ```bash
+   npm install @eavfw/core @eavfw/manifest swr
+   ```
+
+   They are published as TypeScript, so your build has to compile them. In Next that is a line in
+   `next.config.js`:
+
+   ```js
+   transpilePackages: ['@eavfw/core', '@eavfw/manifest'],
+   ```
+
+2. Copy four files from
+   [`examples/own-ui`](https://github.com/EAVFW/EAVFW/tree/main/examples/own-ui) to your app. They
+   are yours from then on.
+
+   | File                   | What it does                                                 |
+   | ---------------------- | ------------------------------------------------------------ |
+   | `browserNavigation.ts` | The addresses of the app, in the history of the browser      |
+   | `Link.tsx`             | A link that changes page without loading the app again       |
+   | `TaskField.tsx`        | One field of a form, with an element for each kind of value  |
+   | `LookupField.tsx`      | The same for a lookup: type, and choose from what is found   |
+
+3. Put a provider around the app. It tells the hooks what to work on.
+
+   <Sample file="ui-crm/DealApp.tsx" title="DealApp.tsx" />
+
+</Steps>
+
+`baseUrl` is the address of the API. `appName` is a key under `apps` in the manifest. `locale` chooses
+the language of the manifest and of the few texts the hooks have themselves: `1033` is English and
+`1030` is Danish.
+
+The last thing is the user. The server tells who is signed in at `/.auth/me`, and `readUser` turns the
+answer into what the provider wants:
+
+<Sample file="OwnUi.tsx" from="/** Undefined until" before="interface OwnUiProps" title="useSignedInUser" />
+
+The server must answer every address below `/crm` with the same page. If your app already has a
+router, write the functions of `Navigation` around that one instead. `examples/ui-kits` has it done
+for the pages router of Next, in `nextNavigation.ts`.
+
+## Draw a list
+
+`useRecordList` gives you the columns of the view and the records. `formatValue` writes a value as
+people read it: the label of a choice, the name behind a lookup, a date in the language of the app.
+
+<Sample file="ui-crm/DealList.tsx" title="DealList.tsx" />
+
+Nothing here names a column. Add an attribute to the view in the manifest, and the list has it.
+When you want a layout of your own, name them: `record.stage` is the value, by its logical name.
+
+The list also has pages (`page`, `setPage`), filters (`setFilter`) and selected records
+(`selectedIds`, `select`). [The reference](../hooks/#show-records) has them all.
+
+## Draw a record
+
+`useRecordForm` gives you the form of the manifest as tabs, columns, sections and fields. What the
+rules hide is already gone, and `field.required` and `field.readOnly` are as they are right now.
+Without a `recordId` it is a new record.
+
+<Sample file="ui-crm/DealForm.tsx" title="DealForm.tsx" />
+
+`TaskField` is the file you copied. It draws a label, the errors, and one element for each kind of
+field:
+
+<Sample file="TaskField.tsx" from="    case 'choice':" before="    case 'time':" title="From TaskField.tsx" />
+
+Change it as you like, and add the kinds you need. `form.setValue(field, value)` is all a field has to
+call. `save` checks every field first, and then sends the values that have changed.
+
+## Draw a board
+
+This is the board at the top of the page. It has no fetching and no saving in it.
+
+<Sample file="OwnBoard.tsx" title="OwnBoard.tsx" />
+
+`by` is the field to make columns of. You get one from the model:
+
+```tsx
+const { model } = useEav();
+const stage = model.findField(model.get('deal'), 'stage');
+
+return stage ? <OwnBoard entityName="deal" by={stage} /> : null;
+```
+
+`useRecordChanges` moves the card at once and saves in the background. When the server says no, the
+card moves back, and `failures` says why.
+
+<Aside type="note">
+  The checks and rules of a form belong to the form. On a board you save one value of a record, so
+  the answer of the server is what you show.
+</Aside>
+
+## Use commands from the manifest
+
+A `ribbon` in the manifest can hold commands. `useCommandScope` puts yours and those of the manifest
+in one list, without the ones that are hidden for this user or this record. You draw the buttons.
+
+<Sample file="Toolbar.tsx" />
+
+`TaskForm.tsx` in the example shows it with a form around it. A command with code of its own is a
+component that calls `useCommand`. The same component works in the ready-made UIs:
+
+<Sample file="AddHourCommand.tsx" />
+
+Give it to the provider by the name the manifest uses, as `extensions={{ commands: { addHour:
+AddHourCommand } }}`. Make that object outside the component.
+
+## Finish it
+
+`examples/own-ui` is a whole app made this way. When you need one of these, take the file and change
+how it looks:
+
+| You want                                             | Look in                                |
+| ---------------------------------------------------- | -------------------------------------- |
+| Pages, a filter and selected rows in a list          | `TaskList.tsx`                         |
+| The search and the page in the address               | `listAddress.ts`                       |
+| A question before unsaved changes are left behind    | `UnsavedQuestion.tsx`                  |
+| To delete, and ask first                             | `DeleteQuestion.tsx`                   |
+| Messages, and a menu with a count                    | `TaskApp.tsx`                          |
+| Views and forms changed in the UI alone              | `manifest.ts`                          |
+
+The folder has an `AGENTS.md` too. It tells a coding agent which file to copy and what to leave to
+the hooks. [Ask for a UI](../../ai/ask-for-a-ui/) shows how to put it to work.
+
+## Use a part of a kit
+
+You do not have to draw a date picker. Give `EavProvider` a `kit`, put the root of the kit around it,
+and use its parts in your own pages:
+
+```tsx
+const { kit } = useEav();
+
+return (
+  <>
+    <RecordField field={field} state={form} />
+    <kit.Button onClick={form.save}>Save</kit.Button>
+  </>
+);
+```
+
+`RecordField` draws any field of a form with the kit, and `RecordTable` draws a list from
+`useRecordList`. [A ready-made UI](../ready-made-ui/) shows how to set up a kit.
+
+Look up [the hooks](../hooks/) when you need more of them, or let
+[a coding agent](../../ai/ask-for-a-ui/) draw the next page.

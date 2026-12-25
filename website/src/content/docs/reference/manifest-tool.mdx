@@ -1,5 +1,246 @@
 ---
-title: Manifest tool
+title: The manifest tool
+description: Every command and option of eavfw-manifest, the tool that turns a manifest into the files the app and the database are made from.
 ---
 
-To do.
+`eavfw-manifest` reads the `manifest.json` you write and makes the complete one the framework reads. It
+also writes the scripts for the database and keeps earlier versions of the manifest.
+
+An app made from the template has the tool in `.config/dotnet-tools.json`, so `dotnet tool restore`
+gets it. Everywhere else, install it once:
+
+```bash
+dotnet tool install --global EAVFW.Extensions.Manifest.ManifestEnricherTool
+```
+
+The examples below leave out `dotnet tool run`, which goes in front when the tool belongs to the
+solution. Add `--help` to any command to see its options.
+
+| You want to | Command |
+| --- | --- |
+| make the complete manifest | `npm run gm`, or `eavfw-manifest --path …` |
+| add an extension | `eavfw-manifest install` |
+| keep this version and begin the next | `eavfw-manifest manifest new-migration` |
+| write a script for the database | `npm run eavfw-gen-migrations`, or `eavfw-manifest sql` |
+| run scripts on a database | `eavfw-manifest sql apply` |
+
+## Make the complete manifest
+
+```bash
+cd src/Acme.Models
+eavfw-manifest --path manifest.json --customizationprefix Acme
+```
+
+In an app made from the template, `npm run gm` in the root does the same.
+
+| Option | What it is |
+| --- | --- |
+| `--path` | The manifest you write. Required. |
+| `--customizationprefix` | The text `[customizationprefix()]` stands for in the manifest. |
+| `--version` | Shows the version of the tool. |
+
+The tool first puts the parts together. Every file named `manifest.<name>.json` beside `manifest.json`
+is merged into it, so a large manifest can be split by subject. When two files say something about the
+same key, the part wins over `manifest.json`. Lists are joined, and what is in both is kept once.
+`manifest.schema.json` is not a part.
+
+Then it fills in what you left out, such as display names, schema names, logical names and the keys
+behind lookups, and works out expressions like `[variables('…')]`. It does not write forms or views for
+you.
+
+The result goes in the folder you run it from:
+
+| File | What it is |
+| --- | --- |
+| `obj/manifest.g.json` | The complete manifest. The server and the UI read this one. |
+| `obj/models/<logical name>.spec.g.json` | A JSON schema for each entity. |
+
+Do not edit these files. They are written anew each time.
+
+## Add an extension
+
+```bash
+eavfw-manifest install EAVFW.Extensions.SecurityModel
+```
+
+This finds the package on NuGet, adds the entities and settings it brings to your manifest, and adds
+the package to the project. Run it in the root of the solution or in the folder of the models: it looks
+for the one `manifest.json` that has a `.csproj` beside it. Where the extension and your manifest say
+something about the same key, yours stays.
+
+| Argument or option | What it is |
+| --- | --- |
+| `PackageName` | The NuGet package. Required. The newest release that is not a preview is used. |
+| `ShortName <name>` | Puts what the package brings in `manifest.<name>.json`, and leaves `manifest.json` alone. |
+
+`ShortName` is written without dashes:
+
+```bash
+eavfw-manifest install EAVFW.Extensions.SecurityModel ShortName security
+```
+
+## Keep this version and begin the next
+
+```bash
+eavfw-manifest manifest new-migration src/Acme.Models
+```
+
+The complete manifest is copied to `manifests/manifest.<version>.g.json`, and the last number of
+`version` in `manifest.json` goes up by one. The framework compares the versions to find out what to
+change in the database.
+
+Do three things first: make the complete manifest with `npm run gm`, commit your manifest, and the first
+time make the folder `manifests`. The tool stops when git has changes to the manifest that are not
+committed.
+
+| Argument or option | What it is |
+| --- | --- |
+| `project-path` | The folder of the models. The folder you are in when left out. |
+| `-s`, `--sub-module-name <name>` | Also makes a new part, `manifest.<name>.json`, for what you add next, and adds it to the project file. |
+
+### Give a stored version another number
+
+`manifest fix-migration` gives the stored version and the manifest the next number, renames the file, and renames the version in the history table
+of a SQL Server database.
+
+| Option | What it is |
+| --- | --- |
+| `--project-path` | The folder of the models. |
+| `-v`, `--migration-version` | The version to change. |
+| `--connection-string` | The SQL Server database that has the history. Give it every time. |
+| `--database` | The name of the database. Not needed when the connection string has it. |
+| `--schema` | The schema of the app. |
+| `--prefix` | The start of the names in the history. |
+
+## Write a script for the database
+
+```bash
+eavfw-manifest sql src/Acme.Models --data-source PostgreSql
+```
+
+The script makes the tables of the complete manifest, through all the versions you have kept. You need
+it when somebody runs scripts by hand. An app you start with Aspire
+[gets its tables without it](../../server/migrations/).
+
+| Argument or option | What it is | When left out |
+| --- | --- | --- |
+| `ProjectPath` | The folder of the models | The folder you are in |
+| `-o <file>` | Where to write the script, from the folder you are in | `obj/dbinit/init.sql` |
+| `--data-source` | `SqlServer`, `PostgreSql` or `Sqlite` | `SqlServer` |
+| `--case-sensitive` | Keeps `a` and `A` apart in PostgreSQL. Use it when the app has `caseInsensitive: false` | Off |
+| `GeneratePermissions <true or false>` | Also writes `init-systemadmin.sql`, with the permissions of each entity and the first administrator | `true` |
+| `SystemUserEntity <name>` | The entity the administrator is a record of | `SystemUsers` |
+
+`GeneratePermissions` and `SystemUserEntity` are written without dashes. The script of permissions needs
+the entities of `EAVFW.Extensions.SecurityModel`. In an app without them, turn it off:
+
+```bash
+eavfw-manifest sql src/Acme.Models GeneratePermissions false
+```
+
+For SQL Server and PostgreSQL the script brings a database from any earlier version to the latest. For
+SQLite it is for an empty database only. Use `sql apply --project` to bring an existing one up to date.
+
+## Run scripts on a database
+
+On SQL Server:
+
+```bash
+eavfw-manifest sql apply -S acme.database.windows.net -d acmecrm \
+  -i obj/dbinit/init.sql -v DBName=acmecrm DBSchema=dbo
+```
+
+On PostgreSQL and SQLite, let the tool make the database and its tables from the project, and then run
+the script that adds the first administrator:
+
+```bash
+eavfw-manifest sql apply --data-source PostgreSql \
+  --connection-string "Host=localhost;Database=acmecrm;Username=postgres" \
+  --project src/Acme.Models \
+  -i obj/dbinit/init-systemadmin.sql \
+  -v DBSchema=dbo UserGuid=0b0e0e62-6a0c-4b57-9d0c-8f1a3c5e7d21 \
+     SystemAdminSecurityGroupId=1b714972-8d0a-4feb-b166-08d93c6ae328 \
+     UserName="Kim Doe" UserEmail=kim@example.test UserPrincipalName=kim@example.test
+```
+
+`UserGuid` is an id you choose for the first administrator. `SystemAdminSecurityGroupId` is the id of the
+group of administrators, which an app made from the template has in `Constants.cs` of its `Common`
+project.
+
+| Option | What it is | For |
+| --- | --- | --- |
+| `-i`, `Files` | The scripts, one or more, in the order to run them | All |
+| `-v`, `Values` | `Name=value`, one or more. Each takes the place of `$(Name)` in the scripts | All |
+| `-Q`, `Query` | A query to run. The first value of the answer is shown | All |
+| `--data-source` | `SqlServer`, `PostgreSql` or `Sqlite` | All |
+| `-S`, `Server` | The server | SQL Server |
+| `-d`, `DatabaseName` | The database | SQL Server |
+| `--client-id`, `--client-secret` | Sign in as an application in Microsoft Entra | SQL Server |
+| `--token` | Sign in with a token you already have | SQL Server |
+| `--connection-string` | The database. Required | PostgreSQL, SQLite |
+| `--project` | The folder of the models. The database is made if it is not there, and brought up to the latest manifest before the scripts run | PostgreSQL, SQLite |
+| `--case-sensitive` | As for `sql` | PostgreSQL |
+
+Without a client id or a token, you sign in to SQL Server in a browser with a code the tool shows.
+
+### Give an application access to an Azure SQL database
+
+`sql add-user` makes a database user for an application or a managed identity, adds it to `db_owner` and
+grants it `CONTROL`. It takes `-S`, `-d`, `--client-id`, `--client-secret` and `--token` as `sql apply`
+does, and these:
+
+| Option | What it is |
+| --- | --- |
+| `--external-user-name` | The name of the application in Microsoft Entra |
+| `--external-user-objid` | Its object id |
+
+## Write documentation from the code
+
+`docs extract` reads a compiled assembly and the complete manifest, and writes what it finds as JSON: a
+file `plugins.json`, or a folder `wizards`. `docs generate` makes one Markdown file from the two.
+
+```bash
+eavfw-manifest docs extract -t Plugins \
+  -a out/Acme.BusinessLogic.dll -p "out/*.dll" \
+  -gm obj/manifest.g.json -o docs
+eavfw-manifest docs extract -t Wizards \
+  -a out/Acme.BusinessLogic.dll -p "out/*.dll" \
+  -gm obj/manifest.g.json -o docs
+eavfw-manifest docs generate -gm obj/manifest.g.json \
+  -p docs/plugins.json -w docs/wizards -c Acme -o docs/acme.md
+```
+
+| Option of `docs extract` | What it is |
+| --- | --- |
+| `-t`, `--target` | `Plugins` or `Wizards` |
+| `-a`, `--assembly` | The assembly with your plugins and workflows |
+| `-p`, `--probing-pattern` | Where to find the assemblies it needs, like `out/*.dll` |
+| `-gm`, `--generated-manifest` | The complete manifest |
+| `-o`, `--output` | The folder to write in |
+| `-d`, `--debug` | Tells more while it works |
+
+| Option of `docs generate` | What it is |
+| --- | --- |
+| `-gm` | The complete manifest |
+| `-p` | The file with the plugins |
+| `-w` | The folder with the wizards |
+| `-c` | The name of the component |
+| `-o` | The file to write |
+
+## Small helpers
+
+`binary` packs a text with gzip and writes it as hexadecimal, or unpacks one. Use it to read a packed
+value you find in the database.
+
+| Argument or option | What it is |
+| --- | --- |
+| `string` | A text, or the path of a file whose name ends in `.gz`. Required |
+| `-z`, `--zip` | Pack it |
+| `-u`, `--unzip` | Unpack it |
+| `-p`, `--pretty-print` | Lay out JSON over several lines |
+| `-o`, `--output` | Write to a file |
+
+`certs --subject CN=acme` makes two certificates, one for encryption and one for signing, that sign
+themselves and last two years. They are for development only.
+
+Next, read how the framework [changes the database](../../server/migrations/) when the manifest changes.

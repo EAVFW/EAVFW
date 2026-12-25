@@ -1,5 +1,171 @@
 ---
 title: Wizards
+description: Ask for the fields of a new record step by step, and run a workflow when a step is done.
 ---
 
-To do.
+import { Aside } from '@astrojs/starlight/components';
+import LiveApp from '../../../components/LiveApp.astro';
+import wizard from '../../../examples/form-wizard.json';
+
+A wizard asks for a little at a time. It opens over the page, and each step is checked before the next one opens.
+
+Press "New" and go through the steps. With a value above 50000 there is a third step, for approval.
+
+<LiveApp manifest={wizard} title="A wizard for a new deal" address="#/deal" kit="shadcn" height={560} />
+
+This one has no workflow, so it closes after the last step and makes no record.
+
+## Write the steps
+
+A wizard belongs to an entity. Its steps are called `tabs`, and have columns and sections as a form does:
+
+```json
+"wizards": {
+  "NewDeal": {
+    "title": "New deal",
+    "triggers": { "START": { "ribbon": "NEW" } },
+    "tabs": {
+      "WHO": {
+        "title": "Customer",
+        "columns": {
+          "ONE": {
+            "sections": {
+              "MAIN": { "fields": { "Name": { "required": true }, "Company": {} } }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+The keys under `fields` are attributes of the entity. Each takes the same settings as a field on a form, such as `required` and `visible`.
+
+## Decide what opens it
+
+A trigger says how the wizard starts. There are two kinds.
+
+With `"ribbon": "NEW"`, the "New" button opens the wizard instead of an empty form.
+
+A `ribbon` with an object gives a button of its own:
+
+```json
+"triggers": {
+  "planAhead": {
+    "visibleForForms": false,
+    "ribbon": { "iconProps": { "iconName": "add" } }
+  }
+}
+```
+
+The button is on the list and on the record. `visibleForForms: false` keeps it off the record. Its text comes from `localization` at the top of the manifest:
+
+```json
+"localization": {
+  "planAhead": { "value": "Plan ahead", "locale": { "1030": { "value": "Planlæg" } } }
+}
+```
+
+From your own component, open a wizard with `useWizard`:
+
+```tsx
+import { useWizard } from '@eavfw/core';
+
+const { open } = useWizard();
+open('deal', 'NewDeal');
+```
+
+## Leave a step out
+
+`visible` on a step is an expression over what has been filled in so far:
+
+```json
+"APPROVAL": {
+  "title": "Approval",
+  "visible": "@greater(formvalue('value'), 50000)"
+}
+```
+
+See [Rules](../../manifest/rules/) for the language.
+
+## Choose what a section shows
+
+| Key | What the section shows |
+| --- | --- |
+| `fields` | Attributes of the entity. Begin with this. |
+| `form` | A form that exists already: `"Main"`, or `{ "entity": "Company", "form": "Main" }` |
+| `schema` | Questions that are not attributes, as a JSON schema |
+| `html` | A text, which may have expressions in it |
+| `control` | A panel of your own |
+
+Use `schema` for something the workflow needs and the record does not have:
+
+```json
+"GUESTS": {
+  "title": "Guests",
+  "logicalName": "guests",
+  "schema": {
+    "properties": { "count": { "type": "integer", "title": "How many" } }
+  }
+}
+```
+
+`logicalName` keeps the answers together. The workflow gets them as `guests.count`.
+
+A step can also have `control` itself, when a panel of yours fills all of it. In the panel, `useCurrentRecord` gives you the values and lets you change them.
+
+## Create the record
+
+The wizard collects values, and a workflow does the work. Name the workflow on the last step:
+
+```json
+"MONEY": {
+  "title": "Money",
+  "columns": {},
+  "actions": {
+    "create": {
+      "text": "Create deal",
+      "locale": { "1030": { "text": "Opret aftale" } },
+      "workflow": "CreateDeal"
+    }
+  }
+}
+```
+
+`columns` is cut short here. Each entry in `actions` is a button. Without `actions` a step has "Next", and the last one has "Finish".
+
+The payload of the workflow has the key of the button and everything that has been filled in:
+
+```json
+{ "trigger": "create", "values": { "name": "Fleet renewal", "value": 60000 } }
+```
+
+If the workflow fails, the user stays on the step and sees the reason. Read more in [Workflows](../../server/workflows/).
+
+<Aside>
+Without a workflow, nothing is created. If all you want is to save the fields of one record, a form is less work.
+</Aside>
+
+## Run a workflow between steps
+
+| Key on the step | When it runs |
+| --- | --- |
+| `actions.<key>.workflow` | When that button is pressed |
+| `onTransitionOut.workflow` | When the user goes on from the step, with a button that has no workflow |
+| `onTransitionIn.workflow` | When the step opens |
+
+`onTransitionIn` is for a step that needs something prepared, such as a price or an address. What the workflow answers with is put in the fields with the same names. Meanwhile the user sees a message, which you can write yourself:
+
+```json
+"onTransitionIn": {
+  "workflow": "FindPrice",
+  "message": { "title": "One moment", "message": "We are finding the price." }
+}
+```
+
+## When to choose a wizard
+
+Choose a [form](../../manifest/forms/) first. It is quicker for people who do the task often, as they see everything at once. Choose a wizard when the task is rare, when later questions depend on earlier ones, or when one task makes several records.
+
+Next, decide where the entity is found in the app, in [Apps and navigation](../../manifest/apps-and-navigation/).

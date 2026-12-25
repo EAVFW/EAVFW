@@ -1,5 +1,232 @@
 ---
-title: To another database
+title: Move to another database
+description: Change an app from SQL Server to PostgreSQL or SQLite, and know what to think of when you copy the records.
 ---
 
-To do.
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Your manifest, endpoints, plugins and OData queries stay as they are. You change the packages, one line
+where the app sets up its context, and one line in the AppHost. The framework then makes the tables in an
+empty database.
+
+Copying the records you already have is your own job. The [last part](#copy-your-records) says what to
+think of.
+
+## Decide if you should
+
+Stay on SQL Server if the app runs well there. Move to PostgreSQL 18 or later when you want an open
+source database for an app with many users. Move to SQLite when the app runs on one server and you want
+no database server at all: a tool, a demo or a test. Read [Data sources](../../server/data-sources/)
+first, for what the three do differently.
+
+The quickest way to see a finished result is to make a throwaway app with
+`dotnet new eavfw --dataSource postgresql` and compare it with yours.
+
+## Change the packages
+
+In an app you made some time ago, begin with the newest versions. Raise `EAVFrameworkVersion` in
+`Directory.Build.props` and the version of the tool in `.config/dotnet-tools.json`, and see that the app
+still runs on SQL Server.
+
+Then, in the project where the app refers to `EAVFramework` (`Acme.Common` in an app made from the
+template), add the package of the database:
+
+<Tabs syncKey="database">
+  <TabItem label="PostgreSQL">
+
+```xml
+<PackageReference Include="EAVFramework.PostgreSql"
+                  Version="$(EAVFrameworkVersion)" />
+```
+
+  </TabItem>
+  <TabItem label="SQLite">
+
+```xml
+<PackageReference Include="EAVFramework.Sqlite"
+                  Version="$(EAVFrameworkVersion)" />
+```
+
+  </TabItem>
+</Tabs>
+
+Keep `EAVFramework`: the other package builds on it. Take out `Hangfire.SqlServer` and
+`Serilog.Sinks.Mssqlserver` when nothing uses them any more, as described
+[below](#move-what-else-is-in-sql-server).
+
+## Set up the context
+
+Find `AddDbContext<DynamicContext>`. It is in `Startup.g.cs` in an app made from the template, and may be
+in `Program.cs` in yours. Before, it says:
+
+```csharp
+optionsBuilder.UseSqlServer(connStr ?? "empty",
+    x => x.MigrationsHistoryTable("__MigrationsHistory", dbSchema ?? "dbo").EnableRetryOnFailure()
+        .CommandTimeout(180));
+
+optionsBuilder.UseInternalServiceProvider(sp);
+```
+
+Put one line in the place of both:
+
+<Tabs syncKey="database">
+  <TabItem label="PostgreSQL">
+
+```csharp
+using EAVFramework.DataSources.PostgreSql;
+
+optionsBuilder.UseEAVPostgreSql(connStr, dbSchema ?? "dbo");
+```
+
+  </TabItem>
+  <TabItem label="SQLite">
+
+```csharp
+using EAVFramework.DataSources.Sqlite;
+
+optionsBuilder.UseEAVSqlite(connStr, dbSchema ?? "dbo");
+```
+
+  </TabItem>
+</Tabs>
+
+`UseInternalServiceProvider` must go, because the services it hands over are those of SQL Server. Both
+methods take an action as well, for settings of the provider of Entity Framework.
+
+The connection string is still `ConnectionStrings:ApplicationDb`:
+
+<Tabs syncKey="database">
+  <TabItem label="PostgreSQL">
+
+```text
+Host=localhost;Database=acmecrm;Username=acme
+```
+
+  </TabItem>
+  <TabItem label="SQLite">
+
+```text
+Data Source=app.db
+```
+
+  </TabItem>
+</Tabs>
+
+<Aside title="Upper and lower case in PostgreSQL">
+  Searches in PostgreSQL find `Ann` when you write `ann`, as in SQL Server. If you want them kept apart, add
+  `caseInsensitive: false` before the first migration: it is a property of the columns. Then say the same
+  in the AppHost, `WithPostgreSqlDB(caseInsensitive: false)`, and to the tool, `--case-sensitive`.
+</Aside>
+
+## Change the AppHost
+
+Take `Aspire.Hosting.SqlServer`, `CommunityToolkit.Aspire.Hosting.SqlServer.Extensions` and
+`Microsoft.SqlServer.DacFx` out of the project file of the AppHost, and add the package for the database:
+
+<Tabs syncKey="database">
+  <TabItem label="PostgreSQL">
+
+```xml
+<PackageReference Include="EAVFramework.Extensions.Aspire.Hosting.PostgreSql"
+                  Version="$(EAVFrameworkVersion)" />
+```
+
+  </TabItem>
+  <TabItem label="SQLite">
+
+```xml
+<PackageReference Include="EAVFramework.Extensions.Aspire.Hosting.Sqlite"
+                  Version="$(EAVFrameworkVersion)" />
+```
+
+  </TabItem>
+</Tabs>
+
+In `AppHost.cs`, put this where `.WithSqlServerDB(…)` is. It must come before `.WithEAVModel<…>(…)`:
+
+<Tabs syncKey="database">
+  <TabItem label="PostgreSQL">
+
+```csharp
+.WithPostgreSqlDB(schema: "dbo")
+```
+
+  </TabItem>
+  <TabItem label="SQLite">
+
+```csharp
+.WithSqliteDB(schema: "dbo")
+```
+
+  </TabItem>
+</Tabs>
+
+The schema is the one in the `DynamicContextOptions` of the app. PostgreSQL runs in a container that
+keeps its records between starts. SQLite is a file, `.data/sqlite-db.db` beside the AppHost, unless you
+give another `path`.
+
+If you have the test of the template, change its names of resources as well: `postgres` and
+`postgres-db` for PostgreSQL, and `sqlite-db` alone for SQLite.
+
+## Make the tables
+
+Start with an empty database. You do not need the migrations you have run on SQL Server.
+
+- **With Aspire**, run `aspire run`. The AppHost makes the tables before the app starts, and brings them up
+  to the latest manifest on every start.
+- **Without Aspire**, call `MigrateAsync()` on the `EAVDBContext` when the app starts, or run
+  [`eavfw-manifest sql apply --project`](../../reference/manifest-tool/#run-scripts-on-a-database) when you
+  deploy.
+
+Add `--data-source PostgreSql` or `--data-source Sqlite` to the script `eavfw-gen-migrations` in
+`package.json`, so the scripts you write by hand fit the new database.
+
+In PostgreSQL the first migration makes a collation, `eav_ci`, in the schema `public`. If the user of the
+app may not do that, let an administrator run this once, before the first start:
+
+```sql
+CREATE COLLATION public.eav_ci (
+  provider = icu, locale = 'und-u-ks-level2', deterministic = false
+);
+```
+
+## Move what else is in SQL Server
+
+- **Jobs of workflows.** The workflow engine keeps its jobs in SQL Server unless you choose another place.
+  [Workflows](../../server/workflows/) shows how.
+- **Logs.** Take `Serilog.Sinks.MSSqlServer` out of `Using` and `WriteTo` in every `appsettings*.json`.
+- **SQL in the manifest.** `defaultValueSql` goes to the database as you wrote it, so rewrite it.
+  Common types in `sql.type` are translated.
+- **SQL in plugins and reports.** Rewrite it, or use LINQ.
+- **Attributes of the type `point`.** They work on SQL Server only.
+- **Second contexts in plugins.** SQLite has room for one save at a time. A plugin that saves through a
+  context of its own waits for the save it is part of. Use the context the plugin is given.
+
+The framework says so by name, before it changes anything, when a name in the manifest does not fit. A
+table or column in PostgreSQL has at most 63 bytes in its name. On both databases an index and a table
+cannot have the same name.
+
+## Copy your records
+
+The framework does not move records from one database to another. Use a tool made for it, or write a
+small program with two contexts. Try it on a copy, and plan a time when nobody uses the app.
+
+- **Make the tables first**, with the framework, and copy only rows. The history of migrations then
+  belongs to the new database.
+- **Copy in the order of the lookups.** A company comes before its deals. Lookups that go in a circle need
+  a second round.
+- **Keep the ids.** Lookups, files and links in mails point at them. SQLite keeps an id as text in upper
+  case.
+- **Leave the row versions out.** They belong to the database that made them. Let the new one get its own.
+- **Look at long texts.** SQL Server cuts spaces after the length of a text, and the others refuse
+  them. PostgreSQL also refuses a text with the character zero in it.
+- **Look for keys that become different.** In SQL Server `'a'` and `'a '` are the same, and so are `straße`
+  and `strasse`. The other two keep them apart. SQLite ignores case only from a to z.
+- **Expect less of a second in PostgreSQL.** It keeps moments to a millionth of a second.
+- **Check the result.** Count the rows of each table on both sides, add up a few amounts, and open some
+  records in the app.
+
+In a program of your own, save through `DynamicContext`. It gives each record its row version and checks
+the texts, and runs no plugins. Saving through `EAVDBContext` runs your plugins for every record.
+
+Then read [Testing](../../server/testing/), and run your tests on the new database before you switch.
