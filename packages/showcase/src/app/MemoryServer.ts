@@ -17,6 +17,7 @@ export class MemoryServer {
   constructor(
     manifest: ManifestDefinition,
     private readonly tables: Tables,
+    private readonly nameIsTaken = 'Navnet er brugt',
   ) {
     this.model = new EntityModel(manifest, '1030');
   }
@@ -142,7 +143,7 @@ export class MemoryServer {
     });
     if (!isTaken) return related;
     const place = { EntityCollectionSchemaName: collection, AttributeSchemaName: 'name' };
-    return [{ Error: 'Navnet er brugt', ...place }, ...related];
+    return [{ Error: this.nameIsTaken, ...place }, ...related];
   }
 
   /** How many records have a lookup that points at this one. */

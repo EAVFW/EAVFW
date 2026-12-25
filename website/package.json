@@ -1,0 +1,23 @@
+{
+  "name": "eavfw-website",
+  "description": "The documentation site of EAVFW",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20.3.0" },
+  "scripts": {
+    "demos": "node scripts/demos.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.37.7",
+    "@fontsource-variable/schibsted-grotesk": "^5.2.0",
+    "@fontsource/commit-mono": "^5.2.0",
+    "astro": "5.18.2",
+    "sharp": "^0.34.0"
+  }
+}

@@ -26,10 +26,12 @@
     "packages/ui-shadcn/**/*",
     "packages/kit-contract/**/*",
     "packages/showcase/**/*",
+    "packages/playground/**/*",
     "examples/ui-kits/*.ts",
     "examples/own-ui",
+    "website/src/examples/**/*.tsx",
     "eslint.config.test.ts",
     "vitest.config.ts"
   ],
-  "exclude": ["**/node_modules", "**/dist", "packages/showcase/vite.config.ts"]
+  "exclude": ["**/node_modules", "**/dist", "packages/showcase/vite.config.ts", "packages/playground/vite.config.ts"]
 }

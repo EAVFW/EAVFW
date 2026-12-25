@@ -1,0 +1,31 @@
+---
+/** Code from a file that is type-checked, so a sample cannot go stale without someone hearing of it. */
+import { Code } from '@astrojs/starlight/components';
+
+interface Props {
+  /** In `src/examples`, `examples/own-ui` or `packages/playground/src/samples`. */
+  file: string;
+  /** Text the part begins with. The whole file when left out. */
+  from?: string;
+  /** Text the part ends before. */
+  before?: string;
+  title?: string;
+}
+const { file, from, before, title = file } = Astro.props;
+const files: Record<string, string> = import.meta.glob(
+  [
+    '../examples/**/*.{ts,tsx,css,json}',
+    '../../../examples/own-ui/*.{ts,tsx}',
+    '../../../packages/playground/src/samples/*',
+  ],
+  { query: '?raw', import: 'default', eager: true },
+);
+const found = Object.entries(files).filter(([path]) => path.endsWith(`/${file}`));
+if (found.length !== 1) throw new Error(`${file}: ${found.length} samples have that name`);
+const [[, text]] = found;
+const start = from ? text.indexOf(from) : 0;
+const end = before ? text.indexOf(before, start) : text.length;
+if (start < 0 || end < 0) throw new Error(`${file}: the part from "${from}" is not there`);
+---
+
+<Code code={text.slice(start, end).trimEnd()} lang={file.split('.').pop()} title={title} />

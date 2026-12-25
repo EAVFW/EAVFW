@@ -1,0 +1,85 @@
+---
+/** The app a manifest makes, in a kit the reader chooses. The manifest is a JSON file. */
+interface Props {
+  manifest: object;
+  title: string;
+  /** Where in the app, e.g. `#/deal/deal-1`. */
+  address?: string;
+  kit?: 'fluent' | 'shadcn' | 'own';
+  /** With `own`, also the board without a kit. */
+  kits?: Array<'fluent' | 'shadcn' | 'own'>;
+  height?: number;
+}
+const { manifest, title, address, kit = 'fluent', kits = ['fluent', 'shadcn'], height = 460 } =
+  Astro.props;
+const NAMES = { fluent: 'Fluent UI', shadcn: 'shadcn/ui', own: 'Your own' };
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<live-app
+  class="not-content"
+  data-manifest={JSON.stringify(manifest)}
+  data-address={address}
+  data-kit={kit}
+>
+  <div class="bar" role="group" aria-label={`Look of ${title}`}>
+    {kits.map((key) => (
+      <button type="button" data-choose={key} aria-pressed={String(key === kit)}>
+        {NAMES[key]}
+      </button>
+    ))}
+  </div>
+  <iframe
+    src={`${base}/playground/index.html`}
+    title={title}
+    loading="lazy"
+    style={`height:${height}px`}></iframe>
+  <p class="problem" role="status"></p>
+</live-app>
+
+<script>
+  import '../scripts/liveApp';
+</script>
+
+<style>
+  live-app {
+    display: block;
+    margin-block: 1.5rem;
+  }
+  .bar {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 0.5rem;
+  }
+  button {
+    padding: 0.35rem 0.9rem;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: none;
+    color: var(--sl-color-gray-2, var(--ink-soft));
+    font: 600 0.9rem var(--sans);
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--sl-color-gray-5, var(--rule));
+  }
+  button[aria-pressed='true'] {
+    background: var(--carbon);
+    color: #fff;
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--sl-color-gray-5, var(--rule));
+    border-radius: 6px;
+    background: #fff;
+  }
+  .problem:empty {
+    display: none;
+  }
+  .problem {
+    margin: 0.5rem 0 0;
+    color: var(--stop);
+    font: 600 0.9rem var(--sans);
+  }
+</style>
