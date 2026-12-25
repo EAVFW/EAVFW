@@ -18,7 +18,9 @@ export type FeatureMap = {
   PageLayout: typeof PageLayout;
   AppPickerLayout: typeof AppPickerLayout;
   FormLayout: typeof FormLayout;
-  [key: string]: unknown;
+  // An app registers its own layouts here and renders what it gets back, so `unknown` breaks it.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  [key: string]: any;
 };
 const Features: FeatureMap = {
   useEvaluateFormDefinition: (form, data) => ({

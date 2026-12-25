@@ -16,7 +16,9 @@ import { useJsonFetcher } from './jsonFetcher';
  * const { data, isLoading } = useSWRFetch<Account[]>('/entities/accounts');
  * ```
  */
-export function useSWRFetch<T = unknown>(path?: string, isReady = true, refreshInterval = 0) {
+// `any` as in the published versions: apps read the answer without giving a type.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function useSWRFetch<T = any>(path?: string, isReady = true, refreshInterval = 0) {
   const [baseUrl, jsonFetcher] = useJsonFetcher();
 
   const key = isReady === true ? `${baseUrl}${path}` : null;

@@ -24,7 +24,7 @@ import { useBoolean, useId } from '@fluentui/react-hooks';
 import { warn } from 'console';
 import { useWarnings, WarningContextProvider } from './WarningContext';
 import { EAVFWLabel } from './EAVFWLabel';
-import { Field, mergeClasses } from '@fluentui/react-components';
+import { Field, FieldProps, mergeClasses } from '@fluentui/react-components';
 import { useSectionStyles } from '../../../../Styles';
 
 export const FieldTemplate = ({
@@ -81,9 +81,8 @@ export const FieldTemplate = ({
           className={mergeClasses('control-field', styles.flex)}
           style={{ ...(templateStyles?.field ?? {}) }}
           aria-disabled={disabled}
-          // @ts-expect-error - Fluent UI Field label prop accepts render function but types don't reflect it
           label={
-            displayLabel
+            (displayLabel
               ? {
                   children: (_: unknown, p: Record<string, unknown>) => (
                     <EAVFWLabel
@@ -95,7 +94,7 @@ export const FieldTemplate = ({
                     />
                   ),
                 }
-              : undefined
+              : undefined) as FieldProps['label']
           }
         >
           {children}

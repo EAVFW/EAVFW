@@ -252,15 +252,13 @@ export const RibbonContextProvider = ({
           //},
           events: ribbonEvents,
           registerButton: (button, deps) => {
-            if (button.workflow) {
+            const workflow = button.workflow;
+            if (typeof workflow === 'object') {
               const [_, { onChange: onFormDataChange }] = useEAVForm(() => ({}));
               button.onClick = useCallback(
                 (ev?: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) => {
                   const runner = (async () => {
-                    const actions = button.workflow!.actions as Record<
-                      string,
-                      Record<string, unknown>
-                    >;
+                    const actions = workflow.actions as Record<string, Record<string, unknown>>;
                     const starter = Object.entries<Record<string, unknown>>(actions).filter(
                       ([actionkey, entry]) =>
                         typeof entry.runAfter === 'undefined' ||
@@ -319,7 +317,7 @@ export const RibbonContextProvider = ({
                     handleQueue();
                   })();
                 },
-                [button.workflow],
+                [workflow],
               );
             }
 

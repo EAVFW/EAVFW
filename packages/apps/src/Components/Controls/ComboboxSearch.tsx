@@ -21,13 +21,13 @@ export function ComboBoxSearch(props: ComboBoxSearchProps) {
   const primaryField = Object.values(entityDefinition.attributes).filter((a) => a.isPrimaryField)[0]
     .logicalName;
 
-  const _updateOptions = (query: Record<string, string | number>) => {
+  const _updateOptions = (query: Record<string, string>) => {
     setOptions([{ key: 'dummy', text: loadingText, disabled: true }]);
     queryEntity(app.getEntity(entityDefinition.logicalName), query).then((results) => {
       let options = results.items.map((record: IRecord): IComboBoxOption => {
         return {
           key: record.id,
-          text: record[primaryField] ?? 'No name',
+          text: (record[primaryField] as string | undefined) ?? 'No name',
         };
       });
       if (options.length === 0) {
@@ -45,7 +45,7 @@ export function ComboBoxSearch(props: ComboBoxSearchProps) {
   ) => {
     // setSearchTerm(event);
 
-    let query: Record<string, string | number> = { $top: 10 };
+    let query: Record<string, string> = { $top: '10' };
     if (event) {
       query['$filter'] = `contains(${primaryField}, \'${event}\')`;
     }
@@ -54,7 +54,7 @@ export function ComboBoxSearch(props: ComboBoxSearchProps) {
   };
 
   useEffect(() => {
-    _updateOptions({ $top: 10 });
+    _updateOptions({ $top: '10' });
   }, []);
 
   return (
@@ -66,7 +66,7 @@ export function ComboBoxSearch(props: ComboBoxSearchProps) {
           ref.current?.focus();
         }}
         onClear={() => {
-          _updateOptions({ $top: 10 });
+          _updateOptions({ $top: '10' });
         }}
         componentRef={ref}
       />
