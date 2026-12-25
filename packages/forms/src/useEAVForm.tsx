@@ -1,17 +1,14 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import isEqual from "react-fast-compare";
-import { EAVFormContext } from "./EAVFormContext";
-import { EAVFormContextActions } from "./EAVFormContextActions";
-import { EAVFormContextProps } from "./EAVFormContextProps";
-import cloneDeep from "clone-deep";
-import { EAVFormContextState } from "./EAVFormContextState";
-
-
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import isEqual from 'react-fast-compare';
+import { EAVFormContext } from './EAVFormContext';
+import { EAVCollectContext, EAVFormContextActions } from './EAVFormContextActions';
+import { EAVFormContextProps } from './EAVFormContextProps';
+import cloneDeep from 'clone-deep';
+import { EAVFormContextState } from './EAVFormContextState';
 
 //export const showErrors: (arg: JsonSchemaError, prefix: string, visited: (n: string) => boolean) => JsonSchemaErrorObjectWrap =
 //    (errors, prefix, visited) => {
 
-//        console.log("showError", errors);
 //        if (!errors)
 //            return;
 
@@ -19,42 +16,26 @@ import { EAVFormContextState } from "./EAVFormContextState";
 //            return visited(prefix) ? errors : null;
 //        }
 
-
 //        if (Array.isArray(errors)) {
 //            return errors.map((e, i) => showErrors(e, prefix ? prefix + "_" + i : i.toString(), visited)).filter((k) => !!k);
 //        }
-
 
 //        return Object.fromEntries(
 //            Object.entries(errors).map(([k, v]) => [k, showErrors(v, prefix ? prefix + "_" + k : k, visited)])
 //                .filter(([k, v]) => !!v));
 
-
 //    }
-
-
 
 //export const createExtraErrors = (errors: ValidationError[]) => {
 
-
-
-
-
-//    console.groupCollapsed("createExtraErrors");
-//    console.log(errors);
-//    console.log(typeof errors);
-//    console.log(Array.isArray(errors));
 //    try {
 //        let extraErrors: ExtraError | any = {};
 //        errors.forEach((err: any) => {
-//            console.log("Finding Errors", err);
 
 //            const idArr = err.entityCollectionSchemaName.split('__');
 //            const tabId = err["x-tabid"] ?? (idArr.length >= 2 ? idArr[0] : "");
 //            const nodeId = err["x-validation-node"] ?? (idArr.length >= 2 ? idArr[1] : "");
 //            const fieldId = idArr.length >= 3 ? idArr[2] : "";
-//            console.log("FIELDID", fieldId);
-//            console.log({ idArr, tabId, nodeId, fieldId, })
 //            if (tabId) {
 //                if (!extraErrors[tabId]) {
 //                    extraErrors[tabId] = {}
@@ -79,65 +60,73 @@ import { EAVFormContextState } from "./EAVFormContextState";
 //                }
 //            }
 //        });
-//        console.log(extraErrors);
 //        return extraErrors;
 //    } finally {
-//        console.groupEnd();
 //    }
 //}
 
-export function useEAVForm<TCollected, TFormValues = any>(collector: (state: EAVFormContextState<TFormValues>) => TCollected, timeoutOrLogin?: number | string, logid?: string): [TCollected, EAVFormContextActions<TFormValues>, string]
-export function useEAVForm<TFormValues, TCollected>(collector: (state: EAVFormContextState<TFormValues>) => TCollected, timeoutOrLogin?: number | string, logid?: string): [TCollected, EAVFormContextActions<TFormValues>, string]
-export function useEAVForm<TFormValues, TCollected, TState extends EAVFormContextState<TFormValues>>(collector: (state: TState) => TCollected, timeoutOrLogin?: number | string, logid?: string): [TCollected, EAVFormContextActions<TFormValues>, string]
-export function useEAVForm<TFormValues, TCollected,TState extends EAVFormContextState<TFormValues>>(collector: (state: TState) => TCollected, timeoutOrLogin?:number|string, logid?: string): [TCollected, EAVFormContextActions<TFormValues>,string] {
+export function useEAVForm<TCollected, TFormValues = Record<string, unknown>>(
+  collector: (state: EAVFormContextState<TFormValues>) => TCollected,
+  timeoutOrLogin?: number | string,
+  logid?: string,
+): [TCollected, EAVFormContextActions<TFormValues, EAVFormContextState<TFormValues>>, string];
+export function useEAVForm<TFormValues, TCollected>(
+  collector: (state: EAVFormContextState<TFormValues>) => TCollected,
+  timeoutOrLogin?: number | string,
+  logid?: string,
+): [TCollected, EAVFormContextActions<TFormValues, EAVFormContextState<TFormValues>>, string];
+export function useEAVForm<
+  TFormValues,
+  TCollected,
+  TState extends EAVFormContextState<TFormValues>,
+>(
+  collector: (state: TState) => TCollected,
+  timeoutOrLogin?: number | string,
+  logid?: string,
+): [TCollected, EAVFormContextActions<TFormValues, TState>, string];
+export function useEAVForm<
+  TFormValues,
+  TCollected,
+  TState extends EAVFormContextState<TFormValues>,
+>(
+  collector: (state: TState) => TCollected,
+  timeoutOrLogin?: number | string,
+  logid?: string,
+): [TCollected, EAVFormContextActions<TFormValues, TState>, string] {
+  const { purpose, actions, state, etag } = useContext<EAVFormContextProps<TFormValues, TState>>(
+    EAVFormContext as unknown as React.Context<EAVFormContextProps<TFormValues, TState>>,
+  );
 
-    const {
-        actions,
-        state,        
-        etag
-    } = useContext<EAVFormContextProps<TFormValues>>(EAVFormContext);
+  logid = typeof timeoutOrLogin === 'string' ? timeoutOrLogin : logid;
 
-    const oldValues = useRef(cloneDeep(collector(state as TState)));
-    const [subscriptionid, setsubscriptionid] = useState(new Date().toISOString());
+  return actions.useCollector(collector);
 
-    const timeout = typeof (timeoutOrLogin) === "number" ? timeoutOrLogin : 0;
-    logid = typeof (timeoutOrLogin) === "string" ? timeoutOrLogin : logid;
-    const reftime = useRef(new Date().getTime());
+  // return [collected, actions, etag];
+  //useEffect(() => {
 
-    useEffect(() => {
-        console.log("useEAVForm Trigger: " + logid + " " + etag);
-        const currentTime = new Date().getTime();
-        if (currentTime - timeout > reftime.current) {
+  //    const currentTime = new Date().getTime();
+  //    if (currentTime - timeout > reftime.current) {
 
+  //        const newValues = collector(state as TState);
 
-            const newValues = collector(state as TState);
-            console.debug("useEAVForm oldValues: " + logid, [JSON.stringify(oldValues.current)]);
-            console.debug("useEAVForm newValues: " + logid, [JSON.stringify( newValues)]);
+  //        reftime.current = currentTime;
 
-            reftime.current = currentTime;
+  //        if (!isEqual(oldValues.current, newValues)) {
+  //            oldValues.current = cloneDeep(newValues);
 
-            if (!isEqual(oldValues.current, newValues)) {
-                console.log("Updating subscription with new values: " + logid);
-                oldValues.current = cloneDeep(newValues);
+  //           // setsubscriptionid(new Date().toISOString());
+  //            setCollected([
+  //                cloneDeep(newValues), actions, etag]);
 
-                setsubscriptionid(new Date().toISOString());
-              
-            }
-        }
+  //        }
+  //    }
 
-    }, [etag]);
+  //}, [etag]);
 
-  
-    const collected = useMemo(() => {
-       
+  //const collected = useMemo(() => {
 
-        let collected = collector(state as TState);
-        console.log("useEAVForm collected: " + logid, [JSON.stringify( collected)]);
-        return [
-            cloneDeep(collected), actions, etag] as [TCollected, EAVFormContextActions<TFormValues>, string];
-    }, [state,subscriptionid]);
-     
-    
-
-    return collected;
+  //    let collected = collector(state as TState);
+  //    return [
+  //        cloneDeep(collected), actions, etag] as [TCollected, EAVFormContextActions<TFormValues>, string];
+  //}, [state,subscriptionid]);
 }

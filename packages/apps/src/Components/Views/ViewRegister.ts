@@ -1,8 +1,7 @@
+import { ComponentType } from 'react';
 
-export const Views: { [key: string]: any } = {};
+export const Views: { [key: string]: ComponentType<Record<string, unknown>> } = {};
 
-
-
-export function RegistereView(name: string, view: any) {
-    Views[name] = view;
+export function RegistereView(name: string, view: ComponentType<Record<string, unknown>>) {
+  Views[name] = view;
 }

@@ -2,15 +2,34 @@
   "name": "eavfw",
   "author": "Poul Kjeldager <poul@kjeldager.com>",
   "devDependencies": {
-    "@types/node": "16.7.10",
-    "@types/react": "17.0.38",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "17.0.5",
+    "@types/react": "18.2.8",
+    "@types/react-dom": "18.2.0",
+    "@vitest/browser-playwright": "4.0.18",
     "concurrently": "7.0.0",
+    "eslint": "^10.0.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "multi-semantic-release": "^3.0.1",
     "npm-run-all": "^4.1.5",
-    "semantic-release": "^19.0.5",
-    "semantic-release-monorepo": "7.0.5"
+    "playwright": "1.57.0",
+    "prettier": "^3.8.1",
+    "semantic-release": "^25.0.9",
+    "semantic-release-monorepo": "^8.0.2",
+    "typescript": "5.4.2",
+    "typescript-eslint": "^8.55.0",
+    "vite": "^7.3.1",
+    "vitest": "4.0.18",
+    "vitest-browser-react": "^2.3.0"
   },
   "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\"",
+    "lint:next": "eslint --max-warnings 0 packages/core packages/apps-adapter packages/ui-fluent packages/ui-shadcn packages/kit-contract packages/showcase packages/parity examples/own-ui eslint.config.test.ts",
+    "typecheck": "tsc -p tsconfig.next.json && tsc -p packages/apps-adapter && tsc -p packages/parity && npm run typecheck:apps",
+    "typecheck:apps": "for p in manifest expressions hooks utils forms apps nextjs; do tsc --noEmit -p packages/$p || exit 1; done",
     "link": "concurrently  \"npm:link-*\"",
     "link-manifest": "npm --workspace packages/manifest link",
     "link-apps": "npm --workspace packages/apps link",
@@ -20,7 +39,9 @@
     "link-hooks": "npm --workspace packages/hooks link",
     "link-nextjs": "npm --workspace packages/nextjs link",
     "link-codeeditor": "npm --workspace packages/codeeditor link",
-
+    "link-task-management": "npm --workspace packages/task-management link",
+    "link-query": "npm --workspace packages/query link",
+    "link-richtexteditor": "npm --workspace packages/rich-text-editor link",
     "publish": "npm-run-all --sequential --continue-on-error publish-*",
     "publish-apps": "npm --workspace packages/apps publish --access public",
     "publish-manifest": "npm --workspace packages/manifest publish --access public",
@@ -30,7 +51,9 @@
     "publish-hooks": "npm --workspace packages/hooks publish --access public",
     "publish-nextjs": "npm --workspace packages/nextjs publish --access public",
     "publish-codeeditor": "npm --workspace packages/codeeditor publish --access public",
-
+    "publish-task-management": "npm --workspace packages/task-management publish --access public",
+    "publish-query": "npm --workspace packages/query publish --access public",
+    "publish-richtexteditor": "npm --workspace packages/rich-text-editor publish --access public",
     "release": "npm-run-all --continue-on-error release-*",
     "release-apps": "npm run release --workspace packages/apps",
     "release-manifest": "npm run release --workspace packages/manifest",
@@ -39,7 +62,12 @@
     "release-utils": "npm run release --workspace packages/utils",
     "release-hooks": "npm run release --workspace packages/hooks",
     "release-nextjs": "npm run release --workspace packages/nextjs",
-    "release-codeeditor": "npm run release --workspace packages/codeeditor"
+    "release-codeeditor": "npm run release --workspace packages/codeeditor",
+    "release-task-management": "npm run release --workspace packages/task-management",
+    "release-query": "npm run release --workspace packages/query",
+    "release-richtexteditor": "npm run release --workspace packages/rich-text-editor",
+    "format": "prettier --write \"packages/*/{src/**/,}*.{ts,tsx}\" \"examples/**/*.{ts,tsx}\"",
+    "format:check": "prettier --check \"packages/*/{src/**/,}*.{ts,tsx}\" \"examples/**/*.{ts,tsx}\""
   },
   "config": {
     "force": true
@@ -54,5 +82,8 @@
     "type": "git",
     "url": "git+https://github.com/EAVFW/EAVFW.git"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "monaco-editor": "^0.50.0"
+  }
 }

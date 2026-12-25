@@ -1,6 +1,8 @@
+import { ModelDrivenSitemap } from '../Model/ModelDrivenSitemap';
+
 export interface PageLayoutProps {
-    children: React.ReactNode,
-    sitemap: any
-    title: string;
-    id?: string;
+  children: React.ReactNode;
+  sitemap: ModelDrivenSitemap;
+  title: string;
+  id?: string;
 }

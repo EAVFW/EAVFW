@@ -1,0 +1,27 @@
+{
+  "name": "@eavfw/core",
+  "description": "Manifest-driven forms and lists without a UI library. Pair with a UI kit such as @eavfw/ui-shadcn or @eavfw/ui-fluent.",
+  "version": "0.1.0",
+  "dependencies": {
+    "@eavfw/manifest": "*",
+    "dompurify": "^3.3.1"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0",
+    "swr": "^2.2.5"
+  },
+  "license": "MIT",
+  "files": [
+    "src",
+    "kit.ts"
+  ],
+  "type": "module",
+  "main": "./src/index.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EAVFW/EAVFW.git"
+  },
+  "devDependencies": {
+    "@eavfw/kit-contract": "*"
+  }
+}

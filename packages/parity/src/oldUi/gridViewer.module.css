@@ -1,0 +1,14 @@
+.gridviewWrapper {
+  height: 100%;
+}
+.gridviewWrapper :global(.ms-Viewport .gridview) {
+  height: 100%;
+}
+.gridviewWrapper :global(.ms-Viewport .gridview div[role='grid']) {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.gridviewWrapper :global(.ms-Viewport .gridview div[role='grid'] .ms-DetailsList-contentWrapper) {
+  flex: 1 1 auto;
+}

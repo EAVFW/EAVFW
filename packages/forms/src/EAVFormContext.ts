@@ -1,20 +1,33 @@
-import { createContext } from "react";
-import { EAVFormContextProps } from "./EAVFormContextProps";
+import { ManifestDefinition } from '@eavfw/manifest';
+import { createContext } from 'react';
+import { EAVFormContextProps } from './EAVFormContextProps';
+import { EAVFormContextState } from './EAVFormContextState';
 
-
-export const EAVFormContext = createContext<EAVFormContextProps<any>>({
-    actions: {
-        runValidation: () => false,
-        addVisited: (id) => { },
-        onChange: () => { },
-        updateState: () => { }
+export const EAVFormContext = createContext<
+  EAVFormContextProps<Record<string, unknown>, EAVFormContextState<Record<string, unknown>>>
+>({
+  purpose: 'empty',
+  actions: {
+    runValidation: () => false,
+    addVisited: (id) => {
+      throw new Error('EAVFormContext not created');
     },
-    state: {
-        formDefinition: {} as any,
-        errors: {},
-        formValues: {},
-        fieldMetadata: {},
-        isErrorsUpdated: false
+    onChange: () => {
+      throw new Error('EAVFormContext not created');
     },
-    etag: new Date().toISOString()
+    updateState: () => {
+      throw new Error('EAVFormContext not created');
+    },
+    useCollector: (a) => {
+      throw new Error('EAVFormContext not created');
+    },
+  },
+  state: {
+    formDefinition: {} as ManifestDefinition,
+    errors: {},
+    formValues: {},
+    fieldMetadata: {},
+    isErrorsUpdated: false,
+  },
+  etag: new Date().toISOString(),
 });

@@ -1,0 +1,40 @@
+name: Code Quality
+
+on:
+  pull_request:
+    branches: [main, dev, vnext, pks/ai-refactor]
+  push:
+    branches: [main, dev, vnext, pks/ai-refactor]
+
+jobs:
+  quality:
+    # The pinned Playwright has browsers for this one.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install --force --ignore-scripts
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Lint the older packages (warn-only, non-blocking)
+        run: npm run lint || true
+
+      - name: Lint the new packages
+        run: npm run lint:next
+
+      - name: Type check the new packages
+        run: npm run typecheck
+
+      - name: Install Chromium for the browser tests
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Test
+        run: npm run test

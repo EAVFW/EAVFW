@@ -1,122 +1,210 @@
 import {
-    PersonaSize,
-    Stack,
-    Persona,
-    IStackProps,
-    ITheme,
-    Link as FluentLink,
-    Text,
-    useTheme,
-    ThemeProvider,
-    Theme,
-    Modal,
-    mergeStyleSets,
-} from "@fluentui/react";
+  PersonaSize,
+  Stack,
+  // Persona,
+  IStackProps,
+  ITheme,
+  // Link as FluentLink,
+  // Text,
+  useTheme,
+  ThemeProvider,
+  Theme,
+  Modal,
+  mergeStyleSets,
 
-import Link from "next/link";
-import React, { useContext } from "react";
-import useSWR from "swr";
+  // Dialog,
+} from '@fluentui/react';
+
+import Link from 'next/link';
+import React, { useContext } from 'react';
+import useSWR from 'swr';
 import { useId, useBoolean } from '@fluentui/react-hooks';
-import { useUserProfile } from "../Profile";
-import { ResolveFeature } from "../../FeatureFlags";
-
+import { useUserProfile } from '../Profile';
+import { ResolveFeature } from '../../FeatureFlags';
+import {
+  FluentProvider,
+  Theme as FluentUI9Theme,
+  Link as FluentLink,
+  makeStyles,
+  Text,
+  Persona,
+  Dialog,
+  DialogSurface,
+  DialogBody,
+  DialogTitle,
+  DialogContent,
+  mergeClasses,
+} from '@fluentui/react-components';
+import { PortalCompatProvider } from '@fluentui/react-portal-compat';
+import { Hamburger } from '@fluentui/react-nav-preview';
+import { useEAVApp, useModelDrivenApp } from '../../useModelDrivenApp';
+import { useSectionStyles } from '../../Styles';
 
 export type TopBarProps = {
-    title: string;
-    search: boolean;
-    theme?: Theme
-}
+  title?: string;
+  search: boolean;
+  theme?: Record<string, unknown>;
+  showMenuOpener?: boolean;
+};
 
-const styles2: IStackProps["styles"] = (p: IStackProps, t: ITheme) => ({
-    root: {
-        height: 42,
-        paddingLeft: 8/* background: t.palette.themePrimary, color: t.palette.white*/
-    }
+//const styles2: IStackProps["styles"] = (p: IStackProps, t: ITheme) => ({
+//    root: {
+//        height: 42,
+//        paddingLeft: 8/* background: t.palette.themePrimary, color: t.palette.white*/
+//    }
+//});
+
+//const personaStyles: IStackProps["styles"] = (p: IStackProps, t: ITheme) => ({
+//    root: {
+//        margin: 0, padding: 0,
+//        cursor: "pointer",
+//        ':hover': {
+//            backgroundColor: t.palette.neutralLighterAlt,
+//        },
+//    }
+//});
+
+const useContentStyles = makeStyles({
+  container: {
+    display: 'flex',
+    flexFlow: 'column nowrap',
+    alignItems: 'stretch',
+    position: 'absolute',
+    top: '42px',
+    right: '0px',
+    width: '150px',
+    padding: '8px',
+  },
+  persona: {},
+  topBar: {
+    height: '42px',
+    paddingLeft: '8px',
+    display: 'flex',
+    flexFlow: 'row',
+    width: 'auto',
+    boxSizing: 'border-box',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '10px',
+    marginBottom: '0px',
+  },
+  topBarLeft: {
+    display: 'flex',
+    flexFlow: 'row',
+    width: 'auto',
+    height: 'auto',
+    boxSizing: 'border-box',
+  },
+  topBarCenter: {
+    display: 'flex',
+    flexFlow: 'row',
+    width: 'auto',
+    height: 'auto',
+    boxSizing: 'border-box',
+    justifyContent: 'center',
+  },
+  topBarProfile: {
+    display: 'flex',
+    flexFlow: 'row',
+    width: 'auto',
+    height: 'auto',
+    boxSizing: 'border-box',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    margin: '0px',
+    padding: '0px',
+    cursor: 'pointer',
+  },
 });
 
-const personaStyles: IStackProps["styles"] = (p: IStackProps, t: ITheme) => ({
-    root: {
-        margin: 0, padding: 0,
-        cursor: "pointer",
-        ':hover': {
-            backgroundColor: t.palette.neutralLighterAlt,
-        },
-    }
-});
+export function TopBar({ title, search, showMenuOpener = true, theme }: TopBarProps) {
+  const profile = useUserProfile();
+  const [app, { toggleNav }] = useEAVApp();
+  const styles = useContentStyles();
 
+  const topBarV2Theme = (ResolveFeature('topBarV2Theme', false) ??
+    ResolveFeature('defaultV2Theme', false)) as FluentUI9Theme;
+  const defaultTheme = ResolveFeature('defaultV2Theme') as FluentUI9Theme;
+  const section = useSectionStyles();
+  const [isModalOpen, { setTrue: showModal, setFalse: hideModal, toggle }] = useBoolean(false);
+  const titleId = useId('title');
+  //   const user = useContext(UserContext);
+  return (
+    <FluentProvider theme={topBarV2Theme} className={mergeClasses(section.section, styles.topBar)}>
+      <div className={styles.topBarLeft}>
+        {showMenuOpener && profile && <Hamburger onClick={toggleNav} />}
+        {title && (
+          <Link href="/" legacyBehavior>
+            <FluentLink href="/" title="Home" role="link">
+              {' '}
+              <Text size={600}> {title}</Text>{' '}
+            </FluentLink>
+          </Link>
+        )}
+      </div>
 
-const contentStyles = mergeStyleSets({
-    container: {
-        display: 'flex',
-        flexFlow: 'column nowrap',
-        alignItems: 'stretch',
-        position: "absolute",
-        top: 42,
-        right: 0,
-        width: 150,
-        padding: 8
-    },
-    persona: {}
-});
+      <div className={styles.topBarCenter}></div>
+      <div className={styles.topBarProfile}>
+        {profile && (
+          <>
+            <Persona
+              onClick={toggle}
+              primaryText={`${(profile.name as string) || (profile.email as string)}`}
+              secondaryText={(profile.email as string) ?? undefined}
+              name={((profile.name as string) || (profile.email as string)) ?? undefined}
+              //imageInitials={((profile.name as string)?.trim().split(' ').map((n: any) => n[0].toUpperCase()).join('') || profile.email.split('@')[0])}
 
-export function TopBar(props: TopBarProps) {
-    const profile = useUserProfile();
-    console.log(profile);
-    const defaultTheme = ResolveFeature("defaultTheme");
-    const [isModalOpen, { setTrue: showModal, setFalse: hideModal, toggle }] = useBoolean(false);
-    const titleId = useId('title');
-    //   const user = useContext(UserContext);
-    return (
-        <ThemeProvider theme={props.theme ?? defaultTheme}>
-            <Stack horizontal horizontalAlign="space-between" verticalAlign="center" tokens={{ childrenGap: 10 }}
-                styles={styles2}>
-                <Stack horizontal horizontalAlign="start">
-                    <Link href="/">
-                        <FluentLink theme={useTheme()} href="/" title="Home" role="link"> <Text
-                            variant="large"> {props.title}</Text> </FluentLink>
-                    </Link>
-                </Stack>
+              // hidePersonaDetails={!true}
+              // imageAlt={`${profile.name || profile.email}`}
+            />
 
-                <Stack horizontal horizontalAlign="center">
+            <FluentProvider theme={defaultTheme}>
+              <Dialog
+                //  titleAriaId={titleId}
+                open={isModalOpen}
+                onOpenChange={(d, a) => {
+                  if (a.open === false) {
+                    hideModal();
+                  }
+                }}
+                //      isModeless={true}
+                modalType="non-modal"
+              >
+                <DialogSurface>
+                  <DialogBody>
+                    <DialogTitle>User Profile</DialogTitle>
+                    <DialogContent>
+                      <Link
+                        href={`/.auth/logout?post_logout_redirect_uri=${location.href}`}
+                        legacyBehavior
+                      >
+                        <FluentLink
+                          href={`/.auth/logout?post_logout_redirect_uri=${location.href}`}
+                          title="Signout"
+                          role="link"
+                        >
+                          <Text size={400}>Log ud</Text>
+                        </FluentLink>
+                      </Link>
 
-                </Stack>
-                <Stack horizontal horizontalAlign="end" verticalAlign="center" styles={personaStyles}>
-                    {profile &&
-                        <>
-                            <Persona onClick={toggle}
-                            text={`${profile.name || profile.email}`}
-                            secondaryText={profile.email}
-                            imageInitials={((profile.name as string)?.trim().split(' ').map((n: any) => n[0].toUpperCase()).join('') || profile.email.split('@')[0])}
-                                size={PersonaSize.size32}
-                                hidePersonaDetails={!true}
-                            imageAlt={`${profile.name || profile.email}`}
-                            />
-
-                            <ThemeProvider theme={defaultTheme}>
-                                <Modal
-                                    titleAriaId={titleId}
-                                    isOpen={isModalOpen}
-                                    onDismiss={hideModal}
-                                    isModeless={true}
-                                    containerClassName={contentStyles.container}
-                                    dragOptions={undefined}
-                                >
-                                    <Stack horizontal horizontalAlign="end" verticalAlign="center">
-                                        <Link href={`/.auth/logout?post_logout_redirect_uri=${location.href}`}>
-                                            <FluentLink href={`/.auth/logout?post_logout_redirect_uri=${location.href}`} title="Signout" role="link" > <Text variant="mediumPlus" >Log ud</Text> </FluentLink>
-                                        </Link>
-                                    </Stack>
-
-                                    <Stack horizontal horizontalAlign="start" verticalAlign="center">
-                                    <Text variant="mediumPlus">{profile.fullname}</Text>
-                                    {profile.role && profile.role.map((role: string) => <div key={role}><br /><Text variant="mediumPlus">{role}</Text></div>)}
-                                    </Stack>
-
-                                </Modal>
-                            </ThemeProvider>
-                        </>}
-                </Stack>
-            </Stack>
-        </ThemeProvider>
-    );
+                      <Stack horizontal horizontalAlign="start" verticalAlign="center">
+                        <Text size={400}>{profile.fullname as string}</Text>
+                        {profile.role &&
+                          profile.role.map((role: string) => (
+                            <div key={role}>
+                              <br />
+                              <Text size={400}>{role}</Text>
+                            </div>
+                          ))}
+                      </Stack>
+                    </DialogContent>
+                  </DialogBody>
+                </DialogSurface>
+              </Dialog>
+            </FluentProvider>
+          </>
+        )}
+      </div>
+    </FluentProvider>
+  );
 }

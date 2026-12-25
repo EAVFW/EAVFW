@@ -1,7 +1,7 @@
 {
   "name": "@eavfw/apps",
   "description": "Model Driven Apps",
-  "version": "0.0.0",
+  "version": "1.4.0-vnext.26",
   "dependencies": {
     "@eavfw/expressions": "*",
     "@eavfw/forms": "*",
@@ -10,15 +10,26 @@
     "@eavfw/utils": "*"
   },
   "peerDependencies": {
-    "react": "18.2.0",
-    "json-schema": "0.4.0",
-    "@fluentui/react": "8.93.0",
-    "@fluentui/react-hooks": "8.6.10",
-    "@rjsf/fluent-ui": "4.2.3",
-    "@rjsf/core": "4.2.3"
+    "next": "^14.2.3",
+    "react": "^18.2.0",
+    "json-schema": "^0.4.0",
+    "@fluentui/react": "^8.118.7",
+    "@fluentui/react-hooks": "^8.8.6",
+    "@rjsf/fluentui-rc": "^5.18.4",
+    "@rjsf/core": "^5.18.4",
+    "@rjsf/utils": "^5.18.4",
+    "@rjsf/validator-ajv8": "^5.18.4",
+    "@fluentui/react-combobox": "^9.13.7",
+    "@fluentui/react-components": "^9.54.0",
+    "@fluentui/react-portal-compat": "^9.0.148",
+    "@fluentui/react-message-bar-preview": "^0.2.1",
+    "@fluentui/react-datepicker-compat": "^0.4.40",
+    "@fluentui/react-migration-v0-v9": "^9.1.37",
+    "@fluentui/react-nav-preview": "^0.4.1",
+    "@opentelemetry/api": "*"
   },
   "devDependencies": {
-    "@types/json-schema": "7.0.9"
+    "@types/json-schema": "^7.0.14"
   },
   "license": "MIT",
   "files": [
@@ -27,7 +38,9 @@
   "author": "Poul Kjeldager <poul@kjeldager.com>",
   "type": "module",
   "main": "./src/index.ts",
-  "scripts": { "release": "semantic-release -e semantic-release-monorepo" },
+  "scripts": {
+    "release": "semantic-release -e semantic-release-monorepo -e ../../release.config.cjs"
+  },
   "config": {
     "force": true
   },

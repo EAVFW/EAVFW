@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme tokens: override these to re-brand the kit. The dark ones are written twice, because CSS
+   cannot share them between a chosen theme and the visitor's setting. */
+.eavfw-shadcn {
+  --background: 190 18% 97%;
+  --foreground: 200 25% 12%;
+  --card: 0 0% 100%;
+  --border: 195 14% 87%;
+  --input: 200 9% 51%;
+  --ring: 176 76% 26%;
+  --sidebar: 190 16% 94%;
+  --overlay: 200 30% 8%;
+  --primary: 176 76% 22%;
+  --primary-foreground: 0 0% 100%;
+  --muted: 190 16% 95%;
+  --muted-foreground: 200 10% 36%;
+  --accent: 176 32% 89%;
+  --accent-foreground: 176 76% 15%;
+  --destructive: 0 66% 42%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 152 65% 26%;
+  --warning: 32 90% 32%;
+  --radius: 0.5rem;
+
+  height: 100dvh;
+  overflow: hidden;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color-scheme: light;
+}
+
+.eavfw-shadcn[data-theme='dark'] {
+  --background: 200 22% 8%;
+  --foreground: 190 15% 92%;
+  --card: 200 19% 11%;
+  --border: 200 13% 21%;
+  --input: 200 9% 52%;
+  --ring: 172 55% 55%;
+  --sidebar: 200 24% 6%;
+  --overlay: 200 40% 2%;
+  --primary: 172 50% 56%;
+  --primary-foreground: 190 60% 8%;
+  --muted: 200 15% 15%;
+  --muted-foreground: 200 10% 68%;
+  --accent: 178 28% 19%;
+  --accent-foreground: 172 50% 78%;
+  --destructive: 2 80% 72%;
+  --destructive-foreground: 0 60% 10%;
+  --success: 150 50% 58%;
+  --warning: 38 85% 62%;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  .eavfw-shadcn[data-theme='system'] {
+    --background: 200 22% 8%;
+    --foreground: 190 15% 92%;
+    --card: 200 19% 11%;
+    --border: 200 13% 21%;
+    --input: 200 9% 52%;
+    --ring: 172 55% 55%;
+    --sidebar: 200 24% 6%;
+    --overlay: 200 40% 2%;
+    --primary: 172 50% 56%;
+    --primary-foreground: 190 60% 8%;
+    --muted: 200 15% 15%;
+    --muted-foreground: 200 10% 68%;
+    --accent: 178 28% 19%;
+    --accent-foreground: 172 50% 78%;
+    --destructive: 2 80% 72%;
+    --destructive-foreground: 0 60% 10%;
+    --success: 150 50% 58%;
+    --warning: 38 85% 62%;
+    color-scheme: dark;
+  }
+}
+
+/* The part of Tailwind's reset the components rely on, kept inside the kit.
+   One class: enough to win over an app's own reset of `div`, `textarea` and the like, and still
+   less than every utility, which has two. */
+.eavfw-shadcn :where(*) {
+  box-sizing: border-box;
+  border: 0 solid hsl(var(--border));
+}
+.eavfw-shadcn :where(h1, h2, p) {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+.eavfw-shadcn :where(button, input, select, textarea) {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.eavfw-shadcn :where(table) {
+  border-collapse: collapse;
+}

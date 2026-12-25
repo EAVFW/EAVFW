@@ -1,0 +1,39 @@
+/* The global styles a Next app built on @eavfw/apps has. */
+* {
+  box-sizing: border-box;
+}
+
+a,
+div,
+form,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+label,
+li,
+nav,
+p,
+section,
+span,
+table,
+td,
+th,
+ul {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+#web-container {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  line-height: normal;
+}

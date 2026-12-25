@@ -1,4 +1,5 @@
+import { Fragment, ReactNode } from 'react';
 
-export function EmptyLayout(props: any) {
-    return (<div>{props.children}</div>)
+export function EmptyLayout(props: { children?: ReactNode }) {
+  return <Fragment>{props.children}</Fragment>;
 }

@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "target": "es2020",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node", "vitest/globals"],
+    // Apps with older types for React cannot use a component that returns a list or undefined.
+    "paths": {
+      "react": ["./node_modules/@types/react/ts5.0/index.d.ts"],
+      "react/jsx-runtime": ["./node_modules/@types/react/ts5.0/jsx-runtime.d.ts"]
+    }
+  },
+  "include": [
+    "packages/core/**/*",
+    "packages/ui-fluent/**/*",
+    "packages/ui-shadcn/**/*",
+    "packages/kit-contract/**/*",
+    "packages/showcase/**/*",
+    "examples/ui-kits/*.ts",
+    "examples/own-ui",
+    "eslint.config.test.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": ["**/node_modules", "**/dist", "packages/showcase/vite.config.ts"]
+}
