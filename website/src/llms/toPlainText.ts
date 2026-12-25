@@ -1,0 +1,47 @@
+import { cutSample, findSample } from './samples';
+
+const TAGS = /<\/?(?:Steps|Tabs|TabItem|FileTree|Aside)(?:\s[^>]*)?>/g;
+
+const attribute = (tag: string, name: string): string | undefined =>
+  new RegExp(`\\b${name}=(?:"([^"]*)"|'([^']*)'|{'([^']*)'}|{"([^"]*)"}|{\`([^\`]*)\`})`)
+    .exec(tag)
+    ?.slice(1)
+    .find((value) => value !== undefined);
+
+const fence = (language: string, text: string, title: string): string =>
+  `\`\`\`${language} title="${title}"\n${text.trimEnd()}\n\`\`\``;
+
+/** The code a `<Sample>` shows. */
+function writeSample(tag: string): string {
+  const file = attribute(tag, 'file') ?? '';
+  const part = { from: attribute(tag, 'from'), before: attribute(tag, 'before') };
+  return fence(file.split('.').pop() ?? '', cutSample(file, part), file);
+}
+
+/** A page as Markdown: samples and the manifests of live apps are written out. */
+export function toPlainText(mdx: string): string {
+  const imports = new Map(
+    [...mdx.matchAll(/^import (\w+) from '([^']+\.json)';$/gm)].map(([, name, path]) => [
+      name,
+      path.split('/').pop() ?? '',
+    ]),
+  );
+  return mdx
+    .split(/(^```[\s\S]*?^```$)/m)
+    .map((part) => {
+      if (part.startsWith('```')) return part;
+      return part
+        .replace(/^import .*;$\n?/gm, '')
+        .replace(/<Sample\s[\s\S]*?\/>/g, writeSample)
+        .replace(/<LiveApp\s[\s\S]*?\/>/g, (tag) => {
+          const file = imports.get(/manifest=\{(\w+)\}/.exec(tag)?.[1] ?? '');
+          return file
+            ? fence('json', findSample(file), `manifest.json: ${attribute(tag, 'title')}`)
+            : '';
+        })
+        .replace(TAGS, '');
+    })
+    .join('')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}

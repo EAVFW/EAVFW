@@ -1,0 +1,43 @@
+name: Website
+on:
+  pull_request:
+    paths:
+      - 'website/**'
+      - 'packages/**'
+      - 'examples/own-ui/**'
+      - 'package-lock.json'
+      - '.github/workflows/website.yml'
+
+jobs:
+  # Builds the documentation and checks its links. Nothing is published.
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            website/package-lock.json
+      - name: Install the packages
+        run: npm ci --force --ignore-scripts
+      - name: Install the website
+        run: npm ci --workspaces=false
+        working-directory: website
+      - name: Build the apps shown in the pages
+        run: npm run demos
+        working-directory: website
+      - name: Build
+        run: npm run build
+        working-directory: website
+      - name: Check the links
+        run: npm run check
+        working-directory: website
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website
+          path: website/dist
