@@ -71,7 +71,15 @@ const TextWidget = ({
     [onblur],
   );
   const _onFocus = useCallback(
-    ({ target: { value } }: React.FocusEvent<HTMLInputElement>) => onFocus(id, value),
+    (event: React.FocusEvent<HTMLInputElement>) => {
+      onFocus(id, event.target.value);
+
+      if (process.env.DISABLE_SCROLL === 'true') {
+        event.target.addEventListener('wheel', (wheel) => wheel.preventDefault(), {
+          passive: false,
+        });
+      }
+    },
     [onFocus],
   );
 

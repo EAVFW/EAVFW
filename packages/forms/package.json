@@ -26,7 +26,7 @@
     "url": "git+https://github.com/EAVFW/EAVFW.git"
   },
   "scripts": {
-    "release": "semantic-release -e semantic-release-monorepo"
+    "release": "semantic-release -e semantic-release-monorepo -e ../../release.config.cjs"
   },
   "config": {
     "force": true

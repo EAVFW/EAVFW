@@ -39,7 +39,7 @@
   "type": "module",
   "main": "./src/index.ts",
   "scripts": {
-    "release": "semantic-release -e semantic-release-monorepo"
+    "release": "semantic-release -e semantic-release-monorepo -e ../../release.config.cjs"
   },
   "config": {
     "force": true

@@ -106,7 +106,7 @@ export function useFormChangeHandler(
     [entity.logicalName],
   );
   const formName = router.query.formname as string;
-  const formQuery = useMemo(() => entity.forms?.[formName]?.query, [formName]);
+  const formQuery = useMemo(() => entity.forms?.[formName]?.query, [formName, entity.logicalName]);
 
   const { skipRedirect, updateState: updateRibbonState, saveCompleted, events } = useRibbon();
 

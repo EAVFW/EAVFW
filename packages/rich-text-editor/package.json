@@ -12,7 +12,7 @@
   ],
   "type": "module",
   "main": "./src/index.ts",
-  "scripts": { "release": "semantic-release -e semantic-release-monorepo" },
+  "scripts": { "release": "semantic-release -e semantic-release-monorepo -e ../../release.config.cjs" },
   "dependencies": {
     "react-draft-wysiwyg": "^1.15.0",
     "draftjs-to-html": "^0.9.1",
