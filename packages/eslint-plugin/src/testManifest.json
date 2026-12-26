@@ -1,0 +1,52 @@
+{
+  "entities": {
+    "Identity": {
+      "logicalName": "identity",
+      "displayName": "Identity",
+      "collectionSchemaName": "Identities",
+      "attributes": {
+        "Id": { "logicalName": "id", "schemaName": "Id", "isPrimaryKey": true, "type": { "type": "guid" } },
+        "Name": { "logicalName": "name", "schemaName": "Name", "isPrimaryField": true, "type": { "type": "string" } }
+      }
+    },
+    "System User": {
+      "TPT": "Identity",
+      "logicalName": "systemuser",
+      "displayName": "System User",
+      "collectionSchemaName": "SystemUsers",
+      "attributes": {
+        "Email": { "logicalName": "email", "schemaName": "Email", "type": { "type": "string" } }
+      }
+    },
+    "Company": {
+      "logicalName": "company",
+      "displayName": "Company",
+      "collectionSchemaName": "Companies",
+      "attributes": {
+        "Name": { "logicalName": "name", "schemaName": "Name", "isPrimaryField": true, "type": { "type": "string" } }
+      }
+    },
+    "Deal": {
+      "logicalName": "deal",
+      "displayName": "Deal",
+      "collectionSchemaName": "Deals",
+      "attributes": {
+        "Name": { "logicalName": "name", "schemaName": "Name", "isPrimaryField": true, "type": { "type": "string" } },
+        "Stage": { "logicalName": "stage", "schemaName": "Stage", "type": { "type": "choice" } },
+        "Close Date": { "logicalName": "closedate", "schemaName": "CloseDate", "type": { "type": "date" } },
+        "Company": {
+          "logicalName": "companyid",
+          "schemaName": "CompanyId",
+          "type": { "type": "lookup", "referenceType": "Company" }
+        }
+      },
+      "views": {
+        "All deals": { "columns": { "Name": {}, "Stage": {}, "Company": {} } },
+        "Won": { "columns": { "Name": {}, "Company": {} } }
+      },
+      "forms": { "Main": {} }
+    }
+  },
+  "apps": { "DefaultApp": {} },
+  "dashboards": { "Sales": {} }
+}
