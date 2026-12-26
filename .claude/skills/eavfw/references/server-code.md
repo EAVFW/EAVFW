@@ -49,7 +49,7 @@ namespace Crm.BusinessLogic
         public Task Execute(PluginContext<DynamicContext, Deal> context)
         {
             var deal = context.Input;
-            if (deal.Stage == StageOptions.Won && deal.Value is null)
+            if (deal.Stage == DealStage.Won && deal.Value is null)
                 context.AddValidationError(x => x.Value, "A won deal needs a value", "Value");
 
             return Task.CompletedTask;
@@ -81,7 +81,7 @@ Two people can save at the same moment, so the highest number plus one is not en
 ### From your own services
 
 ```csharp
-db.Add(new Deal { Name = "New website", Stage = StageOptions.Won });
+db.Add(new Deal { Name = "New website", Stage = DealStage.Won });
 var result = await db.SaveChangesAsync(user);
 foreach (var error in result.Errors)
     logger.LogWarning("Not saved: {Error}", error.Error);
@@ -174,7 +174,7 @@ public class MarkDeal(EAVDBContext<DynamicContext> db) : IActionImplementation<M
     public async ValueTask<object> ExecuteAsync(IRunContext context, IWorkflow workflow, IAction<MarkDealInput> action)
     {
         var deal = await db.Set<Deal>().FindAsync(action.Inputs.DealId);
-        deal.Stage = StageOptions.OfferSent;
+        deal.Stage = DealStage.OfferSent;
         db.Update(deal);
 
         var result = await db.SaveChangesAsync(context.GetRunningPrincipal());
@@ -185,13 +185,14 @@ public class MarkDeal(EAVDBContext<DynamicContext> db) : IActionImplementation<M
 }
 ```
 
+- The classes need `using WorkflowEngine.Core;`, and `EAVFramework.Endpoints` for the database. `MailOffer` is an action of yours, like `MarkDeal`.
 - Give each workflow a new `Id`, and keep it.
 - **On the server the status is spelled `Succeded`.** In the actions of the manifest it is `Succeeded`.
 - The first action has no `RunAfter`. Each other one names the one before it.
 - What an action returns is its `body`. An exception makes it `Failed`.
 - An action can run again after a failure. So make it safe to run twice, above all when it sends or creates something.
 
-Register it in `ConfigureEAVFW`, and say who may start it. **Until there is a handler, each start is answered with 401.** `Seller` is the name of a role here:
+Register it in `ConfigureEAVFW`, and say who may start it. **Until there is a handler, each start is answered with 401.** `Seller` is the name of a role here, and the two requirements are in `EAVFW.Extensions.WorkflowEngine.Endpoints`:
 
 ```csharp
 builder.Services.AddWorkflow<SendOffer>().AddAction<MailOffer>().AddAction<MarkDeal>();
