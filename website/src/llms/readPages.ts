@@ -1,5 +1,6 @@
 import { getCollection } from 'astro:content';
 
+import { BANNER } from '../../banner.mjs';
 import { sidebar } from '../../sidebar.mjs';
 import { toPlainText } from './toPlainText';
 
@@ -27,7 +28,8 @@ export const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 export const ABOUT =
   '# EAVFW\n\n> A framework for business apps. One JSON manifest gives the database, the API and the app. ' +
-  'The logic of the UI is in the hooks of @eavfw/core, so the look can be your own.';
+  'The logic of the UI is in the hooks of @eavfw/core, so the look can be your own.' +
+  (BANNER && `\n\n${BANNER}`);
 
 export const asText = (body: string): Response =>
   new Response(`${body}\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

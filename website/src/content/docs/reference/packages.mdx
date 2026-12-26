@@ -3,6 +3,8 @@ title: Packages
 description: The npm and NuGet packages of EAVFW, what each is for, and which ones you need.
 ---
 
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
 An app made from the [template](../template/) already refers to the packages of its server. Come here to
 see which one to add for a new UI, another database or one more extension.
 
@@ -10,15 +12,39 @@ see which one to add for a new UI, another database or one more extension.
 
 | You want | Install |
 | --- | --- |
-| to draw everything yourself | `@eavfw/core`, `swr` |
-| the look of Fluent UI | the same and `@eavfw/ui-fluent`, `@fluentui/react-components`, `@fluentui/react-datepicker-compat` |
-| the look of shadcn/ui | the same as the first and `@eavfw/ui-shadcn`, `tailwindcss@3` |
+| to draw everything yourself | `@eavfw/core`, `@eavfw/manifest`, `swr` |
+| the look of Fluent UI | the same, and `@eavfw/ui-fluent`, `@fluentui/react-components`, `@fluentui/react-datepicker-compat` |
+| the look of shadcn/ui | the same as the first, and `@eavfw/ui-shadcn`, `tailwindcss@3`, `autoprefixer` |
 | to move an app from `@eavfw/apps` | `@eavfw/apps-adapter` as well. It uses the `@fluentui/react` 8 your app has |
 
+<Tabs syncKey="kit">
+  <TabItem label="Fluent">
+
 ```bash
-npm install @eavfw/core swr @eavfw/ui-fluent \
+npm install @eavfw/core @eavfw/manifest swr @eavfw/ui-fluent \
   @fluentui/react-components @fluentui/react-datepicker-compat
 ```
+
+  </TabItem>
+  <TabItem label="shadcn">
+
+```bash
+npm install @eavfw/core @eavfw/manifest swr @eavfw/ui-shadcn \
+  tailwindcss@3 autoprefixer
+```
+
+  </TabItem>
+  <TabItem label="Your own">
+
+```bash
+npm install @eavfw/core @eavfw/manifest swr
+```
+
+  </TabItem>
+</Tabs>
+
+In an app that has `@eavfw/apps`, raise all packages from `@eavfw` to this release at the same time. The build
+checks their types, and fails when `@eavfw/manifest` is newer than `@eavfw/apps`.
 
 | Package | What it is for |
 | --- | --- |

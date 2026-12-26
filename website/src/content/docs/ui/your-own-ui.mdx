@@ -32,7 +32,7 @@ On this page you build a small CRM from an empty page: a list, a record, and the
 | Work out which fields are shown, required and read-only           | One element for each kind of field  |
 | Check what is typed, and place each error at its field            | The error text                      |
 | Save the values that have changed                                 | The save button                     |
-| Leave out views, columns and commands the user has no role for    | The menu and the toolbar            |
+| Leave out views, columns and commands the user has no role for    | The navigation and the toolbar      |
 
 The hooks draw nothing and bring no styles. Use Tailwind, CSS modules, a component library or your
 own design system.
@@ -47,12 +47,17 @@ own design system.
    npm install @eavfw/core @eavfw/manifest swr
    ```
 
+   In an app that has `@eavfw/apps`, raise all packages from `@eavfw` to this release at the same time. The build
+   checks their types, and fails when `@eavfw/manifest` is newer than `@eavfw/apps`.
+
    They are published as TypeScript, so your build has to compile them. In Next that is a line in
    `next.config.js`:
 
    ```js
    transpilePackages: ['@eavfw/core', '@eavfw/manifest'],
    ```
+
+   An app made from the template lists them in [`.env`](#in-an-app-made-from-the-template) instead.
 
    In `tsconfig.json`, `target` must be `es2015` or later. Next checks the types of the packages too, and
    the build fails without it.
@@ -66,7 +71,7 @@ own design system.
    | `browserNavigation.ts` | The addresses of the app, in the history of the browser      |
    | `Link.tsx`             | A link that changes page without loading the app again       |
    | `TaskField.tsx`        | One field of a form, with an element for each kind of value  |
-   | `LookupField.tsx`      | The same for a lookup: type, and choose from what is found   |
+   | `LookupField.tsx`      | The same for a lookup: type, and choose from what its `filter` lets through |
 
 3. Put a provider around the app. It tells the hooks what to work on.
 
@@ -84,7 +89,7 @@ the language of the manifest and of the few texts the hooks have themselves: `10
 The last thing is the user. The server tells who is signed in at `/.auth/me`, and `readUser` turns the
 answer into what the provider wants:
 
-<Sample file="OwnUi.tsx" from="/** Undefined until" before="interface OwnUiProps" title="useSignedInUser" />
+<Sample file="useSignedInUser.ts" title="src/useSignedInUser.ts" />
 
 The server must answer every address below `/crm` with the same page. In Next that is one page,
 `src/pages/crm/[[...path]].tsx`. It draws the app in the browser only, because `browserNavigation.ts` reads
@@ -104,6 +109,46 @@ export default function CrmPage() {
 
 If your app already has a router, write the functions of `Navigation` around that one instead.
 `examples/ui-kits` has it done for the pages router of Next, in `nextNavigation.ts`.
+
+### In an app made from the template
+
+Such an app has the earlier UI, with a layout and a sign-in around every page. Four things are different:
+
+- Install in the root of the solution, where `package.json` lists the packages of the frontend.
+- Next takes the list of packages to compile from `apps/Crm.Portal/.env`. Add `@eavfw/core` to the end of the
+  line `NEXT_TRANSPILE_MODULES`. `@eavfw/manifest` is there already.
+- The app in the manifest has the key `DefaultApp`, so write `appName="DefaultApp"`.
+- `src/manifest.ts` is there, and gives you the complete manifest. The page says which layout it wants:
+
+```tsx title="apps/Crm.Portal/src/pages/crm/[[...path]].tsx"
+import type { ReactNode } from 'react';
+import dynamic from 'next/dynamic';
+import { RegisterFeature } from '@eavfw/apps';
+import manifest from '../../manifest';
+import { useSignedInUser } from '../../useSignedInUser';
+
+RegisterFeature('BareLayout', ({ children }: { children: ReactNode }) => <>{children}</>);
+
+const DealApp = dynamic(() => import('../../crm/DealApp').then((m) => m.DealApp), { ssr: false });
+
+export default function CrmPage() {
+  return <DealApp manifestJson={manifest} user={useSignedInUser()} />;
+}
+
+const props = { layout: 'BareLayout', authorize: true };
+// #!if EXPORTS_FOR_BUILD === 'SSG'
+CrmPage.getInitialProps = () => props;
+// #!endif
+
+// #!if EXPORTS_FOR_BUILD === 'SSR'
+export const getServerSideProps = () => ({ props });
+// #!endif
+```
+
+`BareLayout` keeps the frame of the earlier UI away, and `authorize` keeps the page back until the user is
+signed in. Leave the lines with `#!if` as they are: one part is for the build, and the other for hot reload.
+
+Import a style sheet for the whole app in `src/pages/_app.tsx`.
 
 ## Draw a list
 
@@ -131,7 +176,10 @@ field:
 
 <Sample file="TaskField.tsx" from="    case 'choice':" before="    case 'time':" title="From TaskField.tsx" />
 
-Change it as you like, and add the kinds you need. `form.setValue(field, value)` is all a field has to
+Inside a `<form>`, give every button that does not save `type="button"`. Without it, Enter in a field presses the
+first one.
+
+Change `TaskField` as you like, and add the kinds you need. `form.setValue(field, value)` is all a field has to
 call. `save` checks every field first, and then sends the values that have changed.
 
 ## Draw a board
@@ -189,7 +237,7 @@ how it looks:
 | The search and the page in the address               | `listAddress.ts`                       |
 | A question before unsaved changes are left behind    | `UnsavedQuestion.tsx`                  |
 | To delete, and ask first                             | `DeleteQuestion.tsx`                   |
-| Messages, and a menu with a count                    | `TaskApp.tsx`                          |
+| Messages, and a navigation with a count              | `TaskApp.tsx`                          |
 | Views and forms changed in the UI alone              | `manifest.ts`                          |
 
 The folder has an `AGENTS.md` too. It tells a coding agent which file to copy and what to leave to

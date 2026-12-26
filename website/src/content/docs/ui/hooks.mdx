@@ -58,6 +58,9 @@ const list = useRecordList({ entityName: 'deal', viewName: 'All', pageSize: 10 }
 | `hideColumn` | The logical name of an attribute to leave out                                      |
 | `isPaused`   | Fetches nothing while it is `true`                                                 |
 
+In a `filter`, compare a choice with its number, and only with `eq` and `ne`. For several, write
+`stage eq 0 or stage eq 1`.
+
 | It gives                              | What it is                                                                    |
 | ------------------------------------- | ----------------------------------------------------------------------------- |
 | `entity`, `viewName`                  | What is listed. `model.title(entity, true)` is a heading                      |
@@ -151,6 +154,14 @@ const form = useRecordForm({ entityName: 'deal', recordId });
 | `parseNumber(text, locale, integer)`                  | What is typed                             | `{ ok: true, value }`, or `{ ok: false, reason }`                             |
 | `toNumberText(value, locale)`                         | A number in a field                       | The text to show                                                              |
 
+`useLookup` does not know the field. When the manifest has a [`filter`](../../manifest/relations/#limit-what-can-be-chosen)
+on the lookup, `useLookupFilter` fills in the values of the form, and you pass it on:
+
+```tsx
+const filter = useLookupFilter(field, form.values);
+const lookup = useLookup({ entityName: field.lookupEntity ?? '', selectedId, filter });
+```
+
 `useLookupKeys`, `controlProps`, `toDateInput` and other helpers for elements are in `@eavfw/core/kit`.
 [Make a kit](../make-a-kit/#write-a-part) lists them.
 
@@ -218,7 +229,7 @@ On a page you draw yourself, put the record or the list there for others to find
 `examples/own-ui` has a `Navigation` for the history of the browser, and `examples/ui-kits` one for
 Next.
 
-## Draw menus and wizards
+## Draw the navigation and wizards
 
 | Name                                                       | Takes                               | Gives                                                                   |
 | ---------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------- |

@@ -44,3 +44,12 @@ h1#_top {
 .sl-markdown-content td:first-child code {
   white-space: nowrap;
 }
+/* The coming release, said as quietly as a note at the top of a ledger. The front page has the same. */
+.sl-banner {
+  border-bottom: 1px solid var(--sl-color-gray-5);
+  background: var(--sl-color-gray-6);
+  box-shadow: none;
+  color: var(--sl-color-white);
+  font-size: 0.9375rem;
+  text-align: start;
+}

@@ -121,7 +121,7 @@ An expression is a call of a function. There are no operators, so `a > b` is `gr
 | About | Functions |
 | --- | --- |
 | The form | `formvalue`, `record`, `year` |
-| Logic | `if`, `and`, `or`, `not`, `bool`, `equal`, `equals`, `greater`, `greaterOrEquals`, `less`, `lessOrEquals` |
+| Logic | `if`, `and`, `or`, `not`, `bool`, `equal`, `greater`, `greaterOrEquals`, `less`, `lessOrEquals` |
 | Numbers | `add`, `sub`, `mul`, `div`, `mod`, `int`, `float`, `min`, `max`, `rand` |
 | Text | `concat`, `toLower`, `toUpper`, `trim`, `string`, `startsWith`, `endsWith`, `indexOf`, `lastIndexOf`, `replace`, `split`, `substring`, `formatNumber`, `guid` |
 | Lists | `length`, `empty`, `contains`, `first`, `last`, `skip`, `take`, `join`, `union`, `intersection`, `array`, `createArray`, `range` |
@@ -134,6 +134,7 @@ A few that need a word more:
 | `formvalue('name')` | What is in the form now. `formvalue()` gives every value. |
 | `record()` | The same values as `formvalue()`, with what has been typed. Use it as `record().name`. |
 | `year()` | This year, as a text |
+| `equal(a, b)` | Whether the two are the same. `equals` is another name for it. |
 | `div(11, 5)` | `2`. Two whole numbers give a whole number. |
 | `formatNumber(n, 'N0')` | A number as text: `N2`, `F1`, `P0`, `D4` or a pattern such as `#,##0.00`. A language can be the third value: `'da-DK'`. |
 | `contains(a, b)` | Whether the text or the list `a` has `b` in it. Capital letters count here, but not in `startsWith`, `endsWith` and `indexOf`. |

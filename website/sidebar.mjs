@@ -29,13 +29,20 @@ export const sidebar = [
   group('The server', 'server', [
     'data-sources',
     'migrations',
+    'on-a-server',
     'api',
+    'users-and-roles',
     'plugins',
     'workflows',
     'aspire',
     'testing',
   ]),
-  group('Working with AI', 'ai', ['overview', 'ask-for-a-ui', 'skills']),
-  group('Update an app', 'update', ['whats-new', 'to-the-new-ui', 'to-another-database']),
+  group('Build with a coding agent', 'ai', ['overview', 'ask-for-a-ui', 'skills']),
+  group('Update an app', 'update', [
+    'whats-new',
+    'to-the-new-version',
+    'to-the-new-ui',
+    'to-another-database',
+  ]),
   group('Reference', 'reference', ['packages', 'manifest-tool', 'template', 'words', 'decisions']),
 ];

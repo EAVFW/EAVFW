@@ -66,8 +66,17 @@
                   }
                 }
               },
-              "Won": {
+              "Proposal": {
                 "value": 1,
+                "text": "Tilbud",
+                "locale": {
+                  "1033": {
+                    "displayName": "Proposal"
+                  }
+                }
+              },
+              "Won": {
+                "value": 2,
                 "text": "Vundet",
                 "locale": {
                   "1033": {

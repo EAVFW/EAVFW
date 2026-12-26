@@ -13,7 +13,25 @@ npm run dev
 npm run build && npm run check       # the site, and then its links
 ```
 
-`SITE_URL` and `SITE_BASE` say where it is hosted.
+`SITE_URL` is the address of the site, such as `https://example.test`. Set it in the build that is
+published: without it there is no `sitemap-index.xml`, and `robots.txt` does not name one.
+`SITE_BASE` is the path below the address, when the site is not at the top of it.
+
+Run `npm run demos` again after a change in `packages/playground` or in the packages it draws with.
+
+## The banner
+
+The line at the top of every page, also the front page, is the text `BANNER` in `banner.mjs`. With an
+empty text there is no banner. A page can have one of its own: write `banner` in its frontmatter.
+
+## On the day of the release
+
+1. Publish the packages, on npm and on NuGet, and try the commands of the quick start with them.
+2. Put the code on `main`. Pages link to files there.
+3. Remove the banner, and the part of the quick start about the time before the release.
+4. Build with `SITE_URL`, run `npm run check`, and see that `sitemap-index.xml` and `robots.txt` are in
+   `dist`.
+5. Open the links that leave the site. None may give 404. `npm run check` only follows those inside it.
 
 ## Writing a page
 

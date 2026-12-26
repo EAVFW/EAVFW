@@ -59,6 +59,14 @@ nav a:hover {
   top: 1rem;
   background: var(--paper);
 }
+.banner {
+  margin: 0;
+  padding: 0.6rem max(clamp(1rem, 4vw, 3rem), (100vw - 88rem) / 2 + 3rem);
+  border-bottom: 1px solid var(--rule);
+  background: var(--band);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
 h1,
 h2 {
   margin: 0;
@@ -90,6 +98,9 @@ main p {
 }
 main > section:not(.hero) {
   margin-top: clamp(4rem, 9vw, 7.5rem);
+}
+.commands {
+  min-width: 0;
 }
 .split {
   display: grid;
@@ -127,6 +138,20 @@ tbody th {
   width: 38%;
   font-weight: 700;
 }
+tbody + tbody::before {
+  content: '';
+  display: block;
+  height: 1.5rem;
+}
+/* A second heading in the same table: the rows below are written in C#. */
+thead th,
+tbody .kind {
+  border-bottom: 2px solid var(--ledger);
+  background: var(--paper);
+}
+.note {
+  margin-top: 1rem;
+}
 footer {
   flex-wrap: wrap;
   margin-top: 7rem;
@@ -135,6 +160,7 @@ footer {
 }
 footer p {
   margin: 0 auto 0 0;
+  max-width: 62ch;
 }
 @media (max-width: 60rem) {
   .split {

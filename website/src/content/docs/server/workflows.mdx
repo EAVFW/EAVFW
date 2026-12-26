@@ -69,7 +69,7 @@ endpoints.MapAuthorizedHangfireDashboard();
 
 The user must be in the database. The first administrator is: you find the id in `AppHost.cs`.
 
-Your models now have a class `Workflow` too. In a file that has both `using Acme.Models;` and
+Your models now have a class `Workflow` too. In a file that has both `using Crm.Models;` and
 `using WorkflowEngine.Core;`, write `WorkflowEngine.Core.Workflow` for the one you build on.
 
 The jobs are run by [Hangfire](https://www.hangfire.io). Its dashboard is at `/.well-known/jobs`, for
@@ -180,7 +180,7 @@ as the user who started the workflow:
 ```csharp title="MarkDeal.cs"
 using System;
 using System.Threading.Tasks;
-using Acme.Models;
+using Crm.Models;
 using EAVFramework;
 using EAVFramework.Endpoints;
 using Microsoft.Extensions.DependencyInjection;
@@ -194,7 +194,7 @@ public class MarkDeal(EAVDBContext<DynamicContext> db) : IActionImplementation<M
         IRunContext context, IWorkflow workflow, IAction<MarkDealInput> action)
     {
         var deal = await db.Set<Deal>().FindAsync(action.Inputs.DealId);
-        deal.Stage = DealStage.Proposal;
+        deal.Stage = StageOptions.Proposal;
         db.Update(deal);
         await db.SaveChangesAsync(context.GetRunningPrincipal());
         return new { deal.Id };
@@ -202,7 +202,7 @@ public class MarkDeal(EAVDBContext<DynamicContext> db) : IActionImplementation<M
 }
 ```
 
-`Deal` and `DealStage` stand for the classes your models project makes from the manifest.
+`Deal` and `StageOptions` are the classes your models project makes from the manifest.
 
 Register the workflow and its actions beside the engine:
 
@@ -299,6 +299,38 @@ The hook starts the workflow for the open record. On a form you draw yourself, t
 `CurrentRecordContext`, as in the page [an agent made](../../ai/ask-for-a-ui/).
 
 To start a workflow from other code, use `run` from `useWorkflow`, and name the record yourself.
+
+## Put values in a wizard
+
+A [step of a wizard](../../manifest/wizards/#run-a-workflow-between-steps) can start a workflow and take values from it.
+The workflow answers with an action that is called `UpdateWizardContext`. Write that class yourself; this one
+finds a price:
+
+```csharp title="UpdateWizardContext.cs"
+using System;
+using System.Threading.Tasks;
+using WorkflowEngine.Core;
+
+public record FindPriceInput(string Product);
+
+public class UpdateWizardContext(IPriceList prices) : IActionImplementation<FindPriceInput>
+{
+    public async ValueTask<object> ExecuteAsync(
+        IRunContext context, IWorkflow workflow, IAction<FindPriceInput> action)
+    {
+        var price = await prices.FindAsync(action.Inputs.Product);
+
+        return new { values = new { price } };
+    }
+}
+```
+
+`IPriceList` stands for a service of your own. The keys in `values` are the logical names of the fields on the step.
+Give `messages` beside `values` to say something as well, each with a key of its own, such as
+`messages = new { price = new { intent = "info", title = "The price is from today" } }`.
+
+The name of the class is what the UI looks for, so all wizards in an app share it. Let it take the values as inputs
+when you have several wizards, and find them in the actions before it.
 
 ## Run it on a schedule
 

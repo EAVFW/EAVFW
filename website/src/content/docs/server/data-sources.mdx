@@ -25,10 +25,10 @@ Choose another when the app needs it:
 ## Make a new app with it
 
 ```bash
-dotnet new eavfw -o acme \
-  --namespace Acme --appName Crm --databaseName acmecrm \
+dotnet new eavfw -o my-crm \
+  --namespace Crm --appName Portal --databaseName crm \
   --dataSource sqlite \
-  --yourUserName "Kim Doe" --yourUserEmail kim@example.test \
+  --yourUserName "Ada Example" --yourUserEmail admin@example.test \
   --allow-scripts yes
 ```
 
@@ -46,14 +46,14 @@ project that refers to `EAVFramework`:
   <TabItem label="SQLite">
 
 ```bash
-dotnet add src/Acme.Common package EAVFramework.Sqlite
+dotnet add src/Crm.Common package EAVFramework.Sqlite
 ```
 
   </TabItem>
   <TabItem label="PostgreSQL">
 
 ```bash
-dotnet add src/Acme.Common package EAVFramework.PostgreSql
+dotnet add src/Crm.Common package EAVFramework.PostgreSql
 ```
 
   </TabItem>
@@ -122,8 +122,8 @@ The app reads it from `ConnectionStrings:ApplicationDb`. Aspire sets it for you 
 | | Example |
 | --- | --- |
 | SQLite | `Data Source=app.db` |
-| PostgreSQL | `Host=localhost;Database=acmecrm;Username=acme` and a password |
-| SQL Server | `Server=localhost;Database=acmecrm` and how to sign in |
+| PostgreSQL | `Host=localhost;Database=crm;Username=crm` and a password |
+| SQL Server | `Server=localhost;Database=crm` and how to sign in |
 
 ## Know the limits
 

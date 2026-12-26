@@ -1,0 +1,386 @@
+---
+title: Put the app on a server
+description: Build the app as a container, run it behind a proxy with HTTPS, update it to the next version, and go back.
+---
+
+import { FileTree, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+On your own machine Aspire starts the app. A server does not need Aspire. There you run one ASP.NET Core app, a
+database, and a proxy that gives the app its HTTPS address.
+
+This page uses Docker on Linux and PostgreSQL. The app is `Crm.Portal` from the [quick start](../../start/quick-start/),
+made with `--dataSource postgresql`.
+
+## Know what you put there
+
+These commands build the app from a clean clone. They need the .NET SDK 10 and Node.js 20:
+
+```bash
+dotnet tool restore
+npm ci --force
+npm run gm
+npm run build-app
+dotnet publish apps/Crm.Portal -c Release -o out
+```
+
+Keep the order. `npm run build-app` makes the frontend from the complete manifest, and `dotnet publish` takes
+both along. It does not build the frontend itself.
+
+<FileTree>
+
+- out
+  - Crm.Portal.dll the app
+  - manifest.g.json the complete manifest
+  - routes-manifest.json the addresses of the pages
+  - appsettings.json
+  - wwwroot the frontend
+    - index.html
+    - ...
+
+</FileTree>
+
+Start `dotnet Crm.Portal.dll` in that folder, because the app looks for the manifest in the folder it is started
+in. The server needs the ASP.NET Core 10 runtime, and not Node.js.
+
+## Build it as a container
+
+Put these files in the root of your solution. The first one builds the app, and also an image that brings the database up
+to date:
+
+```dockerfile title="Dockerfile"
+FROM node:20-slim AS node
+
+# Builds the app.
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+COPY --from=node /usr/local/ /usr/local/
+WORKDIR /src
+COPY . .
+RUN dotnet tool restore
+RUN npm ci --force
+RUN npm run gm
+RUN npm run eavfw-gen-migrations
+RUN npm run build-app
+RUN dotnet publish apps/Crm.Portal -c Release -o /out
+
+# Brings the database up to date, and ends.
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS database-update
+WORKDIR /src
+COPY . .
+RUN dotnet tool restore
+COPY --from=build /src/src/Crm.Models/obj/manifest.g.json src/Crm.Models/obj/
+COPY --from=build /src/obj/dbinit obj/dbinit
+CMD ["sh", "scripts/update-database.sh"]
+
+# Runs the app.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS app
+WORKDIR /app
+COPY --from=build --chown=$APP_UID /out .
+RUN mkdir -p /home/app/.aspnet/DataProtection-Keys && chown -R $APP_UID /home/app/.aspnet
+USER $APP_UID
+ENTRYPOINT ["dotnet", "Crm.Portal.dll"]
+```
+
+```txt title=".dockerignore"
+.env
+.git
+.cert
+**/.data
+**/.next
+**/bin
+**/node_modules
+**/obj
+**/wwwroot
+```
+
+```sh title="scripts/update-database.sh"
+#!/bin/sh
+set -e
+
+dotnet tool run eavfw-manifest sql apply --data-source PostgreSql \
+  --connection-string "$CONNECTION_STRING" --project src/Crm.Models \
+  -i obj/dbinit/init-systemadmin.sql \
+  -v DBName=crm DBSchema=dbo UserGuid="$ADMIN_ID" \
+     SystemAdminSecurityGroupId=1b714972-8d0a-4feb-b166-08d93c6ae328 \
+     UserName="$ADMIN_NAME" UserEmail="$ADMIN_EMAIL" UserPrincipalName=admin
+```
+
+The script makes the tables, or changes them to the new version. Then it adds what is missing of the first
+administrator and the permissions of each entity. You can run it as often as you like.
+
+## Run it behind a proxy
+
+People sign in over HTTPS, so the app needs an address with a certificate. Here the proxy is
+[Caddy](https://caddyserver.com), which gets the certificate by itself when the name of your server points at it.
+
+```yaml title="compose.yaml"
+services:
+  database:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U crm
+      interval: 5s
+
+  # Brings the database up to date and ends. The app starts afterwards.
+  database-update:
+    build:
+      context: .
+      target: database-update
+    image: crm-database-update:${VERSION}
+    environment:
+      CONNECTION_STRING: Host=database;Database=crm;Username=crm;Password=${DATABASE_PASSWORD}
+      ADMIN_ID: ${ADMIN_ID}
+      ADMIN_NAME: ${ADMIN_NAME}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+    depends_on:
+      database:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      target: app
+    image: crm:${VERSION}
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__ApplicationDb: Host=database;Database=crm;Username=crm;Password=${DATABASE_PASSWORD}
+      AllowedHosts: ${HOST_NAME}
+      SENDGRID_REPLY_ADDRESS: ${MAIL_FROM}
+      Smtp__Host: ${SMTP_HOST}
+      Smtp__Port: ${SMTP_PORT}
+      Smtp__EnableSsl: "true"
+      Smtp__Password: ${SMTP_PASSWORD}
+    volumes:
+      - keys:/home/app/.aspnet/DataProtection-Keys
+    depends_on:
+      database-update:
+        condition: service_completed_successfully
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      HOST_NAME: ${HOST_NAME}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - certificates:/data
+
+volumes:
+  database:
+  keys:
+  certificates:
+```
+
+```txt title="Caddyfile"
+{$HOST_NAME} {
+	reverse_proxy app:8080
+}
+```
+
+Write your own values in a file `.env` beside them, and add `.env` to `.gitignore`:
+
+```ini title=".env"
+VERSION=1.0.0
+HOST_NAME=crm.example.test
+DATABASE_PASSWORD=<a long password, without ; and $>
+ADMIN_ID=47254838-B451-4414-965C-635883F2DBA6
+ADMIN_NAME=Ada Example
+ADMIN_EMAIL=admin@example.test
+MAIL_FROM=no-reply@example.test
+SMTP_HOST=smtp.sendgrid.net
+SMTP_PORT=587
+SMTP_PASSWORD=<the API key>
+```
+
+`ADMIN_ID` is the id the first administrator gets. Make a new GUID for your app.
+
+<Steps>
+
+1. Build the images. The first time takes some minutes:
+
+   ```bash
+   docker compose build
+   ```
+
+2. Start everything:
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. See that the app answers. It writes `Healthy`:
+
+   ```bash
+   curl https://crm.example.test/.well-known/live
+   ```
+
+4. Open the address, write the mail address of the administrator, and sign in with the link in the mail. The link
+   must begin with the address of your server.
+
+</Steps>
+
+If something is wrong, read `docker compose logs app` and `docker compose logs database-update`.
+
+### Without a proxy
+
+The app can also have the certificate itself. Mount the two files, and publish the port:
+
+```bash
+docker run -d -p 443:8443 \
+  -v ./certificates:/certificates:ro \
+  -v keys:/home/app/.aspnet/DataProtection-Keys \
+  -e ASPNETCORE_HTTPS_PORTS=8443 \
+  -e ASPNETCORE_Kestrel__Certificates__Default__Path=/certificates/crm.pem \
+  -e ASPNETCORE_Kestrel__Certificates__Default__KeyPath=/certificates/crm.key \
+  -e ConnectionStrings__ApplicationDb="$CONNECTION_STRING" \
+  -e AllowedHosts=crm.example.test \
+  -e SENDGRID_REPLY_ADDRESS=no-reply@example.test \
+  -e Smtp__Password="$SMTP_PASSWORD" \
+  crm:1.0.0
+```
+
+The user in the container has the id 1654 and must be able to read both files.
+
+## Look up a setting
+
+Set them as environment variables, with two underscores between the parts.
+
+| Setting | What it is |
+| --- | --- |
+| `ConnectionStrings__ApplicationDb` | The connection string of the database. Always set it |
+| `AllowedHosts` | The name people use, such as `crm.example.test`. Requests for other names get the answer 400 |
+| `ForwardedHeaders__KnownProxies__0` | The IP address of the proxy. The app then takes `X-Forwarded-` headers from that address only. Set it when others than the proxy can reach the app |
+| `SENDGRID_REPLY_ADDRESS` | The sender of the mails |
+| `Smtp__Host`, `Smtp__Port` | The mail server. `smtp.sendgrid.net` and 587 when you leave them out |
+| `Smtp__Username` | The user name of the mail server. `apikey` when you leave it out |
+| `Smtp__EnableSsl` | `true` for a server with STARTTLS |
+| `Smtp__Password` | The password of the mail server. For SendGrid it is the API key |
+| `DBSchema` | The schema of the tables, `dbo` when you leave it out |
+| `ASPNETCORE_HTTP_PORTS` | The port. In the container it is 8080 |
+
+The environment is `Production` when you do not set `ASPNETCORE_ENVIRONMENT`. Leave it like that on a server.
+
+In the file above nobody reaches the app except through the proxy, because `app` has no `ports`. A proxy must send
+the headers `X-Forwarded-For`, `X-Forwarded-Proto` and the host name people wrote. Caddy does that without
+settings.
+
+The kind of database is not a setting. It is chosen in `Startup.g.cs` when the app is made. See
+[Data sources](../data-sources/#switch-in-an-app-you-have).
+
+### Use another mail server
+
+When you leave `Smtp__Username` out, the user name is `apikey`, as SendGrid wants it. For another server, set `Smtp__Username`,
+and set `Smtp__EnableSsl` to `true` when the server uses STARTTLS, most often on port 587.
+
+In an app from an earlier template, `AddSendGridEmailClient` in `src/Crm.Common/ServicesExtensions.cs` does not read these
+two. Take that file from a new app.
+
+## Keep these between versions
+
+| What | Where | If it is lost |
+| --- | --- | --- |
+| The records | The database, in the volume `database` | Restore a backup |
+| The keys that protect the sign-in | `/home/app/.aspnet/DataProtection-Keys`, in the volume `keys` | Everyone signs in again |
+| The certificate | The volume `certificates` | Caddy gets a new one |
+
+The container itself holds nothing you need. The app writes its log to the console, where `docker compose logs`
+finds it. It also makes a small file in `wwwroot/config`, so its user must be allowed to write there. The Dockerfile
+takes care of that.
+
+## Update to the next version
+
+[Migrations](../migrations/#make-a-new-version) shows how to change the manifest and give it a new version. Then, on the
+server:
+
+<Steps>
+
+1. Make a backup:
+
+   ```bash
+   docker compose exec -T database pg_dump -U crm -Fc crm > crm-1.0.0.dump
+   ```
+
+2. Get the new code, and write the new version in `.env`, `VERSION=1.0.1`.
+
+3. Build and start:
+
+   ```bash
+   docker compose build
+   docker compose up -d
+   ```
+
+</Steps>
+
+`database-update` runs first, and the app starts only when it ends well. People stay signed in.
+
+To see which versions the database has:
+
+```bash
+docker compose exec database psql -U crm -c 'SELECT "MigrationId" FROM dbo."__MigrationsHistory"'
+```
+
+The newest one must be the version of your manifest, such as `dbo_1_0_1`. Then sign in, open a record and save it.
+
+## Go back
+
+Keep the images of the last version, so that going back needs no build. Write the old version in `.env` and start it:
+
+```bash
+docker compose up -d --no-build
+```
+
+The database keeps the new tables and columns. The old version runs on it when the new one only added
+entities and attributes that are not required, and nothing that people have saved is lost.
+
+If the new version changed the type of an attribute, or the database now demands a value the old version does not
+give, restore the backup instead. **Everything
+saved since the backup is then gone.** Write the old version in `.env` first:
+
+```bash
+docker compose stop app
+docker compose exec database dropdb -U crm --maintenance-db postgres crm
+docker compose exec database createdb -U crm --maintenance-db postgres crm
+docker compose exec -T database pg_restore -U crm -d crm < crm-1.0.0.dump
+docker compose up -d --no-build
+```
+
+Try both on a test server before you need them.
+
+## Use another database
+
+<Tabs syncKey="database">
+  <TabItem label="PostgreSQL">
+
+You can also use a database server you already have. Leave `database` out of `compose.yaml`, and write its
+address in both connection strings.
+
+  </TabItem>
+  <TabItem label="SQLite">
+
+SQLite is a file, so the app runs on one server and `database` is not needed. Give both the app and
+`database-update` a volume, and use the connection string `Data Source=/data/crm.db`. The user in the container
+must be able to write in the folder. Write `--data-source Sqlite` in the script, and this as its last line:
+
+```sh
+chown -R 1654 /data
+```
+
+Stop the app before you copy the file for a backup. While it runs, some of the records are in `crm.db-wal` beside
+it.
+
+  </TabItem>
+  <TabItem label="SQL Server">
+
+The app itself is run in the same way. The step for the database is another one:
+[Migrations](../migrations/#on-a-server) has the commands. Make backups as you do for your other databases.
+
+  </TabItem>
+</Tabs>
+
+Next, [add your colleagues](../users-and-roles/).

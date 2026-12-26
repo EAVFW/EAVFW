@@ -18,44 +18,36 @@ app. Otherwise choose shadcn. It has a dark theme, and its colours are CSS varia
 
 ## Put it in a Next app
 
-These steps are for the pages router of Next. An app made from the template has a layout and a sign-in of
-its own, so take the files in
-[`examples/ui-kits`](https://github.com/EAVFW/EAVFW/tree/main/examples/ui-kits) there: both kits side by
-side, with the page and the user as the template expects them. Its `README.md` has the steps.
+These steps are for the pages router of Next. In an app made from the template, some of them are
+[a little different](#in-an-app-made-from-the-template).
 
 <Steps>
 
-1. Install the core and a kit. In an app made from the template, do it in the root of the solution, where
-   the packages of the frontend are listed.
+1. Install the core and a kit.
 
    <Tabs syncKey="kit">
      <TabItem label="Fluent">
 
    ```bash
-   npm install @eavfw/core @eavfw/ui-fluent
+   npm install @eavfw/core @eavfw/manifest swr @eavfw/ui-fluent \
+     @fluentui/react-components @fluentui/react-datepicker-compat
    ```
-
-   The kit uses `@fluentui/react-components` and `@fluentui/react-datepicker-compat`. An app made from
-   the template has both.
 
      </TabItem>
      <TabItem label="shadcn">
 
    ```bash
-   npm install @eavfw/core @eavfw/ui-shadcn tailwindcss@3 autoprefixer
+   npm install @eavfw/core @eavfw/manifest swr @eavfw/ui-shadcn \
+     tailwindcss@3 autoprefixer
    ```
 
      </TabItem>
    </Tabs>
 
-2. Let Next compile the packages. They are published as TypeScript. An app made from the template
-   lists them in `.env`, so add yours to the end of the line:
+   In an app that has `@eavfw/apps`, raise all packages from `@eavfw` to this release at the same time. The build
+   checks their types, and fails when `@eavfw/manifest` is newer than `@eavfw/apps`.
 
-   ```ini
-   NEXT_TRANSPILE_MODULES=@eavfw/apps … @eavfw/core @eavfw/ui-fluent
-   ```
-
-   In other apps, write them in `next.config.js`:
+2. Let Next compile the packages, which are published as TypeScript. Write them in `next.config.js`:
 
    ```js
    transpilePackages: ['@eavfw/core', '@eavfw/manifest', '@eavfw/ui-fluent'],
@@ -106,7 +98,7 @@ side, with the page and the user as the template expects them. Its `README.md` h
    // src/pages/crm/[[...path]].tsx
    import dynamic from 'next/dynamic';
    import { readManifest } from '@eavfw/core';
-   import { useSignedInUser } from '../../components/useSignedInUser';
+   import { useSignedInUser } from '../../useSignedInUser';
    import manifestJson from '../../manifest.json';
 
    const Crm = dynamic(() => import('../../components/Crm').then((m) => m.Crm), { ssr: false });
@@ -117,8 +109,12 @@ side, with the page and the user as the template expects them. Its `README.md` h
    }
    ```
 
-   `manifest.json` is here the complete manifest, a copy of `manifest.g.json`. `useSignedInUser` is a few
-   lines you find in [Your own UI](../your-own-ui/#set-up). `ssr: false` is needed because the address and
+   `manifest.json` is here the complete manifest, a copy of `manifest.g.json`. `useSignedInUser` asks
+   the server who is signed in:
+
+   <Sample file="useSignedInUser.ts" title="src/useSignedInUser.ts" />
+
+   `ssr: false` is needed because the address and
    the size of the window are only known in the browser.
 
 </Steps>
@@ -128,6 +124,56 @@ only drawn for a signed-in user.
 
 The provider and the page stay where they are while the user moves around. Do not make a page for each
 entity.
+
+## In an app made from the template
+
+Such an app has the earlier UI, with a layout and a sign-in around every page. The new page can live beside it.
+Take the steps above in the folder `apps/Crm.Portal`, with these differences:
+
+- **Step 1.** Install in the root of the solution, where `package.json` lists the packages of the frontend.
+- **Step 2.** Next takes the list from `apps/Crm.Portal/.env`. Add the two new names to the end of the line, after
+  what is there. `@eavfw/manifest` is in it already:
+
+  ```ini
+  NEXT_TRANSPILE_MODULES=@eavfw/apps … @eavfw/core @eavfw/ui-shadcn
+  ```
+
+- **Step 5.** The app in the manifest has the key `DefaultApp`, so write `appName="DefaultApp"`.
+- **Step 6.** `src/manifest.ts` is there, and gives you the complete manifest. The page says which layout it wants:
+
+```tsx title="apps/Crm.Portal/src/pages/crm/[[...path]].tsx"
+import type { ReactNode } from 'react';
+import dynamic from 'next/dynamic';
+import { RegisterFeature } from '@eavfw/apps';
+import { readManifest } from '@eavfw/core';
+import manifestJson from '../../manifest';
+import { useSignedInUser } from '../../useSignedInUser';
+
+RegisterFeature('BareLayout', ({ children }: { children: ReactNode }) => <>{children}</>);
+
+const Crm = dynamic(() => import('../../components/Crm').then((m) => m.Crm), { ssr: false });
+const manifest = readManifest(manifestJson);
+
+export default function CrmPage() {
+  return <Crm manifest={manifest} user={useSignedInUser()} />;
+}
+
+const props = { layout: 'BareLayout', authorize: true };
+// #!if EXPORTS_FOR_BUILD === 'SSG'
+CrmPage.getInitialProps = () => props;
+// #!endif
+
+// #!if EXPORTS_FOR_BUILD === 'SSR'
+export const getServerSideProps = () => ({ props });
+// #!endif
+```
+
+`BareLayout` keeps the frame of the earlier UI away, and `authorize` keeps the page back until the user is
+signed in. Leave the lines with `#!if` as they are: one part is for the build, and the other for hot reload.
+
+Start the app, sign in and open `/crm/`. The earlier UI is still at `/`. To see both kits in one app, copy
+[`examples/ui-kits`](https://github.com/EAVFW/EAVFW/tree/main/examples/ui-kits); its `README.md` has the steps. When the
+new page is the one people should use, [make it the first](../../update/to-the-new-ui/#switch).
 
 ## Change the kit
 
@@ -178,6 +224,9 @@ const preset: Preset = { ...modernPreset, rowsPerPage: 50 };
 | `entityName`, `recordId`    | The record. `new` as the id is a new one                          |
 | `dashboardName`             | A dashboard of the manifest                                       |
 | `children`                  | A page of your own                                                |
+
+To delete, choose the records in the list. An open record has no Delete. The view is in the address and the search is
+not, so Back from a record shows the whole view again.
 
 `layout` names what goes around the page: `FormLayout` is the usual frame, `AppPickerLayout` the frame
 without navigation, and `EmptyLayout` nothing. You can [add your own](../extensions/).

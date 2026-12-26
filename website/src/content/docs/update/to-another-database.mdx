@@ -15,8 +15,8 @@ think of.
 ## Decide if you should
 
 Stay on SQL Server if the app runs well there. Move to PostgreSQL 18 or later when you want an open
-source database for an app with many users. Move to SQLite when the app runs on one server and you want
-no database server at all: a tool, a demo or a test. Read [Data sources](../../server/data-sources/)
+source database for an app with many users. Move to SQLite when the app runs on one server with few people
+saving at once, and you want no database server at all. Read [Data sources](../../server/data-sources/)
 first, for what the three do differently.
 
 The quickest way to see a finished result is to make a throwaway app with
@@ -24,11 +24,11 @@ The quickest way to see a finished result is to make a throwaway app with
 
 ## Change the packages
 
-In an app you made some time ago, begin with the newest versions. Raise `EAVFrameworkVersion` in
+In an app you made some time ago, begin with the [newest versions](../to-the-new-version/). Raise `EAVFrameworkVersion` in
 `Directory.Build.props` and the version of the tool in `.config/dotnet-tools.json`, and see that the app
 still runs on SQL Server.
 
-Then, in the project where the app refers to `EAVFramework` (`Acme.Common` in an app made from the
+Then, in the project where the app refers to `EAVFramework` (`Crm.Common` in an app made from the
 template), add the package of the database:
 
 <Tabs syncKey="database">
@@ -99,7 +99,7 @@ The connection string is still `ConnectionStrings:ApplicationDb`:
   <TabItem label="PostgreSQL">
 
 ```text
-Host=localhost;Database=acmecrm;Username=acme
+Host=localhost;Database=crm;Username=crm
 ```
 
   </TabItem>

@@ -26,11 +26,12 @@ These are the changes in short:
 
 ## Put the new UI on an address of its own
 
-Raise the packages you have from `@eavfw` to this release first. The adapter uses parts of `@eavfw/apps`
-that earlier versions do not export. See that the app still runs, and install the new ones:
+Raise all packages from `@eavfw` to this release at the same time. The build
+checks their types, and fails when `@eavfw/manifest` is newer than `@eavfw/apps`. [Move to the new
+version](../to-the-new-version/) has the steps. See that the app still runs, and install the new ones:
 
 ```bash
-npm install @eavfw/core swr @eavfw/ui-fluent @eavfw/apps-adapter \
+npm install @eavfw/core @eavfw/manifest swr @eavfw/ui-fluent @eavfw/apps-adapter \
   @fluentui/react-components @fluentui/react-datepicker-compat
 ```
 

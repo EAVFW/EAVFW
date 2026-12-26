@@ -21,7 +21,12 @@ The version you have is already in your database. Keep a copy of it before you c
 
 1. Stop the app with Ctrl+C.
 
-2. Commit your work, if you have not done it. The next command needs it.
+2. Commit your work. The next command needs it:
+
+   ```bash
+   git add .
+   git commit -m "Before companies"
+   ```
 
 3. Begin the next version:
 
@@ -88,7 +93,7 @@ Open `src/Crm.Models/manifest.json` and put this first in `entities`:
 | `[merge()]` | Adds what most entities have in common: owner, created and modified |
 | `[variables('…')]` | Fetches a piece that is written once, under `variables` in the same file |
 
-You write the view and the form yourself, or ask your coding agent to. The tool does not make them.
+You write the view and the form yourself, or ask your coding agent to. The tool does not make them. The new UI makes a list and a form for an entity that has none. In the earlier UI, which the template comes with, a list shows only the columns of a view you have written.
 
 ## See it in the app
 
@@ -106,7 +111,7 @@ You write the view and the form yourself, or ask your coding agent to. The tool 
    dotnet run --project apps/Crm.AppHost --launch-profile http
    ```
 
-   It builds the frontend again, since the manifest has changed. It also makes the table before the app starts.
+   It builds the frontend again, since the manifest has changed, so this start takes a few minutes too. It also makes the table before the app starts.
 
 3. Open [http://localhost:5100](http://localhost:5100) and the app **Crm**. If you do not see **Companies**, choose the area **Sales** at the bottom of the navigation.
 
@@ -130,7 +135,7 @@ Every later change goes the same way: commit, begin a version, change the manife
    dotnet tool run eavfw-manifest manifest new-migration src/Crm.Models
    ```
 
-   The command writes `manifest.json` again with one key on each line, so the short lines you pasted look different now.
+   The command changes only the version in `manifest.json`. The rest of the file is as you wrote it.
 
 2. Add the phone number in three places. First after `City` in `attributes`:
 
@@ -165,7 +170,7 @@ The table has a new column, and the company you saved is still there with an emp
 | An entity, an attribute or a key | Yes, when the version you have is in a database |
 | A view, a form or the navigation | No. Run `npm run gm` |
 
-You can keep the app running while you work on views and forms. In the dashboard, press **EAV Dev Portal (Hot Reload)** at `crm-portal-next-dev`. There the app follows the manifest each time you run `npm run gm`. The app on port 5100 follows the next time you start it.
+You can keep the app running while you work on views and forms. In the dashboard, press **EAV Dev Portal (Hot Reload)** at `crm-portal-next-dev`. There the app follows the manifest: run `npm run gm`, and reload the page. The app on port 5100 follows the next time you start it.
 
 A version is applied once in each database. If a new column does not turn up, look at whether the version in `manifest.json` is a new one. [Migrations](../../server/migrations/) has the rest, also for a database on a server.
 

@@ -58,9 +58,9 @@ themselves. Add what they need to know about your app:
 ```md wrap title="AGENTS.md"
 ## The app
 
-- The app is described in `src/MyCrm.Models/manifest.json`. Change that file.
-- `src/MyCrm.Models/obj/manifest.g.json` is made from it by `npm run gm`. Read it to see the final names. Never edit it.
-- Before a change of an entity or an attribute: commit, and run `dotnet tool run eavfw-manifest manifest new-migration src/MyCrm.Models`.
+- The app is described in `src/Crm.Models/manifest.json`. Change that file.
+- `src/Crm.Models/obj/manifest.g.json` is made from it by `npm run gm`. Read it to see the final names. Never edit it.
+- Before a change of an entity or an attribute: commit, and run `dotnet tool run eavfw-manifest manifest new-migration src/Crm.Models`.
 - After the change: `npm run gm`, and start the app. With SQLite and PostgreSQL that brings the tables along. A SQL Server database with tables in it needs a script.
 
 ## The user interface

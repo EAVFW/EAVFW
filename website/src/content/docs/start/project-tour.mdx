@@ -38,7 +38,7 @@ Most of what you do happens in one file, `src/Crm.Models/manifest.json`. Here is
       - components
       - pages
       - themes
-      - manifest.ts reads the generated manifest
+      - manifest.ts reads the complete manifest
 - src
   - Crm.Models the manifest, and the C# classes made from it
     - **manifest.json** the file you change most
@@ -49,19 +49,23 @@ Most of what you do happens in one file, `src/Crm.Models/manifest.json`. Here is
 - tests
   - Crm.AppHost.Tests starts the app and signs in with a browser
 - scripts
+- .cert a certificate for HTTPS on your own machine. The keys are not in Git
 - .config
   - dotnet-tools.json the version of `eavfw-manifest`
 - .mcp.json lets a coding agent read the state of a running app
 - AGENTS.md what a coding agent reads first
 - Crm.sln
 - Directory.Build.props the version of the framework
+- global.json the version of the .NET SDK
 - package.json the commands below
+- package-lock.json written by the first start. Commit it
+- README.md how to start the app, and put it on a server
 
 </FileTree>
 
 ## Tell the two apps apart
 
-`Crm.Portal` is your app. It is an ASP.NET Core server with the API and the sign-in, and it also serves the frontend, which Next.js builds to static files. This is what you put on a server.
+`Crm.Portal` is your app. It is an ASP.NET Core server with the API and the sign-in, and it also serves the frontend, which Next.js builds to static files. This is what you [put on a server](../../server/on-a-server/).
 
 `Crm.AppHost` is only for your own machine and for tests. It starts the database, the mail server, the build of the frontend and the portal, and tells them where the others are. [Aspire](../../server/aspire/) explains each part.
 
@@ -111,8 +115,8 @@ Run them in the root of the solution.
 
 | Command | What it does |
 | --- | --- |
-| `npm run gm` | Makes the generated manifest |
-| `npm run build` | Makes the generated manifest, the frontend and the server |
+| `npm run gm` | Makes the complete manifest |
+| `npm run build` | Makes the complete manifest, the frontend and the server |
 | `npm run build-app` | Makes the frontend alone |
 | `dotnet run --project apps/Crm.AppHost --launch-profile http` | Starts everything |
 | `dotnet tool run eavfw-manifest` | Runs [the manifest tool](../../reference/manifest-tool/) for other things, such as a new version |

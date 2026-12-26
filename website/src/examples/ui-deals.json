@@ -22,7 +22,7 @@
               "GENERAL": { "title": "General", "columns": { "FIRST": { "sections": { "DEAL": {} } } } }
             }
           },
-          "ribbon": { "win": { "visible": "@not(equals(formvalue('stage'), 2))" } },
+          "ribbon": { "win": { "visible": "@not(equal(formvalue('stage'), 2))" } },
           "columns": {
             "Name": { "tab": "GENERAL", "column": "FIRST", "section": "DEAL" },
             "Priority": {

@@ -52,7 +52,8 @@ missing one before your users do. Read [Extensions](../../ui/extensions/).
 You choose between SQL Server, PostgreSQL and SQLite, with the same manifest, API and plugins. One set of tests asks all three for the same answers, and the few differences are written down.
 
 - **PostgreSQL** for an app with many users, when you want an open source database.
-- **SQLite** for a tool, a demo or a test. The database is a file, so there is nothing to install.
+- **SQLite** for a new app, or one on a single server with few people saving at once. The database is a file, so
+  there is nothing to install.
 
 `dotnet new eavfw --dataSource sqlite` makes an app that uses it, and `WithSqliteDB()` or
 `WithPostgreSqlDB()` runs it with Aspire. Workflows can keep their jobs outside SQL Server too. Read
@@ -69,10 +70,11 @@ the frontend, with hot reload of the frontend and a mailbox for the mails it sen
 The manifest is a text file, the hooks are typed, and the kits are source code you can read, so an agent
 has what it needs to build a UI and check it. A new app has an `AGENTS.md` that tells the agent how the
 project works, and there are skills that make, run and check an app. Read
-[Work with AI](../../ai/overview/).
+[Build with a coding agent](../../ai/overview/).
 
 ## Move an app you have
 
-Take the steps in any order, or only one of them. [Move to the new UI](../to-the-new-ui/) begins with the
+Begin with [the new version](../to-the-new-version/) of the packages you have. Then take the steps in any order, or only
+one of them. [Move to the new UI](../to-the-new-ui/) begins with the
 Fluent kit, since it looks as before. [Move to another database](../to-another-database/) is for the
 server.

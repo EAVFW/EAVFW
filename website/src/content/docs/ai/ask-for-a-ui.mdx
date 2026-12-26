@@ -35,7 +35,7 @@ agent chose the layout and the colours.
 | ----------------------------------------- | --------------------------------------------------------- |
 | `src/own-ui/AGENTS.md`                    | The rules to follow, and what to try at the end           |
 | `src/own-ui/README.md`                    | Which hook and which file belong to each task             |
-| `src/MyCrm.Models/obj/manifest.g.json`    | The names of entities, attributes, views and forms        |
+| `src/Crm.Models/obj/manifest.g.json`    | The names of entities, attributes, views and forms        |
 | A picture or a few words about the look   | What you want it to look like                             |
 
 ## A page with a list and a panel
@@ -47,7 +47,7 @@ Build one page for our deals: the list at the left, and the open deal in a panel
 
 Read first
 - src/own-ui/AGENTS.md and src/own-ui/README.md. Follow the rules in AGENTS.md.
-- src/MyCrm.Models/obj/manifest.g.json for the names. The entity is Deal. Use its view "All" and its form "Main".
+- src/Crm.Models/obj/manifest.g.json for the names. The entity is Deal. Use its view "All" and its form "Main".
 
 The list
 - A search field, and one button for each stage to filter by. Take the stages from the manifest.
@@ -93,12 +93,12 @@ Three parts of the prompt do most for the result:
 ```text wrap title="Prompt"
 Build a start page for the sales team.
 
-Read src/own-ui/AGENTS.md and src/own-ui/README.md first, and take all names from src/MyCrm.Models/obj/manifest.g.json.
+Read src/own-ui/AGENTS.md and src/own-ui/README.md first, and take all names from src/Crm.Models/obj/manifest.g.json.
 
 - One number for each stage of Deal: how many there are. Use useRecordCount with a filter on the logical name of the attribute. A press on a number opens the list of deals with that stage. Put the filter in the address the way src/own-ui/listAddress.ts reads it.
 - Below, the five deals that were changed last, with useRecordList. Each is a link to the deal.
 - Show "…" while a number is on its way, and the message when it cannot be fetched.
-- Put the page at the home address, and add it to the menu in TaskApp.tsx.
+- Put the page at the home address, and add it to the navigation in TaskApp.tsx.
 
 Run the type check. Then change a deal, go back to the start page and see that the numbers are right. Tell me what you tried.
 ```
@@ -109,9 +109,9 @@ Run the type check. Then change a deal, go back to the start page and see that t
 Deals need a closing date.
 
 1. Before you change anything: run npm run gm, commit, and begin a new version with
-   dotnet tool run eavfw-manifest manifest new-migration src/MyCrm.Models
-2. Add the attribute "Closing Date" of the type date to Deal in src/MyCrm.Models/manifest.json. Put it on the form "Main" after Value, and in the view "All".
-3. Run npm run gm, and check the names in src/MyCrm.Models/obj/manifest.g.json.
+   dotnet tool run eavfw-manifest manifest new-migration src/Crm.Models
+2. Add the attribute "Closing Date" of the type date to Deal in src/Crm.Models/manifest.json. Put it on the form "Main" after Value, and in the view "All".
+3. Run npm run gm, and check the names in src/Crm.Models/obj/manifest.g.json.
 4. Show me what has changed. Do not start the app, or run a script on the database, before I have said yes.
 5. Look at the list and the form in src/own-ui. They take the columns and the fields from the manifest, so they may need no change. If you think they do, tell me why first.
 ```
@@ -139,7 +139,8 @@ Ask the agent to go through this list, and then do it yourself. It takes a few m
 - Search, open a record and press Back. The search is still there.
 - Filter by a lookup, and see that the right records are there.
 - Save with a required field empty. The field says so.
-- Save when the server says no, for example with a name that is taken. The message is shown.
+- Save when the server says no, for example with a value that must be unique. The message is shown. An app you made earlier needs
+  [`AnswerSaveFailures`](../../server/api/#read-the-errors) for that.
 - Leave with unsaved changes, by a link and by Back. You are asked both times.
 - Delete a record. You are asked first, and the list is right afterwards.
 - Sign in as a user without the role.

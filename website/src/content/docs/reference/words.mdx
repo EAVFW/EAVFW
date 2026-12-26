@@ -7,7 +7,8 @@ description: What the words of EAVFW mean, in the manifest, the UI and on the se
 
 | Word | What it means |
 | --- | --- |
-| Manifest | The JSON file that describes your app. You write `manifest.json`, and the [tool](../manifest-tool/) makes the complete one, `manifest.g.json` |
+| Manifest | The JSON file that describes your app. You write `manifest.json` |
+| Complete manifest | `manifest.g.json`: your manifest with everything filled in that you left out. The [tool](../manifest-tool/) makes it. The server and the UI read this one |
 | Entity | A kind of record, such as Company or Deal. It has a table, an API and pages |
 | Attribute | One value of an entity, such as the name or the amount |
 | Record | One company, one deal |
@@ -22,9 +23,10 @@ description: What the words of EAVFW mean, in the manifest, the UI and on the se
 | Form | What you see when you open a record, with tabs, columns, sections and fields |
 | Ribbon | Where the manifest names the commands of a view or a form |
 | Wizard | Several steps that people go through one at a time |
-| Expression | A piece of text the framework works out, such as `@equals(…)` in a form |
+| Expression | A piece of text the framework works out, such as `@equal(…)` in a form |
 | App | A group of areas with a title. One manifest can have several |
-| Area | A part of an app, with a menu of its own |
+| Area | A part of an app, with a navigation of its own |
+| Navigation | The list of entities and dashboards at the side of the app. The manifest says what is in it, with `sitemap` |
 | Dashboard | A page that belongs to an app and not to an entity |
 
 ## In the UI

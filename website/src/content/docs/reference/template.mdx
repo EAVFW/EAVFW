@@ -20,10 +20,10 @@ dotnet new install EAVFW.Templates
 ## Make a new app
 
 ```bash
-dotnet new eavfw -o acme \
-  --namespace Acme --appName Crm \
-  --databaseName acmecrm --dataSource postgresql \
-  --yourUserName "Kim Doe" --yourUserEmail kim@example.test \
+dotnet new eavfw -o my-crm \
+  --namespace Crm --appName Portal \
+  --databaseName crm --dataSource postgresql \
+  --yourUserName "Ada Example" --yourUserEmail admin@example.test \
   --allow-scripts yes
 ```
 
@@ -34,8 +34,8 @@ You always give these:
 
 | Option | What it is |
 | --- | --- |
-| `--namespace` | The first part of every project name, like `Acme` in `Acme.Models` |
-| `--appName` | The name of the web app, like `Crm` in `Acme.Crm` |
+| `--namespace` | The first part of every project name, like `Crm` in `Crm.Models` |
+| `--appName` | The name of the web app, like `Portal` in `Crm.Portal` |
 | `--databaseName` | The name of the database |
 
 The first administrator signs in with the mail address given here:
@@ -117,24 +117,29 @@ These belong to `dotnet new`:
 
 <FileTree>
 
-- acme
+- my-crm
   - apps
-    - Acme.AppHost runs everything with Aspire
-    - Acme.Crm the server, and the frontend in `src`
+    - Crm.AppHost runs everything with Aspire
+    - Crm.Portal the server, and the frontend in `src`
   - src
-    - Acme.Models
+    - Crm.Models
       - manifest.json the manifest you write
       - manifest.schema.json
-    - Acme.BusinessLogic your plugins and workflows
-    - Acme.Common
-    - Acme.ServiceDefaults
+    - Crm.BusinessLogic your plugins and workflows
+    - Crm.Common
+    - Crm.ServiceDefaults logs, traces and health checks
   - tests
-    - Acme.AppHost.Tests
+    - Crm.AppHost.Tests
   - scripts
+  - .cert a certificate for HTTPS, when `openssl` is there
   - .config
     - dotnet-tools.json `eavfw-manifest`
+  - .mcp.json lets a coding agent read the state of a running app
   - AGENTS.md what a coding agent needs to know
-  - .mcp.json
+  - README.md what a person needs to know
+  - Crm.sln
+  - Directory.Build.props the version of the framework
+  - global.json the version of the .NET SDK
   - package.json
 
 </FileTree>
@@ -151,15 +156,17 @@ When the files are there, the template does this, in this order:
 Then start the app, in the new folder:
 
 ```bash
-dotnet run --project apps/Acme.AppHost --launch-profile http
+dotnet run --project apps/Crm.AppHost --launch-profile http
 ```
+
+The first start writes `package-lock.json`. Commit it.
 
 ## Add the frontend on its own
 
 `npm run eavfw-nextjs` in the root of the solution runs this with your names filled in:
 
 ```bash
-dotnet new eavfw-nextjs --namespace Acme --appName Crm --skipGitCommit --allow-scripts yes
+dotnet new eavfw-nextjs --namespace Crm --appName Portal --skipGitCommit --allow-scripts yes
 ```
 
 | Option | What it is | When left out |

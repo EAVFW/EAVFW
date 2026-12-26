@@ -45,7 +45,7 @@ On Windows, use a shell that takes `\` at the end of a line, such as Git Bash, o
      --allow-scripts yes
    ```
 
-   The name and the mail address are the first administrator, and you sign in with that address. It can be an invented one, because the mail stays on your machine. `--allow-scripts yes` lets the template do the rest: it gets the packages, adds the entities for users, roles and documents, makes the frontend and the complete manifest, and commits it all to Git.
+   The name and the mail address are the first administrator, and you sign in with that address. It can be an invented one, because the mail stays on your machine. `--allow-scripts yes` lets the template do the rest: it gets the packages, adds the entities for users, roles and documents, makes the frontend and the complete manifest, and commits it all to Git. The first time this takes a couple of minutes.
 
 </Steps>
 
@@ -59,7 +59,7 @@ You run `npm run gm` yourself after each change of the manifest, and after a clo
 dotnet run --project apps/Crm.AppHost --launch-profile http
 ```
 
-This one command starts everything the app needs, in the right order. It installs the npm packages, builds the frontend, makes the database with its tables, and starts the mail server and the app. The first start takes several minutes. Later ones skip the build when nothing in the frontend or the manifest has changed.
+This one command starts everything the app needs, in the right order. It installs the npm packages, builds the frontend, makes the database with its tables, and starts the mail server and the app. The first start takes about five minutes. Later ones skip the build when nothing in the frontend or the manifest has changed.
 
 The terminal writes a link that signs you in to the dashboard. Open it to follow along: each part of the app is a line there, with its state and its log. The app is ready when `crm-portal` is running.
 
@@ -83,13 +83,17 @@ You sign in with a link in a mail. There is no password.
 
 Open the app and you find the entities that came with the template, such as servers, documents and security roles. Your own come next.
 
+The app has the earlier EAVFW UI, because that is what the template comes with. The looks you saw on the front page read the same manifest. [Put a ready-made UI in the app](../../ui/ready-made-ui/#in-an-app-made-from-the-template) when you have made your first change.
+
 Stop the app with Ctrl+C. The records are still there when you start again: the database is the file `apps/Crm.AppHost/.data/sqlite-db.db`.
+
+The mail server goes on in Docker, and is used again the next time. When you are done with the app, remove it with `docker rm -f` and its name, which begins with `mail-server-`.
 
 ## When it does not start
 
 - **`crm-portal` waits.** It waits for a line above it in the dashboard. Open the log of the first one that is not finished.
 - **`mail-server` does not start.** Docker must be running, also with SQLite.
-- **A port is in use.** The app uses 5100 and the dashboard 15100. Change them in `Properties/launchSettings.json` in `apps/Crm.Portal` and `apps/Crm.AppHost`.
+- **A port is in use.** The app uses 5100 and the dashboard 15100. Change them in `Properties/launchSettings.json` in `apps/Crm.Portal` and `apps/Crm.AppHost`. To run two apps at once, also change the ports in the lines of the AppHost's file whose names end in `ENDPOINT_URL`.
 
 ## Try it before the release
 
@@ -113,6 +117,10 @@ dotnet pack EAVFW.Extensions.Manifest.ManifestEnricherTool/src/EAVFW.Extensions.
   -p:PackageVersion=4.2.0 -o packages
 ```
 
+This takes a few minutes and prints many warnings. It went well when `packages` holds `EAVFramework.5.2.0.nupkg` and `EAVFW.Extensions.Manifest.ManifestEnricherTool.4.2.0.nupkg`.
+
+If it stops with `NU1100` and `PackageSourceMapping is enabled`, a `nuget.config` in a folder above this one limits the sources. Add `<packageSourceMapping><clear /></packageSourceMapping>` before `</configuration>` in the new `nuget.config`, and run the commands again.
+
 Install the templates from their folders. This takes the place of step 1 above:
 
 ```bash
@@ -121,4 +129,12 @@ dotnet new install EAVFW.Templates/templates/EAVFW EAVFW.Templates/templates/EAV
 
 Then go on from step 2 and make `my-crm` in this folder, so that it finds `nuget.config`.
 
-Now [make your first change](../first-change/), or take a [tour of the project](../project-tour/) to see what you got.
+The npm packages of the new UI, such as `@eavfw/core` and the kits, are not published yet either. The app you make here does not use them.
+
+## Go on
+
+- [Make your first change](../first-change/): an entity of your own, with a list and a form.
+- [Take a tour of the project](../project-tour/) to see what you got.
+- [Put a ready-made UI in the app](../../ui/ready-made-ui/), or [draw your own](../../ui/your-own-ui/).
+- [Add users and give them roles](../../server/users-and-roles/).
+- [Put the app on a server](../../server/on-a-server/).

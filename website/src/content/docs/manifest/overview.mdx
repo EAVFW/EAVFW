@@ -15,7 +15,7 @@ You describe your app once, in a file named `manifest.json`. The database, the s
 
 An **entity** is a kind of record, such as a task. An **attribute** is something you know about it, such as its due date. The keys `Task` and `Due` are the names you use everywhere else in the manifest.
 
-The sample leaves out what the page fills in for it. In your own app you also write the [forms](../../manifest/forms/), [views](../../manifest/views/) and [menu](../../manifest/apps-and-navigation/) as you want them.
+The sample leaves out what the page fills in for it. In your own app you also write the [forms](../../manifest/forms/), [views](../../manifest/views/) and [navigation](../../manifest/apps-and-navigation/) as you want them.
 
 ## Know the two files
 
@@ -23,8 +23,8 @@ There are two manifests in a project. You write one, and a tool makes the other.
 
 | File | Who writes it | What it is for |
 | --- | --- | --- |
-| `src/<Name>.Models/manifest.json` | You, or your coding agent | The source. Keep it in Git. |
-| `src/<Name>.Models/obj/manifest.g.json` | The tool | The same manifest with everything filled in. Never edit it. |
+| `src/Crm.Models/manifest.json` | You, or your coding agent | The source. Keep it in Git. |
+| `src/Crm.Models/obj/manifest.g.json` | The tool | The same manifest with everything filled in. Never edit it. |
 
 Run the tool after a change:
 
@@ -36,7 +36,7 @@ A build of the Models project also runs it when `manifest.json` has changed.
 
 ## See what the tool adds
 
-You write `"Due": { "type": "date" }`. The generated manifest has this:
+You write `"Due": { "type": "date" }`. The complete manifest has this:
 
 ```json
 "Due": {
@@ -58,13 +58,15 @@ You write `"Due": { "type": "date" }`. The generated manifest has this:
 | Type `string` | Used when an attribute has no type |
 | The table and column a lookup points at | The entity in `referenceType` |
 
+In a schema name, `/` becomes `Or`, `&` becomes `And` and `:` becomes `_`. Spaces, `-`, `.`, `(` and `)` are left out.
+
 What you write yourself wins over what the tool would add.
 
 The tool does not make these. Write them:
 
 - `pluralName` on every entity.
 - One attribute with `"isPrimaryField": true` on every entity a lookup points at. The tool stops without it.
-- Forms, views and the place in the menu.
+- Forms, views and the place in the navigation. The new UI makes a list and a form for an entity that has none. In the earlier UI, which the template comes with, a list shows only the columns of a view you have written.
 - Attributes such as "Created On". Most entities have them, so write them once, as below.
 
 ## Change a name
@@ -112,11 +114,11 @@ Put what entities have in common in `variables`, and merge it into each of them:
 }
 ```
 
-In the generated manifest, `Task` has all four attributes. Text in square brackets is an expression that the tool works out.
+In the complete manifest, `Task` has all four attributes. Text in square brackets is an expression that the tool works out.
 
 Put `[merge()]` first, so that a plain value you write after it wins. An attribute is an object, and there the two are joined: the entity can add a setting to a shared attribute, such as a `description`, but the settings that are shared stay as they are. If one entity needs another value, leave that attribute out of the shared part.
 
-`[merge()]` works in any object, so you can share a tab of a form or a part of the menu in the same way.
+`[merge()]` works in any object, so you can share a tab of a form or a part of the navigation in the same way.
 
 ## Split a large manifest
 
@@ -142,7 +144,7 @@ Start with one file. Split it when a part belongs to a team of its own.
 
 ## Write comments
 
-You can write `//` comments in the manifest. The tool reads past them, and the generated file has none.
+You can write `//` comments in the manifest. The tool reads past them, and the complete manifest has none.
 
 ```json
 // Finance decides these. Ask them before you add one.
@@ -155,10 +157,10 @@ For words that people should see in the app, use [`description`](../../manifest/
 
 ## Give the manifest a version
 
-`version` has three numbers, such as `1.0.0`. It names the step that brings a database up to this manifest. When you are done with a version, run `npm run gm` and commit your changes. The command below stops when something is not committed. It keeps a copy of the generated manifest in the folder `manifests` and raises the last number:
+`version` has three numbers, such as `1.0.0`. It names the step that brings a database up to this manifest. Before you change a manifest that is already in a database, run `npm run gm`, commit your work and run the command below. It stops when something is not committed. It keeps a copy of the version you have in the folder `manifests`, and raises the last number:
 
 ```bash
-dotnet tool run eavfw-manifest manifest new-migration ./src/<Name>.Models
+dotnet tool run eavfw-manifest manifest new-migration ./src/Crm.Models
 ```
 
 When the tool writes a script for the database, it reads the copies to know the steps before. [Migrations](../../server/migrations/) has the whole way through.
@@ -170,8 +172,8 @@ When the tool writes a script for the database, it reads the copies to know the 
 | The source generator | A C# class for each entity |
 | The server | The database model and the API |
 | The tool, with `sql` | A script for the database |
-| The UI | Menu, lists, forms and their controls |
+| The UI | Navigation, lists, forms and their controls |
 
-All of them read the generated file. If a change does not show, run `npm run gm` and restart the app.
+All of them read the complete manifest. If a change does not show, run `npm run gm` and restart the app.
 
 Next, choose the types of your attributes in [Entities and attributes](../../manifest/entities-and-attributes/). All options of the tool are in [Manifest tool](../../reference/manifest-tool/).

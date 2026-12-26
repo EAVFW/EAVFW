@@ -25,7 +25,7 @@ the first days of an app, when you alone have a database, you can delete it and 
 2. Keep this version and begin the next:
 
    ```bash
-   dotnet tool run eavfw-manifest manifest new-migration src/Acme.Models
+   dotnet tool run eavfw-manifest manifest new-migration src/Crm.Models
    ```
 
 3. Now change `manifest.json`, for example with a new attribute:
@@ -45,7 +45,7 @@ version you had.
 <FileTree>
 
 - src
-  - Acme.Models
+  - Crm.Models
     - manifest.json version 1.0.1, the one you edit
     - manifests
       - manifest.1.0.0.g.json
@@ -153,6 +153,8 @@ version is a new one.
 
 ### On a server
 
+This is the step for the database. [Put it on a server](../on-a-server/) has the others.
+
 Run the tool when you release, before the new version of the app starts:
 
 <Tabs syncKey="database">
@@ -161,7 +163,7 @@ Run the tool when you release, before the new version of the app starts:
 ```bash
 dotnet tool run eavfw-manifest sql apply --data-source PostgreSql \
   --connection-string "$CONNECTION_STRING" \
-  --project src/Acme.Models
+  --project src/Crm.Models
 ```
 
   </TabItem>
@@ -170,7 +172,7 @@ dotnet tool run eavfw-manifest sql apply --data-source PostgreSql \
 ```bash
 dotnet tool run eavfw-manifest sql apply --data-source Sqlite \
   --connection-string "Data Source=app.db" \
-  --project src/Acme.Models
+  --project src/Crm.Models
 ```
 
   </TabItem>
@@ -179,15 +181,15 @@ dotnet tool run eavfw-manifest sql apply --data-source Sqlite \
 ```bash
 npm run eavfw-gen-migrations
 
-dotnet tool run eavfw-manifest sql apply -S acme.database.windows.net -d acmecrm \
-  -i obj/dbinit/init.sql -v DBName=acmecrm DBSchema=dbo
+dotnet tool run eavfw-manifest sql apply -S example.database.windows.net -d crm \
+  -i obj/dbinit/init.sql -v DBName=crm DBSchema=dbo
 ```
 
 `sql apply` signs in with Microsoft Entra. To run the script on a server with a user name and a password, make
-the database and use `sqlcmd`. The option `-I` is needed:
+the database and use `sqlcmd`:
 
 ```bash
-sqlcmd -S localhost -U sa -d acmecrm -I -i obj/dbinit/init.sql -v DBName=acmecrm DBSchema=dbo
+sqlcmd -S localhost -U sa -d crm -I -i obj/dbinit/init.sql -v DBName=crm DBSchema=dbo
 ```
 
   </TabItem>
@@ -219,5 +221,5 @@ The versions a database has had are in the table `__MigrationsHistory`, in rows 
 app made from the template also answers on `/.well-known/ready`, which is unhealthy when a version is
 missing.
 
-Read [Data sources](../data-sources/) for what each database allows, and [Aspire](../aspire/) for what
+Next, [put the app on a server](../on-a-server/). Read [Data sources](../data-sources/) for what each database allows, and [Aspire](../aspire/) for what
 happens when you start the app on your own machine.

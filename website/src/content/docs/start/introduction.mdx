@@ -7,7 +7,7 @@ import LiveApp from '../../../components/LiveApp.astro';
 import Sample from '../../../components/Sample.astro';
 import crm from '../../../examples/crm.json';
 
-EAVFW is an open source framework for business apps: a CRM, a case system, an order desk. You describe the app in a JSON file, the manifest. You get the tables, the API, the lists and the forms, and you can draw your own UI on the same logic.
+EAVFW is a framework for business apps: a CRM, a case system, an order desk. The source code is on [GitHub](https://github.com/EAVFW/EAVFW). You describe the app in a JSON file, the manifest. You get the tables, the API, the lists and the forms, and you can draw your own UI on the same logic.
 
 Here is a small CRM. Open a deal, change it, and choose another look above the app:
 
@@ -18,6 +18,8 @@ The first two looks are ready-made. The third is a board drawn for this app alon
 <Sample file="crm.json" title="crm.json" />
 
 This is the short form, and the page fills in the rest. In a project you also write plural names, views, forms and navigation.
+
+A new app from the template begins with an earlier UI. [Add one of these looks to it](../../ui/ready-made-ui/#in-an-app-made-from-the-template) when you are ready.
 
 ## What you write, and what you get
 
@@ -56,7 +58,16 @@ From one end to the other, it goes like this:
 2. The build makes C# classes from it. The framework brings the tables from the last version of the manifest to this one.
 3. In the browser, the core reads the same manifest. It knows which lists, fields and rules there are, and fetches the records from the API.
 
-All of it is ordinary .NET, React and SQL. You host the app where you host other ASP.NET Core apps, and the tables have the names from your manifest, so other tools can read them.
+All of it is ordinary .NET, React and SQL. You [host the app](../../server/on-a-server/) where you host other ASP.NET Core apps, and the tables have the names from your manifest, so other tools can read them.
+
+Users, groups and roles come with a new app. [Users and roles](../../server/users-and-roles/) shows how to add a colleague.
+
+## Compared with other ways
+
+| Instead of | What is different |
+| --- | --- |
+| ASP.NET Core and Entity Framework by hand | There you write each entity, endpoint, list and form. Here you write the entity once, and C# for what is special |
+| A low-code service | There you build in their tool, on their server. Here the files, the code and the database are yours, and you do the hosting |
 
 ## When it fits
 
@@ -74,3 +85,5 @@ Choose something else when:
 - You want to build without code and without hosting. EAVFW is a framework, not a service.
 
 Go on with the [quick start](../quick-start/) and have an app running on your own machine, or see [three ways to a UI](../../ui/overview/) first.
+
+Do you have an EAVFW app already? See [what is new](../../update/whats-new/).

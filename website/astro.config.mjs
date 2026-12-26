@@ -28,6 +28,8 @@ export default defineConfig({
       ],
       expressiveCode: { styleOverrides: { borderRadius: '6px' } },
       sidebar,
+      // The banner of every page, from banner.mjs.
+      routeMiddleware: './src/routeData.ts',
     }),
   ],
 });

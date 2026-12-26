@@ -72,7 +72,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     width: 100%;
     border: 1px solid var(--sl-color-gray-5, var(--rule));
     border-radius: 6px;
-    background: #fff;
+    background: var(--sl-color-bg, var(--paper));
   }
   .problem:empty {
     display: none;
@@ -81,5 +81,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     margin: 0.5rem 0 0;
     color: var(--stop);
     font: 600 0.9rem var(--sans);
+  }
+  :global([data-theme='dark']) .problem {
+    color: #ff9d97;
   }
 </style>

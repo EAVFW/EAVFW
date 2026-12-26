@@ -93,7 +93,7 @@ Write `"required": true` inside `type`:
 "Quantity": { "type": { "type": "integer", "required": true } }
 ```
 
-The form marks the field and asks for a value before it saves. The column in the database cannot be empty either. The form does not ask for a `boolean` or for `choices`. So give a required `boolean` a `default`.
+The form marks the field and asks for a value before it saves. The column in the database cannot be empty either, when the attribute is there from the start. For one you add later, see [Migrations](../../server/migrations/#add-a-required-attribute). The form does not ask for a `boolean` or for `choices`. So give a required `boolean` a `default`.
 
 To ask for a value on one form only, write `required` on the field in that [form](../../manifest/forms/). To ask for it only sometimes, use a [rule](../../manifest/rules/).
 

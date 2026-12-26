@@ -57,7 +57,7 @@ Write `sorted` on one column. If several columns have it, the first one decides.
 | Customers in a city | `customer/city eq 'Bergen'` |
 | Two at the same time | `stage eq 0 and total ge 1000` |
 
-A choice is compared with its number. To reach through a lookup, use its logical name without `id`.
+A choice is compared with its number, and only with `eq` and `ne`. For several, write `stage eq 0 or stage eq 1`. To reach through a lookup, use its logical name without `id`.
 
 What the user searches for or filters by is added to the filter of the view. It makes the list shorter, never longer.
 
