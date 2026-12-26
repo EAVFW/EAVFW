@@ -7,8 +7,14 @@ import { useFonts } from './fonts';
 import { metrics } from './metrics';
 import { ThemesContext } from './shared';
 
+/** A Fluent theme, with what the kit reads besides. Fluent makes a CSS variable of each. */
+export interface KitTheme extends Theme {
+  /** Links in lists and texts. `#0078d4` when left out, which is hard to read on a dark theme. */
+  linkColour?: string;
+}
+
 export interface FluentRootProps {
-  theme: Theme;
+  theme: KitTheme;
   /** Top bar and navigation. Falls back to `theme`. */
   topBarTheme?: Theme;
   /** Fill the parent instead of the window. */

@@ -306,6 +306,12 @@ describe('colours', () => {
     expect(hex(getComputedStyle(find('tbody a')).color)).toBe('#0078d4');
   });
 
+  it('gives links the colour of the theme when it has one', async () => {
+    const Root = makeTestRoot({ ...referencePageTheme, linkColour: '#479ef5' });
+    await render(<Root>{getFixture('Frame', 'Liste').render(fluentKit, () => vi.fn())}</Root>);
+    expect(hex(getComputedStyle(find('tbody a')).color)).toBe('#479ef5');
+  });
+
   it('show a selected row under the pointer', async () => {
     await show('Frame', 'Liste');
     await userEvent.click(find('tbody tr td:last-child'));
