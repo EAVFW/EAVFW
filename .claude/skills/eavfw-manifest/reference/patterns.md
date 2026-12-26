@@ -97,22 +97,3 @@ To show another word and keep the column, copy `schemaName` and `logicalName` fr
 ```
 
 For another language, use `locale`. It does not touch the column: `"locale": { "1030": { "displayName": "Telefon" } }`. `1033` is English and `1030` Danish.
-
-## Check the columns of views and forms
-
-`npm run gm` accepts a column that is no attribute. This says which ones there are. Change the path to yours:
-
-```bash
-node -e '
-const { entities } = JSON.parse(require("fs").readFileSync("src/Crm.Models/obj/manifest.g.json", "utf8"));
-let wrong = 0;
-for (const [entity, { attributes = {}, views, forms }] of Object.entries(entities))
-  for (const [kind, all] of Object.entries({ views, forms }))
-    for (const [name, { columns }] of Object.entries(all ?? {}))
-      for (const key of Object.keys(columns ?? {}))
-        if (!(key in attributes)) { wrong++; console.log(`${entity}, ${kind} "${name}": no attribute "${key}"`); }
-console.log(wrong ? `${wrong} to look at` : "All columns are attributes");
-'
-```
-
-A line about an entity that came with an extension is not yours to fix.

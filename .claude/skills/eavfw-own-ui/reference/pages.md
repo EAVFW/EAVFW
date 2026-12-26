@@ -2,15 +2,67 @@
 
 They have no look, so give them yours. Change `task` and the names of the files. The whole example, with a board, a toolbar and a menu, is `examples/own-ui` in the EAVFW repository.
 
-## The set-up, once around the app
+## A page in the app
+
+An app from the template has all that is around a page in `src/Portal.tsx`: the manifest, the signed-in user, the top bar and the navigation. A page is a component and one line that gives it an address.
 
 ```tsx
-// App.tsx
-import { useEffect, useMemo, useState } from 'react';
-import { classicPreset, EavProvider, readManifest, readUser } from '@eavfw/core';
+// src/extensions/tasks/TaskPage.tsx
+import { useMemo } from 'react';
+import { useEav, usePageContent } from '@eavfw/core';
+
+import { TaskList } from './TaskList';
+
+export function TaskPage() {
+  const { kit } = useEav();
+  // The top of the page, and the name of the browser's tab.
+  usePageContent(
+    useMemo(
+      () => ({
+        entityName: null,
+        recordId: null,
+        viewName: null,
+        title: 'My tasks',
+        commands: [],
+        header: <kit.PageHeader title="My tasks" subtitle={null} isTitleHidden={false} />,
+        messages: null,
+        contentFillsHeight: false,
+        isBusy: false,
+        unsaved: null,
+      }),
+      [kit],
+    ),
+  );
+  return (
+    <kit.Section title={null} toolbar={null} fillsHeight={false}>
+      <TaskList />
+    </kit.Section>
+  );
+}
+```
+
+```tsx
+// src/pages/my-tasks.tsx, for the address /my-tasks/
+export { TaskPage as default } from '../extensions/tasks/TaskPage';
+```
+
+- `TaskList` below has a `<main>` and an `<h1>`. The app has them already here, so leave them out.
+- `recordUrl` and `createUrl` lead to the forms of the app, at `/entities/task/<id>/` and `/entities/task/new/`. So a page of your own only needs a form when that one does not do.
+- `src/extensions/README.md` has the way for a control, a command and a dashboard.
+- A link to the page: `navigate('/my-tasks/')` from `useNavigation`. A `next/link` does not ask about unsaved changes.
+
+## A whole UI of your own
+
+A page with `isOpen` is drawn without `Portal`: no top bar, no navigation, and no provider. So it has the set-up itself. Take `browserNavigation.ts` from the example.
+
+```tsx
+// src/extensions/crm/App.tsx
+import { useEffect, useState } from 'react';
+import { classicPreset, EavProvider, readUser } from '@eavfw/core';
 import type { EavUser } from '@eavfw/core';
 import { EAVClientProvider } from '@eavfw/manifest';
 
+import { manifest } from '../../manifest';
 import { makeBrowserNavigation, usePath } from './browserNavigation';
 import type { BrowserNavigation } from './browserNavigation';
 import { TaskList } from './TaskList';
@@ -28,10 +80,9 @@ function useSignedInUser(): EavUser | null | undefined {
   return user;
 }
 
-export function App({ manifestJson, base }: { manifestJson: unknown; base: string }) {
+export function App({ base }: { base: string }) {
   const user = useSignedInUser();
   const [navigation] = useState(() => makeBrowserNavigation(base));
-  const manifest = useMemo(() => readManifest(manifestJson), [manifestJson]);
   return (
     <EAVClientProvider baseUrl="/api">
       <EavProvider
@@ -60,42 +111,29 @@ function Pages({ navigation }: { navigation: BrowserNavigation }) {
 }
 ```
 
-- `browserNavigation.ts` is a file of the example. Copy it. An app with a router of its own writes the functions of the type `Navigation` around that one.
-- `appName` is a key in `apps` of the manifest, and `baseUrl` the address of the API.
-- Install `@eavfw/core`, `@eavfw/manifest` and `swr`. The packages are TypeScript, so the build must compile them. In Next that is `transpilePackages: ['@eavfw/core', '@eavfw/manifest']`. A project from the template has that list in `NEXT_TRANSPILE_MODULES` in `apps/<Namespace>.<App>/.env`, with a space between the names. Add `@eavfw/core` there, and leave `next.config.js` as it is; `@eavfw/manifest` is in it already. Look in `package.json` for whether an older `@eavfw/manifest` is pinned, and ask before you raise it: the pages of the template use it too.
-- In the pages router of Next, one page such as `src/pages/crm/[[...path]].tsx` draws `<App>`. Load it with `dynamic(() => import('…'), { ssr: false })`, since the addresses are read from the browser. The manifest is `src/manifest.ts`.
-
-A project from the template draws its own top bar and menu around every page. A page with a whole UI of its own asks for a layout without them, and one that is for signed-in users says so:
-
 ```tsx
-// src/pages/crm/[[...path]].tsx
-import type { ReactNode } from 'react';
+// src/pages/crm/[[...path]].tsx, for /crm/ and all below it
 import dynamic from 'next/dynamic';
-import { RegisterFeature } from '@eavfw/apps';
 
-RegisterFeature('BareLayout', ({ children }: { children: ReactNode }) => <>{children}</>);
+import type { AppPage } from '../_app';
 
-const CrmApp = dynamic(() => import('../../components/CrmApp').then((m) => m.CrmApp), {
+// The addresses are read in the browser.
+const App = dynamic(() => import('../../extensions/crm/App').then((module) => module.App), {
   ssr: false,
 });
 
-export default function CrmPage() {
-  return <CrmApp />;
-}
+const CrmPage: AppPage = () => <App base="/crm" />;
+CrmPage.isOpen = true;
 
-// With `authorize` the page is kept back until the user is signed in.
-const props = { layout: 'BareLayout', authorize: true };
-
-// #!if EXPORTS_FOR_BUILD === 'SSG'
-CrmPage.getInitialProps = () => props;
-// #!endif
-
-// #!if EXPORTS_FOR_BUILD === 'SSR'
-export const getServerSideProps = () => ({ props });
-// #!endif
+export default CrmPage;
 ```
 
-`CrmApp` in `src/components/CrmApp.tsx` draws `<App manifestJson={manifest} base="/crm" />`. Keep the comments with `#!if`: the build of the template reads them, and takes one of the two.
+- `isOpen` means that the page itself decides what somebody sees who is not signed in. The API still answers only those who are. To send them to sign in instead, use `useSignedInUser` of the app, in `src/useSignedInUser.ts`.
+- `appName` is a key in `apps` of the manifest, and `baseUrl` the address of the API.
+
+### An app without `src/Portal.tsx`
+
+Install `@eavfw/core`, `@eavfw/manifest` and `swr`. The packages are TypeScript, so the build must compile them: `transpilePackages: ['@eavfw/core', '@eavfw/manifest']` in `next.config.js`. Then use `App` above, with `readManifest` from `@eavfw/core` around the complete manifest. An app with a router of its own writes the functions of the type `Navigation` around that one. If the app has pages from `@eavfw/apps`, read [Move to the new UI](https://github.com/EAVFW/EAVFW/blob/main/website/src/content/docs/update/to-the-new-ui.mdx) first.
 
 ## A list
 
@@ -303,7 +341,7 @@ function Leaving({ unsaved }: { unsaved: UnsavedChanges }) {
 
 Every button in the form that does not save has `type="button"`, also one in a field, such as Clear in a lookup. Without it Enter in a text field presses the first of them, and that one saves too.
 
-The key on `<TaskForm>` in `Pages` makes another record begin with its own form.
+The key on `<TaskForm>` in `Pages` of a whole UI makes another record begin with its own form.
 
 To write in one record after the other, save with `saveAndGo('new')`, and draw an empty form afterwards. The form that said "Saved" is then gone, so the message must be outside it:
 

@@ -33,13 +33,13 @@ A version is applied once to each database. Without a new one, the column never 
 
    It copies the complete manifest to `src/Crm.Models/manifests/` and raises `version` in `manifest.json`. Read what it prints, since it gives exit code 0 also when it did nothing. `Done` is right. `Please commit or stash your current changes` means that `manifest.json` is not committed. Make the folder `manifests` first if it is not there.
 
-3. **Edit** `manifest.json`. A new attribute that people are to see goes in three places: `attributes`, the `columns` of the view, and the `columns` of the form. Nothing makes the last two for you.
+3. **Edit** `manifest.json`. An entity without `views` gets a list, and one without `forms` gets a form with all its attributes. When the entity has them, a new attribute that people are to see goes in three places: `attributes`, the `columns` of the view, and the `columns` of the form.
 
 4. **Generate:** `npm run gm`. An error here is about the manifest, e.g. a lookup to an entity that is not there.
 
-5. **Check the names yourself.** `npm run gm` does not say anything about a column in a view or a form that is no attribute. Run the check at the end of `reference/patterns.md`.
+5. **Look for mistakes:** `dotnet tool run eavfw-manifest lint src/Crm.Models`. It finds what `npm run gm` accepts, such as a column in a view that is no attribute, and says what to write instead. `--explain <the name of the rule>` tells more. Correct the errors and the warnings about what you wrote.
 
-6. **Start the app:** stop the AppHost, and run `dotnet run --project apps/Crm.AppHost --launch-profile http`. With SQLite and PostgreSQL it brings the database up to date at every start. With SQL Server it only makes the tables in an empty database; for one with tables, see below. Look at the entity in the app: open the list, make a record, save it.
+6. **Start the app:** `aspire stop`, and `aspire start`. It brings the database up to date at every start. `aspire logs crm-model --tail 50` has `[EAVFW MIGRATION READY]` when it went well. Look at the entity in the app: open its list at `/entities/<entity>/`, make a record, save it. After a change that needs no new version, `npm run gm` is enough: load the page again at **Open the app with hot reload** in the dashboard. **Open the app** shows it after the next start.
 
 7. **Commit** `manifest.json` together with the new file in `manifests`. Do not change that file later.
 
@@ -58,7 +58,7 @@ A version is applied once to each database. Without a new one, the column never 
 
 ## A database that the AppHost does not update
 
-The tool says `Sqlite`, `PostgreSql` and `SqlServer`, where the template says `sqlite`, `postgresql` and `sqlserver`.
+That is one on a server, or SQL Server in an app whose `AppHost.cs` does not have `upgradeOnStart: true` in `WithSqlServerDB`. The tool says `Sqlite`, `PostgreSql` and `SqlServer`, where the template says `sqlite`, `postgresql` and `sqlserver`.
 
 - **SQLite and PostgreSQL:**
 

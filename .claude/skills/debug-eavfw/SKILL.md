@@ -4,130 +4,98 @@ description: Find out why an EAVFW app does not build, start or sign in, and fix
 user_invocable: true
 ---
 
-# EAVFW Debug Skill
+# Find out why an EAVFW app fails
 
-When invoked, diagnose the user's EAVFW development issue by checking against known problems and their fixes. If the user describes a specific error, match it against the catalog below. If no specific error is given, run the diagnostic steps to identify issues.
+With an error message in hand, look for it below. Without one, begin with the steps. Read the log before you change anything, and tell the person what the log said.
 
-## Known Issue Catalog
+## Steps without an error message
 
-### 1. Fluent UI `disableGlobalClassNames` Build Error
+Run them in the root of the app, with the Aspire CLI 17. `crm` is the name of the database in the app, and most names begin with it. If the `aspire` MCP server of the app is connected, its tools show the same.
 
-**Error pattern**: Build fails with errors mentioning `disableGlobalClassNames` or type mismatches in `@fluentui/*` packages.
+1. `aspire describe --include-hidden` shows the state of every part. If it finds no AppHost, run `aspire start` and read what it writes.
+2. Take the first part that is neither `Running` nor `Finished`. Those after it only wait for it. `NotStarted` is right for names that end in `-installer` or `-rebuilder`.
+3. Read its log. The first error counts, not the last:
 
-**Root cause**: Version mismatch between `@fluentui/react` v8 packages. The `disableGlobalClassNames` API changed between minor versions.
-
-**Fix**:
-
-1. Update all `@fluentui/*` packages to their latest v8 versions in the root `package.json`
-2. Run `npm install --force`
-3. Rebuild with `npm run build-app`
-
-### 2. Docker Credential Store Errors
-
-**Error pattern**: Docker errors mentioning `credsStore`, `docker-credential-desktop`, or credential helper failures when pulling container images (e.g., Mailpit, PostgreSQL, SQL Server).
-
-**Root cause**: Stale Docker credential store configuration, common in devcontainers where the host's Docker config is mounted.
-
-**Fix**:
-
-1. Check `~/.docker/config.json`
-2. Remove or rename the `credsStore` key (e.g., change `"credsStore": "desktop"` to `"credStore": ""` or remove it entirely)
-3. Retry the Docker operation
-
-### 3. `ASPIRE_ALLOW_UNSECURED_TRANSPORT` Not Set
-
-**Error pattern**: Aspire dashboard or resources fail to start with errors about HTTPS/TLS requirements, or `ASPIRE_ALLOW_UNSECURED_TRANSPORT` environment variable warnings.
-
-**Root cause**: In devcontainers, HTTPS endpoints are typically not available. Aspire requires this env var to allow HTTP.
-
-**Fix**:
-
-1. In the AppHost project's `Properties/launchSettings.json`, ensure the `http` profile has:
-   ```json
-   "environmentVariables": {
-     "ASPIRE_ALLOW_UNSECURED_TRANSPORT": "true"
-   }
+   ```bash
+   aspire logs crm-model
+   aspire logs crm-portal-eav-build --include-hidden --tail 80
    ```
-2. Run the AppHost with that profile: `dotnet run --project apps/<Namespace>.AppHost --launch-profile http`
 
-### 4. `manifest.g.json` Not Found
+4. When every part is healthy and a page or a request still fails, read `aspire logs crm-portal --tail 80`, and `aspire otel logs crm-portal` and `aspire otel traces crm-portal` for the requests. An error of the browser is not there: open **Open the app with hot reload** in the dashboard, which shows it with its place in the code, or the console of the browser.
 
-**Error pattern**: Application fails to start because it cannot find `manifest.g.json`, or the model resource shows errors about missing manifest file.
+`/validate-eavfw` has the names of the parts and what a healthy app looks like.
 
-**Root cause**: The `PublishEAVFWProjectLifecycleHook` has not completed successfully. The model project must generate `manifest.g.json` before the app can start.
+## Known errors
 
-**Diagnosis**:
+### 1. `aspire start` does not start the app
 
-1. Use `mcp__aspire__list_resources` to check the model resource status
-2. Read the console log of the model resource with `mcp__aspire__list_console_logs`, and look for `[EAVFW MODEL READY]`
-3. Look for `[EAVFW MODEL FAILED]` in the terminal where the AppHost runs
+- **Docker is not running.** Microsoft sign-in and the mail server need it with every database. `docker info` must work.
+- **The Aspire CLI is too old.** `aspire --version` must be 17 or later. Update it with `dotnet tool update -g Aspire.Cli`.
+- **It asks which AppHost.** Run it in the root of the app, where `aspire.config.json` is.
+- **`Address already in use`, or a part that never gets healthy.** Another app has the port. The ports are 5100 for the app, 15100 for the dashboard and 15101 for Microsoft sign-in, and three more in `launchSettings.json` of the AppHost. Stop the other app, or change them as "Ports" in `README.md` of the app says.
+- **Something about HTTPS or `ASPIRE_ALLOW_UNSECURED_TRANSPORT`.** The profile `http` in `apps/<Namespace>.AppHost/Properties/launchSettings.json` must have `"ASPIRE_ALLOW_UNSECURED_TRANSPORT": "true"` among its `environmentVariables`.
 
-**Fix**: Run `npm run gm`, which writes `src/<Namespace>.Models/obj/manifest.g.json`. A build that stops with "Please build again" has just made the file, so build once more. Ensure the model project builds successfully. Check that the manifest source files exist and the dotnet build completes. Restart the model resource if needed.
+### 2. `credsStore` or `docker-credential-…` when Docker gets an image
 
-### 5. `ClaimsPrincipal is null` / Signin Token Not Created
+The configuration of Docker names a helper that is not on this machine. It happens in a devcontainer that has the file of the host. Remove `credsStore` from `~/.docker/config.json`, and start again. Ask first: the person may use it for private images.
 
-**Error pattern**: Login fails with `ClaimsPrincipal is null` or similar authentication errors. No signin link appears in the Aspire dashboard.
+### 3. "Please build again", or `manifest.g.json` is not found
 
-**Root cause**: The signin token creation step in `PublishEAVFWProjectLifecycleHook` did not complete, usually because DB creation or migrations failed first.
+The complete manifest is not in Git, so it is missing after a clone. Run `dotnet tool restore` and `npm run gm`, and build again. If `npm run gm` fails, the error is in `manifest.json`: run `dotnet tool run eavfw-manifest lint src/<Namespace>.Models`.
 
-**Diagnosis**:
+### 4. `crm-portal-npm-install` or `crm-portal-eav-build` fails
 
-All of these are in the console log of the model resource:
+Their logs have `[EAVFW NPM INSTALL FAILED]` or `[EAVFW BUILD FAILED]`, and the lines with `[BUILD ERROR]` before it say why. Run the same by hand in the root of the app, since that is quicker to repeat:
 
-1. Check for `[EAVFW SIGNIN READY]` - if missing, signin was not created
-2. Check for `[EAVFW DB CREATE READY]` and `[EAVFW MIGRATION READY]` - these must succeed first. Look for each by itself, as `[EAVFW MODEL READY]` alone is not enough
-3. Read the errors that begin with `Failed to`
+```bash
+npm install --force
+npm run build-app
+```
 
-**Fix**: Resolve the underlying DB or migration issue first, then restart the model resource.
+- **A type error:** it names the file. Those in `src/extensions` are your own.
+- **`ERESOLVE`:** install with `--force`, never with `--legacy-peer-deps`.
+- **`Killed`, or "JavaScript heap out of memory":** the machine has too little memory left.
 
-### 6. Playwright System Dependencies in Devcontainers
+### 5. `crm-model` does not finish
 
-**Error pattern**: Playwright tests fail with missing system library errors (e.g., `libatk-bridge-2.0.so`, `libgbm.so`).
+It waits for the database, so read the log of `sqlserver` or `postgres` first. It tries again for about a quarter of an hour, and an error that is followed by `[EAVFW MODEL READY]` went well in the end. In the state `FailedToStart` it has given up.
 
-**Root cause**: In devcontainers, system libraries may already be pre-installed, but Playwright's `--with-deps` flag can conflict.
+- **An error after `[EAVFW DB CREATE READY]`** is about the tables. It names the entity or the column. Compare with `manifest.json` and the files in `manifests`.
+- **SQL Server stops at once:** the container needs about 2 GB of memory.
 
-**Fix**:
+After a correction: `aspire stop`, and `aspire start`.
 
-1. Use `npx playwright install chromium` (without `--with-deps`) in devcontainers where system libs are pre-installed
-2. If libs are truly missing, install them manually: `apt-get install -y libatk-bridge2.0-0 libgbm1 libxkbcommon0`
+### 6. A new entity or attribute has no table or column
 
-### 7. npm Build Fails with Exit Code 1
+A version of the manifest is applied once to each database. Either the change was made without a new version, or the app was not started again. See `/eavfw-manifest`, which also says how to bring a database up to date that the AppHost does not. Do not delete a database unless the person has said that nothing in it matters.
 
-**Error pattern**: The `eav-build` resource shows "Exited" with exit code 1 in the Aspire dashboard.
+### 7. Sign-in fails
 
-**Diagnosis**:
+| What people see                                                    | Why, and what to do                                                                                                                                                                                 |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sign in with Microsoft** opens nothing                           | `microsoft-tenant` does not run. Read its log                                                                                                                                                       |
+| Somebody is not in the list                                        | `apps/<Namespace>.AppHost/testusers.json` is read at the start: `aspire stop`, and `aspire start`                                                                                                   |
+| "There is no user with this address"                               | Microsoft knows the person, and the app does not. Look for `[EAVFW TEST USERS READY]` in the log of `crm-model`, and for an error before it. For a real person on a server, add the user in the app |
+| Signed in, but "There are no pages here for you yet" or no records | The person has no role. The log of `crm-model` says when a role in `testusers.json` does not exist. See `/add-test-users`                                                                           |
+| Back at the sign-in page every time                                | The browser did not keep the cookie. Use Chrome, Edge or Firefox on `http://localhost`, and not the number of the machine                                                                           |
+| No mail with a link                                                | Read it under **Read mail here** in the dashboard. No mail is sent to a real address from this machine                                                                                              |
 
-1. Use `mcp__aspire__list_console_logs` for the build resource to see the actual npm error output
-2. Look for `[BUILD ERROR]` lines in the console logs
-3. Common causes: missing dependencies (run `npm install --force`), TypeScript errors, missing environment variables
+On a server, the app stops at the start with "sign-in with Microsoft is not set up" when a setting is missing. The message names it.
 
-### 8. A New Attribute or Entity Has No Column or Table
+### 8. The browser of the test does not start
 
-**Error pattern**: The app or the API says that a column or a table is not there, after a change of `manifest.json`.
+A message about `libgbm.so`, `libatk-bridge-2.0.so` or another library: the machine lacks what Chromium needs. Run `npx playwright install-deps chromium`, or `npx playwright install chromium` when only the browser is missing.
 
-**Root cause**: A version of the manifest is applied once to each database. The change was made without a new version, or the AppHost was not started again. With SQL Server, the AppHost only makes the tables in an empty database.
+### 9. The test of the app never gets a healthy app
 
-**Fix**: See `/eavfw-manifest` for how to begin a version, and for how to bring a SQL Server database up to date. Do not delete a database unless the person has said that nothing in it matters.
+The test starts the app by itself, on the same ports. Run `aspire stop` first.
 
-### 9. The Mail Server or the Database Server Does Not Start
+## Where the code is
 
-**Root cause**: Docker is not running, or a port is taken. The mail server needs Docker with every database. PostgreSQL and SQL Server need it too, and SQLite does not.
-
-**Fix**: Start Docker, and read the console log of the resource. For a port that is taken, change it in `Properties/launchSettings.json` of the project.
-
-## Diagnostic Steps
-
-When no specific error is described, run these checks using Aspire MCP tools. When they are not there or do not find the app, use the dashboard, with the sign-in link from the terminal of the AppHost:
-
-1. **Check resource states**: Call `mcp__aspire__list_resources` and verify all resources are in expected states (`Running` or `Finished`)
-2. **Check console logs for errored resources**: For any resource not in a healthy state, call `mcp__aspire__list_console_logs` with that resource name. The `[EAVFW … READY]` markers are there too
-3. **Check structured logs of the app**: When `mcp__aspire__list_resources` is healthy and a page or a request still fails, call `mcp__aspire__list_structured_logs`
-4. **Check traces for errors**: Call `mcp__aspire__list_traces` and look for traces with errors
-
-## Key Files Reference
-
-- **Aspire lifecycle hooks**: `external/eavframework/aspire/EAVFramework.Extensions.Aspire.Hosting/PublishEAVFWProjectLifecycleHook.cs` (this is in the eavframework submodule, not the scaffolded project)
-- **Aspire builder extensions**: `external/eavframework/aspire/EAVFramework.Extensions.Aspire.Hosting/AspireBuilderExtensions.cs` (this is in the eavframework submodule, not the scaffolded project)
-- **EAVFW manifest types**: `packages/manifest/src/`
-- **Form engine**: `packages/forms/src/EAVForm.tsx`
-- **App orchestrator**: `packages/apps/src/ModelDrivenApp.ts`
+| Part                                  | Where                                                                                                                                           |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| What starts, and in which order       | `apps/<Namespace>.AppHost/AppHost.cs`, and `aspire/` in [EAVFramework](https://github.com/EAVFW/EAVFramework)                                   |
+| The API, saving and permissions       | `Startup.cs` of the app, and `src/` in EAVFramework                                                                                             |
+| The address of a page                 | `src/pages` and `src/navigation.ts` of the app                                                                                                  |
+| Lists, forms and rules                | `@eavfw/core`, in `packages/core` of [EAVFW](https://github.com/EAVFW/EAVFW). How they look is in `packages/ui-shadcn` and `packages/ui-fluent` |
+| Your own controls, commands and pages | `src/extensions` of the app                                                                                                                     |

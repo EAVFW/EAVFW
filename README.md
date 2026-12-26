@@ -37,15 +37,14 @@ Take the core, and a kit if you do not want to draw everything yourself.
 | [`@eavfw/ui-fluent`](packages/ui-fluent)                 | A kit for the core, drawn with Fluent UI v9                                                                       | [![npm](https://img.shields.io/npm/v/@eavfw/ui-fluent?label=npm)](https://www.npmjs.com/package/@eavfw/ui-fluent)       |
 | [`@eavfw/ui-shadcn`](packages/ui-shadcn)                 | A kit for the core, drawn with shadcn/ui                                                                          | [![npm](https://img.shields.io/npm/v/@eavfw/ui-shadcn?label=npm)](https://www.npmjs.com/package/@eavfw/ui-shadcn)       |
 | [`@eavfw/manifest`](packages/manifest)                   | The types of the manifest and the calls to the API. Comes with the core                                           | [![npm](https://img.shields.io/npm/v/@eavfw/manifest?label=npm)](https://www.npmjs.com/package/@eavfw/manifest)         |
-| [`@eavfw/apps-adapter`](packages/apps-adapter/README.md) | Runs controls and commands written for `@eavfw/apps` in the new user interface                                    | [![npm](https://img.shields.io/npm/v/@eavfw/apps-adapter?label=npm)](https://www.npmjs.com/package/@eavfw/apps-adapter) |
+| [`@eavfw/apps-adapter`](packages/apps-adapter/README.md) | Runs controls and commands written for `@eavfw/apps` in the user interface above                                  | [![npm](https://img.shields.io/npm/v/@eavfw/apps-adapter?label=npm)](https://www.npmjs.com/package/@eavfw/apps-adapter) |
 
-The core, the kits and the adapter come to npm with the next release. Until then their badges say that the
-package is not found.
+An app made from the template uses the core with the kit for shadcn/ui, or for Fluent UI if you choose that.
 
 ### The earlier user interface
 
-Apps made from the template use these today. [Move to the new
-UI](website/src/content/docs/update/to-the-new-ui.mdx) shows how to put the new one beside it.
+Apps from earlier templates use these. [Move to the new UI](website/src/content/docs/update/to-the-new-ui.mdx)
+shows how to put the new one beside it, and move one page at a time.
 
 | Package                                                        | What it is for                           | Version                                                                                                                         |
 | -------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -91,5 +90,13 @@ npm run link                         # here
 npm link @eavfw/core @eavfw/ui-fluent @eavfw/manifest   # in the app, with the packages it uses
 ```
 
-An app made from the template can also read them from a checkout while you develop: put the full path of
-`packages` in `EAVFW_PACKAGES` before you start its Next.js server.
+Or let a test make a new app with the packages, the templates and the framework of this checkout, in
+`sandbox/TestCRM`:
+
+```bash
+git submodule update --init --recursive
+dotnet test tests/ScaffoldIntegrationTests --filter ScaffoldAndRunSmokeTest
+cd sandbox/TestCRM && aspire start
+```
+
+[`docs/development-workflow.md`](docs/development-workflow.md) says more.

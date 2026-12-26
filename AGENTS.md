@@ -35,7 +35,7 @@ When investigating runtime behavior, always look at `manifest.g.json` (in `obj/`
 
 ### Architecture Layers (Where to Look for Bugs)
 
-- **Client-side errors** (JavaScript/React) → `packages/` folder (framework) or project's `src/pages/` (app routes)
+- **Client-side errors** (JavaScript/React) → `packages/core` for data, rules and saving, `packages/ui-shadcn` or `packages/ui-fluent` for how it looks, and `src` of the app for its own pages
 - **Backend/API errors** → `external/eavframework/src/` (.NET backend)
 - **URL routing / static file serving** → `external/EAVFW.Extensions.Infrastructure/` (NextJSMiddleware)
 - **Aspire orchestration** → `external/eavframework/aspire/` (hosting extensions)
@@ -43,31 +43,41 @@ When investigating runtime behavior, always look at `manifest.g.json` (in `obj/`
 
 ### URL Conventions
 
-EAVFW URLs follow the pattern: `/apps/{appName}/areas/{area}/entities/{entityName}/...`
+An app from the template has these addresses. They are in its `src/address.ts` and `src/navigation.ts`:
 
-Entity names in URLs should be **lowercase** (matching `logicalName` from the generated manifest).
+| Address                    | What it is                                                       |
+| -------------------------- | ---------------------------------------------------------------- |
+| `/entities/<entity>/`      | A list. `?view=` chooses the view                                |
+| `/entities/<entity>/new/`  | A new record                                                     |
+| `/entities/<entity>/<id>/` | A record                                                         |
+| `/dashboards/<name>/`      | A dashboard                                                      |
+| `/account/login/`          | Sign-in                                                          |
+| `/api/`, `/.auth/`         | The API and the sign-in of the server. `/health` says if it runs |
+
+Entity names in URLs are **lowercase** (the `logicalName` in the generated manifest).
 
 ### Aspire Resource Names
 
 The first part of most names is `--databaseName`, here `crm`:
 
-| Resource                                | What it is                                                                |
-| --------------------------------------- | ------------------------------------------------------------------------- |
-| `sqlserver` and `sql-db`, with `dbgate` | SQL Server, its database, and a page where you look into it               |
-| `postgres` and `postgres-db`            | PostgreSQL and its database, with `--dataSource postgresql`               |
-| `sqlite-db`                             | The SQLite file, with `--dataSource sqlite`                               |
-| `mail-server`                           | Mailpit. It catches the mails of the app                                  |
-| `crm-model`                             | Makes the tables and the first administrator, and ends in `Finished`      |
-| `crm-portal-npm-install`                | Gets the npm packages, and ends in `Finished`                             |
-| `crm-portal-eav-build`                  | Builds the frontend, and ends in `Finished`. Skipped when nothing changed |
-| `crm-portal`                            | The ASP.NET Core app with the built frontend                              |
-| `crm-portal-next-dev`                   | The Next.js server with hot reload, with `.WithHotReload()`               |
+| Resource                                | What it is                                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `crm-portal`                            | The ASP.NET Core app with the built frontend                                               |
+| `crm-portal-next-dev`                   | The Next.js server with hot reload                                                         |
+| `crm-model`                             | Makes the tables, the first administrator and the test users, and ends in `Finished`       |
+| `microsoft-tenant`                      | The Microsoft tenant on this machine, with the test users. Not there with `--signIn mail`  |
+| `mail-server`                           | Mailpit. It catches the mails of the app                                                   |
+| `sqlite-db`                             | The SQLite file, with `--dataSource sqlite`                                                |
+| `postgres` and `postgres-db`            | PostgreSQL and its database, with `--dataSource postgresql`                                |
+| `sqlserver` and `sql-db`, with `dbgate` | SQL Server, its database, and a page where you look into it, with `--dataSource sqlserver` |
+| `crm-portal-npm-install`                | Gets the npm packages. Hidden when it is done                                              |
+| `crm-portal-eav-build`                  | Builds the frontend. Skipped when nothing changed, and hidden when it is done              |
 
-The containers have health checks, so a test waits with `WaitForResourceHealthyAsync()` for them, not with `WaitForResourceAsync(..., Running)`.
+`crm-portal` is healthy when `/health` answers 200. That is what a test and `aspire wait crm-portal --status up` wait for.
 
 ### Debugging with Hot Reload
 
-When Aspire is running with `.WithHotReload()`, the hot-reload dev server endpoint shows detailed Next.js error overlays with stack traces for client-side errors. Browser console errors (client-side JS) do NOT appear in Aspire dashboard logs.
+The link **Open the app with hot reload** in the dashboard goes to the Next.js dev server. It shows detailed error overlays with stack traces for client-side errors. Browser console errors (client-side JS) do NOT appear in Aspire dashboard logs.
 
 ## Skills
 
@@ -77,28 +87,36 @@ When Aspire is running with `.WithHotReload()`, the hot-reload dev server endpoi
 | ------------------------------------------------------- | ------------------------------------------------------- |
 | Make a new app on EAVFW                                 | `eavfw-init`, or `eavfw-scaffold` to choose each option |
 | Add or change an entity, a view or a form               | `eavfw-manifest`                                        |
+| Add a person to sign in as, with a role                 | `add-test-users`                                        |
 | Build a screen on `@eavfw/core`                         | `eavfw-own-ui`                                          |
 | See whether an app is healthy, or why it does not start | `validate-eavfw`, `debug-eavfw`                         |
 | Try a change of the framework in a new app              | `eavfw-scaffold-dev`                                    |
 
-When you change an option of the templates, a hook that `packages/core/src/index.ts` exports, or `examples/own-ui`, look for its name in `.claude/skills` and correct the skill in the same commit.
+When you change an option of the templates, a hook that `packages/core/src/index.ts` exports, or `examples/own-ui`, look for its name in `.claude/skills` and correct the skill in the same commit. `add-test-users` is also in the template, with the names of the app filled in: keep the two alike.
 
 ## Aspire Operations
 
-There is no AppHost in this repository. An app made from the template has one in `apps/{Namespace}.AppHost`, on Aspire 13.1 and .NET 10. Run these in the root of such an app, for example in `sandbox/{Namespace}`:
+There is no AppHost in this repository. An app made from the template has one in `apps/{Namespace}.AppHost`, on Aspire 17 and .NET 10. Run these in the root of such an app, for example in `sandbox/{Namespace}`. The names are those of an app with the database `crm`:
 
-| To                           | Run                                                                           |
-| ---------------------------- | ----------------------------------------------------------------------------- |
-| get the tools, after a clone | `dotnet tool restore`                                                         |
-| make the complete manifest   | `npm run gm`, before the first build and after each change of `manifest.json` |
-| start                        | `dotnet run --project apps/{Namespace}.AppHost --launch-profile http`         |
-| test, with a browser         | `dotnet test tests/{Namespace}.AppHost.Tests`                                 |
+| To                                          | Run                                                                           |
+| ------------------------------------------- | ----------------------------------------------------------------------------- |
+| get the tools, after a clone                | `dotnet tool restore`                                                         |
+| make the complete manifest                  | `npm run gm`, before the first build and after each change of `manifest.json` |
+| start, in the background                    | `aspire start`                                                                |
+| wait until the app answers                  | `aspire wait crm-portal --status up --timeout 600`                            |
+| see what runs, and where                    | `aspire describe`, with `--include-hidden` for the steps that are done        |
+| read a log                                  | `aspire logs crm-model --tail 50`                                             |
+| build C# code again, and start only the app | `aspire resource crm-portal rebuild`                                          |
+| stop                                        | `aspire stop`                                                                 |
+| test, with a browser                        | `aspire stop`, then `dotnet test tests/{Namespace}.AppHost.Tests`             |
 
-- The start command keeps running. The app is at http://localhost:5100 and the dashboard at http://localhost:15100. The terminal writes a link that signs you in to the dashboard. The ports are in `Properties/launchSettings.json` of the two projects in `apps`.
-- Docker must be running, for the mail server and for PostgreSQL and SQL Server.
-- After a change in `AppHost.cs` or in C# code, stop the command and start it again. The Next.js server shows a change in the frontend at once.
+- `aspire start` is the only way to start an app. Do not start the web app or `next dev` by themselves.
+- The app is at http://localhost:5100, the dashboard at http://localhost:15100 and the test users at http://localhost:15101. `aspire start` prints a link that signs you in to the dashboard. `README.md` in the app says where the ports are, for a second app beside it.
+- You need the Aspire CLI 17 (`dotnet tool install -g Aspire.Cli`), and Docker must be running, with every database.
+- Sign in with Microsoft as `dev@example.test`, without an account or a password. The people are in `apps/{Namespace}.AppHost/testusers.json`; the skill `add-test-users` adds more.
+- After a change in `AppHost.cs`, `testusers.json` or the model, run `aspire stop` and `aspire start`. The Next.js server shows a change in the frontend at once.
 - The database is kept when you stop. For SQLite it is a file in `.data` beside the AppHost.
-- `.mcp.json` in the app starts `aspire mcp start`. It needs the Aspire CLI, and gives you the resources, their logs and traces. Read those before you change code.
+- `.mcp.json` in the app starts `aspire agent mcp`, which gives you the resources, their logs and traces. Read those before you change code.
 - Look at the first resource that is not finished or running. The ones after it only wait for it.
 - Do not install the Aspire workload. It is obsolete.
 
@@ -109,32 +127,26 @@ There is no AppHost in this repository. An app made from the template has one in
 ### Package Architecture
 
 ```
-manifest        <- Base types for the EAVFW manifest spec
+manifest         <- Types of the manifest, and the calls to the API
   |
-  +-- forms     <- Form state management
-  +-- expressions <- Expression parser for manifest expressions
-  +-- hooks     <- React hooks (useAsyncMemo, useChangeDetector, etc.)
-  +-- utils     <- Utility functions (capitalize, deepDiff, mergeDeep, etc.)
-
-apps            <- Model-driven app components (depends on all above)
-  |
-  +-- next      <- Next.js integration layer
-
-codeeditor      <- Monaco editor wrapper (standalone)
-query           <- Query API for RSC (standalone)
-task-management <- Task UI components (standalone)
-rich-text-editor <- Draft.js-based editor (standalone)
-
-New UI (ADR-0006), beside apps until every app has moved:
-
-core            <- Manifest, data, rules and words, without a look (depends on manifest)
-  |
-  +-- ui-fluent    <- Kit with the look apps have today
-  +-- ui-shadcn    <- Kit with shadcn/ui
-  +-- apps-adapter <- What is registered with apps, in the new UI
+  core           <- Manifest, data, rules and words, without a look (ADR-0006)
+    |
+    +-- ui-shadcn    <- Kit with shadcn/ui. The template chooses it
+    +-- ui-fluent    <- Kit with Fluent UI v9
+    +-- apps-adapter <- Runs controls and commands written for apps
 
 kit-contract, showcase, parity <- Tests and samples, never published
+eslint-plugin    <- Rules for the frontend of an app
+
+Used by apps from earlier templates:
+
+apps             <- Pages, controls, views and the ribbon
+  +-- next, forms, expressions, hooks, utils
+
+codeeditor, query, task-management, rich-text-editor <- Standalone
 ```
+
+New work goes in `core` and the kits. In the packages for apps from earlier templates we correct errors. `docs/migrating.md` says how such an app moves.
 
 ### Development Setup
 
@@ -174,22 +186,15 @@ See `docs/governance/coding-standards.md` for the complete standards document. T
 
 ## Common Tasks
 
-The recipes below are for `@eavfw/apps`. What an app adds to the new UI goes in one object, see `packages/core/README.md` and ADR-0012. A change to a kit needs a fixture in `packages/kit-contract`, and a change in behaviour a scenario in `packages/parity`.
+What an app adds to the UI goes in one object, see `packages/core/README.md` and ADR-0012. The recipes here are for the packages.
 
-### Adding a New Control
+### Adding a Control or a Command
 
-1. Create directory: `packages/apps/src/Components/Controls/{ControlName}/`
-2. Create files: `{ControlName}.tsx`, `{ControlName}.types.ts`, `index.ts`
-3. Register control in `ControlRegister`
-4. Re-export from `packages/apps/src/Components/Controls/index.ts`
-5. Add JSDoc with `@example` showing manifest configuration
-
-### Adding a New View Type
-
-1. Create directory: `packages/apps/src/Components/Views/{ViewName}/`
-2. Same structure as controls
-3. Register in `ViewRegister`
-4. Re-export from views barrel file
+1. Ask whether every app needs it. If not, it belongs in the app, under `extensions`
+2. What it does goes in `packages/core`, without a look. What it looks like is a part of the kit, with its props in `packages/core/src/kit`
+3. Draw it in `packages/ui-shadcn` and in `packages/ui-fluent`
+4. Add a fixture in `packages/kit-contract`, which runs for both kits
+5. Add a scenario in `packages/parity` for a change in behaviour, and a word in every language for each new text
 
 ### Adding Manifest Types
 
@@ -206,10 +211,10 @@ The recipes below are for `@eavfw/apps`. What an app adds to the new UI goes in 
 
 ### Adding React Hooks
 
-1. Framework hooks: `packages/hooks/src/use{HookName}.ts`
-2. App-level hooks: `packages/apps/src/Hooks/use{HookName}.ts`
-3. Export from package barrel file
-4. Add JSDoc with usage example
+1. A hook that reads the manifest, the data or the state of a form: `packages/core/src`, beside those it is like
+2. Export it from `packages/core/src/index.ts`
+3. Add JSDoc with usage example, and a test
+4. Add it to `.claude/skills/eavfw-own-ui/reference/hooks.md` when pages of an app will use it
 
 ### Modifying the Manifest Spec
 
@@ -221,43 +226,52 @@ The recipes below are for `@eavfw/apps`. What an app adds to the new UI goes in 
 
 After completing a phase, epic, or any large body of work, verify in two stages. This is mandatory.
 
+### Quick checks (always run first)
+
+```bash
+npm run format:check && npm run lint && npm run typecheck && npm run test
+```
+
 ### Stage 1: Scaffold + Build
 
 ```bash
-dotnet test tests/ScaffoldIntegrationTests --filter ScaffoldAndRunSmokeTest -- MSTest.TestTimeout=600000
+git submodule update --init --recursive
+npm install --force --ignore-scripts
+dotnet test tests/ScaffoldIntegrationTests --filter ScaffoldAndRunSmokeTest
 ```
 
-Automatically cleans sandbox, scaffolds, installs npm dependencies, runs the Next.js build, and runs a Playwright smoke test. If this passes, scaffold + build is healthy.
+It makes `sandbox/TestCRM` from nothing, with the templates, the framework and the npm packages of this checkout. Then it builds the solution and the frontend, and looks for the files a new app must have. Nothing is started, and it needs no Docker. The npm packages are packed as for npm, so it changes nothing for the rest of the machine.
 
-**Debugging test failures:** If the scaffold test fails, the Next.js build error output is included in the assertion message. You can also reproduce the error directly by running `npm run build-app` in the scaffolded sandbox project (`sandbox/TestCRM/`). This gives you the full Next.js build output with the actual error (e.g., type errors, circular dependency issues) instead of an opaque test failure.
+**When it fails:** the message has the command and its last lines. Run the same command in `sandbox/TestCRM`, for example `npm run build-app`.
 
 ### Stage 2: Full E2E
 
 ```bash
-dotnet test tests/ScaffoldIntegrationTests --filter ScaffoldAndRunFullE2E -- MSTest.TestTimeout=600000
+dotnet test tests/ScaffoldIntegrationTests --filter ScaffoldAndRunFullE2E
 ```
 
-Runs the full login flow Playwright test with Aspire (SQL Server, portal, etc.). This test works in the devcontainer environment when the code is correct.
+It does stage 1 again, and then runs the test of the app itself. That starts everything with Aspire, signs in with Microsoft as a test user, saves a record and finds it again. The pictures are in `sandbox/TestCRM/screenshots`: look at them.
 
-**Debugging test failures:** If the full E2E test fails, run Aspire directly in the sandbox and use the MCP tools to inspect logs:
+**When it fails:** start the app and read the logs. `/debug-eavfw` has the errors we know.
 
 ```bash
-cd sandbox/TestCRM && dotnet run --project apps/TestCRM.AppHost --launch-profile http
+cd sandbox/TestCRM
+aspire start
+aspire describe
+aspire logs testcrm-model
 ```
 
-Then use the Aspire MCP tools (`list_resources`, `list_console_logs`, `list_structured_logs`) to find the actual error — e.g., SQL Server not starting, npm build failure, Aspire config issue. You can also run `npm run build-app` in the sandbox to check for Next.js build errors directly. Once the issue is fixed and resources are healthy, run Playwright tests directly:
+When it is corrected, run the test of the app alone:
 
 ```bash
-dotnet test tests/TestCRM.AppHost.Tests --filter FullLoginFlow --no-build -- MSTest.TestTimeout=600000
+aspire stop
+dotnet test tests/TestCRM.AppHost.Tests
 ```
 
-### Quick checks (always run first)
-
-```bash
-npm run format:check && npm run lint && npm run test
-```
-
-Screenshots + videos go to `sandbox/TestCRM/videos/` for human inspection.
+| Environment variable     | What it does                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `EAVFW_TEST_DATA_SOURCE` | `postgresql` or `sqlserver`, for another database than SQLite                                                                         |
+| `EAVFW_TEST_PORT_SHIFT`  | A number that is added to every port of the app, when another app from the template runs on the machine. With `60` the app is at 5160 |
 
 ## Glossary
 

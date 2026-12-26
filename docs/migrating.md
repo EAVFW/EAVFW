@@ -15,8 +15,8 @@ they are. Both UIs can live in one app, so move one step at a time and stop wher
 Follow `examples/ui-kits`. It adds `/preview/fluent/...` beside the pages you have, with the same
 manifest, sign-in and data. Use this to begin with:
 
-- `fluentKit` in `FluentRoot`, with the app's themes for Fluent v9. An app made from the template
-  registers them as `defaultV2Theme` and `topBarV2Theme`. The app looks the way it does now.
+- `fluentKit` in `FluentRoot`, with the app's themes for Fluent v9. An app from an earlier
+  template registers them as `defaultV2Theme` and `topBarV2Theme`. The app looks the way it does now.
 - `classicPreset`, which has the habits users know: 100 rows, a double click opens.
 - `EAVApp` and `UserProvider` around it, as today. The first has the address of the API. The second has
   who is signed in, which `Preview.tsx` hands on to `EavProvider`.
@@ -38,9 +38,6 @@ Then add the new ones:
 npm install @eavfw/core @eavfw/manifest swr @eavfw/ui-fluent @eavfw/apps-adapter \
   @fluentui/react-components @fluentui/react-datepicker-compat
 ```
-
-These versions are on npm from the release that has `@eavfw/core` 1.0.0. To try them before that, use a
-checkout as the example's README describes.
 
 The packages are TypeScript, so Next has to compile them. How depends on `next.config.js`:
 

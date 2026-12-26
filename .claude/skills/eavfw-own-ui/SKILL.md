@@ -1,6 +1,6 @@
 ---
 name: eavfw-own-ui
-description: Build or change a screen of your own in an EAVFW app - a list, a form, a board, a dashboard, a start page or a whole UI - in plain React on the hooks of @eavfw/core, which fetch, check, save and know what the user may do. Use for any page, component or design in an app on EAVFW, also when the person only says "make a page for our customers".
+description: Build or change a screen of your own in an EAVFW app - a list, a form, a control, a board, a dashboard, a start page or a whole UI - in plain React on the hooks of @eavfw/core, which fetch, check, save and know what the user may do. Use for any page, component or design in an app on EAVFW, also when the person only says "make a page for our customers".
 user_invocable: true
 ---
 
@@ -14,9 +14,9 @@ You draw. The hooks of `@eavfw/core` read the manifest, fetch, search, check, sa
 ## 1. Find what is there
 
 1. **The names.** Read the entity in `src/<Namespace>.Models/obj/manifest.g.json`: its key, `logicalName`, attributes, views and forms. If a view or a form is missing, add it first with `/eavfw-manifest`. Do not make up for it in the UI.
-2. **The example.** Look for a folder `own-ui` in the app, and for `examples/own-ui` in the EAVFW repository. Read its `AGENTS.md` and `README.md`. If the app has none, copy the folder from `https://github.com/EAVFW/EAVFW`, `examples/own-ui`, to `src/own-ui` in the web app, without the tests. If you cannot reach it, say so. `reference/pages.md` has all but the navigation, which an app that shows EAVFW pages has already.
-3. **The provider.** Search the app for `EavProvider`. If there is none, set it up as in `reference/pages.md`.
-4. **The look.** Use the styles, colours and components the app has. If there are none and the person has not said anything, choose a plain look in one style sheet, and say so.
+2. **The place.** An app from the template has `src/Portal.tsx`, which gives every page the hooks, the top bar and the navigation. Put your component in `src/extensions`, and one line in `src/pages` that makes the address. Do not set up `EavProvider` again. A single control or command needs no page: `src/extensions/README.md` says how. For a whole UI without the top bar and the navigation, and for an app without `src/Portal.tsx`, see `reference/pages.md`.
+3. **The example.** `examples/own-ui` in `https://github.com/EAVFW/EAVFW` has every page below. Read its `AGENTS.md` and `README.md`, and copy the files you need to a folder of your own in `src/extensions`, without the tests. If you cannot reach it, say so, and use `reference/pages.md`.
+4. **The look.** `const { kit } = useEav()` has the buttons, sections and messages of the app, in shadcn/ui or Fluent UI. Use them for a page among the others, and the styles the app has. For a look of its own, when the person has not said anything, choose a plain one in one style sheet, and say so.
 
 ## 2. Build it
 
@@ -65,9 +65,9 @@ Start from the nearest file, keep the calls to the hooks, and change how it look
 
 ## 5. Check it
 
-1. Run the type check of the app, e.g. `npx tsc --noEmit` in its folder. There may be errors that were there before; yours must have none.
+1. Run the type check of the app, `npx tsc --noEmit` in its folder. It must have no errors.
 2. Search your files for `fetch(`, `axios` and `@eavfw/core/`. Only `/.auth/me` and `@eavfw/core/kit` may turn up.
-3. Try it in the browser, and tell the person what you saw for each:
+3. Try it in the browser, with **Open the app with hot reload** in the Aspire dashboard, and tell the person what you saw for each:
    - search, open a record and press Back: the search is still there
    - filter by a lookup: the right records are there
    - save with a required field empty: the field says so, and has the focus
@@ -76,6 +76,6 @@ Start from the nearest file, keep the calls to the hooks, and change how it look
    - stop the server and load the page: there is a message, and not an empty list
    - delete: you are asked first
    - do it all with the keyboard, and on a narrow screen
-   - sign in as a user without the role
+   - sign in as a user without the role. `sam@example.test` has none in a new app, and `/add-test-users` makes others
 
 Say which of these you could not try. Do not write that they work.

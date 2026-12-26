@@ -9,8 +9,8 @@ All project instructions, coding standards, and agent guidelines are in @AGENTS.
 - Scaffold into `sandbox/{Namespace}` (not the repo root)
 - Use local project references (`UseEAVFromNuget=false`) so changes to `external/eavframework/`, `external/EAVFW.Extensions.*`, and `packages/` are tested directly
 - Follow the full `/eavfw-scaffold-dev` skill for step-by-step instructions
-- Verify with the E2E Playwright test that exercises login and record creation
-- Start the app with `dotnet run --project apps/{Namespace}.AppHost --launch-profile http`. See "Aspire Operations" in AGENTS.md
+- Start the app with `aspire start`. See "Aspire Operations" in AGENTS.md
+- Verify with the test in the app, which signs in with Microsoft and saves a record: `aspire stop`, then `dotnet test tests/{Namespace}.AppHost.Tests`
 
 ## DevContainer
 
@@ -20,9 +20,9 @@ The development container has Node 20, .NET 8 and 10, the Aspire CLI, Playwright
 
 - **TypeScript 5.4.2**, strict mode, ES modules (`"type": "module"`)
 - **Target**: ES2015, **Module**: ESNext, **JSX**: preserve
-- **UI**: `@eavfw/core` has no UI library. Its kits use Fluent UI v9 or shadcn/ui. The earlier `@eavfw/apps` uses Fluent UI v8/v9 and React JSON Schema Form (RJSF)
+- **UI**: `@eavfw/core` has no UI library. Its kits use shadcn/ui or Fluent UI v9. `@eavfw/apps`, for apps from earlier templates, uses Fluent UI v8/v9 and React JSON Schema Form (RJSF)
 - **Peer dependencies** are used extensively — the app provides React 18 and `swr`, and for `@eavfw/apps` also Next.js 14, Fluent UI and RJSF
-- **An app made from the template** has .NET 10, Aspire 13.1 and Next.js 14. Its versions are in `global.json`, `Directory.Build.props`, `package.json` and `.config/dotnet-tools.json`
+- **An app made from the template** has .NET 10, Aspire 17, Next.js 14, `@eavfw/core` and a kit. Its versions are in `global.json`, `Directory.Build.props`, `package.json` and `.config/dotnet-tools.json`
 
 ## CI/CD
 
