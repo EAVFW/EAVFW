@@ -34,6 +34,9 @@ Then `npx eslint . --max-warnings 0`. The parser for TypeScript comes with the p
 | `react-hooks/rules-of-hooks`        | A hook in a condition or a loop                                                    |
 | `react-hooks/exhaustive-deps`       | A value that is missing in the list of an effect (a warning)                       |
 
+`code-names-unknown-field` also says when an id is given to `customer`, the record behind a lookup, and
+not to `customerid`.
+
 An endpoint the app has made itself is allowed by the start of its address:
 
 ```js

@@ -8,8 +8,8 @@ const FORM = "const form = useRecordForm({ entityName: 'deal', recordId });\n";
 const run = (code: string, manifest?: string | null) =>
   runRule('code-names-unknown-field', IMPORT + code, { manifest });
 
-const noField = (name: string, hint: string, entity = 'deal') =>
-  `'${entity}' has no field with the logical name '${name}' in manifest.g.json, so the value is always empty. ${hint} If the field should be there, add it to manifest.json first, and run 'npm run gm'.`;
+const noField = (name: string, hint: string, effect = 'the value is always empty') =>
+  `'deal' has no field with the logical name '${name}' in manifest.g.json, so ${effect}. ${hint} If the field should be there, add it to manifest.json first, and run 'npm run gm'.`;
 
 it.each([
   ['list.records.map((record) => record.Stage);', 'Stage', "Write 'stage'."],
@@ -21,16 +21,7 @@ it.each([
   ['const { records } = list; records[0].Stage;', 'Stage', "Write 'stage'."],
   ['const { records: deals = [] } = list; deals.find(isBig)?.Stage;', 'Stage', "Write 'stage'."],
   ['form.values.Stage;', 'Stage', "Write 'stage'."],
-  ['form.setValues({ Stage: 1 });', 'Stage', "Write 'stage'."],
-  [
-    'const changes = useRecordChanges(list); changes.change(id, { Stage: 1 });',
-    'Stage',
-    "Write 'stage'.",
-  ],
   ["list.toggleSort('Close Date');", 'Close Date', "Write 'closedate'."],
-  ["useRecordList({ entityName: 'deal', filter: 'stag eq 2' });", 'stag', "Write 'stage'."],
-  ["createUrl('deal', { Stage: 1 });", 'Stage', "Write 'stage'."],
-  ["saveRecord({ entityName: 'deal', defaults: { Stage: 1 } });", 'Stage', "Write 'stage'."],
   ['<RecordList entityName="deal" hideColumn="Company" />;', 'Company', "Write 'companyid'."],
   [
     'list.records.map((deal) => deal.revenue);',
@@ -39,6 +30,68 @@ it.each([
   ],
 ])('reports %s', (code, name, hint) => {
   expect(run(LIST + FORM + code)).toEqual([noField(name, hint)]);
+});
+
+it.each([
+  'form.setValues({ Stage: 1 });',
+  "form.setValue('Stage', 1);",
+  'const changes = useRecordChanges(list); changes.change(id, { Stage: 1 });',
+  "createUrl('deal', { Stage: 1 });",
+  "useRecordForm({ entityName: 'deal', defaults: { Stage: 1 } });",
+])('says that %s is not saved', (code) => {
+  expect(run(LIST + FORM + code)).toEqual([
+    noField('Stage', "Write 'stage'.", 'the value is not saved'),
+  ]);
+});
+
+it('reads the values of saveRecord as the server does', () => {
+  const save = (key: string) => run(`saveRecord({ entityName: 'deal', values: { ${key}: 1 } });`);
+  expect(save('Stage')).toEqual([]);
+  expect(save("'Close Date'")).toEqual([
+    noField('Close Date', "Write 'closedate'.", 'the value is not saved'),
+  ]);
+});
+
+it('says that a filter cannot be answered', () => {
+  expect(run("useRecordList({ entityName: 'deal', filter: 'stag eq 2' });")).toEqual([
+    noField('stag', "Write 'stage'.", 'the server cannot filter by it'),
+  ]);
+});
+
+it.each([
+  'form.setValues({ company: company.id });',
+  "form.setValue('company', companyId);",
+  "saveRecord({ entityName: 'deal', values: { company: id } });",
+])('reports an id for the record behind a lookup in %s', (code) => {
+  expect(run(FORM + code)).toEqual([
+    "'company' is the record behind the lookup, and this is an id. Write 'companyid' instead.",
+  ]);
+});
+
+it.each(['`company eq ${id}`', "'stage eq 1 and company ne ' + id", '"company eq \'Acme\'"'])(
+  'reports the record behind a lookup in the filter %s',
+  (filter) => {
+    expect(run(`useRecordList({ entityName: 'deal', filter: ${filter} });`)).toEqual([
+      "'company' is the record behind the lookup, and cannot be compared with a value. Write 'companyid eq' and an id without quotes, or 'company/' and the logical name of one of its fields.",
+    ]);
+  },
+);
+
+it.each([
+  "useRecordList({ entityName: 'deal', filter: `companyid eq ${id}` });",
+  "useRecordList({ entityName: 'deal', filter: \"company/name eq 'Acme'\" });",
+  "useRecordList({ entityName: 'deal', filter: 'company eq null' });",
+  'form.setValues({ companyid: company.id });',
+  "form.setValues({ company: { name: 'Acme' } });",
+  'list.records.map((deal) => deal.company?.name);',
+])('leaves the lookup in %s', (code) => {
+  expect(run(LIST + FORM + code)).toEqual([]);
+});
+
+it('looks into the record behind a lookup', () => {
+  expect(run(LIST + 'list.records.map((deal) => deal.company?.Name);')).toEqual([
+    expect.stringContaining("'company' has no field with the logical name 'Name'"),
+  ]);
 });
 
 it('reports a key where the entity is not known', () => {

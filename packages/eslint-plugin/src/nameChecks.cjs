@@ -2,6 +2,7 @@
 
 const { sayWhatToWrite } = require('./closest.cjs');
 
+const EMPTY = 'the value is always empty';
 const keysOf = (part) => Object.keys(part ?? {});
 const PARTS = {
   apps: { kind: 'app', effect: 'there is nothing to show' },
@@ -18,9 +19,10 @@ function makeNameChecks(context, { names, problem }) {
   const find = (entityName) =>
     entityName === undefined ? undefined : names.findEntity(entityName);
 
-  const reportField = (node, name, entity) =>
+  const reportField = (node, name, entity, effect) =>
     report(node, 'field', {
       name,
+      effect,
       entity: entity.logicalName,
       hint: sayWhatToWrite(
         names.suggestField(entity, name),
@@ -35,6 +37,7 @@ function makeNameChecks(context, { names, problem }) {
     const { entity, logicalName } = found;
     report(node, 'field', {
       name,
+      effect: EMPTY,
       entity: entity.logicalName,
       hint: sayWhatToWrite(logicalName, []),
     });
@@ -57,17 +60,23 @@ function makeNameChecks(context, { names, problem }) {
       report(node, 'entity', { name, hint: sayWhatToWrite(names.suggest(name, all), all) });
     },
     /** A name that must be the logical name, letter by letter. */
-    value(node, name, entityName) {
+    value(node, name, entityName, effect = EMPTY) {
       const entity = find(entityName);
       if (entity) {
-        if (!names.hasValue(entity, name)) reportField(node, name, entity);
+        if (!names.hasValue(entity, name)) reportField(node, name, entity, effect);
       } else if (entityName === undefined) checkMistakenKey(node, name);
     },
     /** A name that `findField` or the server reads, which do not look at the case. */
-    anyCase(node, name, entityName) {
+    anyCase(node, name, entityName, effect = EMPTY) {
       const entity = find(entityName);
       if (!entity || names.findField(entity, name)) return;
-      if (!names.hasValue(entity, name.toLowerCase())) reportField(node, name, entity);
+      if (!names.hasValue(entity, name.toLowerCase())) reportField(node, name, entity, effect);
+    },
+    /** An id that is `given` to the record behind a lookup, or a value `compared` with it. */
+    recordBehind(node, name, entityName, messageId) {
+      const entity = find(entityName);
+      const lookup = entity && names.findLookupTo(entity, name);
+      if (lookup) report(node, messageId, { name, field: lookup.logicalName });
     },
     column(node, key, entityName, viewName) {
       const entity = find(entityName);
@@ -113,7 +122,7 @@ function makeUnchecked(context, problem) {
   // `value`, `anyCase` and `column` also get names that have nothing to do with the manifest.
   return {
     ...{ entity: check, view: check, form: check, part: check },
-    ...{ value: ignore, anyCase: ignore, column: ignore },
+    ...{ value: ignore, anyCase: ignore, column: ignore, recordBehind: ignore },
   };
 }
 

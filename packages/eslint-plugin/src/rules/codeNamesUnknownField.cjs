@@ -10,9 +10,10 @@ const {
   unwrap,
   usesEavfw,
 } = require('../code.cjs');
+const { isId } = require('../ids.cjs');
 const { getManifest } = require('../manifest.cjs');
 const { makeNameChecks } = require('../nameChecks.cjs');
-const { getFilterNames } = require('../odata.cjs');
+const { getComparedNames, getFilterNames } = require('../odata.cjs');
 const { isCalledRecord, isModel, makeTrace } = require('../trace.cjs');
 
 /** Functions that take one object which names an entity and what belongs to it. */
@@ -22,6 +23,9 @@ const WITH_OPTIONS = [
 ];
 /** Functions whose first argument is an entity. */
 const WITH_ENTITY = ['useDelete', 'listUrl', 'recordUrl', 'createUrl'];
+
+const NOT_SAVED = 'the value is not saved';
+const NO_ANSWER = 'the server cannot filter by it';
 
 const propertiesOf = (object) =>
   object?.type === 'ObjectExpression'
@@ -37,7 +41,11 @@ module.exports = {
       entity:
         "The manifest has no entity '{{name}}'. {{hint}} If it should be there, add it to manifest.json first, and run 'npm run gm'.",
       field:
-        "'{{entity}}' has no field with the logical name '{{name}}' in manifest.g.json, so the value is always empty. {{hint}} If the field should be there, add it to manifest.json first, and run 'npm run gm'.",
+        "'{{entity}}' has no field with the logical name '{{name}}' in manifest.g.json, so {{effect}}. {{hint}} If the field should be there, add it to manifest.json first, and run 'npm run gm'.",
+      given:
+        "'{{name}}' is the record behind the lookup, and this is an id. Write '{{field}}' instead.",
+      compared:
+        "'{{name}}' is the record behind the lookup, and cannot be compared with a value. Write '{{field}} eq' and an id without quotes, or '{{name}}/' and the logical name of one of its fields.",
       column:
         "{{where}} has no column with the key '{{name}}', so the filter does nothing. {{hint}} If the column should be there, add it to manifest.json first, and run 'npm run gm'.",
       part: "{{where}} has no {{kind}} '{{name}}' in manifest.g.json, so {{effect}}. {{hint}} If it should be there, add it to manifest.json first, and run 'npm run gm'.",
@@ -48,21 +56,44 @@ module.exports = {
   create(context) {
     const { sourceCode } = context;
     if (!usesEavfw(sourceCode)) return {};
-    const checks = makeNameChecks(context, getManifest(context));
+    const manifest = getManifest(context);
+    const checks = makeNameChecks(context, manifest);
     const { trace, traceTarget } = makeTrace(sourceCode);
     const read = (node) => getWholeText(sourceCode, node);
 
-    const checkKeys = (object, entityName) => {
+    const checkWritten = (node, name, value, entityName, check = checks.value) => {
+      check(node, name, entityName, NOT_SAVED);
+      if (value && isId(sourceCode, value) === 'yes')
+        checks.recordBehind(node, name, entityName, 'given');
+    };
+
+    const checkKeys = (object, entityName, check) => {
       for (const property of propertiesOf(unwrap(object))) {
         const name = getPropertyName(property);
-        if (name) checks.value(property.key, name, entityName);
+        if (name) checkWritten(property.key, name, property.value, entityName, check);
       }
+    };
+
+    /** A lookup in a record: `customer` in `order.customer` is a record of its own. */
+    const traceLookup = (expression) => {
+      const node = unwrap(expression);
+      if (node.type !== 'MemberExpression' || !manifest.names) return null;
+      const owner = trace(node.object);
+      if (owner?.kind !== 'record' || !owner.entityName) return null;
+      const { names } = manifest;
+      const entity = names.findEntity(owner.entityName);
+      const lookup = entity && names.findLookupTo(entity, getPropertyName(node) ?? '');
+      const [target, ...others] = lookup ? names.targets(lookup) : [];
+      if (!target || others.length > 0) return null;
+      return { kind: 'record', entityName: target.logicalName };
     };
 
     const checkFilter = (node, entityName) => {
       const text = node && getText(sourceCode, node);
       if (!text || text === UNKNOWN) return;
-      for (const name of getFilterNames(text)) checks.anyCase(node, name, entityName);
+      for (const name of getFilterNames(text)) checks.anyCase(node, name, entityName, NO_ANSWER);
+      for (const name of getComparedNames(text))
+        checks.recordBehind(node, name, entityName, 'compared');
     };
 
     /** What `useRecordList({ … })` and `<RecordList … />` have in common. */
@@ -77,6 +108,8 @@ module.exports = {
       if (hidden !== undefined) checks.value(get('hideColumn'), hidden, entityName);
       checkFilter(get('filter'), entityName);
       checkKeys(get('defaults'), entityName);
+      // Of `saveRecord`, which hands them to the server as they are.
+      checkKeys(get('values'), entityName, checks.anyCase);
       return { entityName, viewName };
     };
 
@@ -101,7 +134,8 @@ module.exports = {
       if (method === 'setFilter' && name !== undefined) {
         checks.column(first, name, entityName, viewName);
       }
-      if (method === 'setValue' && name !== undefined) checks.value(first, name, entityName);
+      if (method === 'setValue' && name !== undefined)
+        checkWritten(first, name, second, entityName);
       if (owner?.kind !== 'member') return;
       if (method === 'toggleSort' && name !== undefined) checks.value(first, name, entityName);
       if (method === 'setSort') checkSort(first, entityName);
@@ -157,7 +191,7 @@ module.exports = {
         const get = (name) =>
           attributes.find((one) => one.type === 'JSXAttribute' && one.name.name === name)?.value ??
           undefined;
-        checkOptions((key) => (key === 'defaults' ? undefined : get(key)));
+        checkOptions((key) => (['defaults', 'values'].includes(key) ? undefined : get(key)));
         for (const [prop, part] of [
           ['appName', 'apps'],
           ['dashboardName', 'dashboards'],
@@ -169,7 +203,7 @@ module.exports = {
       MemberExpression(node) {
         const name = getPropertyName(node);
         if (!name || (node.parent.type === 'CallExpression' && node.parent.callee === node)) return;
-        const owner = trace(node.object);
+        const owner = trace(node.object) ?? traceLookup(node.object);
         if (owner?.kind === 'record') checks.value(node.property, name, owner.entityName);
         else if (!owner && isCalledRecord(node.object)) checks.value(node.property, name);
       },

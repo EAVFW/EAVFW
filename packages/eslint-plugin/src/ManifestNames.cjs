@@ -62,6 +62,15 @@ class ManifestNames {
     return isOwn || this.isListOfRelated(entity, name);
   }
 
+  /** The lookup with this record behind it: `company` is what `companyid` points at. */
+  findLookupTo(entity, name) {
+    const attributes = this.attributes(entity);
+    if (attributes.some(({ logicalName }) => same(logicalName, name))) return undefined;
+    return attributes.find(
+      (attribute) => isLookup(attribute) && same(toNavigationName(attribute.logicalName), name),
+    );
+  }
+
   /** Records that point at this one are in a list named after them, e.g. `tasks`. */
   isListOfRelated(entity, name) {
     return this.entities.some(
