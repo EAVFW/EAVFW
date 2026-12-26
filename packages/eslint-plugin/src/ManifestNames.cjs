@@ -88,6 +88,27 @@ class ManifestNames {
     return names.map((name) => this.findEntity(String(name))).filter(Boolean);
   }
 
+  /** The attribute a filter names: `stage`, or `company/kind` through the lookup `companyid`. */
+  findFiltered(entity, path) {
+    const [first, ...rest] = path.split('/');
+    if (rest.length === 0) return this.findField(entity, first);
+    const lookup = this.findLookupTo(entity, first);
+    const [target, ...others] = lookup ? this.targets(lookup) : [];
+    if (!target || others.length > 0) return undefined;
+    return this.findFiltered(target, rest.join('/'));
+  }
+
+  /** The options of a choice, with every text a user or a developer knows them by. */
+  options(attribute) {
+    if (typeName(attribute) !== 'choice') return [];
+    return entriesOf(typeOf(attribute).options).map(([key, option]) => {
+      if (!isObject(option)) return { key, value: Number(option), texts: [key] };
+      const { value, text, displayName, locale } = option;
+      const translated = entriesOf(locale).map(([, words]) => words.displayName);
+      return { key, value: Number(value), texts: [key, text, displayName, ...translated] };
+    });
+  }
+
   /** The one of `candidates` that was probably meant. */
   suggest(name, candidates) {
     return (

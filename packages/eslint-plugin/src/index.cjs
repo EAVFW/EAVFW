@@ -5,6 +5,7 @@ const tseslint = require('typescript-eslint');
 
 const { name, version } = require('../package.json');
 const apiCallPastCore = require('./rules/apiCallPastCore.cjs');
+const choiceComparedWithText = require('./rules/choiceComparedWithText.cjs');
 const codeNamesUnknownField = require('./rules/codeNamesUnknownField.cjs');
 const importFromInsidePackage = require('./rules/importFromInsidePackage.cjs');
 const lookupFilterWithoutIsId = require('./rules/lookupFilterWithoutIsId.cjs');
@@ -13,6 +14,7 @@ const plugin = {
   meta: { name, version },
   rules: {
     'api-call-past-core': apiCallPastCore,
+    'choice-compared-with-text': choiceComparedWithText,
     'code-names-unknown-field': codeNamesUnknownField,
     'import-from-inside-package': importFromInsidePackage,
     'lookup-filter-without-isid': lookupFilterWithoutIsId,

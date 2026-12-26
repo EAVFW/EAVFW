@@ -23,7 +23,12 @@
       "displayName": "Company",
       "collectionSchemaName": "Companies",
       "attributes": {
-        "Name": { "logicalName": "name", "schemaName": "Name", "isPrimaryField": true, "type": { "type": "string" } }
+        "Name": { "logicalName": "name", "schemaName": "Name", "isPrimaryField": true, "type": { "type": "string" } },
+        "Kind": {
+          "logicalName": "kind",
+          "schemaName": "Kind",
+          "type": { "type": "choice", "options": { "Customer": { "value": 1, "displayName": "Kunde" }, "Partner": { "value": 2 } } }
+        }
       }
     },
     "Deal": {
@@ -32,7 +37,7 @@
       "collectionSchemaName": "Deals",
       "attributes": {
         "Name": { "logicalName": "name", "schemaName": "Name", "isPrimaryField": true, "type": { "type": "string" } },
-        "Stage": { "logicalName": "stage", "schemaName": "Stage", "type": { "type": "choice" } },
+        "Stage": { "logicalName": "stage", "schemaName": "Stage", "type": { "type": "choice", "options": { "Open": 0, "Offer sent": 1, "Won": 2 } } },
         "Close Date": { "logicalName": "closedate", "schemaName": "CloseDate", "type": { "type": "date" } },
         "Company": {
           "logicalName": "companyid",

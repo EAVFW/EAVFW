@@ -28,6 +28,7 @@ Then `npx eslint . --max-warnings 0`. The parser for TypeScript comes with the p
 | Rule                                | What it finds                                                                      |
 | ----------------------------------- | ---------------------------------------------------------------------------------- |
 | `@eavfw/code-names-unknown-field`   | An entity, field, column, view, form, app or dashboard that is not in the manifest |
+| `@eavfw/choice-compared-with-text`  | A filter that compares a choice with its text, where its number is needed          |
 | `@eavfw/lookup-filter-without-isid` | A filter that compares the name of a lookup with an id                             |
 | `@eavfw/api-call-past-core`         | `fetch`, `axios` or `useSWR` on the API, where a hook of `@eavfw/core` does it     |
 | `@eavfw/import-from-inside-package` | An import of a file inside an `@eavfw` package                                     |
@@ -48,7 +49,7 @@ export default [
 
 ## The manifest
 
-The first two rules read `src/{Name}.Models/obj/manifest.g.json`, found from the file and upwards.
+The first three rules read `src/{Name}.Models/obj/manifest.g.json`, found from the file and upwards.
 `npm run gm` makes it. When there is none, the rule says that the names were not checked. For a file
 in another place:
 
