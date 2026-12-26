@@ -4,6 +4,7 @@ description: Take an app you have to this release, one step at a time, keep the 
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
+import Prompt from '../../../components/Prompt.astro';
 
 You raise three numbers: the framework on the server, the manifest tool, and the packages of the frontend. Your
 manifest, your plugins, your pages and your records stay as they are. You can stop after any step and use the app.
@@ -13,6 +14,14 @@ line of code changed. The tables were the same before and after, and the records
 it, so take the steps on a copy of the database first.
 
 ## Find out what you have
+
+Know the versions before you change one.
+
+<Prompt id="find-versions">
+A table with the versions you have and the ones you go to, and which of the parts on this page your app needs. Nothing is changed.
+</Prompt>
+
+**By hand:**
 
 | Look in | For |
 | --- | --- |
@@ -41,6 +50,17 @@ These are the numbers you go to:
 | `@eavfw/apps` | 1.4.0 | React 18.2 |
 
 You do not have to change the version of .NET, Node.js or React when you update from template 2.2.11.
+
+## Update the app
+
+Your coding agent can take the steps on this page for you. Give it a copy of the database, and not the one people use.
+
+<Prompt id="update-app">
+What was raised in each step, and what the agent saw when it built and started the app. The tables and the number of
+records are the same as before.
+</Prompt>
+
+**By hand.** Take the next four parts in order, and then [check that all is well](#check-that-all-is-well).
 
 ## Make it possible to go back
 
@@ -359,11 +379,61 @@ not brought along.
 To send traces and metrics to the dashboard too, copy `src/Crm.ServiceDefaults`. Add it to the solution, refer to it
 from `Crm.Portal`, and write `.AddServiceDefaults()` after `Host.CreateDefaultBuilder(args)` in `CrmApp.cs`.
 
+### The tool for you and your coding agent
+
+The tool `eavfw` has the commands for the work from day to day, for you and for your coding agent. It comes with one
+skill that tells the agent how the work is done. It needs .NET 10 on the machine. The app can stay on the version it has.
+
+<Prompt id="take-eavfw-tool">
+`dotnet eavfw generate` makes the same complete manifest as before. You get a list of what the linter found, and nothing in it is corrected before you say so.
+</Prompt>
+
+**By hand:**
+
+<Steps>
+
+1. Add the tool. It goes in `.config/dotnet-tools.json`, beside the one you have:
+
+   ```bash
+   dotnet tool install eavfw
+   ```
+
+2. In `package.json`, let `npm run gm` run the new command, so what you are used to still works:
+
+   ```json title="package.json"
+   "gm": "dotnet eavfw generate",
+   ```
+
+3. Make the complete manifest, and read what it finds:
+
+   ```bash
+   dotnet eavfw generate
+   ```
+
+   It also looks for mistakes, and stops at an error. An error is something that fails in the app or in the database:
+   correct it. A warning does not stop it. When you want to leave something as it is,
+   [turn that rule off](../../reference/eavfw/#leave-a-finding-as-it-is) with a reason.
+
+4. Get the skill:
+
+   ```bash
+   dotnet eavfw skill
+   ```
+
+   It is written to `.claude/skills/eavfw` and `.agents/skills/eavfw`. Commit both. If you have skills from an earlier
+   template or from the EAVFW repository, such as `add-test-users`, `add-entity` and `eavfw-manifest`, delete their
+   folders: `eavfw` has taken their place. Keep the skills you have written yourself.
+
+</Steps>
+
+`eavfw-manifest` stays. It writes the scripts for the database and adds extensions. [The tool eavfw](../../reference/eavfw/)
+has all the commands.
+
 ### The smaller things
 
 | Copy | It gives you |
 | --- | --- |
-| `AGENTS.md`, `CLAUDE.md`, `.claude/skills` and `.mcp.json` | What a coding agent needs to know about the project, and how it does common tasks. Take out what is about files you do not have, such as `src/settings.ts` |
+| `AGENTS.md`, `CLAUDE.md` and `.mcp.json` | What a coding agent needs to know about the project, and how it reads the state of the running app. Take out what is about files you do not have, such as `src/settings.ts` |
 | `rollForward` in `global.json` | The build takes a newer SDK of the same version of .NET |
 | `tests/Crm.AppHost.Tests` | A first [test](../../server/testing/) that starts the app. Needs the AppHost. It signs in on the page of the new UI, so change that part for the earlier one |
 

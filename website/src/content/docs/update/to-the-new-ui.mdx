@@ -4,6 +4,7 @@ description: Take an app built on @eavfw/apps to @eavfw/core and a kit, one step
 ---
 
 import LiveApp from '../../../components/LiveApp.astro';
+import Prompt from '../../../components/Prompt.astro';
 import Sample from '../../../components/Sample.astro';
 import crm from '../../../examples/crm.json';
 
@@ -26,7 +27,13 @@ These are the changes in short:
 
 ## Put the new UI on an address of its own
 
-Raise all packages from `@eavfw` to this release at the same time. The build
+The old and the new UI can be in the same app, so nothing changes for your users yet.
+
+<Prompt id="new-ui-beside">
+Open `/new` and sign in. It has the same lists, forms and records. The app your users have is as before.
+</Prompt>
+
+**By hand.** Raise all packages from `@eavfw` to this release at the same time. The build
 checks their types, and fails when `@eavfw/manifest` is newer than `@eavfw/apps`. [Move to the new
 version](../to-the-new-version/) has the steps. See that the app still runs, and install the new ones:
 
@@ -103,7 +110,13 @@ Here `src/manifest.ts` gives you the complete manifest, and `appName` is `Defaul
 
 ## Bring along your own controls
 
-`adaptRegistrations` collects what your app has registered with `@eavfw/apps`:
+The controls you have written can come along. Many need no change.
+
+<Prompt id="move-controls">
+First a list of your controls, with what each will take. Then each of them works in the new pages.
+</Prompt>
+
+**By hand.** `adaptRegistrations` collects what your app has registered with `@eavfw/apps`:
 
 ```tsx
 // The file where your app calls RegisterControl and the others.
@@ -148,7 +161,13 @@ Put this object and the adapted one together with `mergeExtensions`, which you m
 
 ## See what is missing
 
-`findGaps` reads the whole manifest and lists what nobody draws. Make it a test in your app, with your
+Compare the two before your users see the new one.
+
+<Prompt id="compare-uis">
+A list for each entity with what is missing or different, and a picture of both.
+</Prompt>
+
+**By hand.** `findGaps` reads the whole manifest and lists what nobody draws. Make it a test in your app, with your
 own `manifest` and `extensions`:
 
 <Sample file="ref-gaps.tsx" title="gaps.test.ts" from="import { findGaps" />
@@ -187,6 +206,14 @@ The whole list is in
 [`differences.ts`](https://github.com/EAVFW/EAVFW/blob/main/packages/parity/src/harness/differences.ts).
 
 ## Switch
+
+Do this when the list from the step before is empty, or you accept what is on it.
+
+<Prompt id="switch-ui">
+The new UI is at the root of the app. A link from an old mail opens the same record as before. The agent tells you which packages you can take out.
+</Prompt>
+
+**By hand:**
 
 1. Put the new page at the root, with `makeNextNavigation(Router, '')`.
 2. Move the old pages to an address of their own, and keep them until nobody asks for them.

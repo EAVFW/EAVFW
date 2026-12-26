@@ -4,6 +4,7 @@ description: Change an app from SQL Server to PostgreSQL or SQLite, and know wha
 ---
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import Prompt from '../../../components/Prompt.astro';
 
 Your manifest, endpoints, plugins and OData queries stay as they are. You change the packages, one line
 where the app sets up its context, and one line in the AppHost. The framework then makes the tables in an
@@ -21,6 +22,17 @@ first, for what the three do differently.
 
 The quickest way to see a finished result is to make a throwaway app with
 `dotnet new eavfw --dataSource postgresql` and compare it with yours.
+
+## Move the app
+
+Your coding agent can do the whole of it on a copy, also the records.
+
+<Prompt id="move-database">
+A table with the number of records in each table before and after. The app runs on PostgreSQL with your records in it,
+and the old database is as it was.
+</Prompt>
+
+**By hand.** Take the next parts in order.
 
 ## Change the packages
 
