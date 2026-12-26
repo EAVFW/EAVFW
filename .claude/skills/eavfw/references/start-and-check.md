@@ -87,7 +87,32 @@ Do not copy lines from a log into a file, an issue or a commit. They can hold li
 
 Delete the records you made for the test, or tell the user which they are.
 
-**Without a browser:** `aspire stop`, then `dotnet test tests/Crm.AppHost.Tests`. It signs in, saves a record and leaves pictures in `screenshots`. Ask before you stop an app that somebody uses, and start it afterwards. If you can do neither, say that the change is not tried in the app.
+**No browser of your own to drive?** Take Playwright in a new folder outside the app. Do not search the disk for one.
+
+```bash
+LOOK=$(mktemp -d) && cd "$LOOK" && npm init -y && npm install playwright && npx playwright install chromium
+```
+
+Write `look.mjs` there, and run it with `node look.mjs`:
+
+```js
+import { chromium } from 'playwright';
+const app = 'http://localhost:5100'; // the address in aspire describe
+const browser = await chromium.launch();
+const page = await browser.newPage();
+page.on('console', (message) => message.type() === 'error' && console.log(message.text()));
+await page.goto(app);
+await page.getByText('Sign in with Microsoft').click();
+await page.locator('[data-email="dev@example.test"]').click();
+await page.waitForURL((url) => url.href.startsWith(app) && !url.pathname.startsWith('/.auth'));
+await page.goto(`${app}/entities/company/`);
+await page.waitForLoadState('networkidle');
+console.log(await page.locator('body').innerText());
+await page.screenshot({ path: 'companies.png' });
+await browser.close();
+```
+
+**If you cannot get a browser:** `aspire stop`, then `dotnet test tests/Crm.AppHost.Tests`. It signs in, saves a record and leaves pictures in `screenshots`. Ask before you stop an app that somebody uses, and start it afterwards. If you can do neither, say that the change is not tried in the app.
 
 ## When asked if the app is healthy
 

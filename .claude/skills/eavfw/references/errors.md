@@ -60,7 +60,7 @@ Find the first error, tell the user the cause, and then correct it. When they as
 | "no such column", "Invalid column name" or "column … does not exist" when a list opens | A display name was changed without writing `schemaName` out. See [Change a name](versions-and-tables.md#change-a-name) |
 | `NOT NULL constraint failed`, or a column that contains null values | An attribute is required from this version, and records are empty. Fill them in, and start again |
 | "this data source does not convert its values" | The type cannot be changed in place. Add a new attribute |
-| "Many to Many navigation properties must be collections" | An attribute has the same name as the list of records that point at the entity. Give one another name |
+| "Many to Many navigation properties must be collections" | An attribute has the same name as the list of records that point at the entity. `dotnet eavfw generate` finds it, as `attribute-named-as-record-list`. Give one another name |
 | `duplicate key` when a key is made | Two records have the same value. See [A key on a table with records](versions-and-tables.md#a-key-on-a-table-with-records) |
 
 After a correction: `aspire stop`, `aspire start`. **Never delete a database to get on.** Ask first.

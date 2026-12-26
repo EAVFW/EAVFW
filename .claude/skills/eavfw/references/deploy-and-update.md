@@ -87,7 +87,7 @@ The tables come by themselves in an empty database. **The records do not.** Work
 5. Raise all packages from `@eavfw` together, with `@latest` and `--force`. Keep `package-lock.json`.
 6. Compare the complete manifest from before and after, and the columns and the number of records.
 
-Afterwards run `dotnet eavfw skill`, so that this skill fits the version. It writes `.claude/skills/eavfw` and `.agents/skills/eavfw`, and stops if somebody has changed a file there. `dotnet eavfw skill --check` only says if they are up to date.
+Afterwards run `dotnet eavfw skill`, so that this skill fits the version. It writes `.claude/skills/eavfw` and `.agents/skills/eavfw`, and stops if a file there has a change that is not committed. `dotnet eavfw skill --check` only says if they are up to date.
 
 ### Take the tool eavfw
 

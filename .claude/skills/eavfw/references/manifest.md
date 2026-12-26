@@ -16,7 +16,7 @@ How to write entities, attributes, relations, lists, forms, the menu, rules, wiz
 - Write `required`, `maxLength`, `minimum` and `options` inside `type`: `"type": { "type": "text", "required": true }`. Write `default`, `description`, `readonly` and `validation` beside it.
 - Write `readonly` in small letters.
 - In filters and expressions, use logical names: `closingdate`, `companyid`. In `columns`, `keys` and `fields`, use the keys of the manifest: `Closing Date`, `Company`.
-- Do not give an attribute the plural name of an entity that points at its record. When `Note` (plural `Notes`) has a lookup to `Deal`, the deal gets a list `Notes`, and cannot also have an attribute `Notes`. The server then stops with "Many to Many navigation properties must be collections".
+- Do not give an attribute the plural name of an entity that points at its record. When `Note` (plural `Notes`) has a lookup to `Deal`, the deal gets a list `Notes`, and cannot also have an attribute `Notes`. `dotnet eavfw generate` finds it.
 - Compare a choice with its number, and only with `eq` and `ne`.
 
 ## Which type
