@@ -1,24 +1,46 @@
 ---
 title: Quick start
-description: Make a new app from the template, start it on your own machine and sign in, with one SQLite file as the database.
+description: Make a new app from the template, start it with one command, see it in the Aspire dashboard and sign in with test users of your own.
 ---
 
-import { Aside, Steps } from '@astrojs/starlight/components';
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Picture from '../../../components/Picture.astro';
+import dashboard from '../../../assets/dashboard.png';
+import signIn from '../../../assets/sign-in-as.png';
+import signedIn from '../../../assets/app-signed-in.png';
 
-You make a new app, start it and sign in. The app is a small CRM with the namespace `Crm`. Its database is a SQLite file, so there is no database server to set up.
-
-<Aside type="caution" title="The release is on its way">
-This page describes the coming release. Until its packages are published, [build them from source](#try-it-before-the-release) first. The rest of the page is then the same.
-</Aside>
+You make a new app, start it with `aspire start` and sign in with Microsoft. All of it runs on your own machine, also the Microsoft sign-in. The app is a small CRM with the namespace `Crm`, and its database is a SQLite file.
 
 ## Get these first
 
 | You need | For |
 | --- | --- |
-| .NET SDK 10 | The server, the templates and the manifest tool |
-| Node.js 20 with npm | The frontend |
-| Docker, running | The mail server that catches the sign-in mail |
-| Git | The template puts your new app in a repository |
+| [.NET SDK 10](https://dotnet.microsoft.com/download) | The server, the templates and the manifest tool |
+| [Node.js 20](https://nodejs.org) with npm | The frontend |
+| [Docker](https://docs.docker.com/get-started/get-docker/), running | The Microsoft tenant with the test users, and the mail server |
+| [Git](https://git-scm.com) | The template puts your new app in a repository |
+| [Aspire CLI](https://aspire.dev/get-started/install-cli/), version 17 | Starts and stops the app |
+
+Install the Aspire CLI with the script from Aspire:
+
+<Tabs syncKey="os">
+<TabItem label="macOS and Linux">
+
+```bash
+curl -sSL https://aspire.dev/install.sh | bash
+```
+
+</TabItem>
+<TabItem label="Windows">
+
+```powershell
+irm https://aspire.dev/install.ps1 | iex
+```
+
+</TabItem>
+</Tabs>
+
+Then open a new terminal, and see that `aspire --version` answers with 17.
 
 ## Make the app
 
@@ -41,100 +63,128 @@ On Windows, use a shell that takes `\` at the end of a line, such as Git Bash, o
    dotnet new eavfw \
      --namespace Crm --appName Portal \
      --databaseName crm --dataSource sqlite \
-     --yourUserName "Ada Example" --yourUserEmail admin@example.test \
      --allow-scripts yes
    ```
 
-   The name and the mail address are the first administrator, and you sign in with that address. It can be an invented one, because the mail stays on your machine. `--allow-scripts yes` lets the template do the rest: it gets the packages, adds the entities for users, roles and documents, makes the frontend and the complete manifest, and commits it all to Git. The first time this takes a couple of minutes.
+   `--allow-scripts yes` lets the template do the rest: it gets the packages, adds the entities for users, roles and documents, makes the frontend and the complete manifest, and commits it all to Git. The first time this takes a couple of minutes.
 
 </Steps>
-
-You run `npm run gm` yourself after each change of the manifest, and after a clone. The C# classes and the frontend are made from what it writes.
 
 [The templates](../../reference/template/) has every option, also for PostgreSQL and SQL Server.
 
 ## Start it
 
+Run this in the folder of the app:
+
 ```bash
-dotnet run --project apps/Crm.AppHost --launch-profile http
+aspire start
 ```
 
-This one command starts everything the app needs, in the right order. It installs the npm packages, builds the frontend, makes the database with its tables, and starts the mail server and the app. The first start takes about five minutes. Later ones skip the build when nothing in the frontend or the manifest has changed.
+This one command starts everything, in the right order. It installs the npm packages, builds the frontend, makes the database with its tables and its first users, and starts the app. The first start takes several minutes. Later ones skip the build when nothing in the frontend or the manifest has changed.
 
-The terminal writes a link that signs you in to the dashboard. Open it to follow along: each part of the app is a line there, with its state and its log. The app is ready when `crm-portal` is running.
+The command gives you a link to the dashboard, and the app goes on in the background. Open the link. You see the whole app there, and need no other terminal:
+
+<Picture
+  src={dashboard}
+  alt="The Aspire dashboard of the app Crm. Each part of the app is a line with its state, and some have a link."
+  marks={[[79.7, 42.1], [22.4, 52.4], [79.7, 62.5], [79.7, 72.7], [79.7, 82.9], [30.4, 9.3]]}
+>
+
+1. **Open the app** opens the CRM. `crm-portal` is the app itself, and is ready when it says Running.
+2. **Finished** is as it should be for `crm-model`. It makes the tables and the first users, and then it is done.
+3. **Open the app with hot reload** opens the same app from the Next.js server. It shows a change in the frontend as soon as you save the file.
+4. **Test users** is the Microsoft tenant on your machine: the people you can sign in as.
+5. **Read mail here** has every mail the app sends. None of them leaves your machine.
+6. **Console logs** has the log of each part. When something does not start, look here first.
+
+</Picture>
+
+{/* VIDEO 1: the tour of the dashboard goes here. */}
 
 The first start also writes `package-lock.json`. Commit it, so everyone who works on the app gets the same packages.
 
 ## Sign in
 
-You sign in with a link in a mail. There is no password.
-
 <Steps>
 
-1. Open the app at [http://localhost:5100](http://localhost:5100).
+1. Press **Open the app** in the dashboard, or go to [http://localhost:5100](http://localhost:5100).
 
-2. Write `admin@example.test` and press **Login**.
+2. Press **Sign in with Microsoft**.
 
-3. In the dashboard, press **Read mail here** at `mail-server`. The mail is there.
-
-4. Press the link in the mail. You are signed in, and see the app **Crm**.
+3. Pick **Dev Example**. This is you: a developer user who comes with the template, and is a system administrator in the app.
 
 </Steps>
 
-Open the app and you find the entities that came with the template, such as servers, documents and security roles. Your own come next.
+<Picture
+  src={signIn}
+  alt="The page Pick an account, with Alex Example, Dev Example and Sam Example and what each of them is."
+  width={400}
+/>
 
-The app has the earlier EAVFW UI, because that is what the template comes with. The looks you saw on the front page read the same manifest. [Put a ready-made UI in the app](../../ui/ready-made-ui/#in-an-app-made-from-the-template) when you have made your first change.
+You need no Microsoft account and no password. The page is from the tenant on your machine, and nothing is sent to Microsoft. On a server, the same button goes to your real Microsoft Entra tenant. [Sign in](../../server/sign-in/) shows how, and how to use a link in a mail instead.
 
-Stop the app with Ctrl+C. The records are still there when you start again: the database is the file `apps/Crm.AppHost/.data/sqlite-db.db`.
+You are now in the app:
 
-The mail server goes on in Docker, and is used again the next time. When you are done with the app, remove it with `docker rm -f` and its name, which begins with `mail-server-`.
+<Picture
+  src={signedIn}
+  alt="The app Crm, with the list Servers open and Dev Example signed in. The navigation has the entities that came with the template."
+/>
+
+You find the entities that came with the template, such as servers, documents and security roles. Your own come next. The lists and forms are drawn by a ready-made UI, with [shadcn/ui](../../ui/ready-made-ui/). You can change how it looks, or draw the screens yourself.
+
+## Add test users with your coding agent
+
+An app looks different to each person, so you want to see it as more than one. The new app has skills that tell a coding agent how it is done. Open the folder in your agent, for example Claude Code, and write:
+
+```text wrap
+Add two test users: Maja, who is an administrator, and Noah, who has no role yet.
+```
+
+The agent adds them to `apps/Crm.AppHost/testusers.json`, starts the app again and tells you which addresses to use:
+
+```json title="apps/Crm.AppHost/testusers.json"
+{
+  "name": "Maja Example",
+  "email": "maja@example.test",
+  "jobTitle": "Administrator",
+  "roles": ["System Administrator"]
+},
+{
+  "name": "Noah Example",
+  "email": "noah@example.test",
+  "jobTitle": "Colleague without a role",
+  "roles": []
+}
+```
+
+Now sign in as one of them. Open the app in a private window, press **Sign in with Microsoft** and pick **Maja Example**.
+
+{/* VIDEO 2: the demo of the sign-in with the new test users goes here. */}
+
+You can also edit the file yourself. Then run `aspire stop` and `aspire start`. The people are only on your machine: they are never added to an app on a server. [Sign in](../../server/sign-in/#test-users) has more, also about roles of your own.
+
+## Stop it
+
+```bash
+aspire stop
+```
+
+Your records are still there when you start again: the database is the file `apps/Crm.AppHost/.data/sqlite-db.db`.
+
+The mail server goes on in Docker, and is used again the next time. When you are done with the app for good, remove it with `docker rm -f` and its name, which begins with `mail-server-`.
 
 ## When it does not start
 
-- **`crm-portal` waits.** It waits for a line above it in the dashboard. Open the log of the first one that is not finished.
-- **`mail-server` does not start.** Docker must be running, also with SQLite.
-- **A port is in use.** The app uses 5100 and the dashboard 15100. Change them in `Properties/launchSettings.json` in `apps/Crm.Portal` and `apps/Crm.AppHost`. To run two apps at once, also change the ports in the lines of the AppHost's file whose names end in `ENDPOINT_URL`.
-
-## Try it before the release
-
-Build the packages into a folder, and let NuGet look there too. You need the code of the coming release in three repositories, side by side in an empty folder:
-
-```bash
-git clone https://github.com/EAVFW/EAVFramework.git
-git clone https://github.com/EAVFW/EAVFW.Extensions.Manifest.ManifestEnricherTool.git
-git clone https://github.com/EAVFW/EAVFW.Templates.git
-```
-
-In the same folder, make the packages:
-
-```bash
-dotnet new nugetconfig
-mkdir packages
-dotnet nuget add source ./packages --name eavfw --configfile nuget.config
-
-dotnet pack EAVFramework/EAVFramework.sln -p:PackageVersion=5.2.0 -o packages
-dotnet pack EAVFW.Extensions.Manifest.ManifestEnricherTool/src/EAVFW.Extensions.Manifest.ManifestEnricherTool \
-  -p:PackageVersion=4.2.0 -o packages
-```
-
-This takes a few minutes and prints many warnings. It went well when `packages` holds `EAVFramework.5.2.0.nupkg` and `EAVFW.Extensions.Manifest.ManifestEnricherTool.4.2.0.nupkg`.
-
-If it stops with `NU1100` and `PackageSourceMapping is enabled`, a `nuget.config` in a folder above this one limits the sources. Add `<packageSourceMapping><clear /></packageSourceMapping>` before `</configuration>` in the new `nuget.config`, and run the commands again.
-
-Install the templates from their folders. This takes the place of step 1 above:
-
-```bash
-dotnet new install EAVFW.Templates/templates/EAVFW EAVFW.Templates/templates/EAVFW.NextJS
-```
-
-Then go on from step 2 and make `my-crm` in this folder, so that it finds `nuget.config`.
-
-The npm packages of the new UI, such as `@eavfw/core` and the kits, are not published yet either. The app you make here does not use them.
+- **`crm-portal` waits.** It waits for another part. Open the log of the first one that is not running or finished. To see the parts the dashboard hides, such as the build of the frontend, run `aspire describe --include-hidden`.
+- **`microsoft-tenant` or `mail-server` does not start.** Docker must be running, also with SQLite.
+- **`aspire` is not found.** Open a new terminal after you install it.
+- **A port is in use.** The app uses 5100, the dashboard 15100 and the test users 15101. [Aspire](../../server/aspire/#change-the-ports) shows where to change them, also to run two apps at once.
+- **You cloned the app.** Run `dotnet tool restore` and `npm run gm` once, before `aspire start`.
 
 ## Go on
 
 - [Make your first change](../first-change/): an entity of your own, with a list and a form.
 - [Take a tour of the project](../project-tour/) to see what you got.
-- [Put a ready-made UI in the app](../../ui/ready-made-ui/), or [draw your own](../../ui/your-own-ui/).
-- [Add users and give them roles](../../server/users-and-roles/).
+- [Change the look](../../ui/ready-made-ui/#in-an-app-made-from-the-template), or [draw your own screens](../../ui/your-own-ui/).
+- [Give people roles](../../server/users-and-roles/).
 - [Put the app on a server](../../server/on-a-server/).

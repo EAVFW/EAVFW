@@ -28,7 +28,6 @@ Choose another when the app needs it:
 dotnet new eavfw -o my-crm \
   --namespace Crm --appName Portal --databaseName crm \
   --dataSource sqlite \
-  --yourUserName "Ada Example" --yourUserEmail admin@example.test \
   --allow-scripts yes
 ```
 
@@ -110,7 +109,7 @@ services.AddDbContext<DynamicContext>((provider, options) =>
 | --- | --- | --- |
 | SQLite | `EAVFramework.Extensions.Aspire.Hosting.Sqlite` | `.WithSqliteDB()` |
 | PostgreSQL | `EAVFramework.Extensions.Aspire.Hosting.PostgreSql` | `.WithPostgreSqlDB()` |
-| SQL Server | `EAVFramework.Extensions.Aspire.Hosting` | `.WithSqlServerDB()` |
+| SQL Server | `EAVFramework.Extensions.Aspire.Hosting` | `.WithSqlServerDB(upgradeOnStart: true)` |
 
 The script `eavfw-gen-migrations` in `package.json` also names the data source: add
 `--data-source Sqlite` or `--data-source PostgreSql` to it.

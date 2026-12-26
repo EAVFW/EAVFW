@@ -1,15 +1,27 @@
 ---
 title: Skills
-description: Install the EAVFW skills, and know which one to use for a new project, a change of the model, a screen or an error.
+description: Use the skills that come with a new app, add the ones from the EAVFW repository, and know which one to use for a new project, a change of the model, a screen or an error.
 ---
 
 import { FileTree } from '@astrojs/starlight/components';
 
-A skill is a file with instructions that a coding agent reads when a task needs it. The EAVFW
-repository has seven. With them you can ask for a new project in one sentence, change its model, build a
+A skill is a file with instructions that a coding agent reads when a task needs it. A new app has three, and the EAVFW
+repository has seven more. With them you can add test users or an entity in one sentence, build a
 screen of your own, and have the agent find out why an app does not start.
 
-## Choose a skill
+## Use the ones in a new app
+
+They are in `.claude/skills` of every app you make from the template:
+
+| Skill | Use it to | Ask for example |
+| --- | --- | --- |
+| `add-test-users` | Add people you can [sign in as](../../server/sign-in/#test-users) on your own machine, with their roles | `Add a test user named Maja who is an administrator` |
+| `add-entity` | Add a new kind of record, a field or a relation | `Add customers with a name and a city` |
+| `look-at-the-app` | See whether the app runs, and what it logs | `Why does the app not start?` |
+
+Claude Code finds them by itself. `AGENTS.md` in the app names them for other agents.
+
+## Choose one from the repository
 
 | Skill                 | Use it to                                                              | Ask for example                                    |
 | --------------------- | ---------------------------------------------------------------------- | -------------------------------------------------- |
@@ -26,7 +38,7 @@ Begin with `eavfw-init`. Choose `eavfw-scaffold` when you want to decide each op
 
 Name the database you want: SQLite, PostgreSQL or SQL Server. The skills choose SQLite when you name none.
 
-## Add them to your project
+## Add one to your project
 
 Copy the folders from `.claude/skills` in the
 [EAVFW repository](https://github.com/EAVFW/EAVFW) to the same place in your project. Take
@@ -37,6 +49,9 @@ the whole folder, because some skills have more files in `reference/`:
 - my-crm/
   - .claude/
     - skills/
+      - add-entity/
+      - add-test-users/
+      - look-at-the-app/
       - debug-eavfw/
         - SKILL.md
       - eavfw-manifest/

@@ -7,7 +7,8 @@ import { Aside } from '@astrojs/starlight/components';
 import Sample from '../../../components/Sample.astro';
 
 The look of a ready-made UI sits in the root of the kit, the component that goes around everything.
-You change it there, once. The manifest and the pages do not know about it.
+You change it there, once. The manifest and the pages do not know about it. In an app made from the template it is in
+`apps/Crm.Portal/src/look.tsx`.
 
 | Kit    | Root         | You change                     |
 | ------ | ------------ | ------------------------------ |
@@ -39,6 +40,9 @@ that itself, so it can make a colour lighter where it needs to.
 | `--radius`                                        | The corners. A length, such as `0.5rem`          |
 
 Change a colour and the one for the text on it together, and check that the text is easy to read.
+
+In an app made from the template, put the stylesheet in `apps/Crm.Portal/src`, and import it in `src/pages/_app.tsx` below
+the line with the styles of the kit. The colours in `global.css` come before the kit, so the kit wins over them.
 
 ## Choose light or dark
 
@@ -77,7 +81,8 @@ The logo above the navigation is given to the provider. The name of the app is i
 <EavProvider logo={{ src: '/harbour.svg', alt: 'Harbour' }} {...others}>
 ```
 
-Without `logo` it is `/logo.png`. Write `logo={null}` for none.
+Without `logo` it is `/logo.png`. Write `logo={null}` for none. In an app made from the template, replace
+`apps/Crm.Portal/src/logo.svg`.
 
 ## Change one field or section
 

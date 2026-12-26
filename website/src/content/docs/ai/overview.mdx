@@ -33,6 +33,7 @@ part an agent is quick at.
 | Add an entity, an attribute or a view     | Write it in the manifest                     | The names. They become columns and addresses           |
 | Change the database                       | Begin a version, then edit the manifest      | What has changed, before it reaches a database         |
 | Draw a list, a form or a board            | Write the component, from the nearest example | Use it with the keyboard and on a narrow screen        |
+| Add a test user                           | Everything, with the skill in the new app    | Sign in as that person                                 |
 | Decide what a role may do                 | Write what you have decided                  | Sign in as that role, and try the API too              |
 | Write a [plugin](../../server/plugins/) or a [workflow](../../server/workflows/) | Write the code and a test | What happens when a step fails |
 
@@ -52,8 +53,8 @@ agent cannot open links.
 
 ## Write it down in AGENTS.md
 
-A new project has an `AGENTS.md` that says how to run the app. Many agents read that file by
-themselves. Add what they need to know about your app:
+A new project has an `AGENTS.md` that says how to start the app, read its logs and change the manifest. Many agents read that file by
+themselves. It also has [skills](../skills/) for the first tasks. Add what they need to know about your app:
 
 ```md wrap title="AGENTS.md"
 ## The app
@@ -61,7 +62,7 @@ themselves. Add what they need to know about your app:
 - The app is described in `src/Crm.Models/manifest.json`. Change that file.
 - `src/Crm.Models/obj/manifest.g.json` is made from it by `npm run gm`. Read it to see the final names. Never edit it.
 - Before a change of an entity or an attribute: commit, and run `dotnet tool run eavfw-manifest manifest new-migration src/Crm.Models`.
-- After the change: `npm run gm`, and start the app. With SQLite and PostgreSQL that brings the tables along. A SQL Server database with tables in it needs a script.
+- After the change: `npm run gm`, `aspire stop` and `aspire start`. That brings the tables along.
 
 ## The user interface
 
@@ -70,7 +71,7 @@ themselves. Add what they need to know about your app:
 - The documentation is listed in `/llms.txt` on the documentation site.
 ```
 
-If your agent looks for another file, such as `CLAUDE.md`, let that file refer to this one.
+Claude Code looks for `CLAUDE.md`, and the one in a new project refers to `AGENTS.md`. If your agent looks for another file, do the same.
 
 Next, [ask for a UI](../ask-for-a-ui/) with a prompt you can copy, or see
 [the skills](../skills/) for tasks such as making a new project.

@@ -142,11 +142,10 @@ to a table with records, see that no two have the same value.
 
 ### On your own machine
 
-The AppHost does it when it starts:
+The AppHost does it on every start, with all three databases.
 
-- With PostgreSQL and SQLite, on every start.
-- With SQL Server, when the database is empty. For a database with tables, write the script and run it,
-  as below.
+In an app from an earlier template, SQL Server is only brought up to date when the database is empty. Write
+`.WithSqlServerDB(upgradeOnStart: true)` in `AppHost.cs` to have it on every start.
 
 A version runs once in each database. If you change the manifest and see no new column, look at whether the
 version is a new one.

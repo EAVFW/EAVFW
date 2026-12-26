@@ -19,9 +19,11 @@ A new app has users, groups, roles and permissions. They are entities in your `m
 
 ## The first user
 
-You write the name and the mail address of the first user when you make the app. That user is in the group **System Administrator Group**, which has the role **System Administrator** with permissions for all records of every entity.
+The first user on your own machine is Dev Example, `dev@example.test`, unless you gave another name when you made the app. [On a server](../on-a-server/) it is the person you write in the settings. That user is in the group **System Administrator Group**, which has the role **System Administrator** with permissions for all records of every entity.
 
-The user is added with the tables: by the AppHost on your own machine, and by a script [on a server](../on-a-server/). When the group already has a member, nobody is added.
+The user is added with the tables: by the AppHost on your own machine, and by a script on a server. When the group already has a member, nobody is added.
+
+To see the app as somebody else on your own machine, [add test users](../sign-in/#test-users). The rest of this page is about the real people, and about roles.
 
 ## Show the users in the app
 
@@ -64,7 +66,7 @@ System User has no place in the navigation at first. Give it one in `manifest.js
 }
 ```
 
-Only `sitemap`, `views` and `forms` are new. Run `npm run gm` and start the app again. This does not change the tables.
+Only `sitemap`, `views` and `forms` are new. Run `npm run gm`, `aspire stop` and `aspire start`. This does not change the tables.
 
 ## Add a colleague
 
@@ -80,10 +82,10 @@ Only `sitemap`, `views` and `forms` are new. Run `npm run gm` and start the app 
 
 </Steps>
 
-Your colleague can now sign in with that mail address.
+Your colleague can now sign in. The address must be the one they have at Microsoft, or the one they get the link at when people [sign in with a mail](../sign-in/#with-a-link-in-a-mail). On your own machine, the person must also be in `testusers.json` to be in the list you pick from.
 
 <Aside type="tip">
-Give every user a role before they sign in the first time. The UI needs it to decide what to show.
+Give every user a role. Somebody without one can sign in, but has no permissions.
 </Aside>
 
 When many people have the same roles, make a Security Group, give the group the role with a Security Role Assignment, and add people with Security Group Member. Each of them then has the role.
@@ -146,7 +148,7 @@ A save without the permission gets this answer from the API, with the status 401
 }
 ```
 
-A new entity gets its permissions when the database is brought up to date: when the AppHost starts with PostgreSQL or SQLite, and by the script [on a server](../on-a-server/). System Administrator gets the ones for all records. Give them to your other roles yourself.
+A new entity gets its permissions when the database is brought up to date: when the AppHost starts, and by the script [on a server](../on-a-server/). System Administrator gets the ones for all records. Give them to your other roles yourself.
 
 ## Write a rule of your own
 

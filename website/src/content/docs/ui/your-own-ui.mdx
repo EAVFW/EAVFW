@@ -57,7 +57,7 @@ own design system.
    transpilePackages: ['@eavfw/core', '@eavfw/manifest'],
    ```
 
-   An app made from the template lists them in [`.env`](#in-an-app-made-from-the-template) instead.
+   A new app from the template [has done this](#in-an-app-made-from-the-template).
 
    In `tsconfig.json`, `target` must be `es2015` or later. Next checks the types of the packages too, and
    the build fails without it.
@@ -112,41 +112,35 @@ If your app already has a router, write the functions of `Navigation` around tha
 
 ### In an app made from the template
 
-Such an app has the earlier UI, with a layout and a sign-in around every page. Four things are different:
+A new app has the packages, the provider and a [ready-made UI](../ready-made-ui/#in-an-app-made-from-the-template) for every
+entity. You begin with a page of your own inside it, and the hooks work there at once. This one is at `/pipeline/`:
 
-- Install in the root of the solution, where `package.json` lists the packages of the frontend.
-- Next takes the list of packages to compile from `apps/Crm.Portal/.env`. Add `@eavfw/core` to the end of the
-  line `NEXT_TRANSPILE_MODULES`. `@eavfw/manifest` is there already.
-- The app in the manifest has the key `DefaultApp`, so write `appName="DefaultApp"`.
-- `src/manifest.ts` is there, and gives you the complete manifest. The page says which layout it wants:
+```tsx title="apps/Crm.Portal/src/pages/pipeline.tsx"
+export { DealBoard as default } from '../DealBoard';
+```
+
+To leave the ready-made frame out, draw a page with a provider of its own. A page with `isOpen` has nothing around it,
+and `useSignedInUser` sends people to the sign-in page:
 
 ```tsx title="apps/Crm.Portal/src/pages/crm/[[...path]].tsx"
-import type { ReactNode } from 'react';
 import dynamic from 'next/dynamic';
-import { RegisterFeature } from '@eavfw/apps';
-import manifest from '../../manifest';
+import manifestJson from 'manifest/generated';
 import { useSignedInUser } from '../../useSignedInUser';
-
-RegisterFeature('BareLayout', ({ children }: { children: ReactNode }) => <>{children}</>);
 
 const DealApp = dynamic(() => import('../../crm/DealApp').then((m) => m.DealApp), { ssr: false });
 
 export default function CrmPage() {
-  return <DealApp manifestJson={manifest} user={useSignedInUser()} />;
+  return <DealApp manifestJson={manifestJson} user={useSignedInUser()} />;
 }
 
-const props = { layout: 'BareLayout', authorize: true };
-// #!if EXPORTS_FOR_BUILD === 'SSG'
-CrmPage.getInitialProps = () => props;
-// #!endif
-
-// #!if EXPORTS_FOR_BUILD === 'SSR'
-export const getServerSideProps = () => ({ props });
-// #!endif
+CrmPage.isOpen = true;
 ```
 
-`BareLayout` keeps the frame of the earlier UI away, and `authorize` keeps the page back until the user is
-signed in. Leave the lines with `#!if` as they are: one part is for the build, and the other for hot reload.
+The app in the manifest has the key `DefaultApp`, so write `appName="DefaultApp"`. Next finds the packages to compile by itself,
+and `src/useSignedInUser.ts` is there.
+
+An app from an earlier template has a layout and a sign-in around every page.
+[Leave the earlier frame out](../../update/to-the-new-ui/#leave-the-earlier-frame-out) shows what the page looks like there.
 
 Import a style sheet for the whole app in `src/pages/_app.tsx`.
 

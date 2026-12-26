@@ -61,15 +61,23 @@ You choose between SQL Server, PostgreSQL and SQLite, with the same manifest, AP
 
 ## Start everything with one command
 
-One command makes an app from the template, and one starts it: the database, the tables, the server and
-the frontend, with hot reload of the frontend and a mailbox for the mails it sends. Read
+One command makes an app from the template, and `aspire start` starts it: the database, the tables, the server and
+the frontend, with hot reload of the frontend and a mailbox for the mails it sends. You see all of it in one dashboard. Read
 [Aspire](../../server/aspire/).
+
+The app you get has the new UI. You choose shadcn/ui or Fluent UI when you make it.
+
+## Sign in with Microsoft
+
+A new app signs people in with Microsoft Entra ID. On your own machine it has a Microsoft tenant of its own with test users,
+so you need no account and no internet to sign in. On a server it is the tenant of your company. A link in a mail is still there for those
+who want it. Read [Sign in](../../server/sign-in/).
 
 ## Let a coding agent do more
 
 The manifest is a text file, the hooks are typed, and the kits are source code you can read, so an agent
 has what it needs to build a UI and check it. A new app has an `AGENTS.md` that tells the agent how the
-project works, and there are skills that make, run and check an app. Read
+project works, and skills to add test users and entities. Other skills make, run and check an app. Read
 [Build with a coding agent](../../ai/overview/).
 
 ## Move an app you have

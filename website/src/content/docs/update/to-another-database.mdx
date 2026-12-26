@@ -169,8 +169,9 @@ An app without the security model has no `.WithEAVModel<…>(…)`. Its `AppHost
 the database by `SqlServerDatabaseAnnotation`. Write `EAVDatabaseAnnotation` there, and make the tables
 yourself, as [below](#make-the-tables) without Aspire.
 
-If you have the test of the template, change its names of resources as well: `postgres` and
-`postgres-db` for PostgreSQL. SQLite has `sqlite-db` alone, so take out what waits for a database server.
+If you have the test of an earlier template, change its names of resources as well: `postgres` and
+`postgres-db` for PostgreSQL. SQLite has `sqlite-db` alone, so take out what waits for a database server. The test in a new
+app waits for the app alone, and needs no change.
 
 ## Make the tables
 

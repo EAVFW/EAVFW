@@ -18,8 +18,8 @@ app. Otherwise choose shadcn. It has a dark theme, and its colours are CSS varia
 
 ## Put it in a Next app
 
-These steps are for the pages router of Next. In an app made from the template, some of them are
-[a little different](#in-an-app-made-from-the-template).
+A new app from the template [has a ready-made UI already](#in-an-app-made-from-the-template). Take these steps in a Next
+app without one. They are for the pages router.
 
 <Steps>
 
@@ -127,57 +127,48 @@ entity.
 
 ## In an app made from the template
 
-Such an app has the earlier UI, with a layout and a sign-in around every page. The new page can live beside it.
-Take the steps above in the folder `apps/Crm.Portal`, with these differences:
+A new app has all of this from the start, so you skip the steps above. Every list, form and dashboard in the manifest is
+there when you have signed in. These files in `apps/Crm.Portal/src` are yours to change:
 
-- **Step 1.** Install in the root of the solution, where `package.json` lists the packages of the frontend.
-- **Step 2.** Next takes the list from `apps/Crm.Portal/.env`. Add the two new names to the end of the line, after
-  what is there. `@eavfw/manifest` is in it already:
+| You want to | Change |
+| --- | --- |
+| Use another kit, preset or theme | `look.tsx` |
+| Change the logo | `logo.svg` |
+| Change the language of the app | `locale` in `settings.ts` |
+| Add a control or a command | `extensions/index.ts`, where one of each is an example |
+| Add a page | A file in `pages` |
+| Change what is around everything | `Portal.tsx`, which has the provider and `EavPage` |
+| Change the sign-in page | `signIn` |
 
-  ```ini
-  NEXT_TRANSPILE_MODULES=@eavfw/apps … @eavfw/core @eavfw/ui-shadcn
-  ```
+The lists are at `/entities/company/`, a record at `/entities/company/<id>/`, and a dashboard at `/dashboards/<name>/`.
 
-- **Step 5.** The app in the manifest has the key `DefaultApp`, so write `appName="DefaultApp"`.
-- **Step 6.** `src/manifest.ts` is there, and gives you the complete manifest. The page says which layout it wants:
+A page of your own is one file. Its name is the address, and the top bar and the navigation are around it. This one is
+at `/pipeline/`:
 
-```tsx title="apps/Crm.Portal/src/pages/crm/[[...path]].tsx"
-import type { ReactNode } from 'react';
-import dynamic from 'next/dynamic';
-import { RegisterFeature } from '@eavfw/apps';
-import { readManifest } from '@eavfw/core';
-import manifestJson from '../../manifest';
-import { useSignedInUser } from '../../useSignedInUser';
-
-RegisterFeature('BareLayout', ({ children }: { children: ReactNode }) => <>{children}</>);
-
-const Crm = dynamic(() => import('../../components/Crm').then((m) => m.Crm), { ssr: false });
-const manifest = readManifest(manifestJson);
-
-export default function CrmPage() {
-  return <Crm manifest={manifest} user={useSignedInUser()} />;
-}
-
-const props = { layout: 'BareLayout', authorize: true };
-// #!if EXPORTS_FOR_BUILD === 'SSG'
-CrmPage.getInitialProps = () => props;
-// #!endif
-
-// #!if EXPORTS_FOR_BUILD === 'SSR'
-export const getServerSideProps = () => ({ props });
-// #!endif
+```tsx title="apps/Crm.Portal/src/pages/pipeline.tsx"
+export { Pipeline as default } from '../Pipeline';
 ```
 
-`BareLayout` keeps the frame of the earlier UI away, and `authorize` keeps the page back until the user is
-signed in. Leave the lines with `#!if` as they are: one part is for the build, and the other for hot reload.
+You choose the kit when you make the app, with [`--ui shadcn` or `--ui fluent`](../../reference/template/#choose-the-look).
+To change it later:
 
-Start the app, sign in and open `/crm/`. The earlier UI is still at `/`. To see both kits in one app, copy
-[`examples/ui-kits`](https://github.com/EAVFW/EAVFW/tree/main/examples/ui-kits); its `README.md` has the steps. When the
-new page is the one people should use, [make it the first](../../update/to-the-new-ui/#switch).
+<Steps>
+
+1. Install the packages of the other kit in `apps/Crm.Portal`, as in step 1 above.
+
+2. Make a new app beside yours with the other `--ui`, and copy its `look.tsx`.
+
+3. In `pages/_app.tsx`, the line with `@eavfw/ui-shadcn/styles.css` belongs to shadcn. Take it out for Fluent. For shadcn, add it, and
+   copy `tailwind.config.js` and `postcss.config.js` from the new app too.
+
+</Steps>
+
+An app from an earlier template has the earlier UI, `@eavfw/apps`. [Move to the new UI](../../update/to-the-new-ui/) puts
+the new one beside it.
 
 ## Change the kit
 
-A kit has a root that goes around everything and holds the look. For shadcn, change three names in
+A kit has a root that goes around everything and holds the look. To go from Fluent to shadcn, change three names in
 `Crm.tsx`:
 
 ```tsx

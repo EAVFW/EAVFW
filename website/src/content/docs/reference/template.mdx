@@ -23,7 +23,6 @@ dotnet new install EAVFW.Templates
 dotnet new eavfw -o my-crm \
   --namespace Crm --appName Portal \
   --databaseName crm --dataSource postgresql \
-  --yourUserName "Ada Example" --yourUserEmail admin@example.test \
   --allow-scripts yes
 ```
 
@@ -38,13 +37,22 @@ You always give these:
 | `--appName` | The name of the web app, like `Portal` in `Crm.Portal` |
 | `--databaseName` | The name of the database |
 
-The first administrator signs in with the mail address given here:
+### Choose the look
 
 | Option | What it is | When left out |
 | --- | --- | --- |
-| `--yourUserName` | The name | `Admin` |
-| `--yourUserEmail` | The address. An invented one is fine on your own machine, where the mail stays | `admin@example.test` |
-| `--yourUserPrincipalName` | The user name, in a command in the README | `admin` |
+| `--ui` | `shadcn` or `fluent`: the [ready-made UI](../../ui/ready-made-ui/) that draws the lists and forms | `shadcn` |
+
+### Choose how people sign in
+
+| Option | What it is | When left out |
+| --- | --- | --- |
+| `--signIn` | `microsoft`, or `mail` for a link in a mail | `microsoft` |
+| `--yourUserName` | The name of the developer, who is the first administrator and the first [test user](../../server/sign-in/#test-users) | `Dev Example` |
+| `--yourUserEmail` | The address you sign in with. An invented one is fine, since nothing leaves your machine | `dev@example.test` |
+| `--yourUserPrincipalName` | The user name, in a command in the README | `dev` |
+
+With `microsoft` you need no account on your own machine, and three settings on a server. [Sign in](../../server/sign-in/) shows both.
 
 ### Choose the database
 
@@ -85,10 +93,9 @@ you make its tables yourself. Add an extension later with
 | Option | What it is | When left out |
 | --- | --- | --- |
 | `--dotnetSDK` | The SDK in `global.json` | `10.0.100` |
-| `--targetFramework` | The framework of the projects | `net10.0` |
-| `--reactTypesVersion`, `--reactDomTypesVersion` | The versions of `@types/react` and `@types/react-dom` | `18.2.0` |
+| `--targetFramework` | The framework of the projects. The AppHost and its test are always `net10.0` | `net10.0` |
 | `--HttpsPort` | The port of the web app | A free one from 44300 to 44399 |
-| `--sendgrid_api_token` | The SendGrid key that sends the sign-in mails, kept in the user secrets of the app | Not set |
+| `--sendgrid_api_token` | The SendGrid key that sends the mails of the app, kept in the user secrets of the app | Not set |
 
 ### Work on the framework itself
 
@@ -120,6 +127,7 @@ These belong to `dotnet new`:
 - my-crm
   - apps
     - Crm.AppHost runs everything with Aspire
+      - testusers.json the people you sign in as on your own machine
     - Crm.Portal the server, and the frontend in `src`
   - src
     - Crm.Models
@@ -134,12 +142,16 @@ These belong to `dotnet new`:
   - .cert a certificate for HTTPS, when `openssl` is there
   - .config
     - dotnet-tools.json `eavfw-manifest`
+  - .claude
+    - skills how to do common tasks, for a coding agent
   - .mcp.json lets a coding agent read the state of a running app
   - AGENTS.md what a coding agent needs to know
+  - CLAUDE.md sends Claude Code to `AGENTS.md`
   - README.md what a person needs to know
   - Crm.sln
   - Directory.Build.props the version of the framework
   - global.json the version of the .NET SDK
+  - aspire.config.json tells the Aspire CLI where the AppHost is
   - package.json
 
 </FileTree>
@@ -156,28 +168,32 @@ When the files are there, the template does this, in this order:
 Then start the app, in the new folder:
 
 ```bash
-dotnet run --project apps/Crm.AppHost --launch-profile http
+aspire start
 ```
 
-The first start writes `package-lock.json`. Commit it.
+It needs the [Aspire CLI](https://aspire.dev/get-started/install-cli/), version 17. The first start writes `package-lock.json`. Commit it.
 
 ## Add the frontend on its own
 
 `npm run eavfw-nextjs` in the root of the solution runs this with your names filled in:
 
 ```bash
-dotnet new eavfw-nextjs --namespace Crm --appName Portal --skipGitCommit --allow-scripts yes
+dotnet new eavfw-nextjs --namespace Crm --appName Portal \
+  --ui shadcn --signIn microsoft --skipGitCommit --allow-scripts yes
 ```
 
 | Option | What it is | When left out |
 | --- | --- | --- |
 | `--namespace` | The same as when you made the solution. Required | |
 | `--appName` | The same as when you made the solution. Required | |
+| `--ui` | `shadcn` or `fluent` | `shadcn` |
+| `--signIn` | `microsoft` or `mail`. The same as when you made the solution, because the server must have it too | `microsoft` |
 | `--skipCertGen` | Does not make a certificate for running the frontend with HTTPS. It is skipped too when `openssl` is not there | `false` |
 | `--skipGitCommit` | Does not commit the new files | `false` |
 
-The pages it makes use `@eavfw/apps`. [Move to the new UI](../../update/to-the-new-ui/) shows how to put
-the new one beside it.
+The frontend draws every list and form with `@eavfw/core` and the kit you choose. [Ready-made
+UI](../../ui/ready-made-ui/#in-an-app-made-from-the-template) shows which file to change for what. In an app from an
+earlier template, [move to the new UI](../../update/to-the-new-ui/) instead: this template would replace files you have.
 
 ## Add pipelines for Azure DevOps
 

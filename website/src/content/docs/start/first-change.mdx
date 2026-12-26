@@ -11,7 +11,7 @@ You add companies to the CRM from the [quick start](../quick-start/), with a tab
 
 <LiveApp manifest={companies} title="Companies, drawn with a ready-made UI" address="#/company" />
 
-Your own app has another look to begin with, because the template comes with an earlier UI. The entity, the list and the form are the same, and [the new UI](../../ui/overview/) reads the same manifest.
+Your own app draws them in the same way, with the look you chose when you made it.
 
 ## Begin a new version
 
@@ -19,7 +19,11 @@ The version you have is already in your database. Keep a copy of it before you c
 
 <Steps>
 
-1. Stop the app with Ctrl+C.
+1. Stop the app:
+
+   ```bash
+   aspire stop
+   ```
 
 2. Commit your work. The next command needs it:
 
@@ -93,7 +97,7 @@ Open `src/Crm.Models/manifest.json` and put this first in `entities`:
 | `[merge()]` | Adds what most entities have in common: owner, created and modified |
 | `[variables('…')]` | Fetches a piece that is written once, under `variables` in the same file |
 
-You write the view and the form yourself, or ask your coding agent to. The tool does not make them. The new UI makes a list and a form for an entity that has none. In the earlier UI, which the template comes with, a list shows only the columns of a view you have written.
+You write the view and the form yourself, or ask your coding agent to. An entity without them gets a list and a form with all of its attributes, so you can wait until you want to choose.
 
 ## See it in the app
 
@@ -108,12 +112,12 @@ You write the view and the form yourself, or ask your coding agent to. The tool 
 2. Start the app:
 
    ```bash
-   dotnet run --project apps/Crm.AppHost --launch-profile http
+   aspire start
    ```
 
    It builds the frontend again, since the manifest has changed, so this start takes a few minutes too. It also makes the table before the app starts.
 
-3. Open [http://localhost:5100](http://localhost:5100) and the app **Crm**. If you do not see **Companies**, choose the area **Sales** at the bottom of the navigation.
+3. Press **Open the app** in the dashboard. If you do not see **Companies**, choose the area **Sales** at the bottom of the navigation.
 
 4. Press **New**, fill in a name and a city, and press **Save**. The company is in the list.
 
@@ -130,6 +134,7 @@ Every later change goes the same way: commit, begin a version, change the manife
 1. Stop the app, commit, and begin version `1.0.2`:
 
    ```bash
+   aspire stop
    git add .
    git commit -m "Add companies"
    dotnet tool run eavfw-manifest manifest new-migration src/Crm.Models
@@ -157,7 +162,7 @@ Every later change goes the same way: commit, begin a version, change the manife
 
    Mind the comma after the line before. Write the name in the same way in all three places.
 
-3. Run `npm run gm`, and start the app.
+3. Run `npm run gm` and `aspire start`.
 
 </Steps>
 
@@ -170,8 +175,14 @@ The table has a new column, and the company you saved is still there with an emp
 | An entity, an attribute or a key | Yes, when the version you have is in a database |
 | A view, a form or the navigation | No. Run `npm run gm` |
 
-You can keep the app running while you work on views and forms. In the dashboard, press **EAV Dev Portal (Hot Reload)** at `crm-portal-next-dev`. There the app follows the manifest: run `npm run gm`, and reload the page. The app on port 5100 follows the next time you start it.
+You can keep the app running while you work on views and forms. In the dashboard, press **Open the app with hot reload** at `crm-portal-next-dev`. There the app follows the manifest: run `npm run gm`, and reload the page. The app on port 5100 follows the next time you start it.
 
 A version is applied once in each database. If a new column does not turn up, look at whether the version in `manifest.json` is a new one. [Migrations](../../server/migrations/) has the rest, also for a database on a server.
+
+You can also ask your coding agent for the next entity. The app has [a skill](../../ai/skills/) for it, which takes the same steps:
+
+```text wrap
+Add contacts with a name, a mail address and the company they work for.
+```
 
 Go on with [Entities and attributes](../../manifest/entities-and-attributes/) to see what else an attribute can be, or [draw your own UI](../../ui/your-own-ui/) for the companies you now have.

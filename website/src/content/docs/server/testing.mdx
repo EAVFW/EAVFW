@@ -275,36 +275,43 @@ dotnet test tests/Crm.Tests
 ## Test the whole app
 
 The template comes with `tests/Crm.AppHost.Tests`. It starts your AppHost, opens a browser, signs in
-through the link in the mail and takes pictures on the way. Docker must be running.
+with Microsoft as `dev@example.test`, saves a record and reads it again. Docker must be running. The test uses the ports and
+the database of the app, so stop the app first:
 
 ```bash
+aspire stop
 dotnet test tests/Crm.AppHost.Tests
 ```
 
-The first run takes some minutes, as it installs a browser and builds the frontend. The pictures and a video
-are in the folder `videos`.
+The first run takes some minutes, as it installs a browser and builds the frontend. The test takes
+two pictures on the way, in the folder `screenshots`.
 
 Copy the test when you want to test more. It starts the app like this:
 
 ```csharp
 var appHost = await DistributedApplicationTestingBuilder
-    .CreateAsync<Projects.Crm_AppHost>([], (options, settings) =>
-    {
-        settings.EnvironmentName = "local";
-    });
+    .CreateAsync<Projects.Crm_AppHost>([], (_, settings) => settings.EnvironmentName = "Development");
 
 await using var app = await appHost.BuildAsync();
 await app.StartAsync();
 
-await app.Services.GetRequiredService<ResourceNotificationService>()
-    .WaitForResourceAsync("crm-model", KnownResourceStates.Finished)
-    .WaitAsync(TimeSpan.FromMinutes(3));
+await app.ResourceNotifications
+    .WaitForResourceHealthyAsync("crm-portal", WaitBehavior.StopOnResourceUnavailable)
+    .WaitAsync(TimeSpan.FromMinutes(15));
 
 var address = app.GetEndpoint("crm-portal", "http");
 ```
 
-Wait for the model before you open the app. When it is finished, the tables and the first administrator
-are there. The names of the resources begin with the name you gave the database: `crm-model` and
+The [test users](../sign-in/#test-users) are only added when the environment is `Development`. When the app is healthy, the
+tables and the people are there. To sign in, press the button and pick somebody from the list:
+
+```csharp
+await page.GotoAsync($"{address.ToString().TrimEnd('/')}/account/login/");
+await page.GetByText("Sign in with Microsoft").ClickAsync();
+await page.Locator("[data-testid=sign-in-as][data-email='dev@example.test']").ClickAsync();
+```
+
+The names of the resources begin with the name you gave the database: `crm-model` and
 `crm-portal` for `--databaseName crm`.
 
 [Aspire](../aspire/) explains each of the resources, and [Plugins](../plugins/) has the classes these

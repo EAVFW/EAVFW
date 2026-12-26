@@ -52,8 +52,8 @@ Then follow the example [`ui-kits`](https://github.com/EAVFW/EAVFW/tree/main/exa
 the new UI at `/preview/fluent/`, beside the pages you have, with the same manifest, sign-in and data:
 
 1. Copy `Preview.tsx` and `nextNavigation.ts` to `src/components`, and `pages` to `src/pages`.
-2. In `Preview.tsx`, give `FluentRoot` the themes for Fluent v9 your app already registers. An app made
-   from the template calls them `defaultV2Theme` and `topBarV2Theme`. `ResolveFeature` from `@eavfw/apps`
+2. In `Preview.tsx`, give `FluentRoot` the themes for Fluent v9 your app already registers. An app from
+   an earlier template calls them `defaultV2Theme` and `topBarV2Theme`. `ResolveFeature` from `@eavfw/apps`
    gives you a theme by its name.
 3. Keep `EAVApp` and `UserProvider` around it. The first has the address of the API, the second who is
    signed in.
@@ -64,6 +64,42 @@ your users have: 100 rows on a page, and a double click opens a record.
 
 Open `/preview/fluent/` and walk through the app. Lists, forms and saving work already. What you have
 written yourself comes next.
+
+### Leave the earlier frame out
+
+An app from an earlier template has a layout and a sign-in around every page. A new page says which layout it wants, so
+that only the new UI is drawn. With your own files in `src/crm`, it looks like this:
+
+```tsx title="apps/Crm.Portal/src/pages/crm/[[...path]].tsx"
+import type { ReactNode } from 'react';
+import dynamic from 'next/dynamic';
+import { RegisterFeature } from '@eavfw/apps';
+import manifest from '../../manifest';
+import { useSignedInUser } from '../../useSignedInUser';
+
+RegisterFeature('BareLayout', ({ children }: { children: ReactNode }) => <>{children}</>);
+
+const DealApp = dynamic(() => import('../../crm/DealApp').then((m) => m.DealApp), { ssr: false });
+
+export default function CrmPage() {
+  return <DealApp manifestJson={manifest} user={useSignedInUser()} />;
+}
+
+const props = { layout: 'BareLayout', authorize: true };
+// #!if EXPORTS_FOR_BUILD === 'SSG'
+CrmPage.getInitialProps = () => props;
+// #!endif
+
+// #!if EXPORTS_FOR_BUILD === 'SSR'
+export const getServerSideProps = () => ({ props });
+// #!endif
+```
+
+`BareLayout` keeps the frame of the earlier UI away, and `authorize` keeps the page back until the user is
+signed in. Leave the lines with `#!if` as they are: one part is for the build, and the other for hot reload.
+
+Here `src/manifest.ts` gives you the complete manifest, and `appName` is `DefaultApp`.
+[Your own UI](../../ui/your-own-ui/#set-up) has `useSignedInUser` and what is in `DealApp`.
 
 ## Bring along your own controls
 

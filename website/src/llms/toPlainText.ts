@@ -1,6 +1,6 @@
 import { cutSample, findSample } from './samples';
 
-const TAGS = /<\/?(?:Steps|Tabs|TabItem|FileTree|Aside)(?:\s[^>]*)?>/g;
+const TAGS = /<\/?(?:Steps|Tabs|TabItem|FileTree|Aside|Picture)(?:\s[^>]*)?>/g;
 
 const attribute = (tag: string, name: string): string | undefined =>
   new RegExp(`\\b${name}=(?:"([^"]*)"|'([^']*)'|{'([^']*)'}|{"([^"]*)"}|{\`([^\`]*)\`})`)
@@ -19,7 +19,7 @@ function writeSample(tag: string): string {
   return fence(file.split('.').pop() ?? '', cutSample(file, part), file);
 }
 
-/** A page as Markdown: samples and the manifests of live apps are written out. */
+/** A page as Markdown: samples and the manifests of live apps are written out, a picture is its text. */
 export function toPlainText(mdx: string): string {
   const imports = new Map(
     [...mdx.matchAll(/^import (\w+) from '([^']+\.json)';$/gm)].map(([, name, path]) => [
@@ -40,6 +40,8 @@ export function toPlainText(mdx: string): string {
             ? fence('json', findSample(file), `manifest.json: ${attribute(tag, 'title')}`)
             : '';
         })
+        .replace(/\{\/\*[\s\S]*?\*\/\}\n?/g, '')
+        .replace(/<Picture\s[\s\S]*?>/g, (tag) => `Picture: ${attribute(tag, 'alt')}`)
         .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
         .replace(TAGS, '');
     })

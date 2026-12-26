@@ -291,8 +291,8 @@ in your `Dockerfile` and the version in your pipelines too. Our app needed nothi
 
 ### One command that starts everything
 
-[Aspire](../../server/aspire/) starts a database, a mail server and the app together. Take .NET 10 first, and have Docker
-running.
+`aspire start` starts a database, a mail server and the app together, see [Aspire](../../server/aspire/). Take .NET 10 first, install the
+[Aspire CLI](https://aspire.dev/get-started/install-cli/), and have Docker running.
 
 <Steps>
 
@@ -301,10 +301,12 @@ running.
    ```bash
    dotnet new install EAVFW.Templates
    dotnet new eavfw -o ../crm-new --namespace Crm --appName Portal --databaseName crm \
-     --yourUserEmail kim@example.test --skipGitCommit --allow-scripts yes
+     --signIn mail --yourUserEmail kim@example.test --skipGitCommit --allow-scripts yes
    ```
 
-2. Copy `apps/Crm.AppHost`, without `bin` and `obj`, and add it to your solution:
+   `--signIn mail` fits an app where people sign in with a link in a mail. [Sign in](../../server/sign-in/) has the way to Microsoft.
+
+2. Copy `aspire.config.json` and `apps/Crm.AppHost`, without `bin` and `obj`, and add the project to your solution:
 
    ```bash
    dotnet sln add apps/Crm.AppHost
@@ -313,14 +315,40 @@ running.
 3. Copy the profile `http` from `launchSettings.json` in the new `Crm.Portal` to yours. The AppHost starts the app
    with it.
 
-4. For hot reload, copy `next.config.js` from the new `Crm.Portal`, and add `.next-dev` to `.gitignore`. If you have
-   changed your own `next.config.js`, bring your changes along. If you leave this step out, the app itself starts, but the link
-   with **Hot Reload** does not work.
+4. For hot reload, the Next.js server must pass the calls to the API on to the app, and keep away from the finished build. Add this to
+   your `next.config.js`, and `.next-dev` to `.gitignore`:
+
+   ```js
+   const isDev = process.env.NODE_ENV !== 'production';
+   const app = isDev && (process.env.NEXT_PUBLIC_BASE_URL || '').replace(/\/$/, '');
+   const passedOn = ['api', '.auth', 'config', 'connect', 'callback'];
+
+   module.exports = {
+     // what is there already
+     distDir: isDev ? '.next-dev' : 'wwwroot',
+     ...(app && {
+       skipTrailingSlashRedirect: true,
+       rewrites: async () => ({
+         beforeFiles: passedOn.map((name) => ({
+           source: `/${name}/:path*`,
+           destination: `${app}/${name}/:path*`,
+         })),
+       }),
+     }),
+     env: {
+       // what is there already
+       ...(app && { NEXT_PUBLIC_BASE_URL: '/', NEXT_PUBLIC_API_BASE_URL: '/api' }),
+     },
+   };
+   ```
+
+   Do not copy the whole file from the new app: it is made for the new UI. If you leave this step out, the app itself starts,
+   but **Open the app with hot reload** does not work.
 
 5. Start it:
 
    ```bash
-   dotnet run --project apps/Crm.AppHost --launch-profile http
+   aspire start
    ```
 
 </Steps>
@@ -335,9 +363,9 @@ from `Crm.Portal`, and write `.AddServiceDefaults()` after `Host.CreateDefaultBu
 
 | Copy | It gives you |
 | --- | --- |
-| `AGENTS.md` and `.mcp.json` | What a coding agent needs to know about the project |
+| `AGENTS.md`, `CLAUDE.md`, `.claude/skills` and `.mcp.json` | What a coding agent needs to know about the project, and how it does common tasks |
 | `rollForward` in `global.json` | The build takes a newer SDK of the same version of .NET |
-| `tests/Crm.AppHost.Tests` | A first [test](../../server/testing/) that starts the app. Needs the AppHost |
+| `tests/Crm.AppHost.Tests` | A first [test](../../server/testing/) that starts the app. Needs the AppHost. It signs in on the page of the new UI, so change that part for the earlier one |
 
 The scripts in `package.json` that begin with `cmd` or have `%cd%` in them run on Windows only. In the new template
 `build-api` uses `dotnet msbuild`, and the AppHost has taken the place of those that start a database.

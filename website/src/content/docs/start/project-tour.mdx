@@ -13,12 +13,14 @@ Most of what you do happens in one file, `src/Crm.Models/manifest.json`. Here is
 | --- | --- |
 | Add an entity, an attribute, a view, a form or a place in the navigation | `src/Crm.Models/manifest.json` |
 | Run your own code when a record is saved | A class in `src/Crm.BusinessLogic`, see [Plugins](../../server/plugins/) |
-| Add a service or an endpoint, or change how people sign in | `apps/Crm.Portal/Startup.cs` |
-| Draw a page, or add a control or a command | `apps/Crm.Portal/src` |
-| Change the colours | `apps/Crm.Portal/src/themes` |
-| Change the logo | `apps/Crm.Portal/public/logo.svg` |
+| Add a service or an endpoint, or change [how people sign in](../../server/sign-in/) | `apps/Crm.Portal/Startup.cs` |
+| Draw a page | A file in `apps/Crm.Portal/src/pages` |
+| Add a control or a command | `apps/Crm.Portal/src/extensions` |
+| Change the look | `apps/Crm.Portal/src/look.tsx`, see [Theming](../../ui/theming/) |
+| Change the logo | `apps/Crm.Portal/src/logo.svg` |
 | Change a setting of the server | `apps/Crm.Portal/appsettings.json` |
-| Change the database or the first administrator on your own machine | `apps/Crm.AppHost/AppHost.cs` |
+| Add somebody you can sign in as on your own machine | `apps/Crm.AppHost/testusers.json` |
+| Change the database on your own machine | `apps/Crm.AppHost/AppHost.cs` |
 | Raise the version of the framework | `Directory.Build.props`, `.config/dotnet-tools.json` and `package.json` |
 
 ## See the whole solution
@@ -28,17 +30,20 @@ Most of what you do happens in one file, `src/Crm.Models/manifest.json`. Here is
 - apps
   - Crm.AppHost starts everything on your own machine
     - AppHost.cs
+    - testusers.json the people you can sign in as
   - Crm.Portal the web app
     - Startup.cs yours to change
     - Startup.g.cs belongs to the template
     - appsettings.json
     - next.config.js
-    - public
     - src the frontend, in TypeScript
-      - components
+      - extensions your own controls and commands
       - pages
-      - themes
+      - signIn the sign-in page
+      - look.tsx the kit and its theme
       - manifest.ts reads the complete manifest
+      - Portal.tsx what is around every page
+      - settings.ts the name, the language and how people sign in
 - src
   - Crm.Models the manifest, and the C# classes made from it
     - **manifest.json** the file you change most
@@ -50,10 +55,14 @@ Most of what you do happens in one file, `src/Crm.Models/manifest.json`. Here is
   - Crm.AppHost.Tests starts the app and signs in with a browser
 - scripts
 - .cert a certificate for HTTPS on your own machine. The keys are not in Git
+- .claude
+  - skills how to do common tasks, for a coding agent
 - .config
   - dotnet-tools.json the version of `eavfw-manifest`
 - .mcp.json lets a coding agent read the state of a running app
 - AGENTS.md what a coding agent reads first
+- aspire.config.json tells the Aspire CLI where the AppHost is
+- CLAUDE.md sends Claude Code to `AGENTS.md`
 - Crm.sln
 - Directory.Build.props the version of the framework
 - global.json the version of the .NET SDK
@@ -67,7 +76,7 @@ Most of what you do happens in one file, `src/Crm.Models/manifest.json`. Here is
 
 `Crm.Portal` is your app. It is an ASP.NET Core server with the API and the sign-in, and it also serves the frontend, which Next.js builds to static files. This is what you [put on a server](../../server/on-a-server/).
 
-`Crm.AppHost` is only for your own machine and for tests. It starts the database, the mail server, the build of the frontend and the portal, and tells them where the others are. [Aspire](../../server/aspire/) explains each part.
+`Crm.AppHost` is only for your own machine and for tests. It starts the database, the Microsoft tenant with the test users, the mail server, the build of the frontend and the portal, and tells them where the others are. [Aspire](../../server/aspire/) explains each part.
 
 ## Know what is generated
 
@@ -115,10 +124,11 @@ Run them in the root of the solution.
 
 | Command | What it does |
 | --- | --- |
+| `aspire start` | Starts everything, and gives you a link to the dashboard |
+| `aspire stop` | Stops it |
 | `npm run gm` | Makes the complete manifest |
 | `npm run build` | Makes the complete manifest, the frontend and the server |
 | `npm run build-app` | Makes the frontend alone |
-| `dotnet run --project apps/Crm.AppHost --launch-profile http` | Starts everything |
 | `dotnet tool run eavfw-manifest` | Runs [the manifest tool](../../reference/manifest-tool/) for other things, such as a new version |
 
 Now [make your first change](../first-change/), or read how [the manifest](../../manifest/overview/) is put together.

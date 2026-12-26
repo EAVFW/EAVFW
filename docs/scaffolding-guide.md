@@ -66,6 +66,40 @@ The app is at http://localhost:5100 and the dashboard at http://localhost:15100.
 the first build, and after each change of `manifest.json`. The frontend and the C# classes are made from
 the file it writes, `src/MyProject.Models/obj/manifest.g.json`.
 
+## Make an app with packages that are not published
+
+This is the quick start with packages you build yourself, to try a release before it is out. Put three repositories side by side in an empty folder:
+
+```bash
+git clone https://github.com/EAVFW/EAVFramework.git
+git clone https://github.com/EAVFW/EAVFW.Extensions.Manifest.ManifestEnricherTool.git
+git clone https://github.com/EAVFW/EAVFW.Templates.git
+```
+
+In the same folder, make the packages:
+
+```bash
+dotnet new nugetconfig
+mkdir packages
+dotnet nuget add source ./packages --name eavfw --configfile nuget.config
+
+dotnet pack EAVFramework/EAVFramework.sln -p:PackageVersion=5.2.0 -o packages
+dotnet pack EAVFW.Extensions.Manifest.ManifestEnricherTool/src/EAVFW.Extensions.Manifest.ManifestEnricherTool \
+  -p:PackageVersion=4.2.0 -o packages
+```
+
+This takes a few minutes and prints many warnings. It went well when `packages` holds `EAVFramework.5.2.0.nupkg` and `EAVFW.Extensions.Manifest.ManifestEnricherTool.4.2.0.nupkg`.
+
+If it stops with `NU1100` and `PackageSourceMapping is enabled`, a `nuget.config` in a folder above this one limits the sources. Add `<packageSourceMapping><clear /></packageSourceMapping>` before `</configuration>` in the new `nuget.config`, and run the commands again.
+
+Install the templates from their folders. This takes the place of the first step in the quick start:
+
+```bash
+dotnet new install EAVFW.Templates/templates/EAVFW EAVFW.Templates/templates/EAVFW.NextJS
+```
+
+Then follow the quick start from the second step, and make `my-crm` in this folder, so that it finds `nuget.config`.
+
 ## Use the npm packages from this repository
 
 Start the app with the path of `packages` in `EAVFW_PACKAGES`. The Next.js server with hot reload then reads

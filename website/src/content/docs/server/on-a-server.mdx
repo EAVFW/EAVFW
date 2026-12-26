@@ -9,7 +9,7 @@ On your own machine Aspire starts the app. A server does not need Aspire. There 
 database, and a proxy that gives the app its HTTPS address.
 
 This page uses Docker on Linux and PostgreSQL. The app is `Crm.Portal` from the [quick start](../../start/quick-start/),
-made with `--dataSource postgresql`.
+made with `--dataSource postgresql`. People sign in with their Microsoft account.
 
 ## Know what you put there
 
@@ -150,11 +150,9 @@ services:
     environment:
       ConnectionStrings__ApplicationDb: Host=database;Database=crm;Username=crm;Password=${DATABASE_PASSWORD}
       AllowedHosts: ${HOST_NAME}
-      SENDGRID_REPLY_ADDRESS: ${MAIL_FROM}
-      Smtp__Host: ${SMTP_HOST}
-      Smtp__Port: ${SMTP_PORT}
-      Smtp__EnableSsl: "true"
-      Smtp__Password: ${SMTP_PASSWORD}
+      EAVEasyAuth__MicrosoftEntraId__TenantId: ${ENTRA_TENANT_ID}
+      EAVEasyAuth__MicrosoftEntraId__ClientId: ${ENTRA_CLIENT_ID}
+      EAVEasyAuth__MicrosoftEntraId__ClientSecret: ${ENTRA_CLIENT_SECRET}
     volumes:
       - keys:/home/app/.aspnet/DataProtection-Keys
     depends_on:
@@ -191,14 +189,23 @@ HOST_NAME=crm.example.test
 DATABASE_PASSWORD=<a long password, without ; and $>
 ADMIN_ID=47254838-B451-4414-965C-635883F2DBA6
 ADMIN_NAME=Ada Example
-ADMIN_EMAIL=admin@example.test
-MAIL_FROM=no-reply@example.test
-SMTP_HOST=smtp.sendgrid.net
-SMTP_PORT=587
-SMTP_PASSWORD=<the API key>
+ADMIN_EMAIL=ada@example.test
+ENTRA_TENANT_ID=<Directory (tenant) ID>
+ENTRA_CLIENT_ID=<Application (client) ID>
+ENTRA_CLIENT_SECRET=<the value of the client secret>
 ```
 
-`ADMIN_ID` is the id the first administrator gets. Make a new GUID for your app.
+`ADMIN_ID` is the id the first administrator gets. Make a new GUID for your app. `ADMIN_EMAIL` must be the address that
+person has at Microsoft, because it is how the app knows them.
+
+The three lines with `ENTRA` come from an app registration in your Microsoft Entra tenant. [Make it](../sign-in/#with-your-entra-tenant)
+first, with this redirect address of the platform **Web**:
+
+```text
+https://crm.example.test/.auth/login/MicrosoftEntraId/callback
+```
+
+The app does not start without the three. The test users from your own machine are not on the server.
 
 <Steps>
 
@@ -220,8 +227,7 @@ SMTP_PASSWORD=<the API key>
    curl https://crm.example.test/.well-known/live
    ```
 
-4. Open the address, write the mail address of the administrator, and sign in with the link in the mail. The link
-   must begin with the address of your server.
+4. Open the address, press **Sign in with Microsoft**, and sign in as the administrator.
 
 </Steps>
 
@@ -240,8 +246,9 @@ docker run -d -p 443:8443 \
   -e ASPNETCORE_Kestrel__Certificates__Default__KeyPath=/certificates/crm.key \
   -e ConnectionStrings__ApplicationDb="$CONNECTION_STRING" \
   -e AllowedHosts=crm.example.test \
-  -e SENDGRID_REPLY_ADDRESS=no-reply@example.test \
-  -e Smtp__Password="$SMTP_PASSWORD" \
+  -e EAVEasyAuth__MicrosoftEntraId__TenantId="$ENTRA_TENANT_ID" \
+  -e EAVEasyAuth__MicrosoftEntraId__ClientId="$ENTRA_CLIENT_ID" \
+  -e EAVEasyAuth__MicrosoftEntraId__ClientSecret="$ENTRA_CLIENT_SECRET" \
   crm:1.0.0
 ```
 
@@ -256,6 +263,9 @@ Set them as environment variables, with two underscores between the parts.
 | `ConnectionStrings__ApplicationDb` | The connection string of the database. Always set it |
 | `AllowedHosts` | The name people use, such as `crm.example.test`. Requests for other names get the answer 400 |
 | `ForwardedHeaders__KnownProxies__0` | The IP address of the proxy. The app then takes `X-Forwarded-` headers from that address only. Set it when others than the proxy can reach the app |
+| `EAVEasyAuth__MicrosoftEntraId__TenantId` | Directory (tenant) ID in Microsoft Entra. Always set it, unless people sign in with a mail only |
+| `EAVEasyAuth__MicrosoftEntraId__ClientId` | Application (client) ID. As above |
+| `EAVEasyAuth__MicrosoftEntraId__ClientSecret` | The value of the client secret. As above |
 | `SENDGRID_REPLY_ADDRESS` | The sender of the mails |
 | `Smtp__Host`, `Smtp__Port` | The mail server. `smtp.sendgrid.net` and 587 when you leave them out |
 | `Smtp__Username` | The user name of the mail server. `apikey` when you leave it out |
@@ -273,7 +283,18 @@ settings.
 The kind of database is not a setting. It is chosen in `Startup.g.cs` when the app is made. See
 [Data sources](../data-sources/#switch-in-an-app-you-have).
 
-### Use another mail server
+### Send mail
+
+The app needs a mail server when people [sign in with a link in a mail](../sign-in/#with-a-link-in-a-mail), or when your own
+code sends mail. Add these lines to `environment` of `app`, and the values to `.env`:
+
+```yaml title="compose.yaml"
+SENDGRID_REPLY_ADDRESS: ${MAIL_FROM}
+Smtp__Host: ${SMTP_HOST}
+Smtp__Port: ${SMTP_PORT}
+Smtp__EnableSsl: "true"
+Smtp__Password: ${SMTP_PASSWORD}
+```
 
 When you leave `Smtp__Username` out, the user name is `apikey`, as SendGrid wants it. For another server, set `Smtp__Username`,
 and set `Smtp__EnableSsl` to `true` when the server uses STARTTLS, most often on port 587.

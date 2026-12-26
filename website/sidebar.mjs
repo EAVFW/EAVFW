@@ -31,6 +31,7 @@ export const sidebar = [
     'migrations',
     'on-a-server',
     'api',
+    'sign-in',
     'users-and-roles',
     'plugins',
     'workflows',

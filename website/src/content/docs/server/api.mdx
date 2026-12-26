@@ -211,7 +211,10 @@ The endpoints use the cookie of the signed-in user. In a browser, send it along 
 | Address | What it does |
 | --- | --- |
 | `/account/login?returnUrl=/` | The page where the user signs in |
-| `/.auth/login/passwordless?email=admin@example.test&redirectUri=/` | Sends a mail with a link |
+| `/account/login?idp=MicrosoftEntraId` | Begins the sign-in with Microsoft, without showing the page |
+| `/.auth/login/MicrosoftEntraId?redirectUri=/` | Begins the sign-in with Microsoft, and comes back to `redirectUri` |
+| `/.auth/login/MicrosoftEntraId/callback` | Where Microsoft sends the answer |
+| `/.auth/login/passwordless?email=dev@example.test&redirectUri=/` | Sends a mail with a link, when the app [has that](../sign-in/#with-a-link-in-a-mail) |
 | `/.auth/login/passwordless/callback?token=…` | The link in the mail. Signs in and goes on to the app |
 | `/.auth/me` | Who is signed in |
 | `/.auth/logout?post_logout_redirect_uri=/` | Signs out |
@@ -221,8 +224,8 @@ The endpoints use the cookie of the signed-in user. In a browser, send it along 
 ```json
 {
   "sub": "0b0e0e62-6a0c-4b57-9d0c-8f1a3c5e7d21",
-  "name": "Ada Example",
-  "email": "admin@example.test",
+  "name": "Dev Example",
+  "email": "dev@example.test",
   "role": "System Administrator"
 }
 ```
@@ -230,6 +233,8 @@ The endpoints use the cookie of the signed-in user. In a browser, send it along 
 A claim is a text, or a list when it is there more than once. Read every claim so that both work, also
 `email`. `readUser` in `@eavfw/core` turns the answer
 into a user object.
+
+[Sign in](../sign-in/) shows how to set it up.
 
 To run your own code when a record is saved, go on to [Plugins](../plugins/). To call the endpoints from
 a test, see [Testing](../testing/).

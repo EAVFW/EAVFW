@@ -114,14 +114,16 @@ if (!commands.includes('dotnet new eavfw')) throw new Error('The quick start doe
           <h2>Start on your own machine</h2>
           <p>
             The template makes the whole solution: models, API, web app and an Aspire host that
-            starts them together. Keep the data in a SQLite file, in PostgreSQL or in SQL Server.
+            starts them together. Sign in with Microsoft works at once, with test users and no
+            account. Keep the data in a SQLite file, in PostgreSQL or in SQL Server.
           </p>
           <p><a class="button" href={to('start/quick-start')}>Make your first app</a></p>
         </div>
         <div class="commands">
           <Code code={commands} lang="sh" frame="none" />
           <p class="note">
-            You need the .NET SDK 10, Node.js 20, Docker and Git. The
+            Then <code>aspire start</code> runs it. You need the .NET SDK 10, Node.js 20, Docker,
+            Git and the Aspire CLI. The
             <a href={to('start/quick-start')}>quick start</a> has every step.
           </p>
         </div>
