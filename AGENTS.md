@@ -65,6 +65,20 @@ Container resources (sqlserver, mail-server) have health checks — use `WaitFor
 
 When Aspire is running with `.WithHotReload()`, the hot-reload dev server endpoint shows detailed Next.js error overlays with stack traces for client-side errors. Browser console errors (client-side JS) do NOT appear in Aspire dashboard logs.
 
+## Skills
+
+`.claude/skills` has instructions for the tasks that come up most. Claude Code finds them by itself; any other agent can read the `SKILL.md` of the one that fits. People copy these folders into their own projects, so a skill must make sense without the rest of this repository.
+
+| Task                                                    | Skill                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------- |
+| Make a new app on EAVFW                                 | `eavfw-init`, or `eavfw-scaffold` to choose each option |
+| Add or change an entity, a view or a form               | `eavfw-manifest`                                        |
+| Build a screen on `@eavfw/core`                         | `eavfw-own-ui`                                          |
+| See whether an app is healthy, or why it does not start | `validate-eavfw`, `debug-eavfw`                         |
+| Try a change of the framework in a new app              | `eavfw-scaffold-dev`                                    |
+
+When you change an option of the templates, a hook that `packages/core/src/index.ts` exports, or `examples/own-ui`, look for its name in `.claude/skills` and correct the skill in the same commit.
+
 ## Aspire Operations
 
 ### General recommendations for working with Aspire
