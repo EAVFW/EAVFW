@@ -5,7 +5,7 @@ Your own controls, commands and pages, and how the app looks. An app from the te
 - [screens-hooks.md](screens-hooks.md): every hook, with what goes in and what comes out
 - [screens-pages.md](screens-pages.md): a list, a form and a field that work, to copy and change
 
-An app with `@eavfw/apps` in `package.json` and no `src/Portal.tsx` has the earlier UI. What is here does not fit it, until the app is [moved to the new UI](deploy-and-update.md#move-to-the-new-ui). Ask before you begin that.
+An app with `@eavfw/apps` in `package.json` and no `src/Portal.tsx` is drawn by that package. What is here does not fit it, until the app is [moved to the new UI](deploy-and-update.md#move-to-the-new-ui). Ask before you begin that.
 
 ## Choose the smallest thing
 
@@ -325,7 +325,7 @@ In the manifest, on the field in the form: `"styles": { "container": { "backgrou
 
 ### Habits
 
-`preset` in `look.tsx` decides what is not a matter of look: rows on a page, one click or two to open a record, the format of dates. `modernPreset` is for new apps, and `classicPreset` for people who know an earlier EAVFW app. Change one habit with `{ ...modernPreset, rowsPerPage: 50 }`.
+`preset` in `look.tsx` decides what is not a matter of look: rows on a page, one click or two to open a record, the format of dates. `modernPreset` is for new apps, and `classicPreset` for people who come from an app with `@eavfw/apps`. Change one habit with `{ ...modernPreset, rowsPerPage: 50 }`.
 
 ### Replace one part
 
