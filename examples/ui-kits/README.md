@@ -1,7 +1,7 @@
 # Same app, two looks
 
-The files behind `/preview/fluent/permission` and `/preview/shadcn/permission` in an app made from
-the EAVFW template.
+The files behind `/preview/fluent/permission` and `/preview/shadcn/permission` in an app with
+the earlier UI, `@eavfw/apps`. An app made from the template has the new UI already.
 
 1. Install `@eavfw/core`, `@eavfw/ui-fluent`, `@eavfw/ui-shadcn`, `tailwindcss@3` and `autoprefixer`.
 2. Add the three packages to `NEXT_TRANSPILE_MODULES` in `.env`, or to `transpilePackages` in
