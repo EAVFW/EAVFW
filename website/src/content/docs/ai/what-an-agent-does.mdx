@@ -74,8 +74,8 @@ Tables, compared with version 1.0.0 in the local database:
 Next: Start the app again with "aspire start". The tables are changed when it starts.
 ```
 
-The app would have worked, but with a longer column than the agent meant. The second line of the finding says what to write, so
-the agent does that:
+Nobody reads a `maxLength` in that place. The default length is 100 too, so this time the column would have been right by luck.
+The second line of the finding says what to write, so the agent does that:
 
 ```diff lang="json"
 -"City": { "type": "string", "maxLength": 100 }
