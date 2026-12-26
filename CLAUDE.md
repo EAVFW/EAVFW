@@ -10,23 +10,26 @@ All project instructions, coding standards, and agent guidelines are in @AGENTS.
 - Use local project references (`UseEAVFromNuget=false`) so changes to `external/eavframework/`, `external/EAVFW.Extensions.*`, and `packages/` are tested directly
 - Follow the full `/eavfw-scaffold-dev` skill for step-by-step instructions
 - Verify with the E2E Playwright test that exercises login and record creation
+- Start the app with `dotnet run --project apps/{Namespace}.AppHost --launch-profile http`. See "Aspire Operations" in AGENTS.md
 
 ## DevContainer
 
-The development container includes Node 20, .NET 8/10, Docker-in-Docker, and a restrictive default-deny firewall. See `.devcontainer/CLAUDE.md` for firewall details and allowed domains. AI agents can edit `init-firewall.sh` to add domains but cannot apply changes directly — a container rebuild by the human is required.
+The development container has Node 20, .NET 8 and 10, the Aspire CLI, Playwright, Docker-in-Docker, and a firewall that lets out only the domains in `.devcontainer/init-firewall.sh`. AI agents can edit that file to add domains but cannot apply the change: a human must rebuild the container.
 
 ## Technical Details
 
 - **TypeScript 5.4.2**, strict mode, ES modules (`"type": "module"`)
 - **Target**: ES2015, **Module**: ESNext, **JSX**: preserve
-- **UI Framework**: Fluent UI v8/v9, React JSON Schema Form (RJSF)
-- **Peer dependencies** are used extensively — consuming projects must provide React 18, Next.js 14, Fluent UI, RJSF, etc.
-- **.NET SDKs**: 8.0 and 10.0 available in devcontainer
-- **EAVFramework version**: 5.0.0 (current submodule)
+- **UI**: `@eavfw/core` has no UI library. Its kits use Fluent UI v9 or shadcn/ui. The earlier `@eavfw/apps` uses Fluent UI v8/v9 and React JSON Schema Form (RJSF)
+- **Peer dependencies** are used extensively — the app provides React 18 and `swr`, and for `@eavfw/apps` also Next.js 14, Fluent UI and RJSF
+- **An app made from the template** has .NET 10, Aspire 13.1 and Next.js 14. Its versions are in `global.json`, `Directory.Build.props`, `package.json` and `.config/dotnet-tools.json`
 
 ## CI/CD
 
-GitHub Actions runs on `windows-latest` with .NET 8 and Node 20. The test workflow creates a project from EAVFW dotnet templates, links local packages, and runs `npm run build` against it.
+- `code-quality.yml` runs on Linux with Node 20: types, format, lint and tests
+- `testeavfw.yml` runs on Windows with .NET 8 and Node 20: it makes a project from the templates, links the packages here into it and runs `npm run build`
+- `website.yml` builds the documentation and checks its links
+- `release.yml` publishes the packages with semantic-release
 
 ## Aspire Dual ProjectReference Pattern
 

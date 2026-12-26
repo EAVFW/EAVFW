@@ -43,6 +43,7 @@ const list = useRecordList({ entityName: 'task', viewName: 'All', pageSize: 20 }
 | `selectedIds`, `select({ kind: 'toggle', id })` | For check boxes                                                                  |
 
 - `setFilter` only works for a column of the view. For a lookup and an id: `setFilter('Project', { operator: 'equals', value: id, isId: true })`, with the key the column has in `list.columns`.
+- In a `filter` of your own, a choice is compared with `eq` or `ne` and its number: `stage eq 0 or stage eq 1`. The server does not answer `lt`, `gt` or `in` for a choice. An id has no quotes around it, and a text has.
 - Operators: `contains`, `equals`, `onDay`, `isEmpty`, `isNotEmpty`. `getOperators(field)` says which fit.
 - `record.id` and `record.duedate` are the values. `formatValue(model, field, record, texts)` is what to show: the label of a choice, the name behind a lookup, a date.
 - When a record is saved or deleted with the hooks, lists of that entity are fetched again. You do not call `reload` for it.
@@ -79,14 +80,15 @@ const form = useRecordForm({ entityName: 'task', recordId });
 
 A `field` has `key`, `logicalName`, `label`, `kind`, `required`, `readOnly`, `isLabelHidden`, `options` (`value` and `label`), `lookupEntity`, `rows` and `format`. The kinds are `text`, `multiline`, `integer`, `decimal`, `boolean`, `choice`, `choices`, `date`, `datetime`, `time`, `file`, `lookup`, `polylookup`, and `unsupported`.
 
-| Beside it                               | What it does                                                                                                                                                                                                   |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useSaveAndGo(form, { onStartOver })`   | Gives `saveAndGo(goal)`. It goes on only when the save went well. `'back'`: the page before. `'record'`: the page of the new record. `'new'`: calls `onStartOver`, where you show an empty form. `null`: stays |
-| `useUnsavedChanges(form)`               | `isAsking`, `saveAndContinue()`, `leave()`, `stay()`, `isSaving`, `discard()`. Use `discard` after a delete                                                                                                    |
-| `useDelete('task', ids)`                | `isAsking`, `ask()`, `cancel()`, `confirm()`, `isDeleting`, `failures`, `dismiss()`                                                                                                                            |
-| `useLookup({ entityName, selectedId })` | `options`, `search`, `setSearch`, `isOpen`, `setIsOpen`, `isLoading`, `error`, `remember(option)`                                                                                                              |
-| `usePolyLookup`, `useChoices`           | For the kinds `polylookup` and `choices`                                                                                                                                                                       |
-| `toNumberText(value, model.locale)`     | A number as it is written in the language of the app                                                                                                                                                           |
+| Beside it                                       | What it does                                                                                                                                                                                                   |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useSaveAndGo(form, { onStartOver })`           | Gives `saveAndGo(goal)`. It goes on only when the save went well. `'back'`: the page before. `'record'`: the page of the new record. `'new'`: calls `onStartOver`, where you show an empty form. `null`: stays |
+| `useUnsavedChanges(form)`                       | `isAsking`, `saveAndContinue()`, `leave()`, `stay()`, `isSaving`, `discard()`. Use `discard` after a delete                                                                                                    |
+| `useDelete('task', ids)`                        | `isAsking`, `ask()`, `cancel()`, `confirm()`, `isDeleting`, `failures`, `dismiss()`                                                                                                                            |
+| `useLookup({ entityName, selectedId, filter })` | `options`, `search`, `setSearch`, `isOpen`, `setIsOpen`, `isLoading`, `error`, `remember(option)`                                                                                                              |
+| `useLookupFilter(field, form.values)`           | The `filter` for `useLookup`: the one the manifest has on the lookup, with the values of the form filled in. Without it the lookup offers every record                                                         |
+| `usePolyLookup`, `useChoices`                   | For the kinds `polylookup` and `choices`                                                                                                                                                                       |
+| `toNumberText(value, model.locale)`             | A number as it is written in the language of the app                                                                                                                                                           |
 
 To begin again with an empty form, give the component that calls `useRecordForm` another `key`.
 

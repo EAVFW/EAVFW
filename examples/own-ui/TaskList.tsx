@@ -93,7 +93,9 @@ function TaskTable({ list }: { list: RecordListState }) {
           <th scope="col" />
           {columns.map(({ key, label, field }) => (
             <th key={key} scope="col" aria-sort={getOrder(field.logicalName)}>
-              <button onClick={() => list.toggleSort(field.logicalName)}>{label}</button>
+              <button type="button" onClick={() => list.toggleSort(field.logicalName)}>
+                {label}
+              </button>
             </th>
           ))}
         </tr>
@@ -130,11 +132,11 @@ function Pages({ list }: { list: RecordListState }) {
   const count = Math.max(1, Math.ceil(total / PAGE_SIZE));
   return (
     <p>
-      <button disabled={page === 0} onClick={() => setPage(page - 1)}>
+      <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>
         {texts.commands.previousPage}
       </button>
       {` Page ${page + 1} of ${count} `}
-      <button disabled={page + 1 >= count} onClick={() => setPage(page + 1)}>
+      <button type="button" disabled={page + 1 >= count} onClick={() => setPage(page + 1)}>
         {texts.commands.nextPage}
       </button>
     </p>

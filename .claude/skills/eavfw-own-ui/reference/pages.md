@@ -62,8 +62,40 @@ function Pages({ navigation }: { navigation: BrowserNavigation }) {
 
 - `browserNavigation.ts` is a file of the example. Copy it. An app with a router of its own writes the functions of the type `Navigation` around that one.
 - `appName` is a key in `apps` of the manifest, and `baseUrl` the address of the API.
-- Install `@eavfw/core`, `@eavfw/manifest` and `swr`. The packages are TypeScript, so the build must compile them. In Next that is `transpilePackages: ['@eavfw/core', '@eavfw/manifest']`. In a project from the template, the packages in that list come from `NEXT_TRANSPILE_MODULES` in `apps/<Namespace>.<App>/.env`; add `@eavfw/core` there. Look in `package.json` for whether an older `@eavfw/manifest` is pinned, and ask before you raise it: the pages of the template use it too.
+- Install `@eavfw/core`, `@eavfw/manifest` and `swr`. The packages are TypeScript, so the build must compile them. In Next that is `transpilePackages: ['@eavfw/core', '@eavfw/manifest']`. A project from the template has that list in `NEXT_TRANSPILE_MODULES` in `apps/<Namespace>.<App>/.env`, with a space between the names. Add `@eavfw/core` there, and leave `next.config.js` as it is; `@eavfw/manifest` is in it already. Look in `package.json` for whether an older `@eavfw/manifest` is pinned, and ask before you raise it: the pages of the template use it too.
 - In the pages router of Next, one page such as `src/pages/crm/[[...path]].tsx` draws `<App>`. Load it with `dynamic(() => import('…'), { ssr: false })`, since the addresses are read from the browser. The manifest is `src/manifest.ts`.
+
+A project from the template draws its own top bar and menu around every page. A page with a whole UI of its own asks for a layout without them, and one that is for signed-in users says so:
+
+```tsx
+// src/pages/crm/[[...path]].tsx
+import type { ReactNode } from 'react';
+import dynamic from 'next/dynamic';
+import { RegisterFeature } from '@eavfw/apps';
+
+RegisterFeature('BareLayout', ({ children }: { children: ReactNode }) => <>{children}</>);
+
+const CrmApp = dynamic(() => import('../../components/CrmApp').then((m) => m.CrmApp), {
+  ssr: false,
+});
+
+export default function CrmPage() {
+  return <CrmApp />;
+}
+
+// With `authorize` the page is kept back until the user is signed in.
+const props = { layout: 'BareLayout', authorize: true };
+
+// #!if EXPORTS_FOR_BUILD === 'SSG'
+CrmPage.getInitialProps = () => props;
+// #!endif
+
+// #!if EXPORTS_FOR_BUILD === 'SSR'
+export const getServerSideProps = () => ({ props });
+// #!endif
+```
+
+`CrmApp` in `src/components/CrmApp.tsx` draws `<App manifestJson={manifest} base="/crm" />`. Keep the comments with `#!if`: the build of the template reads them, and takes one of the two.
 
 ## A list
 
@@ -87,7 +119,9 @@ export function TaskList() {
   return (
     <main>
       <h1>{model.title(list.entity, true)}</h1>
-      <button onClick={() => navigate(createUrl('task'))}>{texts.commands.create}</button>
+      <button type="button" onClick={() => navigate(createUrl('task'))}>
+        {texts.commands.create}
+      </button>
       <input
         type="search"
         aria-label={texts.search(model.title(list.entity, true))}
@@ -133,11 +167,11 @@ export function TaskList() {
       )}
       {pages > 1 && (
         <nav aria-label="Pages">
-          <button disabled={page === 0} onClick={() => list.setPage(page - 1)}>
+          <button type="button" disabled={page === 0} onClick={() => list.setPage(page - 1)}>
             {texts.commands.previousPage}
           </button>
           <span>{`${page + 1} / ${pages}`}</span>
-          <button disabled={page + 1 >= pages} onClick={() => list.setPage(page + 1)}>
+          <button type="button" disabled={page + 1 >= pages} onClick={() => list.setPage(page + 1)}>
             {texts.commands.nextPage}
           </button>
         </nav>
@@ -153,7 +187,7 @@ export function TaskList() {
 
 ```tsx
 // TaskForm.tsx
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useEav, useRecordForm, useSaveAndGo, useUnsavedChanges } from '@eavfw/core';
 import type { RecordFormState, UnsavedChanges } from '@eavfw/core';
 
@@ -234,6 +268,7 @@ export function UnsavedQuestion({ unsaved }: { unsaved: UnsavedChanges }) {
 function Leaving({ unsaved }: { unsaved: UnsavedChanges }) {
   const { texts } = useEav();
   const { isSaving, saveAndContinue, leave, stay } = unsaved;
+  const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const { current } = dialog;
@@ -244,12 +279,13 @@ function Leaving({ unsaved }: { unsaved: UnsavedChanges }) {
     <dialog
       ref={dialog}
       role="alertdialog"
-      aria-label={texts.leaveTitle}
+      aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
         if (!isSaving) stay();
       }}
     >
+      <h2 id={titleId}>{texts.leaveTitle}</h2>
       <p>{texts.leaveText}</p>
       <button type="button" disabled={isSaving} onClick={() => void saveAndContinue()}>
         {texts.saveAndContinue}
@@ -264,6 +300,8 @@ function Leaving({ unsaved }: { unsaved: UnsavedChanges }) {
   );
 }
 ```
+
+Every button in the form that does not save has `type="button"`, also one in a field, such as Clear in a lookup. Without it Enter in a text field presses the first of them, and that one saves too.
 
 The key on `<TaskForm>` in `Pages` makes another record begin with its own form.
 
@@ -308,7 +346,7 @@ One element for each `field.kind`. Leave the kinds your entity does not have, an
 ```tsx
 // Field.tsx
 import { useId } from 'react';
-import { toNumberText, useEav, useLookup } from '@eavfw/core';
+import { toNumberText, useEav, useLookup, useLookupFilter } from '@eavfw/core';
 import type { FieldModel, RecordFormState } from '@eavfw/core';
 import {
   controlProps,
@@ -429,12 +467,16 @@ function PlainControl({ shared, field, form }: ControlProps) {
   }
 }
 
-/** Type to search, and choose with the mouse or the arrows and Enter. Empty it to clear it. */
+/**
+ * Offers what the filter in the manifest lets through. Type to search, and choose with the mouse or
+ * the arrows and Enter. Empty it to clear it.
+ */
 function LookupControl({ shared, field, form }: ControlProps) {
   const { model, texts } = useEav();
   const entityName = field.lookupEntity ?? '';
   const value = (form.values[field.logicalName] as string | null | undefined) ?? null;
-  const lookup = useLookup({ entityName, selectedId: value });
+  const filter = useLookupFilter(field, form.values);
+  const lookup = useLookup({ entityName, selectedId: value, filter });
   const choose = (option: { id: string; label: string } | null) => {
     if (option) lookup.remember(option);
     form.setValue(field, option?.id ?? null);

@@ -1,7 +1,9 @@
 import type { DragEvent } from 'react';
 import { formatValue, useEav, useRecordChanges, useRecordList } from '@eavfw/core';
 import type { FieldModel } from '@eavfw/core';
+import type { IRecord } from '@eavfw/manifest';
 
+import { Link } from './Link';
 import './ownBoard.css';
 
 /** A board in your own look. Lists, choices, formats and saving come from the hooks. */
@@ -10,6 +12,7 @@ export function OwnBoard({ entityName, by }: { entityName: string; by: FieldMode
   const list = useRecordList({ entityName, pageSize: 100 });
   const { records, change, savingIds, failures, dismiss } = useRecordChanges(list);
   const details = list.columns.filter(({ isPrimary, key }) => !isPrimary && key !== by.key);
+  const nameOf = (record?: IRecord) => String(record?.[model.primaryField(list.entity)] ?? '');
 
   const move = (id: string, value: string | number) => change(id, { [by.logicalName]: value });
   const drop = (event: DragEvent, value: string | number) => {
@@ -22,7 +25,8 @@ export function OwnBoard({ entityName, by }: { entityName: string; by: FieldMode
       <h1>{list.entity.pluralName}</h1>
       {failures.map(({ id, message }) => (
         <p key={id} role="alert">
-          {message} <button onClick={dismiss}>Close</button>
+          {nameOf(records.find((record) => record.id === id))}: {message}{' '}
+          <button onClick={dismiss}>Close</button>
         </p>
       ))}
       <div className="board-columns">
@@ -45,12 +49,12 @@ export function OwnBoard({ entityName, by }: { entityName: string; by: FieldMode
                   aria-busy={savingIds.includes(record.id)}
                   onDragStart={(event) => event.dataTransfer.setData('text/plain', record.id)}
                 >
-                  <a href={navigation.recordUrl(entityName, record.id)}>{String(record.name)}</a>
+                  <Link href={navigation.recordUrl(entityName, record.id)}>{nameOf(record)}</Link>
                   {details.map(({ key, field }) => (
                     <p key={key}>{formatValue(model, field, record, texts)}</p>
                   ))}
                   <select
-                    aria-label={`${by.label} of ${String(record.name)}`}
+                    aria-label={`${by.label} of ${nameOf(record)}`}
                     value={value}
                     onChange={(event) => void move(record.id, Number(event.target.value))}
                   >

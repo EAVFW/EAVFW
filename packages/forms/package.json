@@ -1,7 +1,7 @@
 {
   "name": "@eavfw/forms",
   "description": "EAVFW Forms",
-  "version": "1.2.0-vnext.7",
+  "version": "1.2.0",
   "peerDependencies": {
     "react": "^18.2.0",
     "pako": "2.1.0",

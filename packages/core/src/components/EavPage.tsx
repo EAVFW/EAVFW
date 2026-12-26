@@ -27,9 +27,13 @@ export function EavPage({ layout = DEFAULT_LAYOUT, children, ...page }: EavPageP
 }
 
 function ManifestPage({ entityName, recordId, viewName, dashboardName }: EavPageProps) {
-  const { area } = useEav();
+  const { area, kit, model, texts } = useEav();
   if (dashboardName) return <DashboardPage dashboardName={dashboardName} />;
   if (!entityName) return area ? <AreaPage area={area} /> : null;
+  // An old link, or an entity that has been taken out of the manifest.
+  if (!model.find(entityName)) {
+    return <kit.Message intent="warning" title={texts.failures.notFound} close={null} />;
+  }
   if (!recordId) return <RecordList entityName={entityName} viewName={viewName} />;
   return (
     <RecordForm entityName={entityName} recordId={recordId === 'new' ? undefined : recordId} />

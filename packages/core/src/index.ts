@@ -119,6 +119,7 @@ export type { UnsavedChanges } from './data/useUnsavedChanges';
 export { useFormScripts } from './data/useFormCode';
 export { useLookup } from './data/useLookup';
 export type { LookupOptions } from './data/useLookup';
+export { useLookupFilter } from './fields/useLookupFilter';
 export { usePolyLookup } from './fields/usePolyLookup';
 export type { PolyLookup } from './fields/usePolyLookup';
 export type { ChoiceOption, FieldLink } from './kit';

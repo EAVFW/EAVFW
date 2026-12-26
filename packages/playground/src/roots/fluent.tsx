@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { createLightTheme, webLightTheme } from '@fluentui/react-components';
+import { createDarkTheme, createLightTheme, webLightTheme } from '@fluentui/react-components';
 import type { BrandVariants } from '@fluentui/react-components';
+import type { Theme } from '@eavfw/showcase/app';
 import { FluentRoot } from '@eavfw/ui-fluent';
 
 /** From dark to light, as Fluent wants them. */
@@ -9,7 +10,14 @@ const brand = Object.fromEntries(
   SHADES.map((light, index) => [(index + 1) * 10, `hsl(${163} 60% ${light}%)`]),
 ) as unknown as BrandVariants;
 
-const theme = createLightTheme(brand);
+/** Darker than Fluent's own grey, so the blue links of the kit stand out. */
+const dark = {
+  ...createDarkTheme(brand),
+  colorNeutralBackground1: '#0d1211',
+  colorNeutralBackground1Hover: '#1a2220',
+  colorNeutralBackground2: '#121817',
+};
+const themes = { light: createLightTheme(brand), dark };
 const topBarTheme = {
   ...webLightTheme,
   colorNeutralBackground1: brand[80],
@@ -20,9 +28,9 @@ const topBarTheme = {
   colorBrandForegroundLinkHover: 'white',
 };
 
-export function Root({ children }: { children: ReactNode }) {
+export function Root({ theme, children }: { theme: Theme; children: ReactNode }) {
   return (
-    <FluentRoot theme={theme} topBarTheme={topBarTheme}>
+    <FluentRoot theme={themes[theme]} topBarTheme={topBarTheme}>
       {children}
     </FluentRoot>
   );

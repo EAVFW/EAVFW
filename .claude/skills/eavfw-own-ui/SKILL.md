@@ -27,7 +27,7 @@ Start from the nearest file, keep the calls to the hooks, and change how it look
 | A list, a table, cards                 | `useRecordList`, `formatValue`                                   | `TaskList.tsx`, `listAddress.ts`    |
 | A new record or an open one            | `useRecordForm`, `useSaveAndGo`                                  | `TaskForm.tsx`                      |
 | A field                                | `field.kind`, `controlProps` and `focusProps`                    | `TaskField.tsx`                     |
-| A lookup                               | `useLookup`, `useLookupKeys`                                     | `LookupField.tsx`                   |
+| A lookup                               | `useLookup`, `useLookupFilter`, `useLookupKeys`                  | `LookupField.tsx`                   |
 | A board, a value changed in a list     | `useRecordChanges`                                               | `TaskBoard.tsx`                     |
 | A number, "12 open"                    | `useRecordCount`                                                 | `TaskApp.tsx`                       |
 | To delete                              | `useDelete`                                                      | `DeleteQuestion.tsx`                |
@@ -50,7 +50,7 @@ Start from the nearest file, keep the calls to the hooks, and change how it look
 - **Saved:** tell the user when `form.outcome` is `saved`. Turn the button off while `isSaving`. When an empty form takes the place of the saved one, its outcome goes with it: show a message with `useMessages` in `onStartOver`, as in `reference/pages.md`.
 - **Unsaved changes:** on every page with a form, ask with `useUnsavedChanges`, once on a page. It has three answers: save and go on, leave, stay.
 - **The address** decides what is open. Go to `recordUrl` with `navigate` or a link, and do not keep the open record in `useState`. Then Back works, and the question about unsaved changes is asked.
-- **Everyone can use it:** a `<label>` for every control, a `<button>` for what acts and an `<a href>` for what goes somewhere, a visible focus, all of it with the keyboard, and nothing said by colour alone.
+- **Everyone can use it:** a `<label>` for every control, a `<button>` for what acts, with `type="button"` unless it saves the form, and an `<a href>` for what goes somewhere, a visible focus, all of it with the keyboard, and nothing said by colour alone.
 
 ## 4. Never
 

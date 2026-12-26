@@ -29,8 +29,9 @@ function getProfile(entityKey?: string) {
     },
   });
 
-  if (data?.role && !Array.isArray(data.role)) {
-    data.role = [data.role];
+  if (data && !Array.isArray(data.role)) {
+    // One role comes as a text, and none is left out.
+    data.role = data.role ? [data.role] : [];
   }
 
   const { record: userInfo } = getRecordSWR(

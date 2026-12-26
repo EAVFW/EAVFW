@@ -1,15 +1,16 @@
-import { Component, useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { modernPreset } from '@eavfw/core';
 import type { Preset } from '@eavfw/core';
 import type { ManifestDefinition } from '@eavfw/manifest';
 import { KITS, MemoryServer, SampleApp } from '@eavfw/showcase/app';
 import type { KitEntry, LoadedKit, Theme } from '@eavfw/showcase/app';
 
+import { findAddress } from './address';
 import { completeManifest } from './completeManifest';
+import { Guard } from './Guard';
 import { makeRecords } from './makeRecords';
 import type { Tables } from './makeRecords';
-import { isShow, tell } from './messages';
+import { isChangeTheme, isShow, tell } from './messages';
 import type { Show } from './messages';
 import { OwnApp } from './OwnApp';
 import { extensions } from './samples/extensions';
@@ -20,52 +21,76 @@ interface Shown {
   version: number;
   preset: Preset;
   loaded: LoadedKit | null;
-  theme: Theme;
+  tables: Tables;
 }
 
 /** Shows what the page around it sends, and keeps the last good app when a manifest is wrong. */
 export function Playground() {
   const [shown, setShown] = useState<Shown | null>(null);
-  const tables = useRef<Tables>();
+  const [theme, setTheme] = useState<Theme>('light');
   const version = useRef(0);
-  const lastAddress = useRef<string>();
+  const current = useRef<Shown | null>(null);
+  /** The one before the current one. */
+  const lastGood = useRef<Shown | null>(null);
+
+  const draw = (next: Shown) => {
+    const { hash } = window.location;
+    const address = findAddress(next.manifest, hash);
+    if (address !== hash) window.history.replaceState(null, '', address);
+    window.fetch = new MemoryServer(next.manifest, next.tables, 'The name is taken').fetch;
+    current.current = next;
+    setShown(next);
+  };
+
+  const goBack = (error: Error) => {
+    tell({ type: 'eavfw:error', message: error.message });
+    const good = lastGood.current;
+    lastGood.current = null;
+    current.current = null;
+    if (good) draw({ ...good, version: ++version.current });
+  };
+
   useEffect(() => {
     const show = async (message: Show) => {
       const turn = ++version.current;
-      const { kit: kitName = 'fluent', theme = 'light', address, records } = message;
+      const { kit: kitName = 'fluent', address, records, isNew } = message;
+      if (message.theme) setTheme(message.theme);
       try {
         const manifest = completeManifest(message.manifest);
-        tables.current ??= records as Tables | undefined;
-        tables.current = makeRecords(manifest, tables.current);
-        if (address && address !== lastAddress.current) {
-          lastAddress.current = address;
-          window.history.replaceState(null, '', address);
-        }
         const entry = KITS.find(({ key }) => key === kitName);
         const loaded = (await load(entry)) ?? null;
-        const preset = entry?.preset ?? modernPreset;
         if (turn !== version.current) return;
-        const server = new MemoryServer(manifest, tables.current, 'The name is taken');
-        window.fetch = server.fetch;
-        setShown({ manifest, version: turn, preset, loaded, theme });
+        const earlier = isNew ? undefined : current.current?.tables;
+        const tables = makeRecords(manifest, earlier ?? (records as Tables | undefined));
+        if (address) window.history.replaceState(null, '', address);
+        lastGood.current = current.current ?? lastGood.current;
+        draw({ manifest, version: turn, preset: entry?.preset ?? modernPreset, loaded, tables });
         tell({ type: 'eavfw:shown' });
       } catch (error) {
         tell({ type: 'eavfw:error', message: messageOf(error) });
       }
     };
     const listen = ({ origin, data }: MessageEvent) => {
-      if (origin === window.location.origin && isShow(data)) void show(data);
+      if (origin !== window.location.origin) return;
+      if (isShow(data)) void show(data);
+      if (isChangeTheme(data)) setTheme(data.theme);
     };
     window.addEventListener('message', listen);
     tell({ type: 'eavfw:ready' });
     return () => window.removeEventListener('message', listen);
   }, []);
 
+  // The board has colours of its own, the same in the dark.
+  const scheme = shown && !shown.loaded ? 'light' : theme;
+  useEffect(() => {
+    if (shown) document.documentElement.style.colorScheme = scheme;
+  }, [shown, scheme]);
+
   if (!shown) return null;
-  const { manifest, loaded, preset, theme } = shown;
+  const { manifest, loaded, preset } = shown;
   const [appName] = Object.keys(manifest.apps ?? {});
   return (
-    <Guard key={shown.version}>
+    <Guard key={shown.version} onError={goBack}>
       {loaded ? (
         <SampleApp
           loaded={loaded}
@@ -93,21 +118,3 @@ const load = async (entry?: KitEntry): Promise<LoadedKit | undefined> => {
 
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
-
-/** A manifest that cannot be drawn says so, and the next one is drawn again. */
-class Guard extends Component<{ children: ReactNode }, { error: Error | null }> {
-  state = { error: null as Error | null };
-
-  static getDerivedStateFromError(error: Error) {
-    return { error };
-  }
-
-  componentDidCatch(error: Error) {
-    tell({ type: 'eavfw:error', message: error.message });
-  }
-
-  render() {
-    const { error } = this.state;
-    return error ? <p role="alert">Cannot be drawn: {error.message}</p> : this.props.children;
-  }
-}

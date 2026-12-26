@@ -1,11 +1,12 @@
 {
   "name": "@eavfw/utils",
   "description": "Model Driven Apps",
-  "version": "1.0.3-vnext.3",
+  "version": "1.1.0",
   "peerDependencies": {},
   "license": "MIT",
   "files": [
-    "src"
+    "src",
+    "!src/**/*.test.*"
   ],
   "author": "Poul Kjeldager <poul@kjeldager.com>",
   "type": "module",

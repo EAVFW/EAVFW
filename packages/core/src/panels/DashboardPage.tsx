@@ -18,6 +18,7 @@ export function DashboardPage({ dashboardName }: { dashboardName: string }) {
     useMemo(
       () => ({
         ...info,
+        title,
         commands: [],
         header: <kit.PageHeader title={title} subtitle={null} isTitleHidden />,
         messages: null,
