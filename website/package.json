@@ -11,7 +11,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs && node scripts/check-prompts.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "0.37.7",

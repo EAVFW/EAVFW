@@ -1,3 +1,4 @@
+import { findPrompt } from './prompts';
 import { cutSample, findSample } from './samples';
 
 const TAGS = /<\/?(?:Steps|Tabs|TabItem|FileTree|Aside|Picture)(?:\s[^>]*)?>/g;
@@ -19,6 +20,13 @@ function writeSample(tag: string): string {
   return fence(file.split('.').pop() ?? '', cutSample(file, part), file);
 }
 
+/** The text a `<Prompt>` shows, and what the reader should see afterwards. */
+function writePrompt(tag: string, result = ''): string {
+  const { title, text } = findPrompt(attribute(tag, 'id') ?? '');
+  const after = result.trim() && `\n\n**What you should see.** ${result.trim()}`;
+  return `${fence('text', text, `Ask your agent: ${title}`)}${after}`;
+}
+
 /** A page as Markdown: samples and the manifests of live apps are written out, a picture is its text. */
 export function toPlainText(mdx: string): string {
   const imports = new Map(
@@ -33,6 +41,8 @@ export function toPlainText(mdx: string): string {
       if (part.startsWith('```')) return part;
       return part
         .replace(/^import .*;$\n?/gm, '')
+        .replace(/<Prompt\s[^>]*\/>/g, (tag) => writePrompt(tag))
+        .replace(/(<Prompt\s[^>]*>)([\s\S]*?)<\/Prompt>/g, (_, tag, result) => writePrompt(tag, result))
         .replace(/<Sample\s[\s\S]*?\/>/g, writeSample)
         .replace(/<LiveApp\s[\s\S]*?\/>/g, (tag) => {
           const file = imports.get(/manifest=\{(\w+)\}/.exec(tag)?.[1] ?? '');

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'website/**'
+      - '.claude/skills/eavfw/prompts/**'
       - 'packages/**'
       - 'examples/own-ui/**'
       - 'package-lock.json'
@@ -34,7 +35,7 @@ jobs:
       - name: Build
         run: npm run build
         working-directory: website
-      - name: Check the links
+      - name: Check the links and the prompts
         run: npm run check
         working-directory: website
       - uses: actions/upload-artifact@v4
