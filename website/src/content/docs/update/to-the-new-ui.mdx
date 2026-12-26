@@ -260,5 +260,19 @@ When nothing old is left:
 3. Take out `ThemeProvider` and `initializeIcons` of Fluent v8.
 4. Remove `@eavfw/apps-adapter`, `@eavfw/apps` and `@eavfw/forms`.
 
+These belong to the earlier UI, and a new UI does not need them:
+
+| Package | What it is for |
+| --- | --- |
+| `@eavfw/apps` | The earlier UI: pages, controls, ribbon |
+| `@eavfw/forms` | Its forms |
+| `@eavfw/expressions` | Its expressions in the manifest. The core has its own |
+| `@eavfw/hooks`, `@eavfw/utils` | Small functions the others share |
+| `@eavfw/next` | Its layouts and pages for Next.js |
+| `@eavfw/codeeditor` | A control with the Monaco editor |
+| `@eavfw/rich-text-editor` | A control for formatted text |
+| `@eavfw/task-management` | Components for tasks |
+| `@eavfw/query` | Reads records from the API in React Server Components |
+
 You can now change the look whenever you like. Read [Ready-made UI](../../ui/ready-made-ui/) for the
 shadcn kit, or [Your own UI](../../ui/your-own-ui/) to draw everything yourself.
