@@ -154,6 +154,9 @@ list with `@deleted` after the name. The answer is the id of the record you chan
 
 `DELETE` answers with the id. Reading the record afterwards gives 404.
 
+A record that others still point to is not deleted, unless the lookup says
+[what happens on delete](../../manifest/relations/#choose-what-happens-on-delete).
+
 ## Read the errors
 
 When a [plugin](../plugins/) refuses a save, the status is 409 and the answer has a list of errors:
@@ -175,14 +178,14 @@ When a [plugin](../plugins/) refuses a save, the status is 409 and the answer ha
 | `Error` | The text to show |
 | `Code` | A fixed name for the error, when it has one |
 | `ErrorArgs` | Values that belong in the text, such as the largest number allowed |
-| `AttributeSchemaName` | The attribute it is about |
+| `AttributeSchemaName` | The attribute it is about. Compare it without regard to capital letters: a plugin may write `Value`, and `err-required` has `value` |
 | `EntityCollectionSchemaName` | The entity it is about |
 
 Use `Code` in programs and show `Error` to people. The forms in the UI put the text at the right field.
 
 The database can refuse a save as well, for example when a [key](../migrations/#add-a-key-or-an-index)
-says a value must be unique. Turn on `AnswerSaveFailures` to get those answers in the same shape. In an
-app made from the template it goes in `CustomConfigureServices` in `Startup.cs`:
+says a value must be unique. The status is then 500. Turn on `AnswerSaveFailures` to get 409 and the same
+shape. In an app made from the template it goes in `CustomConfigureServices` in `Startup.cs`:
 
 ```csharp
 services.Configure<EAVFrameworkOptions>(options =>
@@ -193,6 +196,7 @@ services.Configure<EAVFrameworkOptions>(options =>
 | --- | --- |
 | `err-duplicate-key` | Another record already has the value |
 | `err-foreign-key` | The record it points to is not there, or other records still point to the one you delete |
+| `err-conflict` | Somebody else changed the record while it was saved |
 
 To have required attributes answered in the same way, add `.AddRequired()` to the builder in
 `ConfigureEAVFW`. The code is then `err-required`.
@@ -216,11 +220,13 @@ The endpoints use the cookie of the signed-in user. In a browser, send it along 
 {
   "sub": "0b0e0e62-6a0c-4b57-9d0c-8f1a3c5e7d21",
   "name": "Kim Doe",
-  "email": "kim@example.test"
+  "email": "kim@example.test",
+  "role": "System Administrator"
 }
 ```
 
-A claim the user has several of, such as `role`, is a list. `readUser` in `@eavfw/core` turns the answer
+A claim is a text, or a list when it is there more than once. Read every claim so that both work, also
+`email`. `readUser` in `@eavfw/core` turns the answer
 into a user object.
 
 To run your own code when a record is saved, go on to [Plugins](../plugins/). To call the endpoints from

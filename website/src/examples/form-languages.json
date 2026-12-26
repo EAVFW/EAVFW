@@ -25,7 +25,9 @@
   "entities": {
     "Deal": {
       "displayName": "Aftale",
+      "schemaName": "Deal",
       "pluralName": "Aftaler",
+      "collectionSchemaName": "Deals",
       "locale": {
         "1033": {
           "displayName": "Deal",
@@ -37,6 +39,7 @@
           "type": "string",
           "isPrimaryField": true,
           "displayName": "Navn",
+          "schemaName": "Name",
           "locale": {
             "1033": {
               "displayName": "Name"
@@ -45,6 +48,7 @@
         },
         "Stage": {
           "displayName": "Fase",
+          "schemaName": "Stage",
           "locale": {
             "1033": {
               "displayName": "Stage"
@@ -76,6 +80,7 @@
         },
         "Discount": {
           "displayName": "Rabat",
+          "schemaName": "Discount",
           "type": "integer",
           "locale": {
             "1033": {

@@ -16,7 +16,7 @@ Give an attribute a type, and you get a column in the database, a field on the f
 
 ## Add an entity
 
-An entity needs a key, a `pluralName` and its attributes. The key is the name of one record, in the singular: `Supplier`, `Order Line`. You can use spaces.
+An entity needs a key, a `pluralName` and its attributes. The key is the name of one record, in the singular: `Supplier`, `Order Line`. You can use spaces. To show another name later, see [names](../../manifest/overview/#change-a-name).
 
 | Key | What it does |
 | --- | --- |
@@ -93,7 +93,7 @@ Write `"required": true` inside `type`:
 "Quantity": { "type": { "type": "integer", "required": true } }
 ```
 
-The form marks the field and asks for a value before it saves. The column in the database cannot be empty either. The form does not ask for a `boolean` or a `choice`, so give those a default.
+The form marks the field and asks for a value before it saves. The column in the database cannot be empty either. The form does not ask for a `boolean` or for `choices`. So give a required `boolean` a `default`.
 
 To ask for a value on one form only, write `required` on the field in that [form](../../manifest/forms/). To ask for it only sometimes, use a [rule](../../manifest/rules/).
 

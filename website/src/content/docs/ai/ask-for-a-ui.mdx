@@ -23,8 +23,9 @@ agent chose the layout and the colours.
    [EAVFW repository](https://github.com/EAVFW/EAVFW) into your app, for example as `src/own-ui`.
    Leave out the tests.
 
-3. Draw the page that is there, so you know the set-up works before anything is changed.
-   [Your own UI](../../ui/your-own-ui/) shows how.
+3. See that the set-up works before the agent begins. Follow [Your own UI](../../ui/your-own-ui/) until its
+   list shows records of your own entity. The example is for tasks: its `OwnUi.tsx` only runs with a
+   manifest that has the entities `Task` and `Project`.
 
 4. Give the agent the files in the next table, and one of the prompts.
 
@@ -107,10 +108,12 @@ Run the type check. Then change a deal, go back to the start page and see that t
 ```text wrap title="Prompt"
 Deals need a closing date.
 
-1. Add the attribute "Closing Date" of the type date to Deal in src/MyCrm.Models/manifest.json. Put it on the form "Main" after Value, and in the view "All".
-2. Build, and check the names in src/MyCrm.Models/obj/manifest.g.json.
-3. Make a migration and show it to me. Do not run it before I have said yes.
-4. Look at the list and the form in src/own-ui. They take the columns and the fields from the manifest, so they may need no change. If you think they do, tell me why first.
+1. Before you change anything: run npm run gm, commit, and begin a new version with
+   dotnet tool run eavfw-manifest manifest new-migration src/MyCrm.Models
+2. Add the attribute "Closing Date" of the type date to Deal in src/MyCrm.Models/manifest.json. Put it on the form "Main" after Value, and in the view "All".
+3. Run npm run gm, and check the names in src/MyCrm.Models/obj/manifest.g.json.
+4. Show me what has changed. Do not start the app, or run a script on the database, before I have said yes.
+5. Look at the list and the form in src/own-ui. They take the columns and the fields from the manifest, so they may need no change. If you think they do, tell me why first.
 ```
 
 ## What to ask for

@@ -52,7 +52,18 @@ Next to a name, write `locale` with the same key for each language:
 }
 ```
 
-When a language has no name, the one outside `locale` is shown. So write the names in the language most people use, and add the others in `locale`.
+When a language has no name, the one outside `locale` is shown.
+
+The tool also makes the names in the database and the API from `displayName` and `pluralName`. So keep those as they are when you add a language, and put the new names in `locale`. If you want another language outside `locale`, write the names for the code yourself, as the app above does:
+
+```json
+"Deal": {
+  "displayName": "Aftale",
+  "schemaName": "Deal",
+  "pluralName": "Aftaler",
+  "collectionSchemaName": "Deals"
+}
+```
 
 The manifest tool adds `1033` to entities and attributes that have no `locale`, from their display names.
 
@@ -79,7 +90,7 @@ An option with a name in several languages is an object instead of a number:
 | Wizard and its steps | `title` |
 | Button in a wizard, command in a `ribbon` | `text` |
 | Group in the navigation | `title` |
-| Entry in `sitemap` | `pluralName` or `displayName` |
+| Entry in `sitemap` | `pluralName` or `displayName`. Leave out `title`, as it is shown in every language. |
 | Dashboard | `displayName` |
 
 The titles of views and the names of areas have one language. Write them in the one most people use.
@@ -142,6 +153,7 @@ Then write your own text for these:
 | --- | --- |
 | `err-duplicate-key` | Another record already has a value that must be unique |
 | `err-foreign-key` | A related record is missing, or is still in use |
+| `err-conflict` | Somebody else has changed the record |
 
 Write a text for every language you offer, as a code is only looked up in the language of the app.
 

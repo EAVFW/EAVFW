@@ -65,12 +65,31 @@ a database from where it is to the newest one.
 | A new attribute | A new column, empty in the records you have |
 | A new lookup | A new column with a foreign key |
 | A longer `maxLength` | The column is changed |
+| `required` put on or taken off an attribute you have | Nothing |
+| An entity or an attribute that is gone | Nothing. The table or the column stays, with what is in it |
 | Another type | The column is changed, when the [data source allows it](../data-sources/#change-the-type-of-an-attribute) |
 | A key that is new, changed or gone | An index is made, made again or removed |
 | Forms, views, ribbons and apps | Nothing |
 
-A column is made without a demand for a value when you add an attribute to an entity that already has a
-table, also when the attribute is `required`. The records you have can then stay as they are.
+### Add a required attribute
+
+When you add a `required` attribute to an entity that already has a table, the column gets the demand for a
+value in two steps:
+
+1. The version you add it in makes the column without the demand. The records you have stay as they are.
+2. The next version sets the demand, whatever else is in it. It stops if a record has no value.
+
+So give every record a value before you bring the next version out.
+
+### Remove a required attribute
+
+If the column has the demand, it keeps it when the attribute is gone. New records are then refused, since
+nothing gives the column a value. Take the demand off in the database when you remove such an attribute. On
+PostgreSQL:
+
+```sql
+ALTER TABLE dbo."Companies" ALTER COLUMN "Phone" DROP NOT NULL;
+```
 
 ## Change a name
 
@@ -162,6 +181,13 @@ npm run eavfw-gen-migrations
 
 dotnet tool run eavfw-manifest sql apply -S acme.database.windows.net -d acmecrm \
   -i obj/dbinit/init.sql -v DBName=acmecrm DBSchema=dbo
+```
+
+`sql apply` signs in with Microsoft Entra. To run the script on a server with a user name and a password, make
+the database and use `sqlcmd`. The option `-I` is needed:
+
+```bash
+sqlcmd -S localhost -U sa -d acmecrm -I -i obj/dbinit/init.sql -v DBName=acmecrm DBSchema=dbo
 ```
 
   </TabItem>

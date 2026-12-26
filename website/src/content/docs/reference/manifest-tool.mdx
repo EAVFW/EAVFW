@@ -14,7 +14,12 @@ dotnet tool install --global EAVFW.Extensions.Manifest.ManifestEnricherTool
 ```
 
 The examples below leave out `dotnet tool run`, which goes in front when the tool belongs to the
-solution. Add `--help` to any command to see its options.
+solution. Add `--help` to any command to see its options. With `dotnet tool run`, put `--` before the
+command, or you get the help of `dotnet` itself:
+
+```bash
+dotnet tool run eavfw-manifest -- install --help
+```
 
 | You want to | Command |
 | --- | --- |
@@ -91,8 +96,8 @@ The complete manifest is copied to `manifests/manifest.<version>.g.json`, and th
 `version` in `manifest.json` goes up by one. The framework compares the versions to find out what to
 change in the database.
 
-First make the complete manifest with `npm run gm`, and commit your manifest. The tool stops when git has changes to the manifest that are not
-committed.
+First make the complete manifest with `npm run gm`, and commit your manifest. The tool stops when git has
+changes to the manifest that are not committed.
 
 | Argument or option | What it is |
 | --- | --- |
@@ -101,17 +106,25 @@ committed.
 
 ### Give a stored version another number
 
-`manifest fix-migration` gives the stored version and the manifest the next number, renames the file, and renames the version in the history table
-of a SQL Server database.
+Use this when the number of the newest version you stored is taken, for example in another branch. It gives
+that version and the manifest the next number each. It renames the file, and both versions in the history
+table of a SQL Server database:
+
+```bash
+eavfw-manifest manifest fix-migration --project-path src/Acme.Models -v 1.0.1 \
+  --connection-string "$CONNECTION_STRING" --schema dbo --prefix dbo
+```
+
+Commit your work first, as for `new-migration`.
 
 | Option | What it is |
 | --- | --- |
 | `--project-path` | The folder of the models. |
-| `-v`, `--migration-version` | The version to change. |
+| `-v`, `--migration-version` | The version to change: the newest in `manifests`. |
 | `--connection-string` | The SQL Server database that has the history. Give it every time. |
 | `--database` | The name of the database. Not needed when the connection string has it. |
-| `--schema` | The schema of the app. |
-| `--prefix` | The start of the names in the history. |
+| `--schema` | The schema of the app, such as `dbo`. Required. |
+| `--prefix` | The start of the names in the history: `dbo` for `dbo_1_0_1`. Required. |
 
 ## Write a script for the database
 
@@ -154,7 +167,7 @@ eavfw-manifest sql apply --data-source PostgreSql \
   -i obj/dbinit/init-systemadmin.sql \
   -v DBSchema=dbo UserGuid=0b0e0e62-6a0c-4b57-9d0c-8f1a3c5e7d21 \
      SystemAdminSecurityGroupId=1b714972-8d0a-4feb-b166-08d93c6ae328 \
-     UserName="Kim Doe" UserEmail=kim@example.test UserPrincipalName=kim@example.test
+     UserName="Kim Doe" UserEmail=kim@example.test
 ```
 
 `UserGuid` is an id you choose for the first administrator. `SystemAdminSecurityGroupId` is the id of the
@@ -175,7 +188,9 @@ project.
 | `--project` | The folder of the models. The database is made if it is not there, and brought up to the latest manifest before the scripts run | PostgreSQL, SQLite |
 | `--case-sensitive` | As for `sql` | PostgreSQL |
 
-Without a client id or a token, you sign in to SQL Server in a browser with a code the tool shows.
+Without a client id or a token, you sign in to SQL Server in a browser with a code the tool shows. The tool
+does not sign in with a user name and a password. For a server that needs them,
+[use `sqlcmd`](../../server/migrations/#on-a-server).
 
 ### Give an application access to an Azure SQL database
 
@@ -191,9 +206,12 @@ does, and these:
 ## Write documentation from the code
 
 `docs extract` reads a compiled assembly and the complete manifest, and writes what it finds as JSON: a
-file `plugins.json`, or a folder `wizards`. `docs generate` makes one Markdown file from the two.
+file `plugins.json`, or a folder `wizards`. `docs generate` makes one Markdown file from the two. In the folder of
+the models:
 
 ```bash
+dotnet publish ../Acme.BusinessLogic -o out
+mkdir docs
 eavfw-manifest docs extract -t Plugins \
   -a out/Acme.BusinessLogic.dll -p "out/*.dll" \
   -gm obj/manifest.g.json -o docs
@@ -201,7 +219,7 @@ eavfw-manifest docs extract -t Wizards \
   -a out/Acme.BusinessLogic.dll -p "out/*.dll" \
   -gm obj/manifest.g.json -o docs
 eavfw-manifest docs generate -gm obj/manifest.g.json \
-  -p docs/plugins.json -w docs/wizards -c Acme -o docs/acme.md
+  -p docs/plugins.json -w docs/wizards -o docs/acme.md
 ```
 
 | Option of `docs extract` | What it is |
@@ -210,7 +228,7 @@ eavfw-manifest docs generate -gm obj/manifest.g.json \
 | `-a`, `--assembly` | The assembly with your plugins and workflows |
 | `-p`, `--probing-pattern` | Where to find the assemblies it needs, like `out/*.dll` |
 | `-gm`, `--generated-manifest` | The complete manifest |
-| `-o`, `--output` | The folder to write in |
+| `-o`, `--output` | The folder to write in. Make it first |
 | `-d`, `--debug` | Tells more while it works |
 
 | Option of `docs generate` | What it is |
@@ -218,7 +236,7 @@ eavfw-manifest docs generate -gm obj/manifest.g.json \
 | `-gm` | The complete manifest |
 | `-p` | The file with the plugins |
 | `-w` | The folder with the wizards |
-| `-c` | The name of the component |
+| `-c` | Only the entities from this file, such as `manifest.sales.json`. All of them when left out |
 | `-o` | The file to write |
 
 ## Small helpers
@@ -234,7 +252,8 @@ value you find in the database.
 | `-p`, `--pretty-print` | Lay out JSON over several lines |
 | `-o`, `--output` | Write to a file |
 
-`certs --subject CN=acme` makes two certificates, one for encryption and one for signing, that sign
-themselves and last two years. They are for development only.
+`certs --subject CN=acme` makes two certificates in the folder you are in, `CN=acmeEncryption.pfx` and
+`CN=acmeSigning.pfx`. They sign themselves, last two years and have the password `password`. They are for
+development only. `--subject` is required.
 
 Next, read how the framework [changes the database](../../server/migrations/) when the manifest changes.

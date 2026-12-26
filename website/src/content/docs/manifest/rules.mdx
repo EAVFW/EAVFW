@@ -111,7 +111,7 @@ An expression is a call of a function. There are no operators, so `a > b` is `gr
 - Texts stand in single quotes. Write two of them for a quote inside: `'it''s'`.
 - `true`, `false`, `null` and numbers are written as they are.
 - `.name` reads a value inside an object. `?.name` gives `null` when there is no object.
-- `@@` is a plain `@` in a text.
+- In a text that has an expression in it, `@@` is a plain `@`.
 - The names of functions are written exactly as here, with capital letters where they are shown.
 - `and`, `or`, `if` and `not` count only `true` as yes. A text or a number does not count.
 - A number is never equal to a text. `equal(50, '50')` is `false`.
@@ -132,11 +132,12 @@ A few that need a word more:
 | Function | What it gives |
 | --- | --- |
 | `formvalue('name')` | What is in the form now. `formvalue()` gives every value. |
-| `record()` | The record as it was last fetched, without what has been typed since |
+| `record()` | The same values as `formvalue()`, with what has been typed. Use it as `record().name`. |
 | `year()` | This year, as a text |
 | `div(11, 5)` | `2`. Two whole numbers give a whole number. |
 | `formatNumber(n, 'N0')` | A number as text: `N2`, `F1`, `P0`, `D4` or a pattern such as `#,##0.00`. A language can be the third value: `'da-DK'`. |
-| `contains(a, b)` | Whether the text or the list `a` has `b` in it |
+| `contains(a, b)` | Whether the text or the list `a` has `b` in it. Capital letters count here, but not in `startsWith`, `endsWith` and `indexOf`. |
+| `empty(a)` | Whether a text or a list has nothing in it, or there is no value. For a number, write `equal(formvalue('value'), null)`. |
 | `rand(1, 7)` | A whole number from 1 to 6 |
 
 ## Add a function of your own

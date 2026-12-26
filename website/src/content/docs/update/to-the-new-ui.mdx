@@ -26,7 +26,8 @@ These are the changes in short:
 
 ## Put the new UI on an address of its own
 
-Install the packages:
+Raise the packages you have from `@eavfw` to this release first. The adapter uses parts of `@eavfw/apps`
+that earlier versions do not export. See that the app still runs, and install the new ones:
 
 ```bash
 npm install @eavfw/core swr @eavfw/ui-fluent @eavfw/apps-adapter \
@@ -51,7 +52,8 @@ the new UI at `/preview/fluent/`, beside the pages you have, with the same manif
 
 1. Copy `Preview.tsx` and `nextNavigation.ts` to `src/components`, and `pages` to `src/pages`.
 2. In `Preview.tsx`, give `FluentRoot` the themes for Fluent v9 your app already registers. An app made
-   from the template calls them `defaultV2Theme` and `topBarV2Theme`.
+   from the template calls them `defaultV2Theme` and `topBarV2Theme`. `ResolveFeature` from `@eavfw/apps`
+   gives you a theme by its name.
 3. Keep `EAVApp` and `UserProvider` around it. The first has the address of the API, the second who is
    signed in.
 

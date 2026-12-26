@@ -28,6 +28,7 @@ export function Crm({ manifest, user }: CrmProps) {
           appName="CRM"
           user={user}
           locale="1033"
+          logo={null}
         >
           <EavPage
             entityName={entityName}

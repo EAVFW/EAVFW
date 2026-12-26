@@ -141,6 +141,8 @@ The payload of the workflow has the key of the button and everything that has be
 { "trigger": "create", "values": { "name": "Fleet renewal", "value": 60000 } }
 ```
 
+In the workflow, the name is `@triggerBody()?['payload']?['values']?['name']`.
+
 If the workflow fails, the user stays on the step and sees the reason. Read more in [Workflows](../../server/workflows/).
 
 <Aside>
@@ -155,7 +157,7 @@ Without a workflow, nothing is created. If all you want is to save the fields of
 | `onTransitionOut.workflow` | When the user goes on from the step, with a button that has no workflow |
 | `onTransitionIn.workflow` | When the step opens |
 
-`onTransitionIn` is for a step that needs something prepared, such as a price or an address. What the workflow answers with is put in the fields with the same names. Meanwhile the user sees a message, which you can write yourself:
+`onTransitionIn` is for a step that needs something prepared, such as a price or an address. It gets the values as `payload` in place of `values`. What it answers with is put in the fields with the same names. Meanwhile the user sees a message, which you can write yourself:
 
 ```json
 "onTransitionIn": {

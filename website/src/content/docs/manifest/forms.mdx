@@ -82,17 +82,18 @@ Next to the place, a field can have settings that hold for this form alone:
 | `radio_group` | Yes/no fields with the same name here form a group, where turning one on turns the others off |
 | `filter` | For a lookup: which records it offers |
 | `disableCreate` | `true` takes away "new record" from a lookup |
+| `roles` | `{ "allowed": ["Manager"] }` shows the field on this form to users with one of these roles |
 
 The filter of a lookup is OData, and can use values from the form. This one offers the contacts of the company that has been chosen:
 
 ```json
 "Contact": {
   "tab": "GENERAL", "column": "LEFT", "section": "DEAL",
-  "filter": "companyid eq '{{record/companyid}}'"
+  "filter": "companyid eq {{record/companyid}}"
 }
 ```
 
-`companyid` is the logical name of the attribute.
+`companyid` is the logical name of the attribute. Put quotes around the braces only when the attribute is a text: `country eq '{{record/country}}'`.
 
 ## Offer several forms
 
@@ -100,7 +101,7 @@ Add a second form of type `Main` when two groups of people work with the same re
 
 <LiveApp manifest={several} title="A deal with two forms" address="#/deal/deal-1" kit="shadcn" height={420} />
 
-The first form you write is the one that opens. `title` is its name in the picker. One form with rules is often easier to keep than two forms. Choose two when most of the fields differ.
+The first form you write is the one that opens, so begin with a `Main` form and write the other types after it. `title` is its name in the picker. One form with rules is often easier to keep than two forms. Choose two when most of the fields differ.
 
 ## Make a small form for a dialog
 
@@ -127,7 +128,7 @@ A lookup can make the record it is missing. Give that record a form of type `Mod
 
 The main form is cut short here. The new company is saved together with the record that has the lookup.
 
-If an entity has several `Modal` forms, say on the lookup which ones to offer. The user chooses when there is more than one:
+If an entity has several `Modal` forms, the dialog uses the first. To offer others, name them on the lookup. The user chooses when you name more than one:
 
 ```json
 "Company": {

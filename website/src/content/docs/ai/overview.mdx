@@ -31,7 +31,7 @@ part an agent is quick at.
 | Task                                      | Let the agent                                | Check yourself                                         |
 | ----------------------------------------- | -------------------------------------------- | ------------------------------------------------------ |
 | Add an entity, an attribute or a view     | Write it in the manifest                     | The names. They become columns and addresses           |
-| Change the database                       | Make the migration                           | Read the migration before you run it                   |
+| Change the database                       | Begin a version, then edit the manifest      | What has changed, before it reaches a database         |
 | Draw a list, a form or a board            | Write the component, from the nearest example | Use it with the keyboard and on a narrow screen        |
 | Decide what a role may do                 | Write what you have decided                  | Sign in as that role, and try the API too              |
 | Write a [plugin](../../server/plugins/) or a [workflow](../../server/workflows/) | Write the code and a test | What happens when a step fails |
@@ -59,8 +59,9 @@ themselves. Add what they need to know about your app:
 ## The app
 
 - The app is described in `src/MyCrm.Models/manifest.json`. Change that file.
-- `src/MyCrm.Models/obj/manifest.g.json` is made from it in the build. Read it to see the final names. Never edit it.
-- After a change of an entity or an attribute: build, and make a migration.
+- `src/MyCrm.Models/obj/manifest.g.json` is made from it by `npm run gm`. Read it to see the final names. Never edit it.
+- Before a change of an entity or an attribute: commit, and run `dotnet tool run eavfw-manifest manifest new-migration src/MyCrm.Models`.
+- After the change: `npm run gm`, and start the app. With SQLite and PostgreSQL that brings the tables along. A SQL Server database with tables in it needs a script.
 
 ## The user interface
 

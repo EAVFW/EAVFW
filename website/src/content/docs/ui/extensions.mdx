@@ -50,6 +50,8 @@ The app gives the code for them in one object:
   title="crmExtensions.tsx"
 />
 
+The hooks and the types on this page come from `@eavfw/core`.
+
 Give the object to the provider: `<EavProvider extensions={extensions}>`. Make it once, outside a
 component. The same extensions work in every kit, and in a UI of your own.
 
@@ -153,6 +155,9 @@ around it.
 
 With `control` on the view, the pages are drawn below yours. With `type` in its place, your component
 has the whole room.
+
+The provider takes one object. Write `cells` and `views` in the one you have, or put the two together with
+`mergeExtensions(extensions, forLists)`.
 
 ## Check before a save
 

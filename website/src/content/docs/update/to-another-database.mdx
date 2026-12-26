@@ -165,15 +165,19 @@ The schema is the one in the `DynamicContextOptions` of the app. PostgreSQL runs
 keeps its records between starts. SQLite is a file, `.data/sqlite-db.db` beside the AppHost, unless you
 give another `path`.
 
+An app without the security model has no `.WithEAVModel<…>(…)`. Its `AppHost.cs` ends with a line that finds
+the database by `SqlServerDatabaseAnnotation`. Write `EAVDatabaseAnnotation` there, and make the tables
+yourself, as [below](#make-the-tables) without Aspire.
+
 If you have the test of the template, change its names of resources as well: `postgres` and
-`postgres-db` for PostgreSQL, and `sqlite-db` alone for SQLite.
+`postgres-db` for PostgreSQL. SQLite has `sqlite-db` alone, so take out what waits for a database server.
 
 ## Make the tables
 
 Start with an empty database. You do not need the migrations you have run on SQL Server.
 
-- **With Aspire**, start the AppHost. It makes the tables before the app starts, and brings them up
-  to the latest manifest on every start.
+- **With Aspire**, start the AppHost. `.WithEAVModel<…>(…)` makes the tables before the app starts, and
+  brings them up to the latest manifest on every start.
 - **Without Aspire**, call `MigrateAsync()` on the `EAVDBContext` when the app starts, or run
   [`eavfw-manifest sql apply --project`](../../reference/manifest-tool/#run-scripts-on-a-database) when you
   deploy.
@@ -194,7 +198,8 @@ CREATE COLLATION public.eav_ci (
 
 - **Jobs of workflows.** The workflow engine keeps its jobs in SQL Server unless you choose another place.
   [Workflows](../../server/workflows/) shows how.
-- **Logs.** Take `Serilog.Sinks.MSSqlServer` out of `Using` and `WriteTo` in every `appsettings*.json`.
+- **Logs.** In every `appsettings*.json`, take `Serilog.Sinks.MSSqlServer` out of `Using`, and the sink with
+  the name `MSSqlServer` out of `WriteTo`.
 - **SQL in the manifest.** `defaultValueSql` goes to the database as you wrote it, so rewrite it.
   Common types in `sql.type` are translated.
 - **SQL in plugins and reports.** Rewrite it, or use LINQ.

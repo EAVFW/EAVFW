@@ -37,11 +37,11 @@ The app has two areas, Sales and Service. Sales has two groups, and the deals ar
 
 | Key | What it does |
 | --- | --- |
-| `app` | The key of the app whose `sitemap.groups` names the group |
+| `app` | The key of the app whose `sitemap.groups` names the group. Always write it. |
 | `area` | The part of the app. The user changes between areas when there is more than one. |
 | `group` | A heading within the area |
-| `order` | The place within the group, lowest first |
-| `title` | Another name than the plural name of the entity |
+| `order` | The place within the group, lowest first. Without it, the entry comes first, as with `0`. |
+| `title` | Another name than the plural name of the entity. It is the same in every language. |
 | `viewName` | The key of the view it opens |
 | `roles` | `{ "allowed": ["Manager"] }` shows the entry to users with one of these roles |
 | `locale` | The name in other languages. See [Languages](../../manifest/languages/). |
@@ -141,6 +141,8 @@ import { useApps } from '@eavfw/core';
 
 const apps = useApps();
 ```
+
+All apps in one manifest have the same navigation. `app` on an entry in `sitemap` does not limit it to that app. Give each app an area of its own, or choose with `roles` who sees an entry.
 
 Each app has `key`, `title` and `href`. The address comes from `appUrl` in your navigation. An app with `roles` is listed for users who have one of them.
 

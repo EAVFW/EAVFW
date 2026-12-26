@@ -96,7 +96,7 @@ you make its tables yourself. Add an extension later with
 | --- | --- | --- |
 | `--useLocalReferences` | Refers to the source of the framework in place of the NuGet packages | `false` |
 | `--useNpmLink` | Links the `@eavfw` packages from a checkout | `false` |
-| `--npmLinkPath` | Where that checkout is, from the AppHost | `../../../..` |
+| `--npmLinkPath` | Where that checkout is, from the folder of the web app | `../../../..` |
 
 You do not need these to build an app.
 
@@ -159,7 +159,7 @@ dotnet run --project apps/Acme.AppHost --launch-profile http
 `npm run eavfw-nextjs` in the root of the solution runs this with your names filled in:
 
 ```bash
-dotnet new eavfw-nextjs --namespace Acme --appName Crm --allow-scripts yes
+dotnet new eavfw-nextjs --namespace Acme --appName Crm --skipGitCommit --allow-scripts yes
 ```
 
 | Option | What it is | When left out |

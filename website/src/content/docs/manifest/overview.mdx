@@ -67,6 +67,21 @@ The tool does not make these. Write them:
 - Forms, views and the place in the menu.
 - Attributes such as "Created On". Most entities have them, so write them once, as below.
 
+## Change a name
+
+The schema name follows the display name, and not the key. A new `displayName` therefore also gives a new column in the database and a new name in the API. The same goes for `pluralName` and the table. To change only what people see, write the old names beside it:
+
+```json
+"Client": {
+  "displayName": "Customer",
+  "schemaName": "Client",
+  "pluralName": "Customers",
+  "collectionSchemaName": "Clients"
+}
+```
+
+An attribute has no plural, so there `schemaName` is enough. For a lookup, write it with `Id` at the end.
+
 ## Share attributes between entities
 
 Put what entities have in common in `variables`, and merge it into each of them:
@@ -97,7 +112,9 @@ Put what entities have in common in `variables`, and merge it into each of them:
 }
 ```
 
-In the generated manifest, `Task` has all four attributes. Text in square brackets is an expression that the tool works out. Put `[merge()]` first, so that what you write after it wins for a plain value. When both sides have an object with the same key, the two are joined.
+In the generated manifest, `Task` has all four attributes. Text in square brackets is an expression that the tool works out.
+
+Put `[merge()]` first, so that a plain value you write after it wins. An attribute is an object, and there the two are joined: the entity can add a setting to a shared attribute, such as a `description`, but the settings that are shared stay as they are. If one entity needs another value, leave that attribute out of the shared part.
 
 `[merge()]` works in any object, so you can share a tab of a form or a part of the menu in the same way.
 
@@ -138,7 +155,7 @@ For words that people should see in the app, use [`description`](../../manifest/
 
 ## Give the manifest a version
 
-`version` has three numbers, such as `1.0.0`. It names the step that brings a database up to this manifest. When you are done with a version, this command keeps a copy of it in the folder `manifests` and raises the last number:
+`version` has three numbers, such as `1.0.0`. It names the step that brings a database up to this manifest. When you are done with a version, run `npm run gm` and commit your changes. The command below stops when something is not committed. It keeps a copy of the generated manifest in the folder `manifests` and raises the last number:
 
 ```bash
 dotnet tool run eavfw-manifest manifest new-migration ./src/<Name>.Models

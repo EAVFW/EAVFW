@@ -8,7 +8,7 @@ import LiveApp from '../../../components/LiveApp.astro';
 import Sample from '../../../components/Sample.astro';
 import crm from '../../../examples/crm.json';
 
-You draw, and the hooks do the rest. The board below is about eighty lines of React and a
+You draw, and the hooks do the rest. The board below is about seventy lines of React and a
 stylesheet. Drag a deal to another stage and it is saved. The other buttons show what a ready-made UI
 makes of the same manifest.
 
@@ -54,6 +54,9 @@ own design system.
    transpilePackages: ['@eavfw/core', '@eavfw/manifest'],
    ```
 
+   In `tsconfig.json`, `target` must be `es2015` or later. Next checks the types of the packages too, and
+   the build fails without it.
+
 2. Copy four files from
    [`examples/own-ui`](https://github.com/EAVFW/EAVFW/tree/main/examples/own-ui) to your app. They
    are yours from then on.
@@ -71,6 +74,9 @@ own design system.
 
 </Steps>
 
+The samples on this page work with the entity `deal` in the app `CRM`. Write the names from your own
+manifest in their place. `manifestJson` is the complete manifest, `manifest.g.json`.
+
 `baseUrl` is the address of the API. `appName` is a key under `apps` in the manifest. `locale` chooses
 the language of the manifest and of the few texts the hooks have themselves: `1033` is English and
 `1030` is Danish.
@@ -80,9 +86,24 @@ answer into what the provider wants:
 
 <Sample file="OwnUi.tsx" from="/** Undefined until" before="interface OwnUiProps" title="useSignedInUser" />
 
-The server must answer every address below `/crm` with the same page. If your app already has a
-router, write the functions of `Navigation` around that one instead. `examples/ui-kits` has it done
-for the pages router of Next, in `nextNavigation.ts`.
+The server must answer every address below `/crm` with the same page. In Next that is one page,
+`src/pages/crm/[[...path]].tsx`. It draws the app in the browser only, because `browserNavigation.ts` reads
+the address there. With your files in `src/crm`, and the manifest and the hook for the user in `src`:
+
+```tsx
+import dynamic from 'next/dynamic';
+import manifestJson from '../../manifest.json';
+import { useSignedInUser } from '../../useSignedInUser';
+
+const DealApp = dynamic(() => import('../../crm/DealApp').then((m) => m.DealApp), { ssr: false });
+
+export default function CrmPage() {
+  return <DealApp manifestJson={manifestJson} user={useSignedInUser()} />;
+}
+```
+
+If your app already has a router, write the functions of `Navigation` around that one instead.
+`examples/ui-kits` has it done for the pages router of Next, in `nextNavigation.ts`.
 
 ## Draw a list
 
@@ -115,18 +136,24 @@ call. `save` checks every field first, and then sends the values that have chang
 
 ## Draw a board
 
-This is the board at the top of the page. It has no fetching and no saving in it.
+This is the board at the top of the page. It has no fetching and no saving in it. Its stylesheet is
+[`ownBoard.css`](https://github.com/EAVFW/EAVFW/blob/main/packages/playground/src/samples/ownBoard.css).
+With the pages router of Next, import that in `_app.tsx` instead, or write it as a CSS module.
 
 <Sample file="OwnBoard.tsx" title="OwnBoard.tsx" />
 
 `by` is the field to make columns of. You get one from the model:
 
 ```tsx
-const { model } = useEav();
-const stage = model.findField(model.get('deal'), 'stage');
+function DealBoard() {
+  const { model } = useEav();
+  const stage = model.findField(model.get('deal'), 'stage');
 
-return stage ? <OwnBoard entityName="deal" by={stage} /> : null;
+  return stage ? <OwnBoard entityName="deal" by={stage} /> : null;
+}
 ```
+
+Draw `<DealBoard />` where `DealApp.tsx` draws `<DealList />`, and `/crm` is the board.
 
 `useRecordChanges` moves the card at once and saves in the background. When the server says no, the
 card moves back, and `failures` says why.

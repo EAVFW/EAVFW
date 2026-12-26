@@ -18,9 +18,15 @@ app. Otherwise choose shadcn. It has a dark theme, and its colours are CSS varia
 
 ## Put it in a Next app
 
+These steps are for the pages router of Next. An app made from the template has a layout and a sign-in of
+its own, so take the files in
+[`examples/ui-kits`](https://github.com/EAVFW/EAVFW/tree/main/examples/ui-kits) there: both kits side by
+side, with the page and the user as the template expects them. Its `README.md` has the steps.
+
 <Steps>
 
-1. Install the core and a kit.
+1. Install the core and a kit. In an app made from the template, do it in the root of the solution, where
+   the packages of the frontend are listed.
 
    <Tabs syncKey="kit">
      <TabItem label="Fluent">
@@ -55,7 +61,10 @@ app. Otherwise choose shadcn. It has a dark theme, and its colours are CSS varia
    transpilePackages: ['@eavfw/core', '@eavfw/manifest', '@eavfw/ui-fluent'],
    ```
 
-3. For shadcn, set up Tailwind. Skip this for Fluent.
+   Name `@eavfw/ui-shadcn` instead when that is your kit. The build checks the types of the packages too,
+   so `target` in `tsconfig.json` must be `es2015` or later. Without a `target` the build fails.
+
+3. For shadcn, set up Tailwind, with two files beside `next.config.js`. Skip this for Fluent.
 
    ```js
    // tailwind.config.js
@@ -88,22 +97,34 @@ app. Otherwise choose shadcn. It has a dark theme, and its colours are CSS varia
 
    <Sample file="ui-next/Crm.tsx" title="src/components/Crm.tsx" />
 
+   `appName` is a key under `apps` in the manifest, and `baseUrl` is the address of the API. When you have a
+   logo, [give it](../theming/#set-the-logo-and-the-name) in the place of `null`.
+
 6. Give it one page that takes every address below `/crm`.
 
    ```tsx
    // src/pages/crm/[[...path]].tsx
    import dynamic from 'next/dynamic';
+   import { readManifest } from '@eavfw/core';
+   import { useSignedInUser } from '../../components/useSignedInUser';
+   import manifestJson from '../../manifest.json';
 
    const Crm = dynamic(() => import('../../components/Crm').then((m) => m.Crm), { ssr: false });
+   const manifest = readManifest(manifestJson);
+
+   export default function CrmPage() {
+     return <Crm manifest={manifest} user={useSignedInUser()} />;
+   }
    ```
 
-   Draw `<Crm manifest={manifest} user={user} />` in it. `ssr: false` is needed because the address
-   and the size of the window are only known in the browser.
+   `manifest.json` is here the complete manifest, a copy of `manifest.g.json`. `useSignedInUser` is a few
+   lines you find in [Your own UI](../your-own-ui/#set-up). `ssr: false` is needed because the address and
+   the size of the window are only known in the browser.
 
 </Steps>
 
-`examples/ui-kits` is the whole of this for an app made from the template: both kits side by side, the
-page with the layout the template expects, and the user from the template's own sign-in.
+Open `/crm`. It shows the frame, with the entities in the navigation at the left. The navigation is
+only drawn for a signed-in user.
 
 The provider and the page stay where they are while the user moves around. Do not make a page for each
 entity.

@@ -67,6 +67,11 @@ endpoints.MapWorkFlowEndpoints<DynamicContext, WorkflowRun>();
 endpoints.MapAuthorizedHangfireDashboard();
 ```
 
+The user must be in the database. The first administrator is: you find the id in `AppHost.cs`.
+
+Your models now have a class `Workflow` too. In a file that has both `using Acme.Models;` and
+`using WorkflowEngine.Core;`, write `WorkflowEngine.Core.Workflow` for the one you build on.
+
 The jobs are run by [Hangfire](https://www.hangfire.io). Its dashboard is at `/.well-known/jobs`, for
 those who meet the policy in `ConfigureHangfirePolicy`.
 
@@ -96,6 +101,7 @@ A workflow is a class with a manifest of its own: triggers that start it, and ac
 work. This one mails an offer, and then moves the deal on.
 
 ```csharp title="SendOffer.cs"
+using System;
 using WorkflowEngine.Core;
 
 public class SendOffer : Workflow, IWorkflowInputs<SendOfferInput>
@@ -150,6 +156,8 @@ An action is a class that gets its inputs as a record, and its services from the
 returns is the `body` that later actions can read.
 
 ```csharp title="MailOffer.cs"
+using System;
+using System.Threading.Tasks;
 using WorkflowEngine.Core;
 
 public record MailOfferInput(Guid DealId, string Message);
@@ -170,9 +178,12 @@ public class MailOffer(IOfferMail mail) : IActionImplementation<MailOfferInput>
 as the user who started the workflow:
 
 ```csharp title="MarkDeal.cs"
+using System;
+using System.Threading.Tasks;
+using Acme.Models;
+using EAVFramework;
 using EAVFramework.Endpoints;
-using EAVFramework.Shared;
-using EAVFW.Extensions.WorkflowEngine;
+using Microsoft.Extensions.DependencyInjection;
 using WorkflowEngine.Core;
 
 public record MarkDealInput(Guid DealId);
@@ -208,6 +219,8 @@ A start asks ASP.NET Core's authorization, and your app has the answer. Add a ha
 requirements. Until there is one, a start is answered with 401.
 
 ```csharp title="RunWorkflowHandler.cs"
+using System.Linq;
+using System.Threading.Tasks;
 using EAVFW.Extensions.WorkflowEngine.Endpoints;
 using Microsoft.AspNetCore.Authorization;
 

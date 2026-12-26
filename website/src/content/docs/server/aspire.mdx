@@ -20,6 +20,7 @@ The names begin with the name you gave the database, here `acmecrm`:
 | Resource | What it is |
 | --- | --- |
 | `sqlite-db`, `postgres` with `postgres-db`, or `sqlserver` with `sql-db` | The database |
+| `dbgate` | Only with SQL Server. A page where you look into the database |
 | `mail-server` | Mailpit. Catches every mail the app sends |
 | `acmecrm-model` | Makes the tables from the manifest, and adds the permissions and the first administrator. It ends when it is done |
 | `acmecrm-portal-npm-install` | Gets the packages of the frontend |
@@ -91,9 +92,11 @@ The records are there the next time you start.
 | PostgreSQL | A Docker volume | `serverName`, `databaseName`, `schema`, `caseInsensitive` |
 | SQL Server | A Docker volume | `serverName`, `databaseName` |
 
-To begin again with an empty database, stop Aspire and delete the file or the volume.
+To begin again with an empty database, stop Aspire and delete the file. For PostgreSQL and SQL Server, the
+container goes on when Aspire stops, so remove it first and then the volume. Find both with `docker ps` and
+`docker volume ls`; the name of the volume ends in `-postgres-data` or `-sql-data`.
 
-`schema` must be the one the app uses: `DBSchema` in the settings, or `dbo`.
+`schema` must be the one the app uses: `DBSchema` in the settings, or `dbo`. With SQL Server it is always `dbo`.
 
 If your AppHost already has a database, give that resource to `WithPostgreSqlDB` or `WithSqlServerDB` as
 the first argument.
