@@ -55,10 +55,14 @@ Most of what you do happens in one file, `src/Crm.Models/manifest.json`. Here is
   - Crm.AppHost.Tests starts the app and signs in with a browser
 - scripts
 - .cert a certificate for HTTPS on your own machine. The keys are not in Git
+- .agents
+  - skills
+    - eavfw the same skill, for other agents
 - .claude
-  - skills how to do common tasks, for a coding agent
+  - skills
+    - eavfw how the work is done, for Claude Code
 - .config
-  - dotnet-tools.json the version of `eavfw-manifest`
+  - dotnet-tools.json the versions of `eavfw` and `eavfw-manifest`
 - .mcp.json lets a coding agent read the state of a running app
 - AGENTS.md what a coding agent reads first
 - aspire.config.json tells the Aspire CLI where the AppHost is
@@ -80,11 +84,11 @@ Most of what you do happens in one file, `src/Crm.Models/manifest.json`. Here is
 
 ## Know what is generated
 
-Never edit these. A build, or `npm run gm`, makes them again.
+Never edit these. A build, or `dotnet eavfw generate`, makes them again.
 
 | Generated | What it is | Made by |
 | --- | --- | --- |
-| `src/Crm.Models/obj/manifest.g.json` | Your manifest with everything filled in | `npm run gm` |
+| `src/Crm.Models/obj/manifest.g.json` | Your manifest with everything filled in | `dotnet eavfw generate` |
 | `src/Crm.Models/Generated` | A C# class for each entity | The build |
 | `apps/Crm.Portal/wwwroot` | The frontend, ready to be served | `npm run build-app` |
 
@@ -95,7 +99,7 @@ These are made too, but you keep them:
 | `src/Crm.Models/manifests/*.g.json` | A copy of each earlier version, for the migrations. Commit them and leave them as they are |
 | `apps/Crm.AppHost/.data/sqlite-db.db` | Your local database, when you use SQLite. It is not in Git. Stop the app and delete the folder `.data` to begin with an empty one |
 
-Open `manifest.g.json` when you need an exact name. The API and the UI use the logical name, such as `modifiedon`, and C# uses the schema name, such as `ModifiedOn`.
+Run `dotnet eavfw show` and the name of an entity, such as `dotnet eavfw show Server`, when you need an exact name. The API and the UI use the logical name, such as `modifiedon`, and C# uses the schema name, such as `ModifiedOn`.
 
 ## Read the manifest you begin with
 
@@ -126,9 +130,15 @@ Run them in the root of the solution.
 | --- | --- |
 | `aspire start` | Starts everything, and gives you a link to the dashboard |
 | `aspire stop` | Stops it |
-| `npm run gm` | Makes the complete manifest |
+| `dotnet eavfw generate` | Checks the manifest, makes the complete one, and says what changes in the tables |
+| `dotnet eavfw new-version` | Keeps a copy of the version you have, and begins the next |
+| `dotnet eavfw show` | Lists the entities. With a name after it, shows the final names of one |
+| `npm run lint` | Looks for mistakes in the manifest and in the code of the frontend |
 | `npm run build` | Makes the complete manifest, the frontend and the server |
 | `npm run build-app` | Makes the frontend alone |
-| `dotnet tool run eavfw-manifest` | Runs [the manifest tool](../../reference/manifest-tool/) for other things, such as a new version |
+| `dotnet tool run eavfw-manifest` | Runs [the manifest tool](../../reference/manifest-tool/) for the rest, such as to add an extension |
+
+[The tool eavfw](../../reference/eavfw/) has all its commands. The first two are also buttons at `crm-model` in the
+[dashboard](../../server/aspire/#use-the-buttons-for-the-model): **Generate** and **Begin a new version**.
 
 Now [make your first change](../first-change/), or read how [the manifest](../../manifest/overview/) is put together.

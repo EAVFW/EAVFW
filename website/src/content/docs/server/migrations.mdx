@@ -182,7 +182,7 @@ In an app from an earlier template, SQL Server is only brought up to date when t
 `.WithSqlServerDB(upgradeOnStart: true)` in `AppHost.cs` to have it on every start.
 
 A version runs once in each database. If you change the manifest and see no new column, look at whether the
-version is a new one. `dotnet eavfw generate` stops with the finding `version-in-use` when it is not.
+version is a new one. `dotnet eavfw generate` stops and says so when it is not.
 
 ### On a server
 

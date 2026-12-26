@@ -76,9 +76,16 @@ who want it. Read [Sign in](../../server/sign-in/).
 ## Let a coding agent do more
 
 The manifest is a text file, the hooks are typed, and the kits are source code you can read, so an agent
-has what it needs to build a UI and check it. A new app has an `AGENTS.md` that tells the agent how the
-project works, and skills to add test users and entities. Other skills make, run and check an app. Read
-[Build with a coding agent](../../ai/overview/).
+has what it needs to build a UI and check it. Three things in this release help it:
+
+- **A tool, `eavfw`.** `dotnet eavfw generate` makes the complete manifest and checks it first. It names the line that is wrong and what
+  to write there, and says what changes in the tables. `dotnet eavfw new-version` begins a new version. Both are also buttons in
+  the dashboard. Read [The tool eavfw](../../reference/eavfw/).
+- **A skill, `eavfw`.** A new app has it, and the tool adds it to an app you have. It tells the agent how the work is done, from the
+  manifest to test users and screens. Read [The skill](../../ai/skills/).
+- **Prompts on these pages.** Nearly every task has one to copy. The steps by hand are below it.
+
+[What an agent does](../../ai/what-an-agent-does/) shows them at work.
 
 ## Move an app you have
 

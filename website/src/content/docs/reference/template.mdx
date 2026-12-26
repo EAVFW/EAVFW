@@ -84,8 +84,8 @@ you make its tables yourself. Add an extension later with
 | --- | --- |
 | `--skipPortal` | The Next.js frontend. Add it later with `npm run eavfw-nextjs` |
 | `--skipRestore` | `dotnet restore`, which gets the NuGet packages |
-| `--skipRestoreNoCache` | `dotnet tool restore`, which gets `eavfw-manifest`. The extensions and the manifest need it, so use this with `--skipExtensions` and `--withManifestGeneration false` |
-| `--withManifestGeneration false` | `npm run gm`, which makes the complete manifest |
+| `--skipRestoreNoCache` | `dotnet tool restore`, which gets `eavfw` and `eavfw-manifest`. The extensions and the manifest need it, so use this with `--skipExtensions` and `--withManifestGeneration false` |
+| `--withManifestGeneration false` | `dotnet eavfw generate`, which makes the complete manifest |
 | `--skipGitCommit` | `git init` and the commits. Use it inside a repository you already have |
 
 ### Choose versions and ports
@@ -141,9 +141,13 @@ These belong to `dotnet new`:
   - scripts
   - .cert a certificate for HTTPS, when `openssl` is there
   - .config
-    - dotnet-tools.json `eavfw-manifest`
+    - dotnet-tools.json `eavfw` and `eavfw-manifest`
   - .claude
-    - skills how to do common tasks, for a coding agent
+    - skills
+      - eavfw how the work is done, for a coding agent
+  - .agents
+    - skills
+      - eavfw the same, for other agents
   - .mcp.json lets a coding agent read the state of a running app
   - AGENTS.md what a coding agent needs to know
   - CLAUDE.md sends Claude Code to `AGENTS.md`
@@ -160,9 +164,9 @@ When the files are there, the template does this, in this order:
 
 1. Puts the SendGrid key in the user secrets, when you gave one.
 2. Makes a git repository with the branch `main`, and commits the files.
-3. Gets `eavfw-manifest`, and adds the extensions to the manifest and to the project of the models.
+3. Gets `eavfw` and `eavfw-manifest`, and adds the extensions to the manifest and to the project of the models.
 4. Restores the NuGet packages.
-5. Makes the frontend with `eavfw-nextjs`, and the complete manifest with `npm run gm`.
+5. Makes the frontend with `eavfw-nextjs`, and the complete manifest with `dotnet eavfw generate`.
 6. Commits the result.
 
 Then start the app, in the new folder:

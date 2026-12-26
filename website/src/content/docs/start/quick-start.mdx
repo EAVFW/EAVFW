@@ -4,6 +4,7 @@ description: Make a new app from the template, start it with one command, see it
 ---
 
 import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Prompt from '../../../components/Prompt.astro';
 import Picture from '../../../components/Picture.astro';
 import dashboard from '../../../assets/dashboard.png';
 import signIn from '../../../assets/sign-in-as.png';
@@ -15,7 +16,7 @@ You make a new app, start it with `aspire start` and sign in with Microsoft. All
 
 | You need | For |
 | --- | --- |
-| [.NET SDK 10](https://dotnet.microsoft.com/download) | The server, the templates and the manifest tool |
+| [.NET SDK 10](https://dotnet.microsoft.com/download) | The server, the templates and the tool `eavfw` |
 | [Node.js 20](https://nodejs.org) with npm | The frontend |
 | [Docker](https://docs.docker.com/get-started/get-docker/), running | The Microsoft tenant with the test users, and the mail server |
 | [Git](https://git-scm.com) | The template puts your new app in a repository |
@@ -44,7 +45,14 @@ Then open a new terminal, and see that `aspire --version` answers with 17.
 
 ## Make the app
 
-On Windows, use a shell that takes `\` at the end of a line, such as Git Bash, or write each command on one line.
+Your coding agent can make the app, start it and tell you how to sign in. The first time takes several minutes.
+
+<Prompt id="new-app" open>
+What is missing on your machine, if anything. Then the address of the app, and the name to pick when you sign in. Go on at
+[Sign in](#sign-in).
+</Prompt>
+
+**By hand.** On Windows, use a shell that takes `\` at the end of a line, such as Git Bash, or write each command on one line.
 
 <Steps>
 
@@ -134,34 +142,33 @@ You find the entities that came with the template, such as servers, documents an
 
 ## Add test users with your coding agent
 
-An app looks different to each person, so you want to see it as more than one. The new app has skills that tell a coding agent how it is done. Open the folder in your agent, for example Claude Code, and write:
+An app looks different to each person, so you want to see it as more than one. Open the folder of the app in your agent, for example Claude Code. The app has [a skill](../../ai/skills/) that tells the agent how it is done.
 
-```text wrap
-Add two test users: Maja, who is an administrator, and Noah, who has no role yet.
-```
+<Prompt id="add-test-users">
+Two addresses to sign in with. Open the app in a private window, press **Sign in with Microsoft** and pick **Grace Example**. She sees everything. Tim Example can sign in, and sees no records.
+</Prompt>
 
-The agent adds them to `apps/Crm.AppHost/testusers.json`, starts the app again and tells you which addresses to use:
+
+{/* VIDEO 2: the demo of the sign-in with the new test users goes here. */}
+
+**By hand.** The people are in one file. Add them to the list, and run `aspire stop` and `aspire start`:
 
 ```json title="apps/Crm.AppHost/testusers.json"
 {
-  "name": "Maja Example",
-  "email": "maja@example.test",
+  "name": "Grace Example",
+  "email": "grace@example.test",
   "jobTitle": "Administrator",
   "roles": ["System Administrator"]
 },
 {
-  "name": "Noah Example",
-  "email": "noah@example.test",
+  "name": "Tim Example",
+  "email": "tim@example.test",
   "jobTitle": "Colleague without a role",
   "roles": []
 }
 ```
 
-Now sign in as one of them. Open the app in a private window, press **Sign in with Microsoft** and pick **Maja Example**.
-
-{/* VIDEO 2: the demo of the sign-in with the new test users goes here. */}
-
-You can also edit the file yourself. Then run `aspire stop` and `aspire start`. The people are only on your machine: they are never added to an app on a server. [Sign in](../../server/sign-in/#test-users) has more, also about roles of your own.
+The people are only on your machine: they are never added to an app on a server. [Sign in](../../server/sign-in/#test-users) has more, also about roles of your own.
 
 ## Stop it
 
@@ -175,11 +182,19 @@ The mail server goes on in Docker, and is used again the next time. When you are
 
 ## When it does not start
 
+The first part that failed has the cause in its log. The others only wait for it.
+
+<Prompt id="app-does-not-start">
+The part that failed, the line from its log, and what the agent will do about it. It waits for your answer.
+</Prompt>
+
+**By hand.** Look for what fits:
+
 - **`crm-portal` waits.** It waits for another part. Open the log of the first one that is not running or finished. To see the parts the dashboard hides, such as the build of the frontend, run `aspire describe --include-hidden`.
 - **`microsoft-tenant` or `mail-server` does not start.** Docker must be running, also with SQLite.
 - **`aspire` is not found.** Open a new terminal after you install it.
 - **A port is in use.** The app uses 5100, the dashboard 15100 and the test users 15101. [Aspire](../../server/aspire/#change-the-ports) shows where to change them, also to run two apps at once.
-- **You cloned the app.** Run `dotnet tool restore` and `npm run gm` once, before `aspire start`.
+- **You cloned the app.** Run `dotnet tool restore` and `dotnet eavfw generate` once, before `aspire start`.
 
 ## Go on
 

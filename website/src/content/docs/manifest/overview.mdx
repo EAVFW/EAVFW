@@ -33,7 +33,7 @@ Run the tool after a change:
 dotnet eavfw generate
 ```
 
-It looks for mistakes first, and stops when it finds one. **Generate** at `crm-model` in the dashboard does the same. A coding agent with [the skill](../../ai/skills/) runs it by itself.
+It looks for mistakes first. An error stops it, and a warning does not. **Generate** at `crm-model` in the dashboard does the same. A coding agent with [the skill](../../ai/skills/) runs it by itself.
 
 A build of the Models project also makes the complete manifest when `manifest.json` has changed.
 
