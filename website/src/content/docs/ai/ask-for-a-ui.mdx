@@ -4,10 +4,10 @@ description: Give a coding agent the right files and a good prompt, and check th
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import Prompt from '../../../components/Prompt.astro';
 import Sample from '../../../components/Sample.astro';
 
-A coding agent wrote this screen. It had the example in `examples/own-ui`, a manifest and a prompt like
-the first one below. The list, the search, the form, the checks and the questions come from hooks. The
+A coding agent wrote this screen. The list, the search, the form, the checks and the questions come from hooks. The
 agent chose the layout and the colours.
 
 ![A list of deals with buttons for each stage. The open deal is in a panel at the right, with fields and a Save button.](../../../examples/ai-deal-desk.png)
@@ -19,35 +19,34 @@ agent chose the layout and the colours.
 1. Make the manifest first. The entity needs a view and a form, because the hooks take the columns
    and the fields from them. Check them in [a ready-made UI](../../ui/ready-made-ui/).
 
-2. Copy the folder `examples/own-ui` from the
-   [EAVFW repository](https://github.com/EAVFW/EAVFW) into your app, for example as `src/own-ui`.
-   Leave out the tests.
+2. See that the app has [the skill `eavfw`](../skills/#add-it-to-your-project). It tells the agent which hook and which
+   file belong to each task, and what to try at the end.
 
-3. See that the set-up works before the agent begins. Follow [Your own UI](../../ui/your-own-ui/) until its
-   list shows records of your own entity. The example is for tasks: its `OwnUi.tsx` only runs with a
-   manifest that has the entities `Task` and `Project`.
-
-4. Give the agent the files in the next table, and one of the prompts.
+3. Find a picture, or write a few words, about the look you want.
 
 </Steps>
 
-| File                                      | What the agent learns                                     |
-| ----------------------------------------- | --------------------------------------------------------- |
-| `src/own-ui/AGENTS.md`                    | The rules to follow, and what to try at the end           |
-| `src/own-ui/README.md`                    | Which hook and which file belong to each task             |
-| `src/Crm.Models/obj/manifest.g.json`    | The names of entities, attributes, views and forms        |
-| A picture or a few words about the look   | What you want it to look like                             |
+The agent takes what it needs from the example [`own-ui`](https://github.com/EAVFW/EAVFW/tree/main/examples/own-ui). In
+the texts below, your own screens are in `apps/Crm.Portal/src/own-ui`. An app that is not from the template needs
+[a set-up](../../ui/your-own-ui/#set-up) first.
 
-## A page with a list and a panel
+## A list with the record beside it
 
-Change the names to those of your app.
+People who work through many records want to see the list all the time.
+
+<Prompt id="ui-list-and-panel">
+Search, open a deal, and press Back: the search is still there. Leave a deal with a change that is not saved, and you are
+asked first.
+</Prompt>
+
+**When you want to decide more yourself**, write it in the prompt. The page in the picture was made with one like this:
 
 ```text wrap title="Prompt"
 Build one page for our deals: the list at the left, and the open deal in a panel at the right.
 
 Read first
-- src/own-ui/AGENTS.md and src/own-ui/README.md. Follow the rules in AGENTS.md.
-- src/Crm.Models/obj/manifest.g.json for the names. The entity is Deal. Use its view "All" and its form "Main".
+- apps/Crm.Portal/src/own-ui/AGENTS.md and apps/Crm.Portal/src/own-ui/README.md. Follow the rules in AGENTS.md.
+- The names, with dotnet eavfw show Deal. Use its view "All" and its form "Main".
 
 The list
 - A search field, and one button for each stage to filter by. Take the stages from the manifest.
@@ -79,7 +78,7 @@ the example.
 
 <Sample file="ai-DealPanel.tsx" from="/** The open deal" before="  const title" title="DealPanel.tsx" />
 
-Three parts of the prompt do most for the result:
+Three parts of the long prompt do most for the result:
 
 - **The address decides what is open.** Without that sentence an agent tends to keep the open record
   in a state. Back then leaves the page, and nobody asks about unsaved changes.
@@ -90,31 +89,26 @@ Three parts of the prompt do most for the result:
 
 ## A start page with numbers
 
-```text wrap title="Prompt"
-Build a start page for the sales team.
+A start page answers what a person wants to know first in the morning.
 
-Read src/own-ui/AGENTS.md and src/own-ui/README.md first, and take all names from src/Crm.Models/obj/manifest.g.json.
+<Prompt id="ui-start-page">
+Press a number, and the list behind it has just as many deals. Change a deal, go back, and the number has changed too.
+</Prompt>
 
-- One number for each stage of Deal: how many there are. Use useRecordCount with a filter on the logical name of the attribute. A press on a number opens the list of deals with that stage. Put the filter in the address the way src/own-ui/listAddress.ts reads it.
-- Below, the five deals that were changed last, with useRecordList. Each is a link to the deal.
-- Show "…" while a number is on its way, and the message when it cannot be fetched.
-- Put the page at the home address, and add it to the navigation in TaskApp.tsx.
+**By hand.** `useRecordCount` gives a number for a filter, and `useRecordList` the five deals. Put the filter in the address
+the way `listAddress.ts` in the example reads it, so that a number is a link to its list. [The hooks](../../ui/hooks/) has both.
 
-Run the type check. Then change a deal, go back to the start page and see that the numbers are right. Tell me what you tried.
-```
+## From an attribute to the screen
 
-## A new attribute, from the database to the screen
+A new attribute goes through the model, the tables, the list and your own page. The agent takes them in that order.
 
-```text wrap title="Prompt"
-Deals need a closing date.
+<Prompt id="attribute-to-screen">
+First the new version and what changes in the table. Then the attribute in the list and on your page, and a filter with
+the three choices. Records from before have no value.
+</Prompt>
 
-1. Before you change anything: run npm run gm, commit, and begin a new version with
-   dotnet tool run eavfw-manifest manifest new-migration src/Crm.Models
-2. Add the attribute "Closing Date" of the type date to Deal in src/Crm.Models/manifest.json. Put it on the form "Main" after Value, and in the view "All".
-3. Run npm run gm, and check the names in src/Crm.Models/obj/manifest.g.json.
-4. Show me what has changed. Do not start the app, or run a script on the database, before I have said yes.
-5. Look at the list and the form in src/own-ui. They take the columns and the fields from the manifest, so they may need no change. If you think they do, tell me why first.
-```
+**By hand.** [Make your first change](../../start/first-change/#add-an-attribute) has the steps for the manifest. A page that takes
+its columns and fields from the manifest shows the new attribute without a change in the code.
 
 ## What to ask for
 
@@ -146,5 +140,11 @@ Ask the agent to go through this list, and then do it yourself. It takes a few m
 - Sign in as a user without the role.
 - Do it all with the keyboard, and look at it on a narrow screen.
 
-When a hook you need seems to be missing, look in [the list of hooks](../../ui/hooks/). The skill
-[`eavfw-own-ui`](../skills/) has these rules ready, so your next prompt can be shorter.
+A tool finds some of what is in the table by itself, such as a name that is not in the manifest. A new app has it, with
+[the ESLint plugin of EAVFW](https://github.com/EAVFW/EAVFW/tree/main/packages/eslint-plugin). Ask the agent to run it until it finds nothing:
+
+```bash
+npm run lint
+```
+
+When a hook you need seems to be missing, look in [the list of hooks](../../ui/hooks/).
