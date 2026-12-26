@@ -1,0 +1,139 @@
+---
+import '@fontsource-variable/schibsted-grotesk';
+import '@fontsource/commit-mono/400.css';
+import { Code } from '@astrojs/starlight/components';
+
+import { BANNER } from '../../banner.mjs';
+import board from '../../../packages/playground/src/samples/OwnBoard.tsx?raw';
+import logo from '../assets/logo.svg';
+import LiveEditor from '../components/LiveEditor.astro';
+import quickStart from '../content/docs/start/quick-start.mdx?raw';
+import '../styles/tokens.css';
+import '../styles/landing.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const to = (page: string) => `${base}/${page}/`;
+
+/** The part of the sample that shows how little there is to it. */
+const boardStart = board.slice(board.indexOf('export function OwnBoard'), board.indexOf('  return ('));
+
+const ENTRIES = [
+  ['An entity', 'A table in the database, an API for it, a list and a form'],
+  ['An attribute', 'A column in the database, a field with the right control, and its check'],
+  ['A lookup', 'A foreign key, and a field that searches the other entity'],
+  ['A choice', 'A fixed set of values, shown by name'],
+  ['A view', 'A list with search, sorting, filters and pages'],
+  ['A form', 'Tabs and sections, with rules for what is shown and required'],
+  ['A wizard', 'Steps that collect values, and a workflow that saves them'],
+  ['A new version', 'A migration that takes the database from the last version to this one'],
+];
+const IN_CODE = [
+  ['A plugin', 'Your own check or calculation, each time a record is saved'],
+  ['A workflow', 'Work with several steps on the server, started by a button or on a schedule'],
+];
+
+/** The commands of the quick start that make the app, so the two pages always say the same. */
+const makeTheApp = quickStart.slice(quickStart.indexOf('## Make the app')).split('</Steps>')[0];
+const commands = [...makeTheApp.matchAll(/^ *```bash\n([\s\S]*?)\n *```$/gm)]
+  .map(([, block]) => block.replace(/^ {3}/gm, ''))
+  .join('\n\n');
+if (!commands.includes('dotnet new eavfw')) throw new Error('The quick start does not make an app');
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <title>EAVFW: business apps from one manifest</title>
+    <meta
+      name="description"
+      content="Describe your business in one JSON manifest and get a database, an API and an app. Then build your own UI on the same logic."
+    />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    {BANNER && <p class="banner" role="note" set:html={BANNER} />}
+    <header>
+      <a href={`${base}/`}><img src={logo.src} alt="EAVFW" height="36" /></a>
+      <nav aria-label="Main">
+        <a href={to('start/introduction')}>Documentation</a>
+        <a href="https://github.com/EAVFW/EAVFW">GitHub</a>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero">
+        <h1>Write down the business. Run it as an app.</h1>
+        <p>
+          EAVFW reads one manifest and gives you the database, the API and the app. Change the
+          manifest here and see the app follow.
+        </p>
+        <LiveEditor />
+      </section>
+
+      <section class="split">
+        <div>
+          <h2>Your own UI, with the hard parts done</h2>
+          <p>
+            Choose “Your own” above. The board is this component, with its own markup and its own
+            style sheet. Loading, formatting, saving and what happens when a save fails come from
+            the hooks in <code>@eavfw/core</code>.
+          </p>
+          <p>
+            That makes it a good job for a coding agent. It draws; it does not have to invent how
+            your data works.
+          </p>
+          <p><a class="button" href={to('ui/your-own-ui')}>Build your own UI</a></p>
+        </div>
+        <Code code={boardStart.trimEnd()} lang="tsx" title="OwnBoard.tsx" />
+      </section>
+
+      <section>
+        <h2>What you write, and what you get</h2>
+        <table>
+          <thead><tr><th scope="col">In the manifest</th><th scope="col">In the app</th></tr></thead>
+          <tbody>
+            {ENTRIES.map(([write, get]) => <tr><th scope="row">{write}</th><td>{get}</td></tr>)}
+          </tbody>
+          <tbody>
+            <tr><th class="kind" scope="col">In C#</th><th class="kind" scope="col">In the app</th></tr>
+            {IN_CODE.map(([write, get]) => <tr><th scope="row">{write}</th><td>{get}</td></tr>)}
+          </tbody>
+        </table>
+        <p>
+          Read about <a href={to('manifest/overview')}>the manifest</a>,
+          <a href={to('server/plugins')}>plugins</a> and
+          <a href={to('server/workflows')}>workflows</a>, or
+          <a href={`${to('start/introduction')}#when-it-fits`}>see when EAVFW fits</a>.
+        </p>
+      </section>
+
+      <section class="split">
+        <div>
+          <h2>Start on your own machine</h2>
+          <p>
+            The template makes the whole solution: models, API, web app and an Aspire host that
+            starts them together. Keep the data in a SQLite file, in PostgreSQL or in SQL Server.
+          </p>
+          <p><a class="button" href={to('start/quick-start')}>Make your first app</a></p>
+        </div>
+        <div class="commands">
+          <Code code={commands} lang="sh" frame="none" />
+          <p class="note">
+            You need the .NET SDK 10, Node.js 20, Docker and Git. The
+            <a href={to('start/quick-start')}>quick start</a> has every step.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <p>
+        The source code is on <a href="https://github.com/EAVFW/EAVFW">GitHub</a>. Do you have an
+        EAVFW app already? See <a href={to('update/whats-new')}>what is new</a>.
+      </p>
+      <a href={to('start/introduction')}>Documentation</a>
+      <a href="https://github.com/EAVFW">All repositories</a>
+    </footer>
+  </body>
+</html>

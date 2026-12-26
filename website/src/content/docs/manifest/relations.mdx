@@ -1,0 +1,174 @@
+---
+title: Relations
+description: Point from one record to another, show the related records, and choose what happens when a record is deleted.
+---
+
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import orders from '../../../examples/manifest-orders.json';
+
+A lookup points from one record to another. An order has a lookup to its customer, so the order shows its customer and the customer can show its orders:
+
+<LiveApp manifest={orders} title="A customer with a list of orders" address="#/customer/customer-1" height={560} />
+
+## Point at a record
+
+`referenceType` is the key of the entity you point at:
+
+```json
+"Customer": {
+  "type": { "type": "lookup", "referenceType": "Customer" }
+}
+```
+
+On the form, the user searches by name, opens the record behind the field, or makes a new one. A new one is saved together with the record it was made from.
+
+The entity you point at needs an attribute with `isPrimaryField`. That is the name people search for.
+
+The column is named after the lookup with `Id` at the end. The key `Customer` gives `CustomerId` in the database and `customerid` in the API and in filters.
+
+## Show the records on the other side
+
+You write the relation once, on the side that has the lookup. To show the orders on the form of the customer, add `forms` to the lookup and say where the list goes:
+
+<Sample file="manifest-orders.json" from={'        "Customer": {'} before={'        "Total"'} title="In the entity Order" />
+
+| Key | What it does |
+| --- | --- |
+| `Main` | The key of a form on the entity you point at, here the customer. |
+| `type` | `Main` for a list on that form. |
+| `tab`, `column`, `section` | Where in the layout of that form the list goes. |
+| `view` | The [view](../../manifest/views/) the list uses. Give it one without the column that is the same in every row. |
+| `filter` | Shows only some of the records. |
+| `ribbon` | The commands above the list. |
+
+[Forms](../../manifest/forms/) shows how to make the section.
+
+## Limit what can be chosen
+
+`filter` on the lookup limits the search. It is an OData filter, and `{{record/…}}` puts in a value from the form. Here you can only choose contacts of the customer on the order:
+
+```json
+"Contact": {
+  "type": {
+    "type": "lookup",
+    "referenceType": "Contact",
+    "filter": "customerid eq {{record/customerid}}"
+  }
+}
+```
+
+To stop the user from making a new record in a lookup, write `"disableCreate": true` on the field in the form.
+
+## Choose what happens on delete
+
+`cascade` says what the database does with the orders when their customer is deleted:
+
+```json
+"Customer": {
+  "type": {
+    "type": "lookup",
+    "referenceType": "Customer",
+    "cascade": { "delete": "restrict" }
+  }
+}
+```
+
+| `delete` | When the customer is deleted |
+| --- | --- |
+| `restrict`, or nothing written | The customer stays, as long as an order points at it. |
+| `cascade` | The orders are deleted too. |
+| `setnull` | The orders stay, and their lookup becomes empty. |
+
+Start without `cascade`. Choose `cascade` for parts that mean nothing alone, such as the lines of an order. Choose `setnull` when the lookup is only a note, and never together with `required`.
+
+## Connect many to many
+
+A member takes several courses, and a course has several members. Make an entity for the connection, with a lookup to each side:
+
+<Sample file="manifest-courses.json" from={'    "Enrolment": {'} title="The entity between Course and Member" />
+
+The form of the course shows its members, in the same way as the customer shows its orders above. `keys` says that a member can be on a course only once. Both lookups are required, and the enrolment goes when its course is deleted.
+
+An entity of its own has room for more, such as the day the member started. It also has its own views, and rules like any other entity.
+
+## Allow one record only
+
+When each customer can have one contract and no more, add `index` to the lookup:
+
+```json
+"Customer": {
+  "type": {
+    "type": "lookup",
+    "referenceType": "Customer",
+    "index": { "unique": true }
+  }
+}
+```
+
+## Point at several kinds of records
+
+A task can be about a customer or about an order. Use a `polylookup` with a list of entities. The user chooses the kind first and then the record.
+
+```json
+"About": {
+  "type": {
+    "type": "polylookup",
+    "inline": true,
+    "referenceTypes": ["Customer", "Order"]
+  }
+}
+```
+
+There are three ways to keep it in the database:
+
+| Setting | What the tool makes |
+| --- | --- |
+| `"inline": true` | A lookup for each kind on the entity itself, here `Customer` and `Order`. |
+| `"split": true` | An entity for each kind, here `Task Customer Reference` and `Task Order Reference`. |
+| Neither | One entity between them, here `Task About Reference`, with a lookup for each kind. |
+
+Choose `inline` first. The lookups it makes are ordinary ones, so you filter by `customerid` and `orderid` as you would for any lookup. They are named after the kinds, so do not give the entity another attribute with one of those names.
+
+Choose `split` when there are many kinds and you do not want a column for each. A list cannot be sorted or filtered by such an attribute.
+
+If there is only one kind today, use a plain lookup.
+
+## Let entities share a base
+
+A person and a company can both be the customer on an order. Put what they share in an entity of its own, and let both extend it with `TPT`:
+
+```json
+"Party": {
+  "pluralName": "Parties",
+  "abstract": true,
+  "attributes": {
+    "Name": { "type": "string", "isPrimaryField": true },
+    "Country": { "type": "string" }
+  }
+},
+"Person": {
+  "pluralName": "People",
+  "TPT": "Party",
+  "attributes": {
+    "Email": { "type": { "type": "string", "format": "email" } }
+  }
+},
+"Company": {
+  "pluralName": "Companies",
+  "TPT": "Party",
+  "attributes": {
+    "Registration": { "type": "string" }
+  }
+}
+```
+
+A company now has `Name`, `Country` and `Registration`, on its form, in its views and in the API. A lookup with `"referenceType": "Party"` can point at either kind, and the list of parties holds both.
+
+`TPT` stands for table per type: what is shared is in the table of the base, and the rest in a table for each kind. With `"mappingStrategy": "TPC"` on the base, each kind gets one table with all its attributes. Then a lookup to the base is a column without a foreign key, since the records are in several tables. Choose the first unless you have a reason to keep the tables apart.
+
+Extend an entity in one step only. The UI shows the attributes of the base, and not those of a base of the base.
+
+If the entities only have some attributes in common, and nothing points at all of them, [share the attributes](../../manifest/overview/#share-attributes-between-entities) instead.
+
+Next, decide what the lists show in [Views](../../manifest/views/), or place the fields in [Forms](../../manifest/forms/).

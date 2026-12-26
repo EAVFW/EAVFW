@@ -48,6 +48,7 @@ function ListPage(props: RecordListOptions) {
   );
   usePageContent({
     ...info,
+    title,
     commands: scope.commands,
     header: <kit.PageHeader title={title} subtitle={null} isTitleHidden={!preset.showListTitle} />,
     messages: (

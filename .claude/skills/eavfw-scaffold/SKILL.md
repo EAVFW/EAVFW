@@ -1,208 +1,99 @@
 ---
 name: eavfw-scaffold
-description: Scaffold a new EAVFW project from published NuGet packages for external use.
+description: Make a new EAVFW project from the published templates, with each option chosen by hand - the database (SQLite, PostgreSQL or SQL Server), the names, the schema and the extensions. Use when someone asks about dotnet new eavfw, its options, or a project without a frontend. To get a running app from a short description, use eavfw-init.
 user_invocable: true
 ---
 
-# EAVFW Project Scaffold Skill
+# Make an EAVFW project step by step
 
-This skill scaffolds a new EAVFW project using published NuGet packages. Use this when starting a new project that consumes EAVFW as a dependency (not for developing the framework itself — use `/eavfw-scaffold-dev` for that).
+For an app that uses EAVFW. To work on the framework itself, use `/eavfw-scaffold-dev`.
 
-## Prerequisites
+You need .NET SDK 10, Node.js 20 with npm, Git, and Docker for the mail server and for PostgreSQL or SQL Server.
 
-- .NET 8.0+ SDK (or .NET 10.0 for latest features)
-- Node.js 20+
-- Docker (for SQL Server container and Mailpit)
-- EAVFW dotnet templates installed
-
-## Step 1: Install EAVFW Templates
+## 1. Install the templates
 
 ```bash
 dotnet new install EAVFW.Templates
 ```
 
-Or from a local clone:
+From a clone of the templates repository: `dotnet new install <clone>/templates/EAVFW <clone>/templates/EAVFW.NextJS`.
+
+See which options you have with `dotnet new eavfw --help`. If `--dataSource` is not among them, the templates are older than this text: update them, or tell the person that this version makes a project for SQL Server only.
+
+## 2. Make the solution and the frontend
+
+In an empty folder:
 
 ```bash
-dotnet new install ./path/to/eavfw-templates/templates/EAVFW/
-dotnet new install ./path/to/eavfw-templates/templates/EAVFW.NextJS/
-```
-
-## Step 2: Create the Project
-
-```bash
-mkdir MyProject && cd MyProject
-
 dotnet new eavfw \
-  --namespace MyProject \
-  --appName Portal \
-  --databaseName MyProjectDb \
-  --schemaName dbo \
-  --yourUserEmail admin@example.com \
-  --yourUserName "Admin User" \
+  --namespace Crm --appName Portal \
+  --databaseName crm --dataSource sqlite \
+  --yourUserName "Ada Example" --yourUserEmail admin@example.test \
   --allow-scripts yes
 ```
 
-### Key Parameters
+| Option                                                          | Value                                                                                                                       |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `--namespace`                                                   | Required. The first part of every project name, in PascalCase                                                               |
+| `--appName`                                                     | Required. The web app becomes `apps/<Namespace>.<AppName>`                                                                  |
+| `--databaseName`                                                | Required. The names in Aspire begin with it: `crm-portal`                                                                   |
+| `--dataSource`                                                  | `sqlite`, `postgresql` or `sqlserver`. Without it you get `sqlserver`, so always write it                                   |
+| `--yourUserName`, `--yourUserEmail`                             | The first administrator, who signs in with that address. Always write both                                                  |
+| `--schemaName`                                                  | The schema of the tables. `dbo` when left out                                                                               |
+| `--allow-scripts yes`                                           | Lets the template restore packages, add the extensions and make a Git repository                                            |
+| `--skipPortal`                                                  | No frontend                                                                                                                 |
+| `--skipGitCommit`                                               | No Git repository and no commits                                                                                            |
+| `--withSecurityModel`, `--withDocuments`, `--withConfiguration` | `true` when left out. Users and roles, files, and settings. Without the first nobody can sign in, and the other two need it |
 
-| Parameter              | Required | Default           | Description                                                               |
-| ---------------------- | -------- | ----------------- | ------------------------------------------------------------------------- |
-| `--namespace`          | Yes      | `EAVFW`           | Root namespace and project prefix                                         |
-| `--appName`            | Yes      | `MainApp`         | Application name (e.g., Portal)                                           |
-| `--databaseName`       | Yes      | `databaseName`    | SQL Server database name                                                  |
-| `--schemaName`         | No       | same as namespace | Database schema                                                           |
-| `--yourUserEmail`      | Yes      | `pks@delegate.dk` | Initial admin user email                                                  |
-| `--yourUserName`       | No       | `Poul Kjeldager`  | Initial admin display name                                                |
-| `--sendgrid_api_token` | No       | (none)            | SendGrid API key for email                                                |
-| `--targetFramework`    | No       | `net10.0`         | .NET target framework                                                     |
-| `--skipPortal`         | No       | `false`           | Skip automated frontend setup                                             |
-| `--skipGitCommit`      | No       | `false`           | Skip git initialization                                                   |
-| `--useLocalReferences` | No       | `false`           | Use local project references instead of NuGet (for dev inside EAVFW repo) |
-| `--withSecurityModel`  | No       | `true`            | Include security model extension                                          |
-| `--withDocuments`      | No       | `true`            | Include documents extension                                               |
-| `--withConfiguration`  | No       | `true`            | Include configuration extension                                           |
+`sqlite` is one file and suits a try-out and a small app. `postgresql` is version 18 in a container. `sqlserver` is a container too, and its tables are only made by themselves in an empty database.
 
-## Step 3: Add the NextJS Frontend
+### When the frontend is missing
+
+Look for `apps/Crm.Portal/package.json`. Some versions of the template do not add the frontend on every system, or stop with an error while they try. Then add it, in the same folder:
 
 ```bash
-dotnet new eavfw-nextjs \
-  --namespace MyProject \
-  --appName Portal \
-  --allow-scripts yes
+dotnet new eavfw-nextjs --namespace Crm --appName Portal --skipCertGen --skipGitCommit
 ```
 
-This creates the Next.js app under `apps/MyProject.Portal/` with:
+If the first command stopped before it was done, see also that `src/Crm.Models/Crm.Models.csproj` names the extensions you asked for, such as `EAVFW.Extensions.SecurityModel`. Add one that is missing with `dotnet tool run eavfw-manifest install EAVFW.Extensions.SecurityModel`.
 
-- Page routing for EAVFW model-driven views
-- Fluent UI integration
-- Manifest type bindings
-- Dev certificate generation
-
-## Step 4: Build (twice)
-
-EAVFW projects require two build passes. The first generates `manifest.g.json` via source generators, the second compiles with the generated types:
+## 3. Generate the complete manifest
 
 ```bash
-dotnet tool restore --no-cache
-dotnet build MyProject.sln        # First build — generates manifest.g.json, will error
-dotnet build MyProject.sln        # Second build — succeeds
+npm run gm
 ```
 
-The first build error ("Please build again, since the initial manifest.g.json has now been generated") is expected.
+The C# classes and the frontend are made from `src/Crm.Models/obj/manifest.g.json`. Newer templates have done it already, and it does no harm to do it again. Without it the first build stops with "Please build again" and the second one works.
 
-## Step 5: Run with Aspire (Recommended)
-
-The scaffolded project includes an Aspire AppHost that orchestrates everything:
+## 4. Commit
 
 ```bash
-aspire run
+git add . && git commit -m "New app"
 ```
 
-This automatically:
+With nothing to commit, the template has done it. The tool that begins a new version of the manifest needs a clean, committed one.
 
-- Starts a SQL Server container with persistent data volume
-- Creates the database
-- Runs EF migrations from the manifest
-- Builds the frontend (npm install + npm run build-app)
-- Creates a signin link
-- Starts Mailpit for local email testing
-- Starts the portal application
-
-### Devcontainer Note
-
-In devcontainers, use the `http` launch profile:
+## 5. Start it
 
 ```bash
-aspire run
+dotnet run --project apps/Crm.AppHost --launch-profile http
 ```
 
-Ensure `ASPIRE_ALLOW_UNSECURED_TRANSPORT=true` is set in the `http` profile's `launchSettings.json`.
+The AppHost installs the npm packages, builds the frontend, makes the database with its tables and the administrator, and starts the mail server and the app. The app is at `http://localhost:5100` and the dashboard at `http://localhost:15100`; the terminal has the link that signs you in to the dashboard. Check the result with `/validate-eavfw`.
 
-## Step 6: Run Without Aspire (Legacy)
+## What you get
 
-If not using Aspire, use the individual npm scripts:
+| Path                                  | What it is                                                        |
+| ------------------------------------- | ----------------------------------------------------------------- |
+| `src/Crm.Models/manifest.json`        | The model: entities, views, forms and apps. See `/eavfw-manifest` |
+| `src/Crm.BusinessLogic`               | Your own C# code                                                  |
+| `apps/Crm.Portal`                     | The web app: ASP.NET Core, and Next.js in `src`                   |
+| `apps/Crm.AppHost`                    | Starts everything. The choice of database is in `AppHost.cs`      |
+| `apps/Crm.AppHost/.data/sqlite-db.db` | The database, with SQLite. Made at the first start                |
+| `tests/Crm.AppHost.Tests`             | A test that starts the app and signs in                           |
+| `Directory.Build.props`               | The version of the framework, in `EAVFrameworkVersion`            |
+| `.config/dotnet-tools.json`           | The version of the manifest tool                                  |
 
-```bash
-# Start SQL Server
-npm run db-create
+Take versions from the last two files. Do not write them from memory.
 
-# Configure connection string
-npm run set-user-secrets
-
-# Start mail server
-npm run mail-create
-npm run mail-server-config
-
-# Run the application
-npm run run
-```
-
-## Generated Project Structure
-
-```
-MyProject/
-  MyProject.sln
-  package.json                     # npm workspace root
-  Directory.Build.props            # Shared MSBuild props + EAVFramework version
-  global.json                      # SDK version pin
-  src/
-    MyProject.Models/              # EAV manifest + generated types
-      manifest.json                # The EAV data model definition
-      manifest.schema.json
-    MyProject.BusinessLogic/       # Custom business logic
-    MyProject.Common/              # Shared code
-    MyProject.ServiceDefaults/     # OpenTelemetry, health checks
-  apps/
-    MyProject.Portal/              # Next.js + ASP.NET Core app
-      src/                         # React/Next.js source
-      pages/                       # Next.js pages
-      next.config.js
-    MyProject.AppHost/             # Aspire orchestration
-      AppHost.cs                   # Resource definitions
-  tests/
-    MyProject.AppHost.Tests/       # E2E integration tests
-```
-
-## Customizing the Manifest
-
-The data model is defined in `src/MyProject.Models/manifest.json`. After editing:
-
-```bash
-npm run gm       # Regenerate manifest.g.json
-npm run build    # Rebuild everything
-```
-
-See `spec/1.0.0/spec.md` in the EAVFW repo for the manifest specification.
-
-## NuGet Package Version Control
-
-The EAVFramework NuGet version is controlled in `Directory.Build.props`:
-
-```xml
-<EAVFrameworkVersion>5.0.0</EAVFrameworkVersion>
-<UseEAVFromNuget>true</UseEAVFromNuget>
-```
-
-To switch to local references, either re-scaffold with `--useLocalReferences` or manually set:
-
-```xml
-<UseEAVFromNuget>false</UseEAVFromNuget>
-<LocalEAVFrameworkPath>path/to/eavframework</LocalEAVFrameworkPath>
-<LocalExternalpath>path/to/external/</LocalExternalpath>
-```
-
-## Adding Azure DevOps CI/CD
-
-```bash
-dotnet new eavfw-ado --namespace MyProject --appName Portal --allow-scripts yes
-npm run eavfw-add-ado-to-solution
-```
-
-## Troubleshooting
-
-Use `/debug-eavfw` to diagnose common issues. Key things to check:
-
-- **Database not starting**: Ensure Docker is running and port 1433 is available
-- **Build fails**: Run `npm install --force` first, check for Fluent UI version mismatches
-- **Manifest errors**: Run `dotnet tool restore --no-cache` then `npm run gm`
-- **Aspire issues**: Use `/validate-eavfw` to check resource health
+When something fails, use `/debug-eavfw`.

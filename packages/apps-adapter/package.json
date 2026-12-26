@@ -1,12 +1,12 @@
 {
   "name": "@eavfw/apps-adapter",
   "description": "Use controls and commands registered with @eavfw/apps in pages drawn by @eavfw/core.",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "dependencies": {
-    "@eavfw/apps": "*",
-    "@eavfw/core": "*",
-    "@eavfw/forms": "*",
-    "@eavfw/manifest": "*"
+    "@eavfw/apps": "^1.4.0",
+    "@eavfw/core": "^1.0.0",
+    "@eavfw/forms": "^1.2.0",
+    "@eavfw/manifest": "^1.5.0"
   },
   "peerDependencies": {
     "@fluentui/react": "^8.118.7",
@@ -14,10 +14,15 @@
   },
   "license": "MIT",
   "files": [
-    "src"
+    "src",
+    "!src/**/*.test.*",
+    "!src/**/test[A-Z]*"
   ],
   "type": "module",
   "main": "./src/index.ts",
+  "scripts": {
+    "release": "semantic-release -e semantic-release-monorepo -e ../../release.config.cjs"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/EAVFW/EAVFW.git"

@@ -1,0 +1,201 @@
+---
+title: Extensions
+description: Add your own controls, commands, tabs, views, checks and functions, and use them by name in the manifest.
+---
+
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import deals from '../../../examples/ui-deals.json';
+
+You add your own code by giving it a name, and the manifest says where the name is used. In the form
+below, the stars, the button **Mark as won** and the rule for **Approved by** are code of the app. Type
+`60000` in **Value** to see the rule work.
+
+<LiveApp
+  manifest={deals}
+  title="A deal with stars, a command and a rule"
+  address="#/deal/deal-1"
+  kit="shadcn"
+  height={680}
+/>
+
+The manifest has three names in it:
+
+```json
+"forms": {
+  "Main": {
+    "ribbon": {
+      "win": { "visible": "@not(equal(formvalue('stage'), 2))" }
+    },
+    "columns": {
+      "Priority": {
+        "tab": "GENERAL", "column": "FIRST", "section": "DEAL",
+        "control": "Stars"
+      },
+      "Approved by": {
+        "tab": "GENERAL", "column": "FIRST", "section": "DEAL",
+        "visible": "@isLarge(formvalue('value'))"
+      }
+    }
+  }
+}
+```
+
+The app gives the code for them in one object:
+
+<Sample
+  file="crmExtensions.tsx"
+  from="/** Make the object outside"
+  before="/** A cell gets"
+  title="crmExtensions.tsx"
+/>
+
+The hooks and the types on this page come from `@eavfw/core`.
+
+Give the object to the provider: `<EavProvider extensions={extensions}>`. Make it once, outside a
+component. The same extensions work in every kit, and in a UI of your own.
+
+## Add a control
+
+A control draws one field. It gets the value and `onChange`, and all that belongs to the field: the
+label, the errors, and whether it is required or read-only.
+
+<Sample
+  file="crmExtensions.tsx"
+  from="const STARS"
+  before="/** A command draws"
+  title="A control"
+/>
+
+`values` has the other values of the form, and `field` the definition of the field. When a part of the
+kit does most of the work, hand the props on to it and change what you need:
+
+```tsx
+function Discount(props: CustomControlProps) {
+  const { kit } = useEav();
+  const text = props.value === null ? null : String(props.value);
+  return <kit.NumberField {...props} value={text} integer={false} suffix="%" />;
+}
+```
+
+`control` can also be an object, `"control": { "type": "Stars" }`.
+
+## Add a command
+
+A command is a component that calls `useCommand`. The button is in the command bar for as long as the
+component is on the page.
+
+<Sample
+  file="crmExtensions.tsx"
+  from="/** A command draws"
+  before="/** Make the object"
+  title="A command"
+/>
+
+What the component returns is drawn on the page, so a command that asks something first can return a
+dialog. On a list, use `useCurrentList` to find the selected records.
+
+Write no code when the manifest can say it. This command fills in the stage and saves:
+
+```json
+"ribbon": {
+  "win": {
+    "text": "Mark as won",
+    "workflow": {
+      "actions": {
+        "fill": { "type": "UpdateRecord", "inputs": { "data": { "stage": 2 } } },
+        "store": { "type": "SaveForm", "runAfter": { "fill": ["Succeeded"] } }
+      }
+    }
+  }
+}
+```
+
+`"workflow": "SendOffer"` starts a [workflow](../../server/workflows/) on the server. Choose code when
+the command shows something of its own, or talks to another service.
+
+## Add a function
+
+A function is used in expressions, as `@isLarge(…)`. It gets its arguments as an array, and then what
+an expression can read, such as the user:
+
+```ts
+isLarge: ([value]) => Number(value ?? 0) > 50000,
+isMine: ([owner], { user }) => owner === user?.name,
+```
+
+An expression is worked out every time the form is drawn. Keep the function quick, and let it depend
+on nothing but what it is given. [Rules](../../manifest/rules/) has the functions that are there already.
+
+## Add a cell or a view
+
+A cell draws one column of a list. A view draws all the records, and the search and the commands stay
+around it.
+
+<Sample
+  file="crmExtensions.tsx"
+  from="/** A cell gets"
+  before="/** A text stops"
+  title="A cell and a view"
+/>
+
+```json
+"views": {
+  "All": {
+    "title": "All deals",
+    "columns": { "Name": {}, "Stage": { "control": "StageBadge" } }
+  },
+  "Cards": {
+    "title": "Cards",
+    "control": "DealCards",
+    "columns": { "Name": {}, "Stage": {} }
+  }
+}
+```
+
+With `control` on the view, the pages are drawn below yours. With `type` in its place, your component
+has the whole room.
+
+The provider takes one object. Write `cells` and `views` in the one you have, or put the two together with
+`mergeExtensions(extensions, forLists)`.
+
+## Check before a save
+
+A check gets the values, and answers with a text that stops the save or with null. It may be async.
+The manifest names it in `"scripts": { "preSave": "valueWhenWon" }` on the form.
+
+<Sample file="crmExtensions.tsx" from="/** A text stops" title="A check" />
+
+## All you can add
+
+| Member            | Named in the manifest by                                     | What it is                                    |
+| ----------------- | ------------------------------------------------------------ | --------------------------------------------- |
+| `controls`        | `control` on a field in a form                               | Component, `CustomControlProps`               |
+| `cells`           | `control` on a column of a view                              | Component, `CellProps`                        |
+| `panels`          | `control` on a tab, a section, a wizard step or a dashboard  | Component, `PanelProps`                       |
+| `views`           | `control` or `type` on a view                                | Component, `ListViewProps`                    |
+| `commands`        | A key in a `ribbon`                                          | Component, `RegisteredCommandProps`           |
+| `checks`          | `scripts.preSave` on a form                                  | `(values, entityName) => string \| null`      |
+| `scripts`         | `scripts.onInit` on a form                                   | `(record) => void`, once when the form opens  |
+| `icons`           | `iconName`                                                   | Component that draws an icon                  |
+| `layouts`         | Nothing. `layout` on `EavPage` names it                      | Component with `children`                     |
+| `functions`       | `@name()` in an expression                                   | `(args, scope) => value`                      |
+| `refineForm`      | Nothing. It is called for every form                         | `(form, context) => form`                     |
+| `refineListQuery` | Nothing. It is called for every list                         | `(query, context) => query`                   |
+
+Load a heavy component when it is shown: `controls: { Drawing: lazy(() => import('./Drawing')) }`.
+
+`mergeExtensions(fromAPackage, yours)` puts two objects together. For the same name the last one wins.
+
+## Find what is missing
+
+A name the manifest uses and nobody has added is shown on the page where it belongs. `findGaps` finds
+them all at once, so make it a test in your app:
+
+<Sample file="findMissing.tsx" />
+
+Expect an empty array. Each gap has a `kind`, such as `control`, `command` or `expression`, and the path
+to the place in the manifest.
+
+[The hooks](../hooks/) lists what your components can use, and [Forms](../../manifest/forms/) where the
+names go.

@@ -1,12 +1,16 @@
 {
   "extends": "../../tsconfig.next.json",
   "compilerOptions": {
+    // The sources of @eavfw/apps and the packages under it are part of this check, as they are in an app.
+    // They have unused names, and `npm run lint:next` finds those in the adapter.
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noImplicitReturns": false,
+    "types": ["node", "vitest/globals", "blazor__javascript-interop"],
     "paths": {
       "react": ["../../node_modules/@types/react/ts5.0/index.d.ts"],
-      "react/jsx-runtime": ["../../node_modules/@types/react/ts5.0/jsx-runtime.d.ts"],
-      "@eavfw/apps": ["./types/apps.d.ts"],
-      "@eavfw/forms": ["./types/forms.d.ts"]
+      "react/jsx-runtime": ["../../node_modules/@types/react/ts5.0/jsx-runtime.d.ts"]
     }
   },
-  "include": ["src/**/*", "types/**/*"]
+  "include": ["src/**/*"]
 }

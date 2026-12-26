@@ -4,13 +4,21 @@ import { FormDataContext } from '@eavfw/apps';
 import { useCurrentRecord, useEav, useReload } from '@eavfw/core';
 import type { CurrentRecord } from '@eavfw/core';
 import { EAVFormContext } from '@eavfw/forms';
-import type { CollectedActions, EAVFormContextState } from '@eavfw/forms';
+import type { EAVFormContextActions, EAVFormContextState } from '@eavfw/forms';
 import { getRecordSWR } from '@eavfw/manifest';
 import type { IRecord } from '@eavfw/manifest';
 
 import { changeRecord } from './changeRecord';
 
-const toState = (formValues: CurrentRecord['values']): EAVFormContextState => ({
+type Values = CurrentRecord['values'];
+type OldState = EAVFormContextState<Values>;
+/** What `useEAVForm` gives beside the collected value. */
+type OldActions = EAVFormContextActions<Values, OldState>;
+type OldFormData = ContextType<typeof FormDataContext>;
+
+const NO_ERRORS = {} as OldFormData['extraErrors'];
+
+const toState = (formValues: Values): OldState => ({
   formValues,
   fieldMetadata: {},
   errors: {},
@@ -28,13 +36,15 @@ function InForm({ record, children }: PropsWithChildren<{ record: CurrentRecord 
   const reload = useReload();
   const actions = useOldActions(record, expanded);
   const state = toState(expanded);
+  const useCollector: OldActions['useCollector'] = (collect) => [collect(state), all, ''];
+  const all: OldActions = { ...actions, useCollector };
   const form: ContextType<typeof EAVFormContext> = {
     purpose: 'form',
-    actions: { ...actions, useCollector: (collect) => [collect(state), actions, ''] },
+    actions: all,
     state,
     etag: '',
   };
-  const data: ContextType<typeof FormDataContext> = {
+  const data: OldFormData = {
     mutate: () => void reload(),
     record: expanded,
     isLoading: false,
@@ -43,7 +53,7 @@ function InForm({ record, children }: PropsWithChildren<{ record: CurrentRecord 
       context?.onCommit?.();
     },
     addExpand,
-    extraErrors: {},
+    extraErrors: NO_ERRORS,
   };
   return (
     <FormDataContext.Provider value={data}>
@@ -53,13 +63,13 @@ function InForm({ record, children }: PropsWithChildren<{ record: CurrentRecord 
 }
 
 /** Two changes in the same handler both count, though nothing is drawn between them. */
-function useOldActions(record: CurrentRecord, values: IRecord): CollectedActions {
+function useOldActions(record: CurrentRecord, values: IRecord): Omit<OldActions, 'useCollector'> {
   const newest = useRef({ record, values });
   useEffect(() => {
     newest.current = { record, values };
   });
   return useMemo(() => {
-    const onChange: CollectedActions['onChange'] = (change) => {
+    const onChange: OldActions['onChange'] = (change) => {
       const before = newest.current.values;
       const after = structuredClone(before);
       const context: Parameters<typeof change>[1] = { skipValidation: false };
@@ -71,7 +81,10 @@ function useOldActions(record: CurrentRecord, values: IRecord): CollectedActions
     };
     return {
       onChange,
-      updateState: (change) => onChange((values) => change(toState(values), {})),
+      updateState: (change) =>
+        onChange((values) =>
+          change(toState(values) as Parameters<typeof change>[0], { replaceState: false }),
+        ),
       runValidation: (onComplete) => onComplete?.(),
       addVisited: () => undefined,
     };

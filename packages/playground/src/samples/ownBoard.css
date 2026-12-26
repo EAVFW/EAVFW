@@ -1,0 +1,62 @@
+.board {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 28px 24px;
+  background: #ffe9d6;
+  color: #3a1230;
+  font:
+    15px/1.4 ui-rounded,
+    'Hiragino Maru Gothic ProN',
+    Quicksand,
+    'Segoe UI',
+    sans-serif;
+}
+.board h1 {
+  margin: 0 0 20px;
+  font-size: 30px;
+}
+.board-columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(210px, 1fr);
+  gap: 16px;
+  overflow-x: auto;
+}
+.board section {
+  min-height: 300px;
+  padding: 12px;
+  border-radius: 22px;
+  background: #ffd3b0;
+}
+.board h2 {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 8px 12px;
+  font-size: 16px;
+}
+.board article {
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #fff;
+  cursor: grab;
+}
+.board article[aria-busy='true'] {
+  opacity: 0.6;
+}
+.board a {
+  color: #a3195b;
+  font-weight: 700;
+}
+.board article p {
+  margin: 2px 0;
+}
+.board select {
+  margin-top: 8px;
+  padding: 4px 8px;
+  border: 1.5px solid #e9b48c;
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}

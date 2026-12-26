@@ -21,9 +21,28 @@ manifest, sign-in and data. Use this to begin with:
 - `EAVApp` and `UserProvider` around it, as today. The first has the address of the API. The second has
   who is signed in, which `Preview.tsx` hands on to `EavProvider`.
 
-The packages are not on npm yet. Until they are, use a checkout as the example's README describes.
+First raise all packages from `@eavfw` that the app has, in one step. `@eavfw/core`, the kits and the
+adapter need `@eavfw/manifest` 1.5, and the adapter also `@eavfw/apps` 1.4 and `@eavfw/forms` 1.2. An app
+that keeps an older one gets two copies of it, and the build can stop where their types meet. `@latest`
+matters: without it npm keeps a version the app has pinned.
 
-They are TypeScript, so Next has to compile them. How depends on `next.config.js`:
+```bash
+npm install @eavfw/apps@latest @eavfw/next@latest @eavfw/forms@latest @eavfw/expressions@latest \
+  @eavfw/hooks@latest @eavfw/manifest@latest @eavfw/utils@latest
+```
+
+If npm answers `ERESOLVE`, two packages from others disagree about a third. `--force` goes on anyway.
+Then add the new ones:
+
+```bash
+npm install @eavfw/core @eavfw/manifest swr @eavfw/ui-fluent @eavfw/apps-adapter \
+  @fluentui/react-components @fluentui/react-datepicker-compat
+```
+
+These versions are on npm from the release that has `@eavfw/core` 1.0.0. To try them before that, use a
+checkout as the example's README describes.
+
+The packages are TypeScript, so Next has to compile them. How depends on `next.config.js`:
 
 - It reads `NEXT_TRANSPILE_MODULES`: add the packages there, in `.env`.
 - It has a fixed `transpilePackages` list: add them to the list, with `@eavfw/apps-adapter` from step 2:

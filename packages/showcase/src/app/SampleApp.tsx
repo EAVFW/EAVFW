@@ -20,10 +20,17 @@ export interface SampleAppProps {
   logo: { src: string; alt: string } | null;
   roles?: string[];
   extensions?: Extensions;
+  locale?: string;
 }
 
 /** A whole app: core and a kit, put together as an app would do it. */
-export function SampleApp({ loaded, theme, roles = ROLES, ...app }: SampleAppProps) {
+export function SampleApp({
+  loaded,
+  theme,
+  roles = ROLES,
+  locale = '1030',
+  ...app
+}: SampleAppProps) {
   const { address, navigation } = useHashNavigation();
   const { area, ...page } = address;
   const [cache] = useState(() => new Map());
@@ -39,7 +46,7 @@ export function SampleApp({ loaded, theme, roles = ROLES, ...app }: SampleAppPro
             navigation={navigation}
             user={user}
             area={area}
-            locale="1030"
+            locale={locale}
           >
             {page.entityName === 'apps' ? (
               <EavPage layout="AppPickerLayout">

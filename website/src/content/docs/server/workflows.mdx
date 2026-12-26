@@ -1,0 +1,373 @@
+---
+title: Workflows
+description: Define work that runs on the server, start it from a button or a schedule, and ask the user for input.
+---
+
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import wonDeal from '../../../examples/ai-won-deal.json';
+
+Use a workflow for work that takes time or has several steps: send an offer, fetch prices, close the
+month. The user presses a button, or a schedule starts it. It runs as a job on the server, and the
+page tells the user when it is done.
+
+For something that must happen as part of a save, write a [plugin](../plugins/) instead.
+
+## Try a small one without the server engine
+
+When the steps only fill in the form and save it, the manifest is enough. Open the deal and press
+**Mark as won**.
+
+<LiveApp
+  manifest={wonDeal}
+  title="A command that fills in and saves"
+  address="#/deal/deal-1"
+  height={360}
+/>
+
+The command is a few lines in the `ribbon` of the form:
+
+```json title="manifest.json"
+"won": {
+  "text": "Mark as won",
+  "workflow": {
+    "actions": {
+      "fill": { "type": "UpdateRecord", "inputs": { "data": { "stage": 2 } } },
+      "store": { "type": "SaveForm", "runAfter": { "fill": ["Succeeded"] } }
+    }
+  }
+}
+```
+
+These actions run in the browser. The rest of this page is about workflows on the server.
+
+## Install the extension
+
+Run this in the folder of your solution:
+
+```bash
+dotnet tool run eavfw-manifest install EAVFW.Extensions.WorkflowEngine
+```
+
+It adds the entities `Workflow` and `Workflow Run` to your manifest, and a package reference to your
+models project. They use the security model and the documents that a new project has unless you left
+them out. Build, and [make a migration](../migrations/) for the two tables.
+
+Then turn the engine on in `Startup.cs`:
+
+```csharp title="Startup.cs"
+using EAVFW.Extensions.WorkflowEngine;
+using WorkflowEngine.Core;
+
+// In ConfigureEAVFW
+builder.AddWorkFlowEngine<DynamicContext, WorkflowRun>("<id of the user that runs are saved as>");
+
+// In MapEndpoints
+endpoints.MapWorkFlowEndpoints<DynamicContext, WorkflowRun>();
+endpoints.MapAuthorizedHangfireDashboard();
+```
+
+The user must be in the database. The first administrator is: you find the id in `AppHost.cs`.
+
+Your models now have a class `Workflow` too. In a file that has both `using Crm.Models;` and
+`using WorkflowEngine.Core;`, write `WorkflowEngine.Core.Workflow` for the one you build on.
+
+The jobs are run by [Hangfire](https://www.hangfire.io). Its dashboard is at `/.well-known/jobs`, for
+those who meet the policy in `ConfigureHangfirePolicy`.
+
+### Choose where the jobs are kept
+
+Without more, the jobs are kept in SQL Server, in the database of the connection string
+`ApplicationDB`. For another database, add the package and name the storage:
+
+| Database   | Package                   | Method                 |
+| ---------- | ------------------------- | ---------------------- |
+| PostgreSQL | `Hangfire.PostgreSql`     | `UsePostgreSqlStorage` |
+| SQLite     | `Hangfire.Storage.SQLite` | `UseSQLiteStorage`     |
+
+```csharp title="Startup.cs"
+builder
+    .AddWorkFlowEngine<DynamicContext, WorkflowRun>("<id of a user>")
+    .UseWorkflowJobStorage((sp, hangfire) => hangfire.UsePostgreSqlStorage(options =>
+        options.UseNpgsqlConnection(
+            sp.GetRequiredService<IConfiguration>().GetConnectionString("ApplicationDB"))));
+```
+
+For SQLite, give the jobs a file of their own.
+
+## Define a workflow
+
+A workflow is a class with a manifest of its own: triggers that start it, and actions that do the
+work. This one mails an offer, and then moves the deal on.
+
+```csharp title="SendOffer.cs"
+using System;
+using WorkflowEngine.Core;
+
+public class SendOffer : Workflow, IWorkflowInputs<SendOfferInput>
+{
+    public SendOffer()
+    {
+        Id = Guid.Parse("5d0c1b0e-6a0f-4c55-9f0a-7d6f2a1c9b10");
+        Version = "1.0";
+        Manifest = new WorkflowManifest
+        {
+            Triggers = { ["Manual"] = new TriggerMetadata { Type = "Manual" } },
+            Actions =
+            {
+                ["Send"] = new ActionMetadata
+                {
+                    Type = nameof(MailOffer),
+                    Inputs =
+                    {
+                        ["dealId"] = "@triggerBody()?['recordId']",
+                        ["message"] = "@triggerBody()?['payload']?['Message']",
+                    },
+                },
+                ["Mark"] = new ActionMetadata
+                {
+                    Type = nameof(MarkDeal),
+                    RunAfter = { ["Send"] = ["Succeded"] },
+                    Inputs = { ["dealId"] = "@outputs('Send')?['body']?['dealId']" },
+                },
+            },
+        };
+    }
+}
+```
+
+- Give each workflow an `Id` of its own, and keep it.
+- One action has no `RunAfter`. It is the first. Every other action names the one it follows, and
+  the status that one must end with: `Succeded` or `Failed`. Note the spelling: on the server it is
+  `Succeded`, and in the browser's actions above it is `Succeeded`.
+- Text that begins with `@` is an expression, worked out when the action is about to run.
+
+| Expression                              | Gives                                                   |
+| --------------------------------------- | ------------------------------------------------------- |
+| `triggerBody()?['recordId']`            | The record the workflow was started for                 |
+| `triggerBody()?['entityName']`          | Its entity, as the collection name, for example `Deals` |
+| `triggerBody()?['payload']?['Message']` | An answer from the user                                 |
+| `outputs('Send')?['body']?['dealId']`   | Something an earlier action returned                    |
+| `items('Each')?['id']`                  | The current item in a loop named `Each`                 |
+
+## Write the actions
+
+An action is a class that gets its inputs as a record, and its services from the constructor. What it
+returns is the `body` that later actions can read.
+
+```csharp title="MailOffer.cs"
+using System;
+using System.Threading.Tasks;
+using WorkflowEngine.Core;
+
+public record MailOfferInput(Guid DealId, string Message);
+
+public class MailOffer(IOfferMail mail) : IActionImplementation<MailOfferInput>
+{
+    public async ValueTask<object> ExecuteAsync(
+        IRunContext context, IWorkflow workflow, IAction<MailOfferInput> action)
+    {
+        var (dealId, message) = action.Inputs;
+        await mail.SendAsync(dealId, message);
+        return new { dealId };
+    }
+}
+```
+
+`IOfferMail` stands for a service of your own. To change records, take the database context and save
+as the user who started the workflow:
+
+```csharp title="MarkDeal.cs"
+using System;
+using System.Threading.Tasks;
+using Crm.Models;
+using EAVFramework;
+using EAVFramework.Endpoints;
+using Microsoft.Extensions.DependencyInjection;
+using WorkflowEngine.Core;
+
+public record MarkDealInput(Guid DealId);
+
+public class MarkDeal(EAVDBContext<DynamicContext> db) : IActionImplementation<MarkDealInput>
+{
+    public async ValueTask<object> ExecuteAsync(
+        IRunContext context, IWorkflow workflow, IAction<MarkDealInput> action)
+    {
+        var deal = await db.Set<Deal>().FindAsync(action.Inputs.DealId);
+        deal.Stage = StageOptions.Proposal;
+        db.Update(deal);
+        await db.SaveChangesAsync(context.GetRunningPrincipal());
+        return new { deal.Id };
+    }
+}
+```
+
+`Deal` and `StageOptions` are the classes your models project makes from the manifest.
+
+Register the workflow and its actions beside the engine:
+
+```csharp title="Startup.cs"
+builder.Services
+    .AddWorkflow<SendOffer>()
+    .AddAction<MailOffer>()
+    .AddAction<MarkDeal>();
+```
+
+## Say who may start it
+
+A start asks ASP.NET Core's authorization, and your app has the answer. Add a handler for the two
+requirements. Until there is one, a start is answered with 401.
+
+```csharp title="RunWorkflowHandler.cs"
+using System.Linq;
+using System.Threading.Tasks;
+using EAVFW.Extensions.WorkflowEngine.Endpoints;
+using Microsoft.AspNetCore.Authorization;
+
+public class RunWorkflowHandler : IAuthorizationHandler
+{
+    public Task HandleAsync(AuthorizationHandlerContext context)
+    {
+        if (!context.User.HasClaim("role", "Sales")) return Task.CompletedTask;
+        foreach (var requirement in context.PendingRequirements.ToList())
+        {
+            if (requirement is RunWorkflowRequirement or RunRecordWorkflowRequirement)
+                context.Succeed(requirement);
+        }
+        return Task.CompletedTask;
+    }
+}
+```
+
+```csharp title="Startup.cs"
+builder.Services.AddScoped<IAuthorizationHandler, RunWorkflowHandler>();
+```
+
+`RunRecordWorkflowRequirement` is for a start on a record, and `RunWorkflowRequirement` for a start
+without one and for reading what the workflow asks for. Use the claim your users have.
+
+## Put it on a button
+
+Name the workflow in the `ribbon` of a form or a view. This is all a ready-made UI needs:
+
+```json title="manifest.json"
+"ribbon": {
+  "sendOffer": { "text": "Send offer", "workflow": "SendOffer" }
+}
+```
+
+On a form the workflow gets the record. On a list it gets the selected rows, as
+`triggerBody()?['payload']?['selection']`. The page waits for the workflow, says how it went and
+fetches its data again. If the user closes the input, the workflow goes on.
+
+## Ask the user for input
+
+`IWorkflowInputs<SendOfferInput>` on the workflow says what it must know. The UI makes a form of the
+class, and starts the workflow with the answers.
+
+```csharp title="SendOfferInput.cs"
+using System.ComponentModel.DataAnnotations;
+using EAVFW.Extensions.Configuration.RJSF;
+using Newtonsoft.Json;
+
+public class SendOfferInput
+{
+    [Required]
+    [Display(Name = "Message to the customer")]
+    [JsonProperty("Message"), RJSFUIOption(RJSFOption.Widget, "textarea")]
+    public string Message { get; set; }
+
+    [Display(Name = "Send me a copy")]
+    public bool SendCopy { get; set; }
+}
+```
+
+The answers have the names of the properties, so the expression reads `['Message']`. A property with
+`RJSFUIOption` also needs `JsonProperty` with that same name.
+
+### Draw the question yourself
+
+A ready-made UI draws the form for you. In [a UI of your own](../../ui/your-own-ui/),
+`useWorkflowCommand` gives you the input as a form model, and you draw it like any other form:
+
+<Sample file="ai-SendOffer.tsx" from="/** Registered" title="SendOffer.tsx" />
+
+`Question` and `TaskField` are files from `examples/own-ui`. Register the command under
+`extensions.commands`, and place it in the ribbon as `"sendOffer": {}`.
+
+The hook starts the workflow for the open record. On a form you draw yourself, that is the record in
+`CurrentRecordContext`, as in the page [an agent made](../../ai/ask-for-a-ui/).
+
+To start a workflow from other code, use `run` from `useWorkflow`, and name the record yourself.
+
+## Put values in a wizard
+
+A [step of a wizard](../../manifest/wizards/#run-a-workflow-between-steps) can start a workflow and take values from it.
+The workflow answers with an action that is called `UpdateWizardContext`. Write that class yourself; this one
+finds a price:
+
+```csharp title="UpdateWizardContext.cs"
+using System;
+using System.Threading.Tasks;
+using WorkflowEngine.Core;
+
+public record FindPriceInput(string Product);
+
+public class UpdateWizardContext(IPriceList prices) : IActionImplementation<FindPriceInput>
+{
+    public async ValueTask<object> ExecuteAsync(
+        IRunContext context, IWorkflow workflow, IAction<FindPriceInput> action)
+    {
+        var price = await prices.FindAsync(action.Inputs.Product);
+
+        return new { values = new { price } };
+    }
+}
+```
+
+`IPriceList` stands for a service of your own. The keys in `values` are the logical names of the fields on the step.
+Give `messages` beside `values` to say something as well, each with a key of its own, such as
+`messages = new { price = new { intent = "info", title = "The price is from today" } }`.
+
+The name of the class is what the UI looks for, so all wizards in an app share it. Let it take the values as inputs
+when you have several wizards, and find them in the actions before it.
+
+## Run it on a schedule
+
+Use a trigger of the type `TimerTrigger`. The next workflow runs each night at two, and does the same
+for each deal it finds.
+
+```csharp title="FollowUp.cs"
+Triggers =
+{
+    ["Night"] = new TriggerMetadata
+    {
+        Type = "TimerTrigger",
+        Inputs = { ["cronExpression"] = "0 2 * * *", ["timezone"] = "Europe/Copenhagen" },
+    },
+},
+Actions =
+{
+    ["Find"] = new ActionMetadata { Type = nameof(FindDeals) },
+    ["Each"] = new ForLoopActionMetadata
+    {
+        RunAfter = { ["Find"] = ["Succeded"] },
+        ForEach = "@outputs('Find')?['body']",
+        Actions =
+        {
+            ["Mark"] = new ActionMetadata
+            {
+                Type = nameof(MarkDeal),
+                Inputs = { ["dealId"] = "@items('Each')?['id']" },
+            },
+        },
+    },
+},
+```
+
+The time zone is UTC when you leave it out. Set `runAtStartup` to `true` to run it also when the app
+starts. To turn a schedule off in one environment, set `Workflows:FollowUp` to `false` in the
+configuration.
+
+Next, read about [plugins](../plugins/) for work that belongs to a save, or see
+[the hooks](../../ui/hooks/) for a UI of your own.

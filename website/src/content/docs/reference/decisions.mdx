@@ -1,0 +1,58 @@
+---
+title: Decisions
+description: Why EAVFW is built the way it is, in short, with a link to the record of each architecture decision.
+---
+
+Each large decision about the frontend has a record: what the question was, what was decided and what
+follows from it. Read them before you propose a change to the framework, or when you wonder why something
+is the way it is. The status at the top of a record says whether it is accepted. Those about the new UI, from
+0006 on, are still proposed: the code follows them, and they can still change.
+
+## How the UI is put together
+
+These are the ones to know when you build an app.
+
+**[The core has no look, and kits only draw](https://github.com/EAVFW/EAVFW/blob/main/docs/governance/adr/0006-headless-core-and-ui-kits.md).**
+`@eavfw/core` has the data, the rules and the saving. A kit gets finished texts, values and errors, and
+never reads the manifest or fetches anything. That is why you can change kit, or leave it out.
+
+**[Themes belong to the kit](https://github.com/EAVFW/EAVFW/blob/main/docs/governance/adr/0008-theming.md).**
+Each kit has a root component that takes its theme: Fluent themes for `FluentRoot`, CSS variables for
+`KitRoot`. The core knows nothing about colours.
+
+**[Habits are settings](https://github.com/EAVFW/EAVFW/blob/main/docs/governance/adr/0011-behaviour-presets.md).**
+How many rows a page has and whether one click opens a record do not depend on the kit. They are a
+preset: `classicPreset` for what users of `@eavfw/apps` know, `modernPreset` for a new app.
+
+**[Your code goes in one object](https://github.com/EAVFW/EAVFW/blob/main/docs/governance/adr/0012-extension-points.md).**
+Nothing registers itself when it is imported. You give `EavProvider` one plain object with your
+controls, commands and functions, by the names the manifest uses.
+
+## How the code is written
+
+These are for those who work on the framework, or want to follow the same rules.
+
+| Decision | In short |
+| --- | --- |
+| [Rules for components](https://github.com/EAVFW/EAVFW/blob/main/docs/governance/adr/0007-component-rules-for-new-packages.md) | A few rules that a machine can check, such as functions of at most 120 lines |
+| [No build step](https://github.com/EAVFW/EAVFW/blob/main/docs/governance/adr/0002-no-build-step.md) | The packages are TypeScript, and your app compiles them. You can step into the source |
+| [Named exports only](https://github.com/EAVFW/EAVFW/blob/main/docs/governance/adr/0003-named-exports-only.md) | A thing has the same name wherever it is used |
+| [At most 400 lines in a file](https://github.com/EAVFW/EAVFW/blob/main/docs/governance/adr/0004-max-file-size.md) | Larger files are split |
+
+## How it is tested
+
+| Decision | In short |
+| --- | --- |
+| [Vitest](https://github.com/EAVFW/EAVFW/blob/main/docs/governance/adr/0005-adopt-vitest.md) | One test runner for all packages |
+| [One test suite for every kit](https://github.com/EAVFW/EAVFW/blob/main/docs/governance/adr/0009-kit-testing.md) | A kit passes the same tests as the others, in a real browser, by mouse and keyboard, with a check of accessibility |
+| [A showcase of our own](https://github.com/EAVFW/EAVFW/blob/main/docs/governance/adr/0010-component-showcase.md) | A small app shows every part of every kit side by side, from the same examples the tests use |
+
+## Write a new one
+
+A new decision gets the next number and follows the
+[template](https://github.com/EAVFW/EAVFW/blob/main/docs/governance/adr/template.md): status, context,
+decision, consequences. An accepted record is not changed afterwards. A later one replaces it.
+[The first record](https://github.com/EAVFW/EAVFW/blob/main/docs/governance/adr/0001-adopt-adr-process.md)
+says so itself.
+
+[Make a kit](../../ui/make-a-kit/) and [Extensions](../../ui/extensions/) show the first four at work.

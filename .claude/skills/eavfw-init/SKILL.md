@@ -1,104 +1,69 @@
 ---
 name: eavfw-init
-description: Scaffold a new EAVFW project, configure it, and verify it works end-to-end with Aspire. Use when anyone wants to create a project using the EAVFW framework.
+description: Make a new EAVFW app from a short description, start it and check that it runs. Use when someone wants a new app, a CRM, a case system or another business application on EAVFW, or wants to try EAVFW.
 user_invocable: true
 ---
 
-# EAVFW Init Skill
+# Make a new EAVFW app
 
-Scaffold a new EAVFW project and verify it works end-to-end.
+Go from a sentence such as "a small CRM" to an app that runs on this machine.
 
-## Trigger
+Inside the EAVFW repository itself, when its `CLAUDE.md` or `AGENTS.md` asks for dev mode, follow `/eavfw-scaffold-dev` instead. Everywhere else, go on here.
 
-Use this skill when a user wants to:
+## 1. Choose the names
 
-- Create a new project using the EAVFW framework
-- Scaffold an EAVFW application
-- Set up a new EAVFW-based system (CRM, case management, etc.)
-- Test the full EAVFW developer experience
+Take them from the description. Ask only about what you cannot tell, and say what you chose.
 
-## Parameter Derivation
+| Name          | How to choose                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Namespace`   | PascalCase without spaces: "small CRM" gives `Crm`                                                                                                  |
+| `App name`    | `Portal`                                                                                                                                            |
+| Database name | The namespace in small letters: `crm`                                                                                                               |
+| Database      | `sqlite`, `postgresql` or `sqlserver`. Use what the person names. Without a wish, take `sqlite`: it is one file, and needs no server                |
+| Administrator | The name and mail address the person gives you. Otherwise `Ada Example` and `admin@example.test`: the mail is caught on this machine and never sent |
 
-Derive these from the user's description. Ask only if truly ambiguous:
+Always write the database, the name and the address out in the command. Do not rely on the defaults of the template, and do not use an address from the Git settings without asking.
 
-| Parameter         | How to derive                                                                                       | Default           |
-| ----------------- | --------------------------------------------------------------------------------------------------- | ----------------- |
-| **Namespace**     | PascalCase from project name (e.g., "small CRM" -> `SimpleCRM`, "case management" -> `CaseManager`) | Required          |
-| **App Name**      | Always `Portal` unless user specifies otherwise                                                     | `Portal`          |
-| **Database Name** | Same as Namespace                                                                                   | Same as Namespace |
-| **Schema**        | `dbo`                                                                                               | `dbo`             |
-| **User Email**    | `admin@{namespace-lowercase}.dev`                                                                   | Derived           |
-| **User Name**     | `Admin`                                                                                             | `Admin`           |
+## 2. Check the tools
 
-## Context Detection
+`dotnet --version` (10 or later), `node --version` (20 or later), `docker info`, and `git --version`. Docker is needed with SQLite too, for the mail server. Say what is missing, and stop there.
 
-This skill supports two modes. **Check the project's CLAUDE.md for instructions on which mode to use.**
+## 3. Make the app
 
-### Dev Mode (EAVFW development repo)
-
-When the CLAUDE.md or AGENTS.md instructs you to use dev mode (e.g., because you're inside the EAVFW monorepo), follow the `/eavfw-scaffold-dev` skill. Key differences:
-
-- Scaffold into `sandbox/{Namespace}`
-- Use local project references (`--useLocalReferences`)
-- Configure conditional extension references in csproj files
-
-### Standard Mode (external consumer)
-
-When there is no dev-mode instruction, scaffold a standalone project using NuGet packages:
+Follow steps 1 to 4 of `/eavfw-scaffold`. In short:
 
 ```bash
 dotnet new install EAVFW.Templates
-
-mkdir {Namespace} && cd {Namespace}
+mkdir my-crm && cd my-crm
 
 dotnet new eavfw \
-  --namespace {NS} \
-  --appName Portal \
-  --databaseName {NS} \
-  --schemaName dbo \
-  --yourUserEmail {derived-email} \
-  --yourUserName "{derived-name}" \
+  --namespace Crm --appName Portal \
+  --databaseName crm --dataSource sqlite \
+  --yourUserName "Ada Example" --yourUserEmail admin@example.test \
   --allow-scripts yes
 
-dotnet new eavfw-nextjs \
-  --namespace {NS} \
-  --appName Portal \
-  --allow-scripts yes
+npm run gm
+git status --short
 ```
 
-Then build twice and run:
+Commit when the last command shows something. Newer templates have generated the manifest and committed already.
+
+Look for `apps/Crm.Portal/package.json` before `npm run gm`. If it is not there, or the command stopped half-way, see "When the frontend is missing" in `/eavfw-scaffold`.
+
+## 4. Start it
 
 ```bash
-dotnet tool restore --no-cache
-dotnet build {NS}.sln          # First build generates manifest.g.json (will error)
-dotnet build {NS}.sln          # Second build succeeds
-aspire run
+dotnet run --project apps/Crm.AppHost --launch-profile http
 ```
 
-## Execution
+Run it in the background and keep its output in a file. It goes on until it is stopped. The first start installs the npm packages, builds the frontend and makes the database, so it takes several minutes. Wait, and do not start it a second time.
 
-### Dev mode (3 phases):
+## 5. Check it, and hand it over
 
-| Phase | What                                                                              |
-| ----- | --------------------------------------------------------------------------------- |
-| 1     | Install templates, scaffold with `--useLocalReferences`, apply NextJS template    |
-| 2     | Build twice (manifest generation), configure local extension references in csproj |
-| 3     | Run `aspire run` and verify with `/validate-eavfw`                                |
+Use `/validate-eavfw`. If something fails, use `/debug-eavfw`.
 
-### Standard mode (2 phases):
+Then tell the person:
 
-| Phase | What                                               |
-| ----- | -------------------------------------------------- |
-| 1     | Install templates, scaffold, apply NextJS template |
-| 2     | Build twice, run `aspire run` and verify           |
-
-## Troubleshooting
-
-If anything fails, use `/debug-eavfw` to diagnose against the known issue catalog, and `/validate-eavfw` to check Aspire resource states via MCP tools.
-
-Common issues:
-
-- **First build fails with "Please build again"**: Expected — run `dotnet build` a second time
-- **Extension submodule missing**: Run `git submodule update --init --recursive`
-- **npm link not working**: Run `npm run link` from EAVFW repo root first
-- **Aspire dashboard unreachable**: Ensure `ASPIRE_ALLOW_UNSECURED_TRANSPORT=true` in launchSettings.json
+- the address, `http://localhost:5100`, and the mail address to sign in with. There is no password: the sign-in link comes in a mail, which **Read mail here** at `mail-server` in the dashboard shows
+- how to start and stop it
+- that the entities they asked for come next. Offer to add them with `/eavfw-manifest`, and screens of their own with `/eavfw-own-ui`

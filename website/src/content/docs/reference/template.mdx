@@ -1,0 +1,188 @@
+---
+title: The templates
+description: Every option of dotnet new eavfw and dotnet new eavfw-nextjs, and what is made and run when you use them.
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+
+The package `EAVFW.Templates` has the templates an app begins with. Install it once:
+
+```bash
+dotnet new install EAVFW.Templates
+```
+
+| Template | What it makes |
+| --- | --- |
+| `eavfw` | A whole solution: models, server, the frontend, Aspire and a first test |
+| `eavfw-nextjs` | The Next.js frontend alone. `eavfw` runs it for you |
+| `eavfw-ado` | Pipelines for Azure DevOps, for a solution you already have |
+
+## Make a new app
+
+```bash
+dotnet new eavfw -o my-crm \
+  --namespace Crm --appName Portal \
+  --databaseName crm --dataSource postgresql \
+  --yourUserName "Ada Example" --yourUserEmail admin@example.test \
+  --allow-scripts yes
+```
+
+`--allow-scripts yes` lets the template restore the packages, add the extensions and make the frontend
+when the files are in place. Without it, `dotnet new` asks before each of these steps.
+
+You always give these:
+
+| Option | What it is |
+| --- | --- |
+| `--namespace` | The first part of every project name, like `Crm` in `Crm.Models` |
+| `--appName` | The name of the web app, like `Portal` in `Crm.Portal` |
+| `--databaseName` | The name of the database |
+
+The first administrator signs in with the mail address given here:
+
+| Option | What it is | When left out |
+| --- | --- | --- |
+| `--yourUserName` | The name | `Admin` |
+| `--yourUserEmail` | The address. An invented one is fine on your own machine, where the mail stays | `admin@example.test` |
+| `--yourUserPrincipalName` | The user name, in a command in the README | `admin` |
+
+### Choose the database
+
+| Option | What it is | When left out |
+| --- | --- | --- |
+| `--dataSource` | `sqlserver`, `postgresql` or `sqlite` | `sqlserver` |
+| `--schemaName` | The schema the tables are in | `dbo` |
+
+Choose `sqlite` to try things out, since there is no server to run. [Data
+sources](../../server/data-sources/) helps you choose for a real app.
+
+### Choose the extensions
+
+| Option | What it is | When left out |
+| --- | --- | --- |
+| `--withSecurityModel` | `EAVFW.Extensions.SecurityModel`: users, groups, roles and permissions as entities | `true` |
+| `--withDocuments` | `EAVFW.Extensions.Documents` | `true` |
+| `--withConfiguration` | `EAVFW.Extensions.Configuration` | `true` |
+| `--skipExtensions` | Adds none of them | `false` |
+
+Keep all three to begin with. Documents and configuration need the security model, so they are left out
+together with it. An app without it builds and starts with one example entity, but it has no sign-in, and
+you make its tables yourself. Add an extension later with
+[`eavfw-manifest install`](../manifest-tool/#add-an-extension).
+
+### Leave out steps
+
+| Option | What is left out |
+| --- | --- |
+| `--skipPortal` | The Next.js frontend. Add it later with `npm run eavfw-nextjs` |
+| `--skipRestore` | `dotnet restore`, which gets the NuGet packages |
+| `--skipRestoreNoCache` | `dotnet tool restore`, which gets `eavfw-manifest`. The extensions and the manifest need it, so use this with `--skipExtensions` and `--withManifestGeneration false` |
+| `--withManifestGeneration false` | `npm run gm`, which makes the complete manifest |
+| `--skipGitCommit` | `git init` and the commits. Use it inside a repository you already have |
+
+### Choose versions and ports
+
+| Option | What it is | When left out |
+| --- | --- | --- |
+| `--dotnetSDK` | The SDK in `global.json` | `10.0.100` |
+| `--targetFramework` | The framework of the projects | `net10.0` |
+| `--reactTypesVersion`, `--reactDomTypesVersion` | The versions of `@types/react` and `@types/react-dom` | `18.2.0` |
+| `--HttpsPort` | The port of the web app | A free one from 44300 to 44399 |
+| `--sendgrid_api_token` | The SendGrid key that sends the sign-in mails, kept in the user secrets of the app | Not set |
+
+### Work on the framework itself
+
+| Option | What it is | When left out |
+| --- | --- | --- |
+| `--useLocalReferences` | Refers to the source of the framework in place of the NuGet packages | `false` |
+| `--useNpmLink` | Links the `@eavfw` packages from a checkout | `false` |
+| `--npmLinkPath` | Where that checkout is, from the folder of the web app | `../../../..` |
+
+You do not need these to build an app.
+
+## Options every template has
+
+These belong to `dotnet new`:
+
+| Option | What it is |
+| --- | --- |
+| `-o` | The folder to make the files in |
+| `--dry-run` | Shows what would be made, and makes nothing |
+| `--force` | Goes on when files would be replaced |
+| `--allow-scripts` | `yes`, `no` or `prompt`. `prompt` when left out |
+
+`dotnet new eavfw -h` shows the options with their short names.
+
+## What is made
+
+<FileTree>
+
+- my-crm
+  - apps
+    - Crm.AppHost runs everything with Aspire
+    - Crm.Portal the server, and the frontend in `src`
+  - src
+    - Crm.Models
+      - manifest.json the manifest you write
+      - manifest.schema.json
+    - Crm.BusinessLogic your plugins and workflows
+    - Crm.Common
+    - Crm.ServiceDefaults logs, traces and health checks
+  - tests
+    - Crm.AppHost.Tests
+  - scripts
+  - .cert a certificate for HTTPS, when `openssl` is there
+  - .config
+    - dotnet-tools.json `eavfw-manifest`
+  - .mcp.json lets a coding agent read the state of a running app
+  - AGENTS.md what a coding agent needs to know
+  - README.md what a person needs to know
+  - Crm.sln
+  - Directory.Build.props the version of the framework
+  - global.json the version of the .NET SDK
+  - package.json
+
+</FileTree>
+
+When the files are there, the template does this, in this order:
+
+1. Puts the SendGrid key in the user secrets, when you gave one.
+2. Makes a git repository with the branch `main`, and commits the files.
+3. Gets `eavfw-manifest`, and adds the extensions to the manifest and to the project of the models.
+4. Restores the NuGet packages.
+5. Makes the frontend with `eavfw-nextjs`, and the complete manifest with `npm run gm`.
+6. Commits the result.
+
+Then start the app, in the new folder:
+
+```bash
+dotnet run --project apps/Crm.AppHost --launch-profile http
+```
+
+The first start writes `package-lock.json`. Commit it.
+
+## Add the frontend on its own
+
+`npm run eavfw-nextjs` in the root of the solution runs this with your names filled in:
+
+```bash
+dotnet new eavfw-nextjs --namespace Crm --appName Portal --skipGitCommit --allow-scripts yes
+```
+
+| Option | What it is | When left out |
+| --- | --- | --- |
+| `--namespace` | The same as when you made the solution. Required | |
+| `--appName` | The same as when you made the solution. Required | |
+| `--skipCertGen` | Does not make a certificate for running the frontend with HTTPS. It is skipped too when `openssl` is not there | `false` |
+| `--skipGitCommit` | Does not commit the new files | `false` |
+
+The pages it makes use `@eavfw/apps`. [Move to the new UI](../../update/to-the-new-ui/) shows how to put
+the new one beside it.
+
+## Add pipelines for Azure DevOps
+
+`npm run eavfw-add-ado` makes the files for the pipelines and adds their project to the solution. The
+template behind it, `eavfw-ado`, takes `--namespace` and `--appName`.
+
+Read the [quick start](../../start/quick-start/) to make your first app, or the [tour of a
+project](../../start/project-tour/) to learn what each folder is for.

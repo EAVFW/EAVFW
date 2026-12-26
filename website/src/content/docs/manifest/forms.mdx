@@ -1,0 +1,213 @@
+---
+title: Forms
+description: Lay out the page of one record with tabs, columns and sections, and add small forms and lists of related records.
+---
+
+import LiveApp from '../../../components/LiveApp.astro';
+import layout from '../../../examples/form-layout.json';
+import several from '../../../examples/form-several.json';
+import list from '../../../examples/form-list.json';
+
+A form shows one record. You say which parts it has, and then where each attribute goes.
+
+<LiveApp manifest={layout} title="A deal with two tabs" address="#/deal/deal-1" kit="shadcn" />
+
+The form has two tabs. The first tab has two columns with one section each. Where there is little room, as here, the columns are put below one another.
+
+## Lay out a form
+
+A form has two halves. `layout` names the tabs, columns and sections. `columns` places the attributes in them.
+
+```json
+"forms": {
+  "Main": {
+    "type": "Main",
+    "layout": {
+      "tabs": {
+        "GENERAL": {
+          "title": "General",
+          "columns": {
+            "LEFT": { "sections": { "DEAL": { "title": "The deal" } } },
+            "RIGHT": { "sections": { "PLAN": { "title": "Plan" } } }
+          }
+        }
+      }
+    },
+    "columns": {
+      "Name": { "tab": "GENERAL", "column": "LEFT", "section": "DEAL" },
+      "Stage": { "tab": "GENERAL", "column": "RIGHT", "section": "PLAN" }
+    }
+  }
+}
+```
+
+The keys `GENERAL`, `LEFT` and `DEAL` are your own. Nobody sees them, so keep them short. The keys in the lower `columns` are the attributes, written as in `attributes`. An attribute you leave out is not on the form.
+
+Tabs, columns, sections and fields come in the order you write them.
+
+If an entity has no form, the app makes one. With `modernPreset` it has every attribute a person can edit. With `classicPreset` it has every attribute. That is enough for a first look. Write a form as soon as the order of the fields matters.
+
+## Set up a tab or a section
+
+A tab reads these keys:
+
+| Key | What it does |
+| --- | --- |
+| `title` | The name on the tab. Without it, the key is shown. |
+| `visible` | `false` or an expression. See [Rules](../../manifest/rules/). |
+| `visibleOnCreate` | `false` leaves the tab out until the record has been saved once. |
+| `control` | The name of a panel of your own that fills the tab. |
+| `ribbon` | Commands that are shown while the tab is open. |
+| `columns` | The columns of the tab. |
+
+A section reads `title`, `visible` and `control` in the same way. It can also hold a text in `html`, or `columns` of its own when you want a finer grid.
+
+`modernPreset` draws the titles of sections, and `classicPreset` leaves them out.
+
+On the page of a new record the first tab is open. The others open when the record has been saved. So put everything a new record needs on the first tab.
+
+## Set up a field
+
+Next to the place, a field can have settings that hold for this form alone:
+
+| Key | What it does |
+| --- | --- |
+| `displayName` | Another label than the attribute's |
+| `label` | `false` for no label, or a text with an expression in it |
+| `visible`, `required`, `readonly` | `true`, `false` or an expression. See [Rules](../../manifest/rules/). |
+| `default` | The value a new record starts with, unless the attribute has a `default` of its own |
+| `rows` | The height of a text with several lines. Two lines without it. |
+| `control` | The name of a control of your own. See [Extensions](../../ui/extensions/). |
+| `dependant` | The key of a yes/no attribute. This field is shown right below it, while the answer is yes. |
+| `radio_group` | Yes/no fields with the same name here form a group, where turning one on turns the others off |
+| `filter` | For a lookup: which records it offers |
+| `disableCreate` | `true` takes away "new record" from a lookup |
+| `roles` | `{ "allowed": ["Manager"] }` shows the field on this form to users with one of these roles |
+
+The filter of a lookup is OData, and can use values from the form. This one offers the contacts of the company that has been chosen:
+
+```json
+"Contact": {
+  "tab": "GENERAL", "column": "LEFT", "section": "DEAL",
+  "filter": "companyid eq {{record/companyid}}"
+}
+```
+
+`companyid` is the logical name of the attribute. Put quotes around the braces only when the attribute is a text: `country eq '{{record/country}}'`.
+
+## Offer several forms
+
+Add a second form of type `Main` when two groups of people work with the same record in different ways. The user gets a picker at the top of the form.
+
+<LiveApp manifest={several} title="A deal with two forms" address="#/deal/deal-1" kit="shadcn" height={420} />
+
+The first form you write is the one that opens, so begin with a `Main` form and write the other types after it. `title` is its name in the picker. One form with rules is often easier to keep than two forms. Choose two when most of the fields differ.
+
+## Make a small form for a dialog
+
+A lookup can make the record it is missing. Give that record a form of type `Modal`, and the dialog uses it instead of the whole main form:
+
+```json
+"Company": {
+  "forms": {
+    "Main": { "type": "Main", "layout": {}, "columns": {} },
+    "Small": {
+      "type": "Modal",
+      "title": "New company",
+      "layout": {
+        "tabs": { "NEW": { "columns": { "ONE": { "sections": { "COMPANY": {} } } } } }
+      },
+      "columns": {
+        "Name": { "tab": "NEW", "column": "ONE", "section": "COMPANY" }
+      },
+      "buttons": { "save": { "text": "Add" }, "cancel": { "text": "Never mind" } }
+    }
+  }
+}
+```
+
+The main form is cut short here. The new company is saved together with the record that has the lookup.
+
+If an entity has several `Modal` forms, the dialog uses the first. To offer others, name them on the lookup. The user chooses when you name more than one:
+
+```json
+"Company": {
+  "type": {
+    "type": "lookup",
+    "referenceType": "Company",
+    "forms": { "Small": { "type": "Modal" } }
+  }
+}
+```
+
+## Show a list of related records
+
+A company has contacts. The contact has the lookup, so you place the list from there: the lookup says where on the form of the company the contacts are shown.
+
+<LiveApp manifest={list} title="A company with its contacts" address="#/company/company-1" kit="shadcn" height={640} />
+
+```json
+"Contact": {
+  "attributes": {
+    "Company": {
+      "type": {
+        "type": "lookup",
+        "referenceType": "Company",
+        "forms": {
+          "Main": {
+            "type": "Main",
+            "tab": "GENERAL",
+            "column": "ONE",
+            "section": "CONTACTS",
+            "view": "Short",
+            "ribbon": { "new": { "supportQuickCreate": true } }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+`Main` is the key of the form on the company. `tab`, `column` and `section` are places in that form. Give the list a section of its own.
+
+| Key | What it does |
+| --- | --- |
+| `view` | The view of the contact that gives the columns. The first view without it. |
+| `filter` | OData that is added, for a list with some of the related records |
+| `ribbon` | The commands of the list |
+
+The list is there when the company has been saved. Until then a line of text says so.
+
+### Add related records without leaving the page
+
+`supportQuickCreate` opens a small form beside the page when the user presses "New". It needs a form of type `QuickCreate` on the contact:
+
+```json
+"forms": {
+  "Quick": {
+    "type": "QuickCreate",
+    "layout": {
+      "tabs": { "NEW": { "columns": { "ONE": { "sections": { "CONTACT": {} } } } } }
+    },
+    "columns": {
+      "Name": { "tab": "NEW", "column": "ONE", "section": "CONTACT" },
+      "Email": { "tab": "NEW", "column": "ONE", "section": "CONTACT" }
+    }
+  }
+}
+```
+
+The new contacts wait in the list and are saved together with the company. This also works on a company that has not been saved yet.
+
+Use it for records with a few fields, such as contacts and order lines. Leave it out when the related record needs its whole page.
+
+## Which type to choose
+
+| `type` | Where it is used |
+| --- | --- |
+| `Main` | The page of a record. Begin here. |
+| `Modal` | The dialog for a new record from a lookup |
+| `QuickCreate` | The small form for a new record from a list on another form |
+
+Next, make the form react to what is typed with [Rules](../../manifest/rules/). To ask for the fields of a new record step by step, see [Wizards](../../manifest/wizards/).

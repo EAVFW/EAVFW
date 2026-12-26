@@ -1,9 +1,9 @@
 {
   "name": "@eavfw/ui-fluent",
   "description": "Fluent UI v9 kit for @eavfw/core",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "dependencies": {
-    "@eavfw/core": "*",
+    "@eavfw/core": "^1.0.0",
     "@fluentui/react-icons": "^2.0.239"
   },
   "peerDependencies": {
@@ -13,10 +13,15 @@
   },
   "license": "MIT",
   "files": [
-    "src"
+    "src",
+    "!src/**/*.test.*",
+    "!src/**/test[A-Z]*"
   ],
   "type": "module",
   "main": "./src/index.ts",
+  "scripts": {
+    "release": "semantic-release -e semantic-release-monorepo -e ../../release.config.cjs"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/EAVFW/EAVFW.git"

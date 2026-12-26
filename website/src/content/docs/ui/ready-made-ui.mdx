@@ -1,0 +1,248 @@
+---
+title: A ready-made UI
+description: Put a list and a form for every entity in a Next app, in Fluent or shadcn, from the manifest alone.
+---
+
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import crm from '../../../examples/crm.json';
+
+One page in your app is enough to get a list and a form for every entity in the manifest, with
+navigation, search, lookups and dialogs around them.
+
+<LiveApp manifest={crm} title="The same app in two kits" address="#/deal" kit="shadcn" />
+
+Choose Fluent when the app lives among Microsoft 365 apps, or when your users know an earlier EAVFW
+app. Otherwise choose shadcn. It has a dark theme, and its colours are CSS variables.
+
+## Put it in a Next app
+
+These steps are for the pages router of Next. In an app made from the template, some of them are
+[a little different](#in-an-app-made-from-the-template).
+
+<Steps>
+
+1. Install the core and a kit.
+
+   <Tabs syncKey="kit">
+     <TabItem label="Fluent">
+
+   ```bash
+   npm install @eavfw/core @eavfw/manifest swr @eavfw/ui-fluent \
+     @fluentui/react-components @fluentui/react-datepicker-compat
+   ```
+
+     </TabItem>
+     <TabItem label="shadcn">
+
+   ```bash
+   npm install @eavfw/core @eavfw/manifest swr @eavfw/ui-shadcn \
+     tailwindcss@3 autoprefixer
+   ```
+
+     </TabItem>
+   </Tabs>
+
+   In an app that has `@eavfw/apps`, raise all packages from `@eavfw` to this release at the same time. The build
+   checks their types, and fails when `@eavfw/manifest` is newer than `@eavfw/apps`.
+
+2. Let Next compile the packages, which are published as TypeScript. Write them in `next.config.js`:
+
+   ```js
+   transpilePackages: ['@eavfw/core', '@eavfw/manifest', '@eavfw/ui-fluent'],
+   ```
+
+   Name `@eavfw/ui-shadcn` instead when that is your kit. The build checks the types of the packages too,
+   so `target` in `tsconfig.json` must be `es2015` or later. Without a `target` the build fails.
+
+3. For shadcn, set up Tailwind, with two files beside `next.config.js`. Skip this for Fluent.
+
+   ```js
+   // tailwind.config.js
+   const { dirname, join } = require('node:path');
+   const kit = dirname(require.resolve('@eavfw/ui-shadcn/package.json'));
+
+   module.exports = {
+     presets: [require('@eavfw/ui-shadcn/tailwind-preset.cjs')],
+     content: [join(kit, 'src/**/*.{ts,tsx}')],
+   };
+   ```
+
+   ```js
+   // postcss.config.js
+   module.exports = { plugins: { tailwindcss: {}, autoprefixer: {} } };
+   ```
+
+   Then import the styles once, in `_app.tsx`. They only apply inside the root of the kit, so the
+   other pages of the app stay as they are.
+
+   ```tsx
+   import '@eavfw/ui-shadcn/styles.css';
+   ```
+
+4. Copy `nextNavigation.ts` from
+   [`examples/ui-kits`](https://github.com/EAVFW/EAVFW/tree/main/examples/ui-kits) to
+   `src/components`. It is the only code that knows the router.
+
+5. Write the component that draws the app, next to it.
+
+   <Sample file="ui-next/Crm.tsx" title="src/components/Crm.tsx" />
+
+   `appName` is a key under `apps` in the manifest, and `baseUrl` is the address of the API. When you have a
+   logo, [give it](../theming/#set-the-logo-and-the-name) in the place of `null`.
+
+6. Give it one page that takes every address below `/crm`.
+
+   ```tsx
+   // src/pages/crm/[[...path]].tsx
+   import dynamic from 'next/dynamic';
+   import { readManifest } from '@eavfw/core';
+   import { useSignedInUser } from '../../useSignedInUser';
+   import manifestJson from '../../manifest.json';
+
+   const Crm = dynamic(() => import('../../components/Crm').then((m) => m.Crm), { ssr: false });
+   const manifest = readManifest(manifestJson);
+
+   export default function CrmPage() {
+     return <Crm manifest={manifest} user={useSignedInUser()} />;
+   }
+   ```
+
+   `manifest.json` is here the complete manifest, a copy of `manifest.g.json`. `useSignedInUser` asks
+   the server who is signed in:
+
+   <Sample file="useSignedInUser.ts" title="src/useSignedInUser.ts" />
+
+   `ssr: false` is needed because the address and
+   the size of the window are only known in the browser.
+
+</Steps>
+
+Open `/crm`. It shows the frame, with the entities in the navigation at the left. The navigation is
+only drawn for a signed-in user.
+
+The provider and the page stay where they are while the user moves around. Do not make a page for each
+entity.
+
+## In an app made from the template
+
+Such an app has the earlier UI, with a layout and a sign-in around every page. The new page can live beside it.
+Take the steps above in the folder `apps/Crm.Portal`, with these differences:
+
+- **Step 1.** Install in the root of the solution, where `package.json` lists the packages of the frontend.
+- **Step 2.** Next takes the list from `apps/Crm.Portal/.env`. Add the two new names to the end of the line, after
+  what is there. `@eavfw/manifest` is in it already:
+
+  ```ini
+  NEXT_TRANSPILE_MODULES=@eavfw/apps … @eavfw/core @eavfw/ui-shadcn
+  ```
+
+- **Step 5.** The app in the manifest has the key `DefaultApp`, so write `appName="DefaultApp"`.
+- **Step 6.** `src/manifest.ts` is there, and gives you the complete manifest. The page says which layout it wants:
+
+```tsx title="apps/Crm.Portal/src/pages/crm/[[...path]].tsx"
+import type { ReactNode } from 'react';
+import dynamic from 'next/dynamic';
+import { RegisterFeature } from '@eavfw/apps';
+import { readManifest } from '@eavfw/core';
+import manifestJson from '../../manifest';
+import { useSignedInUser } from '../../useSignedInUser';
+
+RegisterFeature('BareLayout', ({ children }: { children: ReactNode }) => <>{children}</>);
+
+const Crm = dynamic(() => import('../../components/Crm').then((m) => m.Crm), { ssr: false });
+const manifest = readManifest(manifestJson);
+
+export default function CrmPage() {
+  return <Crm manifest={manifest} user={useSignedInUser()} />;
+}
+
+const props = { layout: 'BareLayout', authorize: true };
+// #!if EXPORTS_FOR_BUILD === 'SSG'
+CrmPage.getInitialProps = () => props;
+// #!endif
+
+// #!if EXPORTS_FOR_BUILD === 'SSR'
+export const getServerSideProps = () => ({ props });
+// #!endif
+```
+
+`BareLayout` keeps the frame of the earlier UI away, and `authorize` keeps the page back until the user is
+signed in. Leave the lines with `#!if` as they are: one part is for the build, and the other for hot reload.
+
+Start the app, sign in and open `/crm/`. The earlier UI is still at `/`. To see both kits in one app, copy
+[`examples/ui-kits`](https://github.com/EAVFW/EAVFW/tree/main/examples/ui-kits); its `README.md` has the steps. When the
+new page is the one people should use, [make it the first](../../update/to-the-new-ui/#switch).
+
+## Change the kit
+
+A kit has a root that goes around everything and holds the look. For shadcn, change three names in
+`Crm.tsx`:
+
+```tsx
+import { modernPreset } from '@eavfw/core';
+import { KitRoot, shadcnKit } from '@eavfw/ui-shadcn';
+
+<KitRoot theme="light">{/* the provider, with kit={shadcnKit} preset={modernPreset} */}</KitRoot>;
+```
+
+Your own controls and commands keep working when they draw with `useEav().kit`.
+
+## Choose the habits
+
+A preset holds the habits that are not a matter of look. Any preset goes with any kit. Choose
+`modernPreset` for a new app, and `classicPreset` when the users come from an earlier EAVFW app.
+
+| Setting | What it decides | Classic, then modern |
+| --- | --- | --- |
+| `rowsPerPage` | Rows on a page, when the view does not say | `100`, `25` |
+| `openRowOn` | How a row is opened with the mouse | `'doubleClick'`, `'click'` |
+| `headerClickSorts` | Sort, or open the panel of the column | `false`, `true` |
+| `showListTitle` | The title above a list | `false`, `true` |
+| `showListSearch` | The search box above a list | `false`, `true` |
+| `showSystemColumns` | Key and row version, for an entity without a view | `true`, `false` |
+| `cellFormat` | `31-12-2027 13:00:00`, or as the language writes it | `'fixed'`, `'local'` |
+| `commandWords` | The language of the built-in commands | `'english'`, `'app'` |
+| `defaultForm` | What an entity without a form shows | `'allAttributes'`, `'editableAttributes'` |
+| `sectionTitles` | The titles of the sections in a form | `false`, `true` |
+| `showChoiceHint` | A hint in an empty choice | `false`, `true` |
+
+Change one of them by spreading a preset:
+
+```tsx
+const preset: Preset = { ...modernPreset, rowsPerPage: 50 };
+```
+
+## What `EavPage` shows
+
+| You give it                 | It shows                                                          |
+| --------------------------- | ----------------------------------------------------------------- |
+| Nothing                     | The frame. With an `area` on the provider, its first dashboard    |
+| `entityName`                | The list, in its first view                                       |
+| `entityName`, `viewName`    | The list, in that view                                            |
+| `entityName`, `recordId`    | The record. `new` as the id is a new one                          |
+| `dashboardName`             | A dashboard of the manifest                                       |
+| `children`                  | A page of your own                                                |
+
+To delete, choose the records in the list. An open record has no Delete. The view is in the address and the search is
+not, so Back from a record shows the whole view again.
+
+`layout` names what goes around the page: `FormLayout` is the usual frame, `AppPickerLayout` the frame
+without navigation, and `EmptyLayout` nothing. You can [add your own](../extensions/).
+
+## Add a page of your own
+
+Put it in `EavPage` as children, and the top bar and the navigation are around it:
+
+```tsx
+<EavPage>
+  <Pipeline />
+</EavPage>
+```
+
+The page tells the frame its title and commands with `usePageContent`, and draws with the kit:
+
+<Sample file="ui-report.tsx" from="function Pipeline()" title="Pipeline.tsx" />
+
+Next, [add your own controls and commands](../extensions/), or [change the theme](../theming/).

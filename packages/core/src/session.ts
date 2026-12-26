@@ -11,6 +11,8 @@ export interface PageContent {
   recordId: string | null;
   viewName: string | null;
   dashboardName?: string;
+  /** What the browser's tab says before the name of the app. See `useDocumentTitle`. */
+  title?: string;
   commands: Command[];
   header: ReactNode;
   messages: ReactNode;

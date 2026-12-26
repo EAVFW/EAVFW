@@ -110,6 +110,7 @@ function RecordPage({ onCreated, onStartOver, ...props }: RecordPageProps) {
   );
   usePageContent({
     ...info,
+    title: recordTitle ?? entityTitle,
     commands: scope.commands,
     header: (
       <kit.PageHeader

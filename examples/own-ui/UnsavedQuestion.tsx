@@ -16,13 +16,13 @@ export function UnsavedQuestion({ unsaved }: { unsaved: UnsavedChanges }) {
         if (!isSaving) stay();
       }}
     >
-      <button disabled={isSaving} onClick={() => void saveAndContinue()}>
+      <button type="button" disabled={isSaving} onClick={() => void saveAndContinue()}>
         {texts.saveAndContinue}
       </button>
-      <button disabled={isSaving} onClick={leave}>
+      <button type="button" disabled={isSaving} onClick={leave}>
         {texts.leave}
       </button>
-      <button disabled={isSaving} onClick={stay}>
+      <button type="button" disabled={isSaving} onClick={stay}>
         {texts.stay}
       </button>
     </Question>

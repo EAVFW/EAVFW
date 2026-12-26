@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { useDocumentTitle } from '../data/useDocumentTitle';
 import { useLayoutSize } from '../data/useLayoutSize';
 import { useProgress } from '../data/useProgress';
 import { useEav } from '../EavProvider';
@@ -54,8 +55,9 @@ export function AppFrame({ hasNavigation = true, children }: AppFrameProps) {
   );
 }
 
-/** What pages count on besides the frame: short messages, dialogs and the guard of changes. */
+/** What pages count on besides the frame: short messages, dialogs, the title and the guard. */
 export function PageServices() {
+  useDocumentTitle();
   return (
     <>
       <ToastArea />

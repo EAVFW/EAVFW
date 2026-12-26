@@ -1,0 +1,19 @@
+---
+/** Code from a file that is type-checked, so a sample cannot go stale without someone hearing of it. */
+import { Code } from '@astrojs/starlight/components';
+
+import { cutSample } from '../llms/samples';
+
+interface Props {
+  /** In `src/examples`, `examples/own-ui`, `examples/ui-kits` or `packages/playground/src/samples`. */
+  file: string;
+  /** Text the part begins with. The whole file when left out. */
+  from?: string;
+  /** Text the part ends before. */
+  before?: string;
+  title?: string;
+}
+const { file, from, before, title = file } = Astro.props;
+---
+
+<Code code={cutSample(file, { from, before })} lang={file.split('.').pop()} title={title} />

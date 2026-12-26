@@ -1,0 +1,201 @@
+---
+title: Move to the new UI
+description: Take an app built on @eavfw/apps to @eavfw/core and a kit, one step at a time, with both running side by side.
+---
+
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import crm from '../../../examples/crm.json';
+
+Your manifest and your server stay as they are. The old and the new UI can live in one app, so you can
+take one step, use it for a while, and take the next.
+
+Begin with the Fluent kit. It looks the way your app does today, so the people who use it have little to
+learn:
+
+<LiveApp manifest={crm} title="The same app in the Fluent kit" address="#/deal" kits={['fluent']} />
+
+These are the changes in short:
+
+| Today | After |
+| --- | --- |
+| `@eavfw/apps` and `@eavfw/forms` | `@eavfw/core` with `@eavfw/ui-fluent` |
+| `RegisterControl`, `RegisterFeature` and others | One `Extensions` object, given to `EavProvider` |
+| A page for lists, one for forms, one for dashboards | One page that gives its address to `EavPage` |
+| Themes registered as features | The theme of the kit's root |
+
+## Put the new UI on an address of its own
+
+Raise all packages from `@eavfw` to this release at the same time. The build
+checks their types, and fails when `@eavfw/manifest` is newer than `@eavfw/apps`. [Move to the new
+version](../to-the-new-version/) has the steps. See that the app still runs, and install the new ones:
+
+```bash
+npm install @eavfw/core @eavfw/manifest swr @eavfw/ui-fluent @eavfw/apps-adapter \
+  @fluentui/react-components @fluentui/react-datepicker-compat
+```
+
+They are TypeScript, so Next has to compile them. If your `next.config.js` reads
+`NEXT_TRANSPILE_MODULES`, add the three names that begin with
+`@eavfw` there, in `.env`. If it has a list, add them to that:
+
+```js
+transpilePackages: [
+  // what is there already
+  '@eavfw/core',
+  '@eavfw/ui-fluent',
+  '@eavfw/apps-adapter',
+],
+```
+
+Then follow the example [`ui-kits`](https://github.com/EAVFW/EAVFW/tree/main/examples/ui-kits). It puts
+the new UI at `/preview/fluent/`, beside the pages you have, with the same manifest, sign-in and data:
+
+1. Copy `Preview.tsx` and `nextNavigation.ts` to `src/components`, and `pages` to `src/pages`.
+2. In `Preview.tsx`, give `FluentRoot` the themes for Fluent v9 your app already registers. An app made
+   from the template calls them `defaultV2Theme` and `topBarV2Theme`. `ResolveFeature` from `@eavfw/apps`
+   gives you a theme by its name.
+3. Keep `EAVApp` and `UserProvider` around it. The first has the address of the API, the second who is
+   signed in.
+
+The example shows two kits. For Fluent alone, take what is about shadcn out of `Preview.tsx`, and leave
+its config files where they are. `classicPreset`, which the example uses with Fluent, keeps the habits
+your users have: 100 rows on a page, and a double click opens a record.
+
+Open `/preview/fluent/` and walk through the app. Lists, forms and saving work already. What you have
+written yourself comes next.
+
+## Bring along your own controls
+
+`adaptRegistrations` collects what your app has registered with `@eavfw/apps`:
+
+```tsx
+// The file where your app calls RegisterControl and the others.
+import '../components/registerAll';
+import { adaptRegistrations } from '@eavfw/apps-adapter';
+
+export const extensions = adaptRegistrations();
+```
+
+Call it once, outside a component, and pass the result on: `<EavProvider extensions={extensions}>`. Your
+controls, views and commands now run in the new pages, and the hooks they call answer as before.
+
+Controls drawn with Fluent v8 got their theme and icons from the old layout. Keep both for as long as you
+have one of them:
+
+```tsx
+import { initializeIcons, ThemeProvider } from '@fluentui/react';
+
+initializeIcons(); // once, where the app starts
+
+<ThemeProvider theme={defaultTheme}>
+  <Preview />
+</ThemeProvider>;
+```
+
+### Write the rest again
+
+These are not brought along. Most are a few lines, and some you no longer need:
+
+| Registered today | In `Extensions` |
+| --- | --- |
+| A function named in `scripts.preSave` of a form | `checks`. A text stops the save and is shown |
+| A function named in `scripts.onInit` of a form | `scripts`. It runs once, when the form opens |
+| `useEvaluateFormDefinition` | Often nothing: the core works out the expressions in the manifest. Add your own functions to `functions`, or change a form with `refineForm` |
+| `WizardExpressionsProvider` | Often nothing, for the same reason |
+| `FormLayout` and other layouts | `layouts`, by the same names. Choose one with `<EavPage layout="…">` |
+| `defaultV2Theme`, `topBarV2Theme` | `theme` and `topBarTheme` of `FluentRoot` |
+
+<Sample file="ref-checks.tsx" title="checks.tsx" />
+
+Put this object and the adapted one together with `mergeExtensions`, which you meet again below.
+
+## See what is missing
+
+`findGaps` reads the whole manifest and lists what nobody draws. Make it a test in your app, with your
+own `manifest` and `extensions`:
+
+<Sample file="ref-gaps.tsx" title="gaps.test.ts" from="import { findGaps" />
+
+The list is seldom empty the first time. Deal with each gap, or add it to `ACCEPTED` with a reason. The
+test then tells you about new ones.
+
+| `kind` | What to do |
+| --- | --- |
+| `control`, `view`, `command` | Add the name to `controls`, `cells`, `panels`, `views` or `commands`, or take it out of the manifest |
+| `dashboard` | Add a panel with the name of the dashboard or of its `control` |
+| `expression` | Add the function to `functions` |
+| `fieldPlacement` | The entity has no such attribute, or the form no such tab, column or section |
+| `viewColumn` | The entity has no such attribute, or it does not fit in a cell, like a file |
+| `icon` | Add a picture to `icons`, or the old one with `adaptIcon` from the adapter |
+| `attributeType` and others | The core has nothing for it. Use a control of your own, or accept it |
+
+A name on a field, on a column and on a tab are three things: `controls`, `cells` and `panels`. The
+adapter cannot tell which one an old control was written for, so it adds it to all three, and `findGaps`
+is satisfied. Open each place that uses an old control once, and see that it fits.
+
+## Tell your users what is different
+
+The new UI does some things in another way on purpose. These are the ones people notice:
+
+- Delete asks first. The question about unsaved changes can be answered with staying.
+- Empty required fields and texts that are too long are pointed out before anything is sent.
+- A change you undo leaves nothing to save.
+- Escape asks before it closes a dialog or a wizard with something filled in.
+- A name typed in a lookup and not chosen leaves the lookup as it was.
+- New and Delete come before your own commands. In a dialog, the button that does the work comes first.
+- Commands with roles are shown to those who have one of the roles.
+- A list leaves out a column of files, and says so.
+
+The whole list is in
+[`differences.ts`](https://github.com/EAVFW/EAVFW/blob/main/packages/parity/src/harness/differences.ts).
+
+## Switch
+
+1. Put the new page at the root, with `makeNextNavigation(Router, '')`.
+2. Move the old pages to an address of their own, and keep them until nobody asks for them.
+3. Redirect the old addresses. There are links to them in mails.
+
+Pages you have written yourself go in `EavPage` as children, and get the frame around them:
+
+```tsx
+<EavPage>
+  <Report />
+</EavPage>
+```
+
+## Replace the old code, one name at a time
+
+New code wins over old code with the same name, so you can move one control or command, release, and take
+the next one later:
+
+<Sample file="ref-replaced.tsx" title="extensions.tsx" from="import { mergeExtensions" />
+
+The hooks of `@eavfw/apps` only answer inside old code. In new code, use these:
+
+| Old | New |
+| --- | --- |
+| `useRibbon().registerButton` | `useCommand` |
+| `useRibbon().events.emit('onSave')`, `saveComplete` | `await useCurrentRecord().save()` |
+| `useEAVForm`, `useFormChangeHandlerProvider` | `useCurrentRecord` |
+| `useSelectionContext` | `useCurrentList().selectedRecords` |
+| `useModelDrivenViewContext().mutate` | `useCurrentList().reload` |
+| `useMessageContext` | `useMessages` |
+| `useProgressBarContext` | `useTask` |
+| `runWorkflow`, `RegisterWorkflowRibbonButton` | `useWorkflow`, `<WorkflowCommand>` |
+| `SimpleDialog` | `useConfirm` for a question, `<ActionDialog>` for the rest |
+| `commands` of `ModelDrivenGridViewer` | `useCommand` in a view that draws `<RecordTable>` |
+
+## Take the old packages out
+
+When nothing old is left:
+
+1. Put `EAVClientProvider` from `@eavfw/manifest` where `EAVApp` is. Its `baseUrl` is the address of the
+   API.
+2. Take out `UserProvider`. Ask the server who is signed in yourself, turn the answer into a user with
+   `readUser`, and give it to `EavProvider` as `user`.
+3. Take out `ThemeProvider` and `initializeIcons` of Fluent v8.
+4. Remove `@eavfw/apps-adapter`, `@eavfw/apps` and `@eavfw/forms`.
+
+You can now change the look whenever you like. Read [Ready-made UI](../../ui/ready-made-ui/) for the
+shadcn kit, or [Your own UI](../../ui/your-own-ui/) to draw everything yourself.

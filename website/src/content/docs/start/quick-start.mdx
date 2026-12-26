@@ -1,0 +1,140 @@
+---
+title: Quick start
+description: Make a new app from the template, start it on your own machine and sign in, with one SQLite file as the database.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+You make a new app, start it and sign in. The app is a small CRM with the namespace `Crm`. Its database is a SQLite file, so there is no database server to set up.
+
+<Aside type="caution" title="The release is on its way">
+This page describes the coming release. Until its packages are published, [build them from source](#try-it-before-the-release) first. The rest of the page is then the same.
+</Aside>
+
+## Get these first
+
+| You need | For |
+| --- | --- |
+| .NET SDK 10 | The server, the templates and the manifest tool |
+| Node.js 20 with npm | The frontend |
+| Docker, running | The mail server that catches the sign-in mail |
+| Git | The template puts your new app in a repository |
+
+## Make the app
+
+On Windows, use a shell that takes `\` at the end of a line, such as Git Bash, or write each command on one line.
+
+<Steps>
+
+1. Install the templates:
+
+   ```bash
+   dotnet new install EAVFW.Templates
+   ```
+
+2. Make a folder for the app, and the solution in it:
+
+   ```bash
+   mkdir my-crm
+   cd my-crm
+
+   dotnet new eavfw \
+     --namespace Crm --appName Portal \
+     --databaseName crm --dataSource sqlite \
+     --yourUserName "Ada Example" --yourUserEmail admin@example.test \
+     --allow-scripts yes
+   ```
+
+   The name and the mail address are the first administrator, and you sign in with that address. It can be an invented one, because the mail stays on your machine. `--allow-scripts yes` lets the template do the rest: it gets the packages, adds the entities for users, roles and documents, makes the frontend and the complete manifest, and commits it all to Git. The first time this takes a couple of minutes.
+
+</Steps>
+
+You run `npm run gm` yourself after each change of the manifest, and after a clone. The C# classes and the frontend are made from what it writes.
+
+[The templates](../../reference/template/) has every option, also for PostgreSQL and SQL Server.
+
+## Start it
+
+```bash
+dotnet run --project apps/Crm.AppHost --launch-profile http
+```
+
+This one command starts everything the app needs, in the right order. It installs the npm packages, builds the frontend, makes the database with its tables, and starts the mail server and the app. The first start takes about five minutes. Later ones skip the build when nothing in the frontend or the manifest has changed.
+
+The terminal writes a link that signs you in to the dashboard. Open it to follow along: each part of the app is a line there, with its state and its log. The app is ready when `crm-portal` is running.
+
+The first start also writes `package-lock.json`. Commit it, so everyone who works on the app gets the same packages.
+
+## Sign in
+
+You sign in with a link in a mail. There is no password.
+
+<Steps>
+
+1. Open the app at [http://localhost:5100](http://localhost:5100).
+
+2. Write `admin@example.test` and press **Login**.
+
+3. In the dashboard, press **Read mail here** at `mail-server`. The mail is there.
+
+4. Press the link in the mail. You are signed in, and see the app **Crm**.
+
+</Steps>
+
+Open the app and you find the entities that came with the template, such as servers, documents and security roles. Your own come next.
+
+The app has the earlier EAVFW UI, because that is what the template comes with. The looks you saw on the front page read the same manifest. [Put a ready-made UI in the app](../../ui/ready-made-ui/#in-an-app-made-from-the-template) when you have made your first change.
+
+Stop the app with Ctrl+C. The records are still there when you start again: the database is the file `apps/Crm.AppHost/.data/sqlite-db.db`.
+
+The mail server goes on in Docker, and is used again the next time. When you are done with the app, remove it with `docker rm -f` and its name, which begins with `mail-server-`.
+
+## When it does not start
+
+- **`crm-portal` waits.** It waits for a line above it in the dashboard. Open the log of the first one that is not finished.
+- **`mail-server` does not start.** Docker must be running, also with SQLite.
+- **A port is in use.** The app uses 5100 and the dashboard 15100. Change them in `Properties/launchSettings.json` in `apps/Crm.Portal` and `apps/Crm.AppHost`. To run two apps at once, also change the ports in the lines of the AppHost's file whose names end in `ENDPOINT_URL`.
+
+## Try it before the release
+
+Build the packages into a folder, and let NuGet look there too. You need the code of the coming release in three repositories, side by side in an empty folder:
+
+```bash
+git clone https://github.com/EAVFW/EAVFramework.git
+git clone https://github.com/EAVFW/EAVFW.Extensions.Manifest.ManifestEnricherTool.git
+git clone https://github.com/EAVFW/EAVFW.Templates.git
+```
+
+In the same folder, make the packages:
+
+```bash
+dotnet new nugetconfig
+mkdir packages
+dotnet nuget add source ./packages --name eavfw --configfile nuget.config
+
+dotnet pack EAVFramework/EAVFramework.sln -p:PackageVersion=5.2.0 -o packages
+dotnet pack EAVFW.Extensions.Manifest.ManifestEnricherTool/src/EAVFW.Extensions.Manifest.ManifestEnricherTool \
+  -p:PackageVersion=4.2.0 -o packages
+```
+
+This takes a few minutes and prints many warnings. It went well when `packages` holds `EAVFramework.5.2.0.nupkg` and `EAVFW.Extensions.Manifest.ManifestEnricherTool.4.2.0.nupkg`.
+
+If it stops with `NU1100` and `PackageSourceMapping is enabled`, a `nuget.config` in a folder above this one limits the sources. Add `<packageSourceMapping><clear /></packageSourceMapping>` before `</configuration>` in the new `nuget.config`, and run the commands again.
+
+Install the templates from their folders. This takes the place of step 1 above:
+
+```bash
+dotnet new install EAVFW.Templates/templates/EAVFW EAVFW.Templates/templates/EAVFW.NextJS
+```
+
+Then go on from step 2 and make `my-crm` in this folder, so that it finds `nuget.config`.
+
+The npm packages of the new UI, such as `@eavfw/core` and the kits, are not published yet either. The app you make here does not use them.
+
+## Go on
+
+- [Make your first change](../first-change/): an entity of your own, with a list and a form.
+- [Take a tour of the project](../project-tour/) to see what you got.
+- [Put a ready-made UI in the app](../../ui/ready-made-ui/), or [draw your own](../../ui/your-own-ui/).
+- [Add users and give them roles](../../server/users-and-roles/).
+- [Put the app on a server](../../server/on-a-server/).

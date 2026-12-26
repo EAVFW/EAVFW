@@ -1,0 +1,345 @@
+---
+title: Update the server, the tool and the packages
+description: Take an app you have to this release, one step at a time, keep the records, and know what to look for.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+You raise three numbers: the framework on the server, the manifest tool, and the packages of the frontend. Your
+manifest, your plugins, your pages and your records stay as they are. You can stop after any step and use the app.
+
+We took these steps with an app made from the template `EAVFW.Templates` 2.2.11, on SQL Server. It needed one
+line of code changed. The tables were the same before and after, and the records were there. Your app has more in
+it, so take the steps on a copy of the database first.
+
+## Find out what you have
+
+| Look in | For |
+| --- | --- |
+| `Directory.Build.props` | `EAVFrameworkVersion`. If it is not there, the number is in the `.csproj` files, at `EAVFramework` |
+| `.config/dotnet-tools.json` | The version of `eavfw.extensions.manifest.manifestenrichertool` |
+| `package.json` | The numbers of `@eavfw/apps` and `react` |
+| The `.csproj` files | `TargetFramework` |
+
+Then find the lines that fit:
+
+| You have | What it means for you |
+| --- | --- |
+| Framework `5.0.0-dev` and a number, tool 3.3.7 | An app from template 2.2.11, the case we tried. Take every step |
+| Framework 5.0.0 or 5.1.0 | You can expect to skip the [change in the code](#raise-the-framework). The rest is the same |
+| `TargetFramework` below `net8.0` | Move the app to `net8.0` first, with the framework it has |
+| `@eavfw/apps` 1.4.0-vnext and a number | Take the step for the frontend as it is written |
+| `@eavfw/apps` 1.3.0 or lower, or React below 18.2 | We have not tried this. Update the server and the tool, use the app for a while, and take the frontend as a task of its own |
+| No folder `apps/*.AppHost` | Your app is older than Aspire in the template. That is fine: [Aspire is optional](#take-what-is-new-in-the-template) |
+
+These are the numbers you go to:
+
+| | Version | It needs |
+| --- | --- | --- |
+| Framework | 5.2.0 | .NET 8, 9 or 10 |
+| Manifest tool | 4.2.0 | .NET 8, 9 or 10 |
+| `@eavfw/apps` | 1.4.0 | React 18.2 |
+
+You do not have to change the version of .NET, Node.js or React when you update from template 2.2.11.
+
+## Make it possible to go back
+
+<Steps>
+
+1. Commit your work, with `package-lock.json`. If you have no such file, make it from the packages you have
+   installed now, before you change anything:
+
+   ```bash
+   npm install --package-lock-only --force
+   ```
+
+2. Keep the complete manifest you have, to compare with later:
+
+   ```bash
+   npm run gm
+   cp src/Crm.Models/obj/manifest.g.json before.g.json
+   ```
+
+3. Make a copy of the database:
+
+   ```sql
+   BACKUP DATABASE [crm] TO DISK = 'before-update.bak' WITH COPY_ONLY, INIT;
+   ```
+
+4. Write down which versions the database has had:
+
+   ```sql
+   SELECT MigrationId FROM dbo.__MigrationsHistory;
+   ```
+
+</Steps>
+
+If `npm run gm` does not work on your machine, run what it stands for in `package.json`. In every command,
+write the name of your own project for `Crm`.
+
+<Aside type="caution" title="Do not change the manifest while you update">
+Keep its version too. Then no table can change, and you know that a difference comes from the update.
+</Aside>
+
+## Raise the framework
+
+<Steps>
+
+1. Change the number in `Directory.Build.props`:
+
+   ```xml title="Directory.Build.props"
+   <EAVFrameworkVersion>5.2.0</EAVFrameworkVersion>
+   ```
+
+   Leave the packages that begin with `EAVFW.Extensions` at the numbers they have.
+
+2. Build the solution:
+
+   ```bash
+   dotnet build
+   ```
+
+3. If the build stops in `Startup.g.cs` with `CS0104: 'ODataOptions' is an ambiguous reference`, write the whole
+   name on that line:
+
+   ```csharp title="Startup.g.cs"
+   var o = new Microsoft.AspNetCore.OData.ODataOptions();
+   ```
+
+4. Start the app, sign in, and open a list and a record.
+
+5. Commit. If your projects have a `packages.lock.json`, the build has changed it. Commit it too.
+
+</Steps>
+
+## Raise the manifest tool
+
+<Steps>
+
+1. Change the number in `.config/dotnet-tools.json` to `4.2.0`, and get the tool:
+
+   ```bash
+   dotnet tool restore
+   ```
+
+2. Make the complete manifest again, and compare:
+
+   ```bash
+   npm run gm
+   git diff --no-index before.g.json src/Crm.Models/obj/manifest.g.json
+   ```
+
+   No answer means that the two are the same, and you can delete `before.g.json`. The tool can
+   write a warning about a view or a form that names an attribute you do not have. It stops nothing.
+
+3. Make the script for the database, and run it on the copy in the way you do when you release:
+
+   ```bash
+   npm run eavfw-gen-migrations
+   ```
+
+4. Look in `__MigrationsHistory` again. The rows must be the same as before.
+
+</Steps>
+
+If there is a new row, the manifest has a version this database never had. The tables have then got the changes of
+that version. Read [Migrations](../../server/migrations/#know-what-changes-the-tables) before you go on.
+
+## Raise the frontend
+
+The packages have to match each other, so raise these seven at the same time:
+
+```bash
+npm install --force @eavfw/apps@latest @eavfw/next@latest @eavfw/forms@latest @eavfw/expressions@latest @eavfw/hooks@latest @eavfw/manifest@latest @eavfw/utils@latest
+
+npm run build-app
+```
+
+- Write `@latest`. Without it npm keeps the number you have.
+- Look in `package.json` before you build. It must say `^1.4.0` or higher at `@eavfw/apps`. npm also sorts the list and
+  takes out empty lines, so git shows many changed lines.
+- `--force` is needed because a package from Fluent UI still asks for React 17. Without it, npm stops with `ERESOLVE`.
+- Leave the other packages from `@eavfw`, such as `designer` and `quickform-core`, as they are.
+- Keep `package-lock.json`. If you delete it, npm takes newer versions of Fluent UI as well.
+
+If the build stops with `Cannot read properties of undefined (reading 'disableGlobalClassNames')`, that is what
+happened. Take `package.json` and `package-lock.json` back from your last commit, run `npm ci --force`, and then the
+command above again.
+
+If a page says `'WizardExpressionsProvider' has not been registered`, add an empty one to `src/components/index.ts` in
+your web app:
+
+```ts title="src/components/index.ts"
+import { RegisterFeature } from '@eavfw/apps';
+
+RegisterFeature('WizardExpressionsProvider', () => ({}));
+```
+
+## If you leave the UI as it is
+
+You can stop before the step for the frontend. We ran the new server with the frontend as it was built before,
+without building it again. The list, the form and saving worked, and it looked as before.
+
+The new look in [What's new](../whats-new/) does not come by itself. You get it when you add `@eavfw/core` and a
+kit, and [Move to the new UI](../to-the-new-ui/) shows how.
+
+## What is different after
+
+### On the server
+
+| What | Before | After |
+| --- | --- | --- |
+| A path with an entity that does not exist | 500 | 404 |
+| Changing or deleting a record that does not exist | 500 | 404 |
+| The text for a number that is too large | `Much be less than 10` | `Must be 10 or less`. `Code` and `ErrorArgs` are the same |
+| A lookup in the manifest to an entity that does not exist | An error that did not name it | The message names the entity and the attribute |
+
+If you have code that calls the API and looks for 500 in one of the first two cases, change it.
+
+A save the database refuses is answered as before. A new app from the template answers it with 409 and a code; you can
+[turn that on](../../server/api/#read-the-errors) too.
+
+### In the manifest tool
+
+- `new-migration` changes only the version in `manifest.json`, and leaves the rest of the file as you wrote it. It
+  makes the folder `manifests`. It stops when the complete manifest is older than `manifest.json`: run `npm run gm`
+  first.
+- `npm run gm`, `sql`, `sql apply`, `install`, `new-migration` and `fix-migration` end with an error code when they
+  report an error, so a pipeline stops there.
+- An error in the manifest is told in one message, without a list of calls.
+- The options have names with dashes. The names you use today still work.
+
+### In the next version of your manifest
+
+Coming from tool 3.3.7, these changes reach the tables in another way than you are used to:
+
+| You change | Before | After |
+| --- | --- | --- |
+| A new `required` attribute | The column demanded a value at once | The next version sets the demand, so the records you have can get a value first |
+| The type of an attribute | Nothing | The column is changed |
+| A key that is changed or gone | Nothing | The index is made again or removed |
+
+A version runs once, so nothing of this happens to a database that has had it. A new, empty database gets all
+your versions in the new way. If you changed a type or a key in an earlier version, the new database can
+therefore differ from the one you have. Compare the two before you rely on that.
+
+### In the UI
+
+You see this when you have raised the frontend:
+
+- The menu shows the plural name of an entity, such as **Companies** in place of **Company**. For another
+  text, write a [`title`](../../manifest/apps-and-navigation/) in its `sitemap`. Leave `pluralName` as it is, since the
+  table is named after it.
+- The top bar, the menu and the choice of area are cards with round corners and space around them.
+- A form has less space at its edges.
+- A lookup with a value has a cross that empties it.
+
+If you have CSS of your own for these places, look at them in the browser.
+
+## Check that all is well
+
+1. Count the records in your most important tables, before and after.
+2. Compare the columns. Run this on the copy and on the updated database, and compare the answers:
+
+   ```sql
+   SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE
+   FROM INFORMATION_SCHEMA.COLUMNS ORDER BY TABLE_NAME, COLUMN_NAME;
+   ```
+
+3. Open `/.well-known/ready`. It answers `Healthy`.
+4. Sign in as an administrator, and as a user with few permissions.
+5. Open a list, filter it, open a record, change it, save it, and load the page again.
+6. Try each plugin, workflow, ribbon button and control of your own.
+
+Then do the same on your server: a backup, the script for the database, and then the app.
+[Put it on a server](../../server/on-a-server/) has the order.
+
+## Go back
+
+Take the code from before the update, build it, and start it in the way you are used to:
+
+```bash
+git switch --detach <the commit before>
+npm ci --force
+dotnet tool restore
+npm run gm
+npm run build-app
+dotnet build
+```
+
+You do not need the copy of the database for this. The update changes no tables, so the old app reads the records
+the new one has saved. We tried that too.
+
+It is different when you have made a new version of the manifest since. Then stop the app and put the copy back. What was saved after you made
+it is gone:
+
+```sql
+USE master;
+ALTER DATABASE [crm] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+RESTORE DATABASE [crm] FROM DISK = 'before-update.bak' WITH REPLACE;
+ALTER DATABASE [crm] SET MULTI_USER;
+```
+
+## Take what is new in the template
+
+None of this is needed for the update. Take it when you want it, in a commit of its own.
+
+### .NET 10
+
+Write `net10.0` as `TargetFramework` in all projects and the version of your SDK in `global.json`. Change the images
+in your `Dockerfile` and the version in your pipelines too. Our app needed nothing else.
+
+### One command that starts everything
+
+[Aspire](../../server/aspire/) starts a database, a mail server and the app together. Take .NET 10 first, and have Docker
+running.
+
+<Steps>
+
+1. Make a new app beside yours, with the same names, and copy from it:
+
+   ```bash
+   dotnet new install EAVFW.Templates
+   dotnet new eavfw -o ../crm-new --namespace Crm --appName Portal --databaseName crm \
+     --yourUserEmail kim@example.test --skipGitCommit --allow-scripts yes
+   ```
+
+2. Copy `apps/Crm.AppHost`, without `bin` and `obj`, and add it to your solution:
+
+   ```bash
+   dotnet sln add apps/Crm.AppHost
+   ```
+
+3. Copy the profile `http` from `launchSettings.json` in the new `Crm.Portal` to yours. The AppHost starts the app
+   with it.
+
+4. For hot reload, copy `next.config.js` from the new `Crm.Portal`, and add `.next-dev` to `.gitignore`. If you have
+   changed your own `next.config.js`, bring your changes along. If you leave this step out, the app itself starts, but the link
+   with **Hot Reload** does not work.
+
+5. Start it:
+
+   ```bash
+   dotnet run --project apps/Crm.AppHost --launch-profile http
+   ```
+
+</Steps>
+
+It begins with a new, empty database in a container of its own. The one you have is not touched, and its records are
+not brought along.
+
+To send traces and metrics to the dashboard too, copy `src/Crm.ServiceDefaults`. Add it to the solution, refer to it
+from `Crm.Portal`, and write `.AddServiceDefaults()` after `Host.CreateDefaultBuilder(args)` in `CrmApp.cs`.
+
+### The smaller things
+
+| Copy | It gives you |
+| --- | --- |
+| `AGENTS.md` and `.mcp.json` | What a coding agent needs to know about the project |
+| `rollForward` in `global.json` | The build takes a newer SDK of the same version of .NET |
+| `tests/Crm.AppHost.Tests` | A first [test](../../server/testing/) that starts the app. Needs the AppHost |
+
+The scripts in `package.json` that begin with `cmd` or have `%cd%` in them run on Windows only. In the new template
+`build-api` uses `dotnet msbuild`, and the AppHost has taken the place of those that start a database.
+
+Next, see [what is new](../whats-new/), or begin with [the new UI](../to-the-new-ui/).

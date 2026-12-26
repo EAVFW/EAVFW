@@ -1,0 +1,173 @@
+---
+title: Languages
+description: Give entities, fields, choices and messages a name in each language, and choose the language of the app.
+---
+
+import LiveApp from '../../../components/LiveApp.astro';
+import languages from '../../../examples/form-languages.json';
+
+An app is shown in one language at a time. You choose it with `locale` on `EavProvider`, and the manifest has the names in each language.
+
+This app has its own names in Danish, and English names beside them. It runs in English.
+
+<LiveApp manifest={languages} title="A Danish app shown in English" address="#/deal/deal-1" kit="shadcn" height={560} />
+
+## Choose the language of the app
+
+```tsx
+<EavProvider locale="1030" {...rest}>
+```
+
+| `locale` | Language |
+| --- | --- |
+| `1033` | English. Used when you leave `locale` out. |
+| `1030` | Danish |
+
+The words that come with `@eavfw/core`, such as "Save" and "New", are there in these two languages. With any other number the names come from your manifest, and the words of the framework are English.
+
+`modernPreset` has the commands, and the numbers and dates in lists, as the language of the app has them. `classicPreset` keeps the commands in English and writes dates as `DD-MM-YYYY`. You can change both:
+
+```tsx
+const preset: Preset = { ...classicPreset, commandWords: 'app', cellFormat: 'local' };
+```
+
+## Translate a name
+
+Next to a name, write `locale` with the same key for each language:
+
+```json
+"Deal": {
+  "displayName": "Deal",
+  "pluralName": "Deals",
+  "locale": {
+    "1030": { "displayName": "Aftale", "pluralName": "Aftaler" }
+  },
+  "attributes": {
+    "Discount": {
+      "type": "integer",
+      "displayName": "Discount",
+      "locale": { "1030": { "displayName": "Rabat" } }
+    }
+  }
+}
+```
+
+When a language has no name, the one outside `locale` is shown.
+
+The tool also makes the names in the database and the API from `displayName` and `pluralName`. So keep those as they are when you add a language, and put the new names in `locale`. If you want another language outside `locale`, write the names for the code yourself, as the app above does:
+
+```json
+"Deal": {
+  "displayName": "Aftale",
+  "schemaName": "Deal",
+  "pluralName": "Aftaler",
+  "collectionSchemaName": "Deals"
+}
+```
+
+The manifest tool adds `1033` to entities and attributes that have no `locale`, from their display names.
+
+## Translate the options of a choice
+
+An option with a name in several languages is an object instead of a number:
+
+```json
+"options": {
+  "New": { "value": 0, "text": "New", "locale": { "1030": { "displayName": "Ny" } } },
+  "Proposal": { "value": 1, "text": "Proposal", "locale": { "1030": { "displayName": "Tilbud" } } },
+  "Won": { "value": 2, "text": "Won", "locale": { "1030": { "displayName": "Vundet" } } }
+}
+```
+
+## Look up where a name is
+
+| Part | Keys inside `locale.<number>` |
+| --- | --- |
+| Entity | `displayName`, `pluralName` |
+| Attribute | `displayName`, `description` |
+| Field in a form, column in a view | `displayName` |
+| Option of a choice | `displayName` |
+| Form, tab, section | `title` |
+| Wizard and its steps | `title` |
+| Button in a wizard, command in a `ribbon` | `text` |
+| Group in the navigation | `title` |
+| Entry in `sitemap` | `pluralName` or `displayName`. Leave out `title`, as it is shown in every language. |
+| Dashboard | `displayName` |
+
+The titles of views and the names of areas have one language. So do the texts in `buttons` of a form. Write them in the one most people use.
+
+## Change a word of the framework
+
+`localization` at the top of the manifest replaces a word that is built in:
+
+```json
+"localization": {
+  "new": { "value": "Add", "locale": { "1030": { "value": "Tilføj" } } }
+}
+```
+
+| Key | The word |
+| --- | --- |
+| `new`, `save`, `SaveAndClose`, `Delete`, `close` | Commands and buttons |
+| `entitySaved`, `entitySavedErr` | The messages after a save |
+| `contains`, `eq`, `eq null`, `ne null`, `to`, `apply`, `clear` | The filter of a column |
+
+The key of a wizard's trigger can stand here too, and is then the text on its button. See [Wizards](../../manifest/wizards/).
+
+## Write messages once per language
+
+Give a message a code, and write its texts in `errorMessages`:
+
+```json
+"errorMessages": {
+  "1033": { "high-discount": "More than {0} per cent is unusual." },
+  "1030": { "high-discount": "Mere end {0} procent er usædvanligt." }
+}
+```
+
+A warning in the manifest uses it with `messageCode`. The values in `messageArgs` take the places of `{0}`, `{1}` and so on:
+
+```json
+"validation": {
+  "high": {
+    "type": "warning",
+    "isValid": "@lessOrEquals(formvalue('discount'), 20)",
+    "messageCode": "high-discount",
+    "messageArgs": [20]
+  }
+}
+```
+
+Try it above: type 30 in the discount.
+
+An error from the server uses the same list. When a [plugin](../../server/plugins/) gives an error with a `Code` and `ErrorArgs`, the app finds the text in its own language. Without a text for the code, the app shows the text the server sent. The code itself is the last resort.
+
+The server can also give a code when the database refuses a save. It does in a new app from the template. In an app you made earlier, turn it on in `CustomConfigureServices` in `Startup.cs`:
+
+```csharp
+services.Configure<EAVFrameworkOptions>(options => options.Endpoints.AnswerSaveFailures = true);
+```
+
+Then write your own text for these:
+
+| Code | When |
+| --- | --- |
+| `err-duplicate-key` | Another record already has a value that must be unique |
+| `err-foreign-key` | A related record is missing, or is still in use |
+| `err-conflict` | Somebody else has changed the record |
+
+Write a text for every language you offer, as a code is only looked up in the language of the app.
+
+## Offer the user a choice
+
+The language is a prop, so a button that changes it is state in your app:
+
+```tsx
+const [locale, setLocale] = useState('1033');
+
+<EavProvider locale={locale} {...rest}>
+```
+
+The app is drawn again in the other language when the state changes.
+
+You have now seen all of the manifest. Continue with [The user interface](../../ui/overview/), or with [Words](../../reference/words/).

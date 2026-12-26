@@ -1,0 +1,94 @@
+---
+title: Make a kit
+description: Replace one part of a ready-made kit with your own component, or make a whole kit from your design system.
+---
+
+import Sample from '../../../components/Sample.astro';
+
+A kit is a plain object of React components. Replace one of them, and every list, form and dialog
+uses yours.
+
+## Replace one part
+
+Spread a kit and put your own component in it:
+
+<Sample file="ui-my-kit.tsx" title="myKit.tsx" />
+
+Give `myKit` to `EavProvider`, inside the root of the kit you spread. TypeScript tells you what a part
+gets, as each has a type for its props: `TextFieldProps`, `TableProps`, `ButtonProps`.
+
+Begin here. Most apps need one or two parts of their own and never a whole kit.
+
+## The parts
+
+| Group    | Parts                                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------------------- |
+| Frame    | `Frame`, `TopBar`, `Navigation`, `CommandBar`                                                               |
+| Page     | `PageHeader`, `Tabs`, `Columns`, `Section`, `Stack`, `Steps`, `Tiles`, `HtmlContent`                        |
+| Feedback | `Message`, `Progress`, `Loading`, `Dialog`, `Button`, `Toasts`                                              |
+| Lists    | `Picker`, `Search`, `Table`, `Pager`, `Cards`                                                               |
+| Fields   | `TextField`, `MultilineField`, `NumberField`, `BooleanField`, `ChoiceField`, `ChoicesField`, `DateField`, `TimeField`, `LookupField`, `FileField`, `FieldFrame` |
+
+`FieldFrame` is the label, the help and the errors around a control that is not the kit's own. Use it in
+the fields you write, as above.
+
+Besides the parts a kit has a `name`, and `iconNames` with the names of the icons it can draw.
+
+## Write a part
+
+A part only draws. Keep to these rules, and it fits in everywhere:
+
+- Every word comes as a prop, so the kit works in all languages.
+- It does not fetch, change the address or read the manifest. It calls the function it was given, such as
+  `onChange`.
+- What leads to another page is a real link, with an `href`.
+- A prop that is `null` means that there is nothing to draw.
+- It gets everything it needs as props. The core decides, and the part shows it.
+
+Import from `@eavfw/core/kit` and nothing else of the core. It has the types, and helpers without a look
+for what is hard to get right:
+
+| Helper                                                        | For                                                          |
+| ------------------------------------------------------------- | ------------------------------------------------------------ |
+| `controlProps`, `focusProps`, `fileInputProps`                | The attributes that tie a control to its label and errors    |
+| `toDateInput`, `fromDateInput`                                | A date to and from the input of the browser                  |
+| `useLookupKeys`                                               | Arrows, Enter and Escape in a lookup                         |
+| `useTableRows`, `useTableHeader`                              | Selecting, opening and sorting, with mouse and keyboard      |
+| `useTabStop`, `stepFocus`, `moveInToolbar`, `useFittingCount` | Arrow keys in tabs and toolbars, and what there is room for  |
+| `followLink`, `isPlainClick`, `moveBetweenLinks`              | Links that still open a new tab with Ctrl                    |
+| `findFirstField`                                              | Where the focus begins in a dialog                           |
+| `useIcon`                                                     | The drawing of an icon the app has added                     |
+
+## Make a whole kit
+
+Make one when your organisation has a design system, and several apps should look the same.
+
+1. Copy the kit that is closest to yours, `packages/ui-shadcn` or `packages/ui-fluent`, from
+   [the repository](https://github.com/EAVFW/EAVFW). For a kit without a component library, start from
+   the plain one in `packages/kit-contract/src/htmlKit`.
+2. Change one part at a time. The others go on working meanwhile.
+3. Export the kit as an object of the type `UiKit`, and a root that holds the theme.
+
+```tsx
+export const harbourKit: UiKit = {
+  name: 'harbour',
+  iconNames: [
+    'add', 'save', 'saveAndClose', 'delete', 'back',
+    'close', 'filter', 'entity', 'run', 'attach',
+  ],
+  Frame,
+  TopBar,
+  // and the rest of the parts
+};
+```
+
+The ten names are those the core uses itself, so every kit has to draw them. TypeScript finds the parts
+you have forgotten.
+
+The repository has two tools for kits. The showcase in `packages/showcase` draws every part in every
+state, side by side in the kits it knows. The contract tests, `describeKit` in `packages/kit-contract`,
+check a kit in a browser: names, keyboard, focus and accessibility. Work on your kit in a copy of the
+repository to have both.
+
+When the kit is ready, [use it like the others](../ready-made-ui/#change-the-kit). If you would rather
+draw whole pages than parts, see [Your own UI](../your-own-ui/).

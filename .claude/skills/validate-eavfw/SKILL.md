@@ -1,108 +1,84 @@
 ---
 name: validate-eavfw
-description: Validate that an EAVFW Aspire development environment is healthy by checking all resource states, logs, and endpoints.
+description: Check that a running EAVFW app is healthy - its Aspire resources, database, migrations, logs, address and sign-in. Works for SQLite, PostgreSQL and SQL Server. Use after a first start, after a change of the manifest, or when someone asks whether the app runs.
 user_invocable: true
 ---
 
-# EAVFW Aspire Environment Validation
+# Check a running EAVFW app
 
-When invoked, perform a comprehensive health check of the running EAVFW Aspire environment using MCP tools. Report results as a summary table with pass/fail indicators.
+Look, and report. Change nothing. For a fix, go on to `/debug-eavfw`.
 
-## Validation Steps
+## 0. Know what to expect
 
-Execute the following checks in order:
+Read `apps/<Namespace>.AppHost/AppHost.cs`. It has the names of the resources, and the database:
 
-### Step 1: List All Resources
+| In `AppHost.cs`       | Resources of the database                      | Its type and state                      |
+| --------------------- | ---------------------------------------------- | --------------------------------------- |
+| `WithSqliteDB(…)`     | `sqlite-db`                                    | `SQLite`, `Running`. A file, no server  |
+| `WithPostgreSqlDB(…)` | `postgres` and `postgres-db`                   | A container and its database, `Running` |
+| `WithSqlServerDB(…)`  | A SQL Server and a database, often `sqlserver` | A container and its database, `Running` |
 
-Call `mcp__aspire__list_resources` to get the full resource list.
+Do not report a missing SQL Server in an app that uses another database.
 
-**Expected resources** (names may vary by project):
+## 1. The state of each resource
 
-- SQL Server resource (type: container)
-- SQL Database resource (type: database)
-- Mail server resource (type: container, e.g., Mailpit)
-- Portal/App resource (type: project)
-- Model resource (type: Data Model)
-- Build resource(s) (type: EAV Build and/or NPM Install)
+Call `mcp__aspire__list_resources`. If neither the tool nor `aspire describe` finds this app, use the dashboard at `http://localhost:15100`, with the sign-in link from the terminal of the AppHost. It has the same states and logs, at `/consolelogs/resource/crm-model` for example. Without a browser, say what you could not see. Be sure that what you read is this app, when several run.
 
-**Check**: All expected resource types are present. Report any missing resources.
+The names begin with those in `AppHost.cs`, here `crm-portal` and `crm-model`:
 
-### Step 2: Check Resource States
+| Resource                                         | Healthy                                                                 |
+| ------------------------------------------------ | ----------------------------------------------------------------------- |
+| `crm-portal-npm-install`, `crm-portal-eav-build` | `Finished`. The log may say that it was skipped, as nothing had changed |
+| `crm-model` (the tables and the administrator)   | `Finished`                                                              |
+| `mail-server`                                    | `Running`                                                               |
+| The database, see above                          | `Running`                                                               |
+| `crm-portal-next-dev`                            | `Running`. Only there with `WithHotReload()`                            |
+| `crm-portal-next-dev-installer`                  | `Not started` is right. The packages are there already                  |
+| `crm-portal`                                     | `Running`, with an address                                              |
 
-For each resource from Step 1, verify its state:
+A first start takes several minutes. `Waiting` and `Starting` are not faults while something above them still makes progress in its log. Look again after a while before you call it a failure.
 
-| Resource Type      | Expected State |
-| ------------------ | -------------- |
-| SQL Server         | `Running`      |
-| SQL Database       | `Running`      |
-| Mail server        | `Running`      |
-| Portal/App         | `Running`      |
-| Model (Data Model) | `Finished`     |
-| NPM Install        | `Finished`     |
-| EAV Build          | `Finished`     |
+## 2. The logs
 
-**Check**: All resources are in their expected state. Flag any resource in `FailedToStart`, `Exited`, or error states.
+The marks below are in the **console log of the resource**, not among the structured logs. Call `mcp__aspire__list_console_logs` with its name, or open the log in the dashboard.
 
-### Step 3: Check Structured Logs for EAVFW Markers
+| Resource                 | Look for                                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| `crm-portal-npm-install` | `[EAVFW NPM INSTALL READY]`                                                                         |
+| `crm-portal-eav-build`   | `[EAVFW BUILD READY]`, or that the build was skipped                                                |
+| `crm-model`              | `[EAVFW DB CREATE READY]`, `[EAVFW MIGRATION READY]`, `[EAVFW SIGNIN READY]`, `[EAVFW MODEL READY]` |
 
-Call `mcp__aspire__list_structured_logs` and search for these markers:
+Ask for each of the four in `crm-model` by itself, and look for `Failed to` in the same log. The last mark alone is not enough. An error that is followed by the marks was tried again and went well.
 
-| Marker                      | Meaning                            | Required                             |
-| --------------------------- | ---------------------------------- | ------------------------------------ |
-| `[EAVFW BUILD READY]`       | npm build completed successfully   | Yes (if build resource exists)       |
-| `[EAVFW NPM INSTALL READY]` | npm install completed successfully | Yes (if npm install resource exists) |
-| `[EAVFW DB CREATE READY]`   | Database created successfully      | Yes                                  |
-| `[EAVFW MIGRATION READY]`   | Migrations applied successfully    | Yes                                  |
-| `[EAVFW SIGNIN READY]`      | Signin link created                | Yes (if signin configured)           |
-| `[EAVFW MODEL READY]`       | All model operations completed     | Yes                                  |
-| `[EAVFW BUILD HOOK READY]`  | Build lifecycle hook completed     | Yes (if build resource exists)       |
+`[EAVFW MODEL FAILED]` is written in the terminal where the AppHost runs.
 
-**Check**: All required markers are present. If any `FAILED` markers are found (e.g., `[EAVFW BUILD FAILED]`, `[EAVFW MODEL FAILED]`), report them prominently.
+## 3. The address and the sign-in
 
-### Step 4: Check Console Logs for Errors
-
-For any resource that is NOT in a healthy state (`Running` or `Finished`), call `mcp__aspire__list_console_logs` with that resource name.
-
-**Check**: Look for error messages, stack traces, or failure indicators. Summarize the key error for each unhealthy resource.
-
-### Step 5: Validate Portal Health
-
-Check the portal/app resource:
-
-1. Verify it has HTTP endpoints listed in its resource properties
-2. Check that endpoints are allocated (have URLs)
-3. Look for any health check failures
-
-**Check**: Portal has at least one HTTP endpoint with an allocated URL.
-
-### Step 6: Validate Signin Link
-
-Check the model resource or portal resource properties for a `signinlink` property.
-
-**Check**: A signin link exists and is a valid URL path (starts with `/`). If the portal has endpoints, construct the full signin URL and report it.
-
-### Step 7: Report Summary
-
-Produce a summary table in this format:
-
-```
-## EAVFW Environment Health Check
-
-| Check | Status | Details |
-|---|---|---|
-| Resources present | PASS/FAIL | N/N expected resources found |
-| SQL Server | PASS/FAIL | State: Running/... |
-| Database | PASS/FAIL | State: Running/... |
-| Mail server | PASS/FAIL | State: Running/... |
-| NPM Install | PASS/FAIL | State: Finished/... |
-| EAV Build | PASS/FAIL | State: Finished/... |
-| Model operations | PASS/FAIL | State: Finished/... |
-| Portal | PASS/FAIL | State: Running/..., Endpoint: URL |
-| Build markers | PASS/FAIL | Found: [list of markers] |
-| Model markers | PASS/FAIL | Found: [list of markers] |
-| Signin link | PASS/FAIL | Link: URL or "not found" |
-
-**Overall: PASS/FAIL**
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:5100/
 ```
 
-If any check fails, add a "Recommended Actions" section with specific fix suggestions. Reference the `/debug-eavfw` skill for known issue fixes.
+Use the address of `crm-portal` if it is another one. 200 is right, and so is a redirect to a page that answers 200.
+
+The best check is to sign in, if you can use a browser. It is the only one that shows that the database, the API and the frontend work together:
+
+1. Open the app, write the mail address of the administrator, which is in `AppHost.cs`, and press **Login**.
+2. Take the link from the mail in **Read mail here** at `mail-server`.
+3. Open one list.
+
+`crm-portal` can also have a link that signs in the administrator at once, as `signinlink` among its properties or after "Sign in with:" in its log. It is not always shown. Do not copy it into a file, an issue or a commit.
+
+## 4. Report
+
+```
+| Check          | Result    | What I saw                         |
+| -------------- | --------- | ---------------------------------- |
+| Database       | PASS/FAIL | SQLite, Running                    |
+| Mail server    | PASS/FAIL | …                                  |
+| Frontend build | PASS/FAIL | …                                  |
+| Tables         | PASS/FAIL | The marks found and those missing  |
+| Portal         | PASS/FAIL | Running, http://localhost:5100, 200 |
+| Sign-in        | PASS/FAIL | Signed in and saw … / only the mark in the log   |
+```
+
+Write "not checked" where you did not look. When something fails, quote the first error in the log, not the last, and say what to do about it.

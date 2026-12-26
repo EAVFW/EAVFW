@@ -186,6 +186,7 @@ its props and options have types of the same name, e.g. `RecordListOptions`.
 | `useUnsavedChanges`                       | Asks before changes are lost: stay, leave, or save and go on                         |
 | `useFormScripts`                          | Runs `scripts.onInit` of the form around it                                          |
 | `useLookup`, `usePolyLookup`              | Search what a lookup can point at, of one kind or several                            |
+| `useLookupFilter`                         | The filter the manifest has on a lookup, with the values of the form in it           |
 | `useChoices`                              | The values of a field with several choices                                           |
 | `useDescription`                          | The help of a field, from the manifest or the app's own records                      |
 | `parseNumber`, `toNumberText`             | A number to and from what is typed, in the language of the app                       |

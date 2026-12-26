@@ -1,0 +1,89 @@
+---
+title: Introduction
+description: Describe a business app in one manifest, get the database, the API and the logic, and choose how much of the UI you draw.
+---
+
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import crm from '../../../examples/crm.json';
+
+EAVFW is a framework for business apps: a CRM, a case system, an order desk. The source code is on [GitHub](https://github.com/EAVFW/EAVFW). You describe the app in a JSON file, the manifest. You get the tables, the API, the lists and the forms, and you can draw your own UI on the same logic.
+
+Here is a small CRM. Open a deal, change it, and choose another look above the app:
+
+<LiveApp manifest={crm} title="A small CRM" address="#/deal" kits={['fluent', 'shadcn', 'own']} />
+
+The first two looks are ready-made. The third is a board drawn for this app alone. All three use the same manifest:
+
+<Sample file="crm.json" title="crm.json" />
+
+This is the short form, and the page fills in the rest. In a project you also write plural names, views, forms and navigation.
+
+A new app from the template begins with an earlier UI. [Add one of these looks to it](../../ui/ready-made-ui/#in-an-app-made-from-the-template) when you are ready.
+
+## What you write, and what you get
+
+| You write | You get |
+| --- | --- |
+| An entity, such as `Deal` | A table, an API for it and a C# class |
+| An attribute, such as `Value` | A column, and a field with the right control |
+| A lookup from a deal to a company | A foreign key, and a field that searches the companies |
+| A view and a form | A list with search, sorting and filters, and a page for one record |
+| A new version of the manifest | The change to the tables, worked out for you |
+
+What is special about your business you write as code: rules on the server in C#, and the screens that matter most in React.
+
+## Draw your own UI, with an agent if you like
+
+A business app has two kinds of work in it. One is the logic: paging, lookups, checking what is typed, unsaved changes, migrations. It is much the same in every app, and slow to get right. The other is the look, which should fit your users.
+
+EAVFW does the first. `@eavfw/core` gives you the logic as React hooks, without a look. A component of your own calls a hook and draws the answer. That is a job a coding agent does well, because it can see the whole app in the manifest and does not have to invent the logic. Read [Build with a coding agent](../../ai/overview/).
+
+You need not draw everything. Begin with a ready-made UI for all entities, and draw the one or two screens people spend their day in.
+
+## How the parts fit
+
+| Part | What it does |
+| --- | --- |
+| `manifest.json` | Says what is in the app. You write it |
+| `eavfw-manifest` | A command line tool. It fills in names and keys and writes the complete manifest, which the other parts read |
+| `EAVFramework` | The server, on .NET. It makes the data model from the manifest, answers the API and runs your plugins |
+| The database | SQL Server, PostgreSQL or SQLite |
+| `@eavfw/core` | The logic of the UI, as React hooks |
+| A kit | How it looks: `@eavfw/ui-fluent`, `@eavfw/ui-shadcn` or your own |
+
+From one end to the other, it goes like this:
+
+1. You change `manifest.json`, and the tool makes the complete manifest.
+2. The build makes C# classes from it. The framework brings the tables from the last version of the manifest to this one.
+3. In the browser, the core reads the same manifest. It knows which lists, fields and rules there are, and fetches the records from the API.
+
+All of it is ordinary .NET, React and SQL. You [host the app](../../server/on-a-server/) where you host other ASP.NET Core apps, and the tables have the names from your manifest, so other tools can read them.
+
+Users, groups and roles come with a new app. [Users and roles](../../server/users-and-roles/) shows how to add a colleague.
+
+## Compared with other ways
+
+| Instead of | What is different |
+| --- | --- |
+| ASP.NET Core and Entity Framework by hand | There you write each entity, endpoint, list and form. Here you write the entity once, and C# for what is special |
+| A low-code service | There you build in their tool, on their server. Here the files, the code and the database are yours, and you do the hosting |
+
+## When it fits
+
+Choose EAVFW when:
+
+- The app is about records that people list, open, change and connect to each other.
+- There are many entities, and more will come.
+- You want to own the code and the database.
+- You know .NET or React, or work with an agent that does.
+
+Choose something else when:
+
+- The app is mostly one special screen, such as a game, a drawing tool or a chat.
+- You are making a website for reading, not an app for working.
+- You want to build without code and without hosting. EAVFW is a framework, not a service.
+
+Go on with the [quick start](../quick-start/) and have an app running on your own machine, or see [three ways to a UI](../../ui/overview/) first.
+
+Do you have an EAVFW app already? See [what is new](../../update/whats-new/).

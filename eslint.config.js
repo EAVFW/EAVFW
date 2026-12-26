@@ -6,7 +6,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 /* Rules for the new packages (ADR-0007) */
 
 const NEW_FILES = [
-  'packages/{core,apps-adapter,ui-fluent,ui-shadcn,kit-contract,showcase,parity}/**/*.{ts,tsx}',
+  'packages/{core,apps-adapter,ui-fluent,ui-shadcn,kit-contract,showcase,playground,parity}/**/*.{ts,tsx}',
   'examples/own-ui/*.{ts,tsx}',
   'eslint.config.test.ts',
 ];
@@ -103,15 +103,17 @@ const newPackages = [
   },
   {
     files: ['**/*.test.{ts,tsx}', '**/testPage.tsx'],
-    ignores: ['packages/!(core|apps-adapter|ui-fluent|ui-shadcn|kit-contract|showcase|parity)/**'],
+    ignores: [
+      'packages/!(core|apps-adapter|ui-fluent|ui-shadcn|kit-contract|showcase|playground|parity)/**',
+    ],
     rules: { ...errorOn(noDefaultExport, noModuleState), 'max-lines-per-function': 'off' },
   },
   {
-    files: ['packages/showcase/src/{main,pane}.tsx'],
+    files: ['packages/showcase/src/{main,pane}.tsx', 'packages/playground/src/main.tsx'],
     rules: errorOn(noDefaultExport, noModuleState),
   },
   {
-    files: ['packages/showcase/*.config.ts'],
+    files: ['packages/{showcase,playground}/*.config.ts'],
     rules: errorOn(noModuleState, noSideEffects),
   },
 ];
@@ -126,6 +128,7 @@ export default tseslint.config(
       'obj/**',
       'spikes/**',
       '**/dist/**',
+      'website/**',
       '**/*.d.ts',
     ],
   },

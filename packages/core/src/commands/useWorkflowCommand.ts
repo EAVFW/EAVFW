@@ -55,9 +55,11 @@ const NOTICE = 5000;
 export function useWorkflowCommand(options: WorkflowCommandOptions): WorkflowCommandState {
   const { workflow, title } = options;
   const { model, texts } = useEav();
-  const { entityName, recordId } = useAppInfo();
   const list = useCurrentList();
   const record = useCurrentRecord();
+  const page = useAppInfo();
+  // A form of your own need not be a page the session has heard of.
+  const { entityName, recordId } = page.recordId ? page : (record ?? page);
   const [baseUrl] = useJsonFetcher();
   const { onRequestInit } = useClientContext();
   const runTask = useTask();

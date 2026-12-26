@@ -1,0 +1,149 @@
+---
+title: Apps and navigation
+description: Give the app a name, put entities and views in its navigation, and add dashboards and icons.
+---
+
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import navigation from '../../../examples/form-navigation.json';
+
+The navigation is made from the manifest. Each entity says where it belongs, with `sitemap`.
+
+<LiveApp manifest={navigation} title="An app with two areas" address="#/deal" kit="shadcn" height={440} />
+
+The app has two areas, Sales and Service. Sales has two groups, and the deals are there twice: all of them, and those that are won. In a narrow window the navigation is behind the menu button.
+
+## Name the app
+
+```json
+"apps": {
+  "CRM": { "title": "Harbour CRM" }
+}
+```
+
+`CRM` is the key you use in the rest of the manifest. `title` is shown at the top of the page. Tell your app which one it is with `appName` on `EavProvider`:
+
+```tsx
+<EavProvider appName="CRM" {...rest}>
+```
+
+## Put an entity in the navigation
+
+```json
+"Company": {
+  "sitemap": { "app": "CRM", "area": "Sales", "group": "people", "order": 3 }
+}
+```
+
+| Key | What it does |
+| --- | --- |
+| `app` | The key of the app whose `sitemap.groups` names the group. Always write it. |
+| `area` | The part of the app. The user changes between areas when there is more than one. |
+| `group` | A heading within the area |
+| `order` | The place within the group, lowest first. Without it, the entry comes first, as with `0`. |
+| `title` | Another name than the plural name of the entity. It is the same in every language. |
+| `viewName` | The key of the view it opens |
+| `roles` | `{ "allowed": ["Manager"] }` shows the entry to users with one of these roles |
+| `locale` | The name in other languages. See [Languages](../../manifest/languages/). |
+
+An entity without `sitemap` is not in the navigation. That is right for records people only meet inside another record, such as order lines.
+
+The name of an area is shown as you write it, so write `Sales`, not `SALES`.
+
+## Name the groups
+
+A group is shown by its key, unless the app has a title for it:
+
+```json
+"apps": {
+  "CRM": {
+    "title": "Harbour CRM",
+    "sitemap": {
+      "groups": {
+        "pipeline": { "title": "Pipeline" },
+        "people": { "title": "Customers" }
+      }
+    }
+  }
+}
+```
+
+Name the groups like this when the app has several languages, or when you expect to rename them. Otherwise write the name directly in `group`.
+
+The groups of an area come in this order: those with dashboards, then those with entities that have one place, by `order`, and then the rest.
+
+## Show an entity in several places
+
+Give `sitemap` several entries, each with a key you choose:
+
+```json
+"Deal": {
+  "sitemap": {
+    "all": { "app": "CRM", "area": "Sales", "group": "pipeline", "order": 1 },
+    "won": {
+      "app": "CRM", "area": "Sales", "group": "pipeline", "order": 2,
+      "title": "Won deals", "viewName": "Won"
+    }
+  }
+}
+```
+
+Do this for the one or two views people open every day. The rest are in the view picker of the list. [Views](../../manifest/views/) shows how to write them.
+
+## Keep areas in order
+
+An area comes before another when all its numbers are lower. So give each area its own range: 1 to 9 for Sales, 10 to 19 for Service.
+
+Start with one area. Add another when the navigation gets too long to read at a glance, or when two groups of people do different work in the same app.
+
+## Add a dashboard
+
+A dashboard is a page you draw yourself. The manifest gives it a name and a place:
+
+```json
+"dashboards": {
+  "Today": {
+    "displayName": "Today",
+    "control": "SalesToday",
+    "sitemap": { "app": "CRM", "area": "Sales", "group": "pipeline", "order": 0 }
+  }
+}
+```
+
+`control` is the name of a panel in your extensions. Without it, the panel has the key of the dashboard, `Today`.
+
+<Sample file="form-Dashboard.tsx" />
+
+`useRecordCount` counts the records of a view. [Hooks](../../ui/hooks/) has the others.
+
+The first dashboard of an area is also what the user sees on the page of the area. For links to dashboards, your navigation needs `dashboardUrl`, and `EavPage` needs `dashboardName`.
+
+## Use an icon
+
+Name an icon on a command with `iconProps`:
+
+```json
+"ribbon": {
+  "win": { "text": "Mark as won", "iconProps": { "iconName": "flag" } }
+}
+```
+
+Every kit has these names: `add`, `save`, `saveAndClose`, `delete`, `back`, `close`, `filter`, `entity`, `run` and `attach`. Draw others yourself, as `flag` in the sample above, and give them in `icons` of your extensions. Yours win when the name is the same.
+
+The entries in the navigation all have the icon `entity`. Give your own drawing that name to change it.
+
+## Offer several apps
+
+Add one more entry in `apps`. `AppPicker` is a page that lists them, and `useApps` gives you the list for a page of your own:
+
+```tsx
+import { useApps } from '@eavfw/core';
+
+const apps = useApps();
+```
+
+All apps in one manifest have the same navigation. `app` on an entry in `sitemap` does not limit it to that app. Give each app an area of its own, or choose with `roles` who sees an entry.
+
+Each app has `key`, `title` and `href`. The address comes from `appUrl` in your navigation. An app with `roles` is listed for users who have one of them.
+
+Next, give the app more than one language in [Languages](../../manifest/languages/), or read about your own pages in [Your own UI](../../ui/your-own-ui/).

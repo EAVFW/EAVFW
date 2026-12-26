@@ -25,14 +25,20 @@ export function DeleteQuestion({ deletion, count, onDone }: DeleteQuestionProps)
           text={texts.deleteText}
           onCancel={deletion.cancel}
         >
-          <button onClick={() => void confirm()}>{texts.dialog.delete}</button>
-          <button onClick={deletion.cancel}>{texts.cancel}</button>
+          <button type="button" onClick={() => void confirm()}>
+            {texts.dialog.delete}
+          </button>
+          <button type="button" onClick={deletion.cancel}>
+            {texts.cancel}
+          </button>
         </Question>
       )}
       {failures.length > 0 && (
         <p role="alert">
           {texts.notDeleted(failures.length)}: {failures.map(({ message }) => message).join(' ')}
-          <button onClick={deletion.dismiss}>{texts.close}</button>
+          <button type="button" onClick={deletion.dismiss}>
+            {texts.close}
+          </button>
         </p>
       )}
     </>

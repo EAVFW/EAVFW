@@ -55,7 +55,7 @@ yourself.
 | A record, new or old                  | `useRecordForm`                                             | `TaskForm.tsx`        |
 | To go on after a save                 | `useSaveAndGo`                                              | `TaskForm.tsx`        |
 | A field with its label and errors     | `field.kind`, and `controlProps`                            | `TaskField.tsx`       |
-| A lookup to search in                 | `useLookup` and `useLookupKeys`                             | `LookupField.tsx`     |
+| A lookup to search in                 | `useLookup`, `useLookupFilter` and `useLookupKeys`          | `LookupField.tsx`     |
 | A lookup at several kinds of record   | `usePolyLookup`                                             |                       |
 | A field with several choices          | `useChoices`                                                |                       |
 | To delete                             | `useDelete`                                                 | `DeleteQuestion.tsx`  |
@@ -79,6 +79,12 @@ yourself.
   project. Without `isId` the value is compared with the name of the project, and an id gives an empty
   list. With it, a value that is not a whole id filters nothing. For what is not a column of the view, give `useRecordList` a `filter`, e.g.
   `projectid eq ${id}`.
+- In such a `filter` a choice is compared with `eq` or `ne` and its number: `status eq 0 or status eq 1`.
+  The server does not answer `lt`, `gt` or `in` for a choice, nor an id between quotes.
+- `useLookupFilter` gives the filter the manifest has on a lookup, with the values of the form in it.
+  Without it `useLookup` offers every record.
+- Every button that does not save has `type="button"`. Without it Enter in a field of a `<form>` presses
+  the first of them.
 - `useRecordList` goes to the first page when the search, a filter or what is listed changes.
 - Show `form.outcome`: it is `saved` or `failed` whatever saved the record, also a command that is
   written in the manifest alone. Without it the user is not told. `useSavedMessage` in

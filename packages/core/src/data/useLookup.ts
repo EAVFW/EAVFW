@@ -52,7 +52,7 @@ export interface LookupOptions {
   selectedId?: string | null;
   /** The chosen record, when it is known already. */
   selectedRecord?: IRecord | null;
-  /** Finds only the records that fit it. OData. */
+  /** Finds only the records that fit it. OData. `useLookupFilter` gives that of the manifest. */
   filter?: string;
 }
 

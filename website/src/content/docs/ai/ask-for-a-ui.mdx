@@ -1,0 +1,150 @@
+---
+title: Ask for a UI
+description: Give a coding agent the right files and a good prompt, and check the screen it makes.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Sample from '../../../components/Sample.astro';
+
+A coding agent wrote this screen. It had the example in `examples/own-ui`, a manifest and a prompt like
+the first one below. The list, the search, the form, the checks and the questions come from hooks. The
+agent chose the layout and the colours.
+
+![A list of deals with buttons for each stage. The open deal is in a panel at the right, with fields and a Save button.](../../../examples/ai-deal-desk.png)
+
+## Prepare your project
+
+<Steps>
+
+1. Make the manifest first. The entity needs a view and a form, because the hooks take the columns
+   and the fields from them. Check them in [a ready-made UI](../../ui/ready-made-ui/).
+
+2. Copy the folder `examples/own-ui` from the
+   [EAVFW repository](https://github.com/EAVFW/EAVFW) into your app, for example as `src/own-ui`.
+   Leave out the tests.
+
+3. See that the set-up works before the agent begins. Follow [Your own UI](../../ui/your-own-ui/) until its
+   list shows records of your own entity. The example is for tasks: its `OwnUi.tsx` only runs with a
+   manifest that has the entities `Task` and `Project`.
+
+4. Give the agent the files in the next table, and one of the prompts.
+
+</Steps>
+
+| File                                      | What the agent learns                                     |
+| ----------------------------------------- | --------------------------------------------------------- |
+| `src/own-ui/AGENTS.md`                    | The rules to follow, and what to try at the end           |
+| `src/own-ui/README.md`                    | Which hook and which file belong to each task             |
+| `src/Crm.Models/obj/manifest.g.json`    | The names of entities, attributes, views and forms        |
+| A picture or a few words about the look   | What you want it to look like                             |
+
+## A page with a list and a panel
+
+Change the names to those of your app.
+
+```text wrap title="Prompt"
+Build one page for our deals: the list at the left, and the open deal in a panel at the right.
+
+Read first
+- src/own-ui/AGENTS.md and src/own-ui/README.md. Follow the rules in AGENTS.md.
+- src/Crm.Models/obj/manifest.g.json for the names. The entity is Deal. Use its view "All" and its form "Main".
+
+The list
+- A search field, and one button for each stage to filter by. Take the stages from the manifest.
+- Each deal is a row with the name and the company under each other, and the stage and the value beside them. Take the columns from the view, and write the values with formatValue.
+- The list stays as it is when a deal is opened: same search, same page, same place.
+
+The panel
+- The address decides which deal is open: recordUrl for a deal, createUrl for a new one, listUrl when none is. Go there with navigate or a link, not with setParam. Then Back works, and the question about unsaved changes is asked when I choose another deal.
+- Draw the fields of the form with TaskField and LookupField. Do not name the fields in the code.
+- Save, Delete and the commands of the form's ribbon are in one toolbar, made with useCommandScope.
+- Say when it is saved. When it is not, say why at the field, and the rest above the buttons.
+
+The look
+- Quiet and dense, dark green for what can be pressed, one style sheet, no UI library.
+- On a screen narrower than 48rem the panel is above the list.
+
+When you are done
+- Run the type check.
+- Go through the list "Try this before you are done" in AGENTS.md, and tell me the result of each.
+- Tell me what you could not do with the hooks. Do not work around it.
+```
+
+This is the page in the picture. It is short, as the hooks do the work:
+
+<Sample file="ai-DealDesk.tsx" from="/** The deals" before="/** One button" title="DealDesk.tsx" />
+
+The panel begins like this. `TaskField`, `DeleteQuestion` and `UnsavedQuestion` are used as they are in
+the example.
+
+<Sample file="ai-DealPanel.tsx" from="/** The open deal" before="  const title" title="DealPanel.tsx" />
+
+Three parts of the prompt do most for the result:
+
+- **The address decides what is open.** Without that sentence an agent tends to keep the open record
+  in a state. Back then leaves the page, and nobody asks about unsaved changes.
+- **Fields and columns come from the manifest.** A new attribute on the form then appears in the
+  panel, and nobody has to change the code.
+- **"Tell me what you could not do."** You want to hear about a gap, and not find a second way to save
+  in the code later.
+
+## A start page with numbers
+
+```text wrap title="Prompt"
+Build a start page for the sales team.
+
+Read src/own-ui/AGENTS.md and src/own-ui/README.md first, and take all names from src/Crm.Models/obj/manifest.g.json.
+
+- One number for each stage of Deal: how many there are. Use useRecordCount with a filter on the logical name of the attribute. A press on a number opens the list of deals with that stage. Put the filter in the address the way src/own-ui/listAddress.ts reads it.
+- Below, the five deals that were changed last, with useRecordList. Each is a link to the deal.
+- Show "…" while a number is on its way, and the message when it cannot be fetched.
+- Put the page at the home address, and add it to the navigation in TaskApp.tsx.
+
+Run the type check. Then change a deal, go back to the start page and see that the numbers are right. Tell me what you tried.
+```
+
+## A new attribute, from the database to the screen
+
+```text wrap title="Prompt"
+Deals need a closing date.
+
+1. Before you change anything: run npm run gm, commit, and begin a new version with
+   dotnet tool run eavfw-manifest manifest new-migration src/Crm.Models
+2. Add the attribute "Closing Date" of the type date to Deal in src/Crm.Models/manifest.json. Put it on the form "Main" after Value, and in the view "All".
+3. Run npm run gm, and check the names in src/Crm.Models/obj/manifest.g.json.
+4. Show me what has changed. Do not start the app, or run a script on the database, before I have said yes.
+5. Look at the list and the form in src/own-ui. They take the columns and the fields from the manifest, so they may need no change. If you think they do, tell me why first.
+```
+
+## What to ask for
+
+When you see the left side in the code, answer with the right side.
+
+| Do not let it                                  | Ask for                                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------- |
+| Call the API with `fetch`                      | `useRecordList`, `useRecordForm`, `useRecordCount`                  |
+| Write its own checks for required fields       | `form.save()`, which checks by the manifest, and `form.errors`      |
+| Write labels and choices in the code           | `field.label` and `field.options` from the manifest                 |
+| Format dates and numbers                       | `formatValue`                                                       |
+| Keep the open record in `useState`             | `recordUrl`, `createUrl` and `listUrl` with `navigate`              |
+| Compare a lookup with an id in the filter alone | `setFilter` with `isId: true`                                      |
+| Hide a button with a test of the user's role   | `roles` on the command in the manifest, and `useCommandScope`       |
+| Import from `@eavfw/core/src/…`                | `@eavfw/core`, `@eavfw/core/kit` and `@eavfw/manifest`              |
+| Change the manifest only in the app            | The change in `manifest.json`, so the server has it too             |
+
+## Check the result
+
+Ask the agent to go through this list, and then do it yourself. It takes a few minutes.
+
+- Search, open a record and press Back. The search is still there.
+- Filter by a lookup, and see that the right records are there.
+- Save with a required field empty. The field says so.
+- Save when the server says no, for example with a value that must be unique. The message is shown. An app you made earlier needs
+  [`AnswerSaveFailures`](../../server/api/#read-the-errors) for that.
+- Leave with unsaved changes, by a link and by Back. You are asked both times.
+- Delete a record. You are asked first, and the list is right afterwards.
+- Sign in as a user without the role.
+- Do it all with the keyboard, and look at it on a narrow screen.
+
+When a hook you need seems to be missing, look in [the list of hooks](../../ui/hooks/). The skill
+[`eavfw-own-ui`](../skills/) has these rules ready, so your next prompt can be shorter.

@@ -1,0 +1,43 @@
+{
+  "apps": { "CRM": { "title": "Crm" } },
+  "entities": {
+    "Company": {
+      "pluralName": "Companies",
+      "sitemap": { "app": "CRM", "area": "Sales", "group": "Customers" },
+      "attributes": {
+        "Name": {
+          "isPrimaryField": true,
+          "type": { "type": "string", "maxLength": 100, "required": true }
+        },
+        "City": { "type": "string" },
+        "Phone": { "type": { "type": "string", "maxLength": 40 } }
+      },
+      "views": {
+        "All Companies": {
+          "columns": { "Name": {}, "City": {}, "Phone": {} }
+        }
+      },
+      "forms": {
+        "Main Information": {
+          "type": "Main",
+          "layout": {
+            "tabs": {
+              "TAB_General": {
+                "title": "General Information",
+                "columns": {
+                  "COLUMN_First": { "sections": { "SECTION_General": {} } },
+                  "COLUMN_Second": { "sections": { "SECTION_Additional": {} } }
+                }
+              }
+            }
+          },
+          "columns": {
+            "Name": { "tab": "TAB_General", "column": "COLUMN_First", "section": "SECTION_General" },
+            "City": { "tab": "TAB_General", "column": "COLUMN_First", "section": "SECTION_General" },
+            "Phone": { "tab": "TAB_General", "column": "COLUMN_First", "section": "SECTION_General" }
+          }
+        }
+      }
+    }
+  }
+}

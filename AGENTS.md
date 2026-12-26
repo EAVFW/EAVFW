@@ -21,7 +21,7 @@ The framework follows a model-driven architecture: applications are defined by a
 EAVFW is a full-stack framework. This repo is the frontend half. The ecosystem includes:
 
 - **This repo** (`EAVFW/`) — Frontend packages: React components, form engine, manifest types, hooks, utilities
-- **eavframework** (`external/eavframework/`) — The .NET backend/application host. Includes EF Core, OData, security model, Aspire hosting extensions, and source generators.
+- **eavframework** (`external/eavframework/`) — The .NET backend/application host, for SQL Server, PostgreSQL and SQLite. Includes EF Core, OData, security model, Aspire hosting extensions, and source generators.
 - **eavfw-templates** (`external/eavfw-templates/`) — `dotnet new` template system for scaffolding new EAVFW projects.
 
 Both external repos are included as git submodules under `external/`.
@@ -49,90 +49,60 @@ Entity names in URLs should be **lowercase** (matching `logicalName` from the ge
 
 ### Aspire Resource Names
 
-Resources created by `EAVFramework.Extensions.Aspire.Hosting`:
+The first part of most names is `--databaseName`, here `crm`:
 
-- `sqlserver` — SQL Server container
-- `sql-db` — SQL database
-- `mail-server` — Mailpit container
-- `{databaseName}-portal` — The ASP.NET Core app serving the Next.js frontend
-- `{databaseName}-portal-next-dev` — Hot-reload Next.js dev server (when `.WithHotReload()` is configured)
-- `{databaseName}-model` — EAV model publish resource (runs to `Finished` state)
-- `dbgate` — DbGate web database admin
+| Resource                                | What it is                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------- |
+| `sqlserver` and `sql-db`, with `dbgate` | SQL Server, its database, and a page where you look into it               |
+| `postgres` and `postgres-db`            | PostgreSQL and its database, with `--dataSource postgresql`               |
+| `sqlite-db`                             | The SQLite file, with `--dataSource sqlite`                               |
+| `mail-server`                           | Mailpit. It catches the mails of the app                                  |
+| `crm-model`                             | Makes the tables and the first administrator, and ends in `Finished`      |
+| `crm-portal-npm-install`                | Gets the npm packages, and ends in `Finished`                             |
+| `crm-portal-eav-build`                  | Builds the frontend, and ends in `Finished`. Skipped when nothing changed |
+| `crm-portal`                            | The ASP.NET Core app with the built frontend                              |
+| `crm-portal-next-dev`                   | The Next.js server with hot reload, with `.WithHotReload()`               |
 
-Container resources (sqlserver, mail-server) have health checks — use `WaitForResourceHealthyAsync()` not `WaitForResourceAsync(..., Running)` in tests.
+The containers have health checks, so a test waits with `WaitForResourceHealthyAsync()` for them, not with `WaitForResourceAsync(..., Running)`.
 
 ### Debugging with Hot Reload
 
 When Aspire is running with `.WithHotReload()`, the hot-reload dev server endpoint shows detailed Next.js error overlays with stack traces for client-side errors. Browser console errors (client-side JS) do NOT appear in Aspire dashboard logs.
 
+## Skills
+
+`.claude/skills` has instructions for the tasks that come up most. Claude Code finds them by itself; any other agent can read the `SKILL.md` of the one that fits. People copy these folders into their own projects, so a skill must make sense without the rest of this repository.
+
+| Task                                                    | Skill                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------- |
+| Make a new app on EAVFW                                 | `eavfw-init`, or `eavfw-scaffold` to choose each option |
+| Add or change an entity, a view or a form               | `eavfw-manifest`                                        |
+| Build a screen on `@eavfw/core`                         | `eavfw-own-ui`                                          |
+| See whether an app is healthy, or why it does not start | `validate-eavfw`, `debug-eavfw`                         |
+| Try a change of the framework in a new app              | `eavfw-scaffold-dev`                                    |
+
+When you change an option of the templates, a hook that `packages/core/src/index.ts` exports, or `examples/own-ui`, look for its name in `.claude/skills` and correct the skill in the same commit.
+
 ## Aspire Operations
 
-### General recommendations for working with Aspire
+There is no AppHost in this repository. An app made from the template has one in `apps/{Namespace}.AppHost`, on Aspire 13.1 and .NET 10. Run these in the root of such an app, for example in `sandbox/{Namespace}`:
 
-1. Before making any changes always run the apphost using `aspire run` and inspect the state of resources to make sure you are building from a known state.
-1. Changes to the _apphost.cs_ file will require a restart of the application to take effect.
-1. Make changes incrementally and run the aspire application using the `aspire run` command to validate changes.
-1. Use the Aspire MCP tools to check the status of resources and debug issues.
+| To                           | Run                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| get the tools, after a clone | `dotnet tool restore`                                                         |
+| make the complete manifest   | `npm run gm`, before the first build and after each change of `manifest.json` |
+| start                        | `dotnet run --project apps/{Namespace}.AppHost --launch-profile http`         |
+| test, with a browser         | `dotnet test tests/{Namespace}.AppHost.Tests`                                 |
 
-### Running the application
+- The start command keeps running. The app is at http://localhost:5100 and the dashboard at http://localhost:15100. The terminal writes a link that signs you in to the dashboard. The ports are in `Properties/launchSettings.json` of the two projects in `apps`.
+- Docker must be running, for the mail server and for PostgreSQL and SQL Server.
+- After a change in `AppHost.cs` or in C# code, stop the command and start it again. The Next.js server shows a change in the frontend at once.
+- The database is kept when you stop. For SQLite it is a file in `.data` beside the AppHost.
+- `.mcp.json` in the app starts `aspire mcp start`. It needs the Aspire CLI, and gives you the resources, their logs and traces. Read those before you change code.
+- Look at the first resource that is not finished or running. The ones after it only wait for it.
+- Do not install the Aspire workload. It is obsolete.
 
-To run the application run the following command:
-
-```
-aspire run
-```
-
-If there is already an instance of the application running it will prompt to stop the existing instance. You only need to restart the application if code in `apphost.cs` is changed, but if you experience problems it can be useful to reset everything to the starting state.
-
-### Checking resources
-
-To check the status of resources defined in the app model use the _list resources_ tool. This will show you the current state of each resource and if there are any issues. If a resource is not running as expected you can use the _execute resource command_ tool to restart it or perform other actions.
-
-### Listing integrations
-
-IMPORTANT! When a user asks you to add a resource to the app model you should first use the _list integrations_ tool to get a list of the current versions of all the available integrations. You should try to use the version of the integration which aligns with the version of the Aspire.AppHost.Sdk. Some integration versions may have a preview suffix. Once you have identified the correct integration you should always use the _get integration docs_ tool to fetch the latest documentation for the integration and follow the links to get additional guidance.
-
-### Debugging issues
-
-IMPORTANT! Aspire is designed to capture rich logs and telemetry for all resources defined in the app model. Use the following diagnostic tools when debugging issues with the application before making changes to make sure you are focusing on the right things.
-
-1. _list structured logs_; use this tool to get details about structured logs.
-2. _list console logs_; use this tool to get details about console logs.
-3. _list traces_; use this tool to get details about traces.
-4. _list trace structured logs_; use this tool to get logs related to a trace
-
-### Other Aspire MCP tools
-
-1. _select apphost_; use this tool if working with multiple app hosts within a workspace.
-2. _list apphosts_; use this tool to get details about active app hosts.
-
-### Playwright MCP server
-
-The playwright MCP server has also been configured in this repository and you should use it to perform functional investigations of the resources defined in the app model as you work on the codebase. To get endpoints that can be used for navigation using the playwright MCP server use the list resources tool.
-
-### Updating the app host
-
-The user may request that you update the Aspire apphost. You can do this using the `aspire update` command. This will update the apphost to the latest version and some of the Aspire specific packages in referenced projects, however you may need to manually update other packages in the solution to ensure compatibility. You can consider using the `dotnet-outdated` with the users consent. To install the `dotnet-outdated` tool use the following command:
-
-```
-dotnet tool install --global dotnet-outdated-tool
-```
-
-### Persistent containers
-
-IMPORTANT! Consider avoiding persistent containers early during development to avoid creating state management issues when restarting the app.
-
-### Aspire workload
-
-IMPORTANT! The aspire workload is obsolete. You should never attempt to install or use the Aspire workload.
-
-### Official documentation
-
-IMPORTANT! Always prefer official documentation when available. The following sites contain the official documentation for Aspire and related components
-
-1. https://aspire.dev
-2. https://learn.microsoft.com/dotnet/aspire
-3. https://nuget.org (for specific integration package details)
+`docs/aspire-setup.md` describes what the hosting packages do, and https://aspire.dev is the documentation of Aspire.
 
 ## Frontend Development
 
@@ -272,7 +242,7 @@ Runs the full login flow Playwright test with Aspire (SQL Server, portal, etc.).
 **Debugging test failures:** If the full E2E test fails, run Aspire directly in the sandbox and use the MCP tools to inspect logs:
 
 ```bash
-cd sandbox/TestCRM && aspire run
+cd sandbox/TestCRM && dotnet run --project apps/TestCRM.AppHost --launch-profile http
 ```
 
 Then use the Aspire MCP tools (`list_resources`, `list_console_logs`, `list_structured_logs`) to find the actual error — e.g., SQL Server not starting, npm build failure, Aspire config issue. You can also run `npm run build-app` in the sandbox to check for Next.js build errors directly. Once the issue is fixed and resources are healthy, run Playwright tests directly:
@@ -313,9 +283,9 @@ Releases are automated via **semantic-release** with **conventional commits**:
 
 - `feat: ...` — minor version bump
 - `fix: ...` — patch version bump
-- `feat!: ...` or `BREAKING CHANGE:` in body — major version bump
+- `BREAKING CHANGE:` in the body, with a type that is one of the above — major version bump. `feat!:` alone is not read, and gives no release at all
 
-Release branches: `main` (stable), `dev` (prerelease), `vnext` (prerelease).
+Each package gets a version of its own from the commits that touch its folder. The packages refer to each other with ranges such as `^1.5.0`, so set the version in `package.json` and the range in the same commit when a package needs something new from another. A new package needs a `release` script of its own and a `release-*` script in the root.
 
 ## Governance
 

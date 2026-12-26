@@ -2,9 +2,9 @@ name: Code Quality
 
 on:
   pull_request:
-    branches: [main, dev, vnext, pks/ai-refactor]
+    branches: [main, dev, vnext]
   push:
-    branches: [main, dev, vnext, pks/ai-refactor]
+    branches: [main, dev, vnext]
 
 jobs:
   quality:
@@ -30,7 +30,8 @@ jobs:
       - name: Lint the new packages
         run: npm run lint:next
 
-      - name: Type check the new packages
+      # With the adapter against the sources of @eavfw/apps and @eavfw/forms, as an app compiles it.
+      - name: Type check
         run: npm run typecheck
 
       - name: Install Chromium for the browser tests

@@ -1,0 +1,183 @@
+---
+title: Data sources
+description: Choose between SQLite, PostgreSQL and SQL Server, switch from one to another, and know what each of them cannot do.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+An app keeps its records in SQLite, PostgreSQL or SQL Server. Your manifest, plugins, queries and UI are
+the same on all three, so you can begin with the smallest and decide later.
+
+## Choose one
+
+Begin with **SQLite**. It is a file, so there is no server to install, and it is enough for an app that
+runs on one server, a tool, a demo and tests.
+
+Choose another when the app needs it:
+
+| Your app | Choose |
+| --- | --- |
+| is new, or runs on one server with few people saving at once | SQLite |
+| has many users who save at the same time, or runs on several servers | PostgreSQL 18 or later |
+| is in a company that already runs SQL Server or Azure SQL | SQL Server |
+| already runs on SQL Server | SQL Server. Stay there unless you have a reason to move |
+
+## Make a new app with it
+
+```bash
+dotnet new eavfw -o my-crm \
+  --namespace Crm --appName Portal --databaseName crm \
+  --dataSource sqlite \
+  --yourUserName "Ada Example" --yourUserEmail admin@example.test \
+  --allow-scripts yes
+```
+
+`--dataSource` is `sqlite`, `postgresql` or `sqlserver`. When you leave it out, you get SQL Server.
+
+## Switch in an app you have
+
+You change three places. The records you have do not come along:
+[Move to another database](../../update/to-another-database/) goes through the whole move.
+
+**1. The package.** SQL Server is part of `EAVFramework`. The others are packages of their own, which you add to the
+project that refers to `EAVFramework`:
+
+<Tabs syncKey="database">
+  <TabItem label="SQLite">
+
+```bash
+dotnet add src/Crm.Common package EAVFramework.Sqlite
+```
+
+  </TabItem>
+  <TabItem label="PostgreSQL">
+
+```bash
+dotnet add src/Crm.Common package EAVFramework.PostgreSql
+```
+
+  </TabItem>
+  <TabItem label="SQL Server">
+
+Nothing to add.
+
+  </TabItem>
+</Tabs>
+
+**2. The context.** Find `AddDbContext<DynamicContext>`. It is in `Startup.g.cs` in an app made from the
+template, and in `Program.cs` in an app that has no startup class:
+
+<Tabs syncKey="database">
+  <TabItem label="SQLite">
+
+```csharp
+using EAVFramework.DataSources.Sqlite;
+
+services.AddDbContext<DynamicContext>(options =>
+    options.UseEAVSqlite(connectionString, "dbo"));
+```
+
+  </TabItem>
+  <TabItem label="PostgreSQL">
+
+```csharp
+using EAVFramework.DataSources.PostgreSql;
+
+services.AddDbContext<DynamicContext>(options =>
+    options.UseEAVPostgreSql(connectionString, "dbo"));
+```
+
+  </TabItem>
+  <TabItem label="SQL Server">
+
+```csharp
+services.AddDbContext<DynamicContext>((provider, options) =>
+{
+    options.UseSqlServer(connectionString,
+        sql => sql.MigrationsHistoryTable("__MigrationsHistory", "dbo"));
+    options.UseInternalServiceProvider(provider);
+});
+```
+
+  </TabItem>
+</Tabs>
+
+`UseInternalServiceProvider` is for SQL Server only. Take it out for the other two.
+
+**3. The AppHost.** Add the package for Aspire and call its method before `WithEAVModel`:
+
+| | Package | Method |
+| --- | --- | --- |
+| SQLite | `EAVFramework.Extensions.Aspire.Hosting.Sqlite` | `.WithSqliteDB()` |
+| PostgreSQL | `EAVFramework.Extensions.Aspire.Hosting.PostgreSql` | `.WithPostgreSqlDB()` |
+| SQL Server | `EAVFramework.Extensions.Aspire.Hosting` | `.WithSqlServerDB()` |
+
+The script `eavfw-gen-migrations` in `package.json` also names the data source: add
+`--data-source Sqlite` or `--data-source PostgreSql` to it.
+
+## Write the connection string
+
+The app reads it from `ConnectionStrings:ApplicationDb`. Aspire sets it for you on your own machine.
+
+| | Example |
+| --- | --- |
+| SQLite | `Data Source=app.db` |
+| PostgreSQL | `Host=localhost;Database=crm;Username=crm` and a password |
+| SQL Server | `Server=localhost;Database=crm` and how to sign in |
+
+## Know the limits
+
+### SQLite
+
+- One save at a time. The next one waits, for 30 seconds unless `Default Timeout` in the connection
+  string says something else.
+- The app must be able to write in the folder of the file.
+- Text is compared without regard to case for `a` to `z` only. `Æ` and `æ` are different letters.
+- There are no schemas. The name you give is left out.
+- Sorting by a decimal, and the smallest and largest of decimals, need .NET 10. Filters on decimals work
+  on all versions.
+- `$top` and `$skip` cannot be in an `$expand` that is inside another one that has them.
+- Take backups with the tools of SQLite, for example `sqlite3 app.db ".backup copy.db"`.
+
+### PostgreSQL
+
+- Use version 18 or later. Filters with `startswith` and `endswith` need it.
+- Text is compared without regard to case, with a collation named `eav_ci`. The first migration makes it.
+  If the user of the app may not do that, let an administrator run this first:
+
+  ```sql
+  CREATE COLLATION public.eav_ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
+  ```
+
+- To keep `a` and `A` apart, say `caseInsensitive: false` in `UseEAVPostgreSql` and in `WithPostgreSqlDB`,
+  and `--case-sensitive` to the manifest tool. Choose before the first migration.
+- `ILIKE` and regular expressions in your own SQL do not work on columns with that collation.
+- The name of a schema, a table or a column has at most 63 bytes.
+
+### SQL Server
+
+- A decimal is kept with at most 4 decimals.
+- Only here can an attribute have the type `point`.
+
+### All three
+
+What sorts first can differ: `é` comes with `e` in PostgreSQL and SQL Server, and after `z` in SQLite.
+A decimal can come back as `1.5` or `1.5000`. Compare numbers as numbers, not as text.
+
+## Change the type of an attribute
+
+SQL Server makes the change when it can convert the values. PostgreSQL and SQLite allow these:
+
+| From | To |
+| --- | --- |
+| `integer` | `decimal`, `number`, `text`, `boolean` |
+| `decimal` | `integer`, `number`, `text` |
+| `number` | `integer`, `decimal` |
+| `boolean` | `integer`, `text` |
+| `guid` | `text` |
+| `text` | `guid` |
+
+If a value does not fit the new type, the upgrade stops and says so. For any other change, add an
+attribute with the new type and fill it yourself.
+
+[Migrations](../migrations/) shows how a change in the manifest gets into the database.

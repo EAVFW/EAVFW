@@ -1,0 +1,76 @@
+---
+title: Build with a coding agent
+description: What to let a coding agent do in an EAVFW project, what to check yourself, and what to give it to read.
+---
+
+import LiveApp from '../../../components/LiveApp.astro';
+import crm from '../../../examples/crm.json';
+
+Let the agent write the manifest and draw the screens. Let the framework do the rest: fetching,
+saving, checking, the database and the API. You then read a short manifest and some components, not
+a whole application.
+
+Here is one manifest with two looks. Your own look is one component and a style sheet, and it is the
+part an agent is quick at.
+
+<LiveApp manifest={crm} title="One manifest, two looks" kit="own" kits={['own', 'fluent']} height={480} />
+
+## Why it suits an agent
+
+- **The app is described in one file.** The agent reads the manifest and knows every entity,
+  attribute, view and form. It need not find them in tables, classes and components.
+- **A change is small.** A new attribute is a line of JSON. The table, the API, the list and the form
+  follow from it, so there are fewer places to forget.
+- **The hard parts are hooks.** Paging, lookups, rules, checks and unsaved changes are in
+  `@eavfw/core`, with tests. The agent calls `useRecordForm` and decides how the form looks.
+- **The compiler answers.** The hooks are written in TypeScript, and the C# classes are made from the
+  manifest. A wrong name is often an error in the build.
+
+## What to let it do
+
+| Task                                      | Let the agent                                | Check yourself                                         |
+| ----------------------------------------- | -------------------------------------------- | ------------------------------------------------------ |
+| Add an entity, an attribute or a view     | Write it in the manifest                     | The names. They become columns and addresses           |
+| Change the database                       | Begin a version, then edit the manifest      | What has changed, before it reaches a database         |
+| Draw a list, a form or a board            | Write the component, from the nearest example | Use it with the keyboard and on a narrow screen        |
+| Decide what a role may do                 | Write what you have decided                  | Sign in as that role, and try the API too              |
+| Write a [plugin](../../server/plugins/) or a [workflow](../../server/workflows/) | Write the code and a test | What happens when a step fails |
+
+Begin with the manifest. When the app does the right thing with
+[a ready-made UI](../../ui/ready-made-ui/), ask for your own look, one screen at a time.
+
+## Give it something to read
+
+This site is also written for agents:
+
+- [`/llms.txt`](../../llms.txt) lists every page with a sentence about each.
+- [`/llms-full.txt`](../../llms-full.txt) has all of the pages in one file.
+- Each page is Markdown at its own address with `.md` at the end instead of the last slash.
+
+Give the agent `llms.txt` first. It can then fetch the few pages it needs. Use the full file when the
+agent cannot open links.
+
+## Write it down in AGENTS.md
+
+A new project has an `AGENTS.md` that says how to run the app. Many agents read that file by
+themselves. Add what they need to know about your app:
+
+```md wrap title="AGENTS.md"
+## The app
+
+- The app is described in `src/Crm.Models/manifest.json`. Change that file.
+- `src/Crm.Models/obj/manifest.g.json` is made from it by `npm run gm`. Read it to see the final names. Never edit it.
+- Before a change of an entity or an attribute: commit, and run `dotnet tool run eavfw-manifest manifest new-migration src/Crm.Models`.
+- After the change: `npm run gm`, and start the app. With SQLite and PostgreSQL that brings the tables along. A SQL Server database with tables in it needs a script.
+
+## The user interface
+
+- Our screens are in `src/own-ui`. Follow `src/own-ui/AGENTS.md`.
+- Use the hooks of `@eavfw/core` for data. Do not call the API with `fetch`.
+- The documentation is listed in `/llms.txt` on the documentation site.
+```
+
+If your agent looks for another file, such as `CLAUDE.md`, let that file refer to this one.
+
+Next, [ask for a UI](../ask-for-a-ui/) with a prompt you can copy, or see
+[the skills](../skills/) for tasks such as making a new project.

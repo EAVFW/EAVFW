@@ -1,0 +1,113 @@
+{
+  "apps": {
+    "CRM": {
+      "title": "Harbour CRM"
+    }
+  },
+  "localization": {
+    "new": {
+      "value": "Add",
+      "locale": {
+        "1030": {
+          "value": "Tilføj"
+        }
+      }
+    }
+  },
+  "errorMessages": {
+    "1030": {
+      "high-discount": "Mere end {0} procent er usædvanligt."
+    },
+    "1033": {
+      "high-discount": "More than {0} per cent is unusual."
+    }
+  },
+  "entities": {
+    "Deal": {
+      "displayName": "Aftale",
+      "schemaName": "Deal",
+      "pluralName": "Aftaler",
+      "collectionSchemaName": "Deals",
+      "locale": {
+        "1033": {
+          "displayName": "Deal",
+          "pluralName": "Deals"
+        }
+      },
+      "attributes": {
+        "Name": {
+          "type": "string",
+          "isPrimaryField": true,
+          "displayName": "Navn",
+          "schemaName": "Name",
+          "locale": {
+            "1033": {
+              "displayName": "Name"
+            }
+          }
+        },
+        "Stage": {
+          "displayName": "Fase",
+          "schemaName": "Stage",
+          "locale": {
+            "1033": {
+              "displayName": "Stage"
+            }
+          },
+          "type": {
+            "type": "choice",
+            "options": {
+              "New": {
+                "value": 0,
+                "text": "Ny",
+                "locale": {
+                  "1033": {
+                    "displayName": "New"
+                  }
+                }
+              },
+              "Proposal": {
+                "value": 1,
+                "text": "Tilbud",
+                "locale": {
+                  "1033": {
+                    "displayName": "Proposal"
+                  }
+                }
+              },
+              "Won": {
+                "value": 2,
+                "text": "Vundet",
+                "locale": {
+                  "1033": {
+                    "displayName": "Won"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Discount": {
+          "displayName": "Rabat",
+          "schemaName": "Discount",
+          "type": "integer",
+          "locale": {
+            "1033": {
+              "displayName": "Discount"
+            }
+          },
+          "validation": {
+            "high": {
+              "type": "warning",
+              "isValid": "@lessOrEquals(formvalue('discount'), 20)",
+              "messageCode": "high-discount",
+              "messageArgs": [
+                20
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,199 @@
+---
+title: Users and roles
+description: Add a colleague, give a role, decide what each role sees and may do, and test it.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+A new app has users, groups, roles and permissions. They are entities in your `manifest.json`, so you see and change them in the app, like other records.
+
+| Entity | What it is |
+| --- | --- |
+| System User | A person who can sign in, with a name and a mail address |
+| Security Group | Several users together |
+| Security Group Member | Puts a user in a group |
+| Security Role | A name such as `Manager` |
+| Security Role Assignment | Gives a role to a user or to a group |
+| Permission | One thing that is allowed, such as `CompaniesCreate` |
+| Security Role Permission | Gives a permission to a role |
+
+## The first user
+
+You write the name and the mail address of the first user when you make the app. That user is in the group **System Administrator Group**, which has the role **System Administrator** with permissions for all records of every entity.
+
+The user is added with the tables: by the AppHost on your own machine, and by a script [on a server](../on-a-server/). When the group already has a member, nobody is added.
+
+## Show the users in the app
+
+System User has no place in the navigation at first. Give it one in `manifest.json`, with a form that also shows the roles and groups of the user:
+
+```json title="src/Crm.Models/manifest.json"
+"System User": {
+  "TPT": "Identity",
+  "pluralName": "System Users",
+  "sitemap": "[variables('sitemaps').Administration]",
+  "views": {
+    "All Users": { "columns": { "Name": {}, "Email": {} } }
+  },
+  "forms": {
+    "Main": {
+      "type": "Main",
+      "name": "Main Information",
+      "layout": {
+        "tabs": {
+          "TAB_General": "[variables('TAB_General')]",
+          "TAB_SecurityRoles": {
+            "title": "Security Roles",
+            "columns": "[variables('layouts').OneColumnTemplate]"
+          },
+          "TAB_SecurityGroups": {
+            "title": "Security Groups",
+            "columns": "[variables('layouts').OneColumnTemplate]"
+          }
+        }
+      },
+      "columns": {
+        "Name": "[variables('PrimaryInformation')]",
+        "Email": "[variables('PrimaryInformation')]"
+      }
+    }
+  },
+  "attributes": {
+    "Email": { "type": { "type": "Text", "format": "Email" } }
+  }
+}
+```
+
+Only `sitemap`, `views` and `forms` are new. Run `npm run gm` and start the app again. This does not change the tables.
+
+## Add a colleague
+
+<Steps>
+
+1. Sign in as the administrator and open the area **Administration**.
+
+2. Open **Security Roles**, press **New**, write `Manager` and save.
+
+3. Open **System Users**, press **New**, write the name and the mail address of your colleague, and save.
+
+4. On the same form, open the tab **Security Roles** and press **New Security Role Assignment**. Choose `Manager` in **Security Role**, and save. The app fills in the other fields when it saves.
+
+</Steps>
+
+Your colleague can now sign in with that mail address.
+
+<Aside type="tip">
+Give every user a role before they sign in the first time. The UI needs it to decide what to show.
+</Aside>
+
+When many people have the same roles, make a Security Group, give the group the role with a Security Role Assignment, and add people with Security Group Member. Each of them then has the role.
+
+The roles of a user are read when they sign in. After you give someone a new role, ask them to sign out and in again.
+
+## Decide what a role sees
+
+`roles` in the manifest has the names of the roles that see something. To show the area Administration to administrators only, change the variable that its entities use:
+
+```json title="src/Crm.Models/manifest.json"
+"sitemaps": {
+  "Administration": {
+    "app": "DefaultApp",
+    "area": "Administration",
+    "group": "Administration",
+    "roles": { "allowed": ["System Administrator"] }
+  }
+}
+```
+
+This shows a field on a form to managers only:
+
+```json
+"City": {
+  "[merge()]": "[variables('PrimaryInformation')]",
+  "roles": { "allowed": ["Manager"] }
+}
+```
+
+An administrator does not see the field either, unless the role is in the list. You can write `roles` in the [navigation](../../manifest/apps-and-navigation/), on [fields of a form](../../manifest/forms/) and on [views](../../manifest/views/).
+
+**`roles` decides what the UI shows.** What a user may read and save is decided on the server, with permissions and plugins. Use both: write the rule on the server, and hide what people cannot use.
+
+## Decide what a role may do
+
+Each entity has permissions, named after its plural name:
+
+| Permission | A user with it can |
+| --- | --- |
+| `CompaniesRead` | See the companies they own. You own the records you make |
+| `CompaniesReadGlobal` | See all companies |
+| `CompaniesCreate` | Make a company |
+| `CompaniesUpdate` | Change a company |
+
+To give one to a role, open the role in **Security Roles**, open the tab **Permissions** and press **New Security Role Permission**. Write a part of the name in **Permission** to find it. A permission works at once, also for people who are signed in.
+
+A save without the permission gets this answer from the API, with the status 401:
+
+```json
+{
+  "errors": [
+    {
+      "Error": "No permission to create record",
+      "Code": "NO_CREATE_PERMISSION",
+      "ErrorArgs": ["Companies"],
+      "EntityCollectionSchemaName": "Companies"
+    }
+  ]
+}
+```
+
+A new entity gets its permissions when the database is brought up to date: when the AppHost starts with PostgreSQL or SQLite, and by the script [on a server](../on-a-server/). System Administrator gets the ones for all records. Give them to your other roles yourself.
+
+## Write a rule of your own
+
+A [plugin](../plugins/) can look at who is saving. This one lets only managers delete a company:
+
+```csharp title="src/Crm.BusinessLogic/DeleteCompanyPlugin.cs"
+using System.Threading.Tasks;
+using Crm.Models;
+using EAVFramework;
+using EAVFramework.Plugins;
+
+namespace Crm.BusinessLogic
+{
+    /// <summary>Only a manager deletes a company.</summary>
+    [PluginRegistration(EntityPluginExecution.PreValidate, EntityPluginOperation.Delete)]
+    public class DeleteCompanyPlugin : IPlugin<DynamicContext, Company>
+    {
+        public Task Execute(PluginContext<DynamicContext, Company> context)
+        {
+            if (!context.User.HasClaim("role", "Manager"))
+                context.AddValidationError(x => x.Name, "Only a manager can delete a company", "Name");
+
+            return Task.CompletedTask;
+        }
+    }
+}
+```
+
+`User` has one claim with the type `role` for each role, and the claim `sub` with the id of the user. Anyone else gets the status 409 with your text, and the company stays.
+
+## Test the rules
+
+Test each rule through the API, not in the UI, because a button that is hidden says nothing about the server. Sign in as a user with the role and as one without it, and try to read, make, change and delete a record as both.
+
+A [server test](../testing/) can do this for a plugin. The class `TestUser` on that page makes the user of the test: give it the claim `role` for the one, and leave it out for the other. Permissions are not part of that sample, so test them against the whole app.
+
+To see who you are signed in as, open `/.auth/me` in the browser:
+
+```json
+{
+  "sub": "11111111-1111-1111-1111-111111111111",
+  "email": "grace@example.test",
+  "role": "Manager",
+  "name": "Grace Example"
+}
+```
+
+With several roles, `role` is a list.
+
+Next, [write the rules of your business](../plugins/), or read how [the API](../api/) answers.
