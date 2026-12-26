@@ -27,7 +27,7 @@ The development container has Node 20, .NET 8 and 10, the Aspire CLI, Playwright
 ## CI/CD
 
 - `code-quality.yml` runs on Linux with Node 20: types, format, lint and tests
-- `testeavfw.yml` runs on Windows with .NET 8 and Node 20: it makes a project from the templates, links the packages here into it and runs `npm run build`
+- `testeavfw.yml` runs on Windows with .NET 10 and Node 20: it makes an app from the published template, links the packages here into it and runs `npm run build`
 - `website.yml` builds the documentation and checks its links
 - `release.yml` publishes the packages with semantic-release
 

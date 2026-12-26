@@ -1,23 +1,17 @@
 name: Build and Test EAVFW
 
+# Makes an app from the published template and builds it with the packages of this repository.
 on:
   workflow_call:
     inputs:
       templateversion:
+        description: Such as "::3.0.0". The newest when left out
         required: false
         default: ''
         type: string
-      react_type_version:
-        required: false
-        default: '18.2.0'
-        type: string
-      react_dom_type_version:
-        required: false
-        default: '18.2.0'
-        type: string
       dotnetversion:
         required: false
-        default: '8.0.301'
+        default: '10.0.x'
         type: string
       nodeversion:
         required: false
@@ -30,44 +24,37 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v3
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ inputs.dotnetversion }}
 
-      - uses: actions/setup-node@v2
+      - uses: actions/setup-node@v4
         with:
           node-version: ${{ inputs.nodeversion }}
 
-      - name: install EAVFW template
-        run: (dotnet new --debug:rebuildcache) -and (dotnet new --install EAVFW.Templates${{ inputs.templateversion }}) -and (dotnet new --uninstall)
+      - name: Install the template
+        run: dotnet new install EAVFW.Templates${{ inputs.templateversion }}
 
-      - name: link
+      - name: Install the npm packages of this repository
         run: npm install --force --ignore-scripts
 
-      - name: link
+      - name: Offer the packages of this repository to the app
         run: npm run link
 
-      - name: create directory for test project
-        run: mkdir ./../GithubEAVTestDirectory
+      # Outside this repository, so its files are not used.
+      - name: Make an app
+        run: dotnet new eavfw -o ../my-crm --namespace Crm --appName Portal --databaseName crm --dataSource sqlite --skipGitCommit --allow-scripts yes
 
-      - name: create test project from template with no extensions
-        run: ( dotnet new --debug:rebuildcache) -and (dotnet new eavfw --namespace "GithubTestOrg" --appName "GithubTestApp" --databaseName "GithubTestDB" --skipGitCommit --allow-scripts yes --dotnetSDK ${{ inputs.dotnetversion }} --reactTypesVersion ${{ inputs.react_type_version }} --reactDomTypesVersion ${{ inputs.react_dom_type_version }} --skipPortal)
-        working-directory: './../GithubEAVTestDirectory'
-
-      - name: create test web portal from template
-        run: dotnet new eavfw-nextjs --namespace "GithubTestOrg" --appName "GithubTestApp" --skipGitCommit --allow-scripts yes
-        working-directory: './../GithubEAVTestDirectory'
-
-      - name: Install NPM
+      - name: Install the npm packages of the app
         run: npm install --force
-        working-directory: './../GithubEAVTestDirectory'
+        working-directory: ../my-crm
 
-      - name: LINK EAVFW
-        run: npm run eavfw-link --force
-        working-directory: './../GithubEAVTestDirectory'
+      - name: Use the packages of this repository in the app
+        run: npm run eavfw-link
+        working-directory: ../my-crm
 
-      - name: build and export web portal
+      - name: Build the manifest, the portal and the server
         run: npm run build
-        working-directory: './../GithubEAVTestDirectory'
+        working-directory: ../my-crm
