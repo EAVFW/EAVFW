@@ -5,6 +5,7 @@ description: Build a list, a record and a board in your own components, on hooks
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 import LiveApp from '../../../components/LiveApp.astro';
+import Prompt from '../../../components/Prompt.astro';
 import Sample from '../../../components/Sample.astro';
 import crm from '../../../examples/crm.json';
 
@@ -38,6 +39,14 @@ The hooks draw nothing and bring no styles. Use Tailwind, CSS modules, a compone
 own design system.
 
 ## Set up
+
+Begin with an empty page that knows who is signed in.
+
+<Prompt id="own-ui-setup">
+An empty page at an address of its own, with your name on it. The app you have is as before.
+</Prompt>
+
+**By hand:**
 
 <Steps>
 
@@ -146,7 +155,13 @@ Import a style sheet for the whole app in `src/pages/_app.tsx`.
 
 ## Draw a list
 
-`useRecordList` gives you the columns of the view and the records. `formatValue` writes a value as
+The hook gives you the records, and you draw them.
+
+<Prompt id="own-list">
+The list has the open deals. Search, sort and scroll in it.
+</Prompt>
+
+**By hand.** `useRecordList` gives you the columns of the view and the records. `formatValue` writes a value as
 people read it: the label of a choice, the name behind a lookup, a date in the language of the app.
 
 <Sample file="ui-crm/DealList.tsx" title="DealList.tsx" />
@@ -159,7 +174,13 @@ The list also has pages (`page`, `setPage`), filters (`setFilter`) and selected 
 
 ## Draw a record
 
-`useRecordForm` gives you the form of the manifest as tabs, columns, sections and fields. What the
+The hook gives you the fields, the rules and the errors, and you draw them.
+
+<Prompt id="own-record">
+Change a value and save. Clear a required field, and the error is at that field.
+</Prompt>
+
+**By hand.** `useRecordForm` gives you the form of the manifest as tabs, columns, sections and fields. What the
 rules hide is already gone, and `field.required` and `field.readOnly` are as they are right now.
 Without a `recordId` it is a new record.
 
@@ -178,7 +199,13 @@ call. `save` checks every field first, and then sends the values that have chang
 
 ## Draw a board
 
-This is the board at the top of the page. It has no fetching and no saving in it. Its stylesheet is
+This is the board at the top of the page.
+
+<Prompt id="own-board">
+Drag a deal to another stage and reload the page. It is still there.
+</Prompt>
+
+**By hand.** The board has no fetching and no saving in it. Its stylesheet is
 [`ownBoard.css`](https://github.com/EAVFW/EAVFW/blob/main/packages/playground/src/samples/ownBoard.css).
 With the pages router of Next, import that in `_app.tsx` instead, or write it as a CSS module.
 
@@ -207,7 +234,13 @@ card moves back, and `failures` says why.
 
 ## Use commands from the manifest
 
-A `ribbon` in the manifest can hold commands. `useCommandScope` puts yours and those of the manifest
+The commands you have in the manifest work on your own page too.
+
+<Prompt id="own-commands">
+The buttons are on your page, without those the user may not see.
+</Prompt>
+
+**By hand.** A `ribbon` in the manifest can hold commands. `useCommandScope` puts yours and those of the manifest
 in one list, without the ones that are hidden for this user or this record. You draw the buttons.
 
 <Sample file="Toolbar.tsx" />

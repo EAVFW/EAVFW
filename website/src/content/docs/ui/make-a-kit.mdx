@@ -3,6 +3,7 @@ title: Make a kit
 description: Replace one part of a ready-made kit with your own component, or make a whole kit from your design system.
 ---
 
+import Prompt from '../../../components/Prompt.astro';
 import Sample from '../../../components/Sample.astro';
 
 A kit is a plain object of React components. Replace one of them, and every list, form and dialog
@@ -10,14 +11,18 @@ uses yours.
 
 ## Replace one part
 
-Spread a kit and put your own component in it:
+Most apps need one or two parts of their own, and never a whole kit.
+
+<Prompt id="replace-part">
+Open any record. The header is drawn your way, and the rest looks as before.
+</Prompt>
+
+**By hand.** Spread a kit and put your own component in it:
 
 <Sample file="ui-my-kit.tsx" title="myKit.tsx" />
 
 Give `myKit` to `EavProvider`, inside the root of the kit you spread. TypeScript tells you what a part
 gets, as each has a type for its props: `TextFieldProps`, `TableProps`, `ButtonProps`.
-
-Begin here. Most apps need one or two parts of their own and never a whole kit.
 
 ## The parts
 
@@ -62,6 +67,12 @@ for what is hard to get right:
 ## Make a whole kit
 
 Make one when your organisation has a design system, and several apps should look the same.
+
+<Prompt id="make-kit">
+A list and a simple form, drawn with your components. The agent waits for your answer before it draws the rest.
+</Prompt>
+
+**By hand:**
 
 1. Copy the kit that is closest to yours, `packages/ui-shadcn` or `packages/ui-fluent`, from
    [the repository](https://github.com/EAVFW/EAVFW). For a kit without a component library, start from

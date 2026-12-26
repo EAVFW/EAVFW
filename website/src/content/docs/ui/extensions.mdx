@@ -4,6 +4,7 @@ description: Add your own controls, commands, tabs, views, checks and functions,
 ---
 
 import LiveApp from '../../../components/LiveApp.astro';
+import Prompt from '../../../components/Prompt.astro';
 import Sample from '../../../components/Sample.astro';
 import deals from '../../../examples/ui-deals.json';
 
@@ -58,7 +59,13 @@ component. The same extensions work in every kit, and in a UI of your own. In an
 
 ## Add a control
 
-A control draws one field. It gets the value and `onChange`, and all that belongs to the field: the
+A control draws one field of a form.
+
+<Prompt id="add-control">
+Open a deal. Probability is a slider, and it saves the same number as before.
+</Prompt>
+
+**By hand.** A control draws one field. It gets the value and `onChange`, and all that belongs to the field: the
 label, the errors, and whether it is required or read-only.
 
 <Sample
@@ -83,7 +90,13 @@ function Discount(props: CustomControlProps) {
 
 ## Add a command
 
-A command is a component that calls `useCommand`. The button is in the command bar for as long as the
+A command is a button on a record or a list.
+
+<Prompt id="add-command">
+The button is at the top of a deal. Press it, and a new deal opens with the same values.
+</Prompt>
+
+**By hand.** A command is a component that calls `useCommand`. The button is in the command bar for as long as the
 component is on the page.
 
 <Sample
@@ -117,7 +130,13 @@ the command shows something of its own, or talks to another service.
 
 ## Add a function
 
-A function is used in expressions, as `@isLarge(…)`. It gets its arguments as an array, and then what
+A function can be used in the rules of the manifest.
+
+<Prompt id="add-ui-function">
+The test passes. The agent shows you the function used in a rule.
+</Prompt>
+
+**By hand.** A function is used in expressions, as `@isLarge(…)`. It gets its arguments as an array, and then what
 an expression can read, such as the user:
 
 ```ts
@@ -130,7 +149,13 @@ on nothing but what it is given. [Rules](../../manifest/rules/) has the function
 
 ## Add a cell or a view
 
-A cell draws one column of a list. A view draws all the records, and the search and the commands stay
+You can draw one column of a list, or the whole list.
+
+<Prompt id="add-cell-or-view">
+The list of deals has a coloured label in the column Stage, and one more view with a calendar.
+</Prompt>
+
+**By hand.** A cell draws one column of a list. A view draws all the records, and the search and the commands stay
 around it.
 
 <Sample
@@ -162,7 +187,13 @@ The provider takes one object. Write `cells` and `views` in the one you have, or
 
 ## Check before a save
 
-A check gets the values, and answers with a text that stops the save or with null. It may be async.
+A check can stop a save, or ask first.
+
+<Prompt id="check-before-save">
+Set a deal to Lost and save. You are asked first, and No leaves the deal as it was.
+</Prompt>
+
+**By hand.** A check gets the values, and answers with a text that stops the save or with null. It may be async.
 The manifest names it in `"scripts": { "preSave": "valueWhenWon" }` on the form.
 
 <Sample file="crmExtensions.tsx" from="/** A text stops" title="A check" />
@@ -190,7 +221,13 @@ Load a heavy component when it is shown: `controls: { Drawing: lazy(() => import
 
 ## Find what is missing
 
-A name the manifest uses and nobody has added is shown on the page where it belongs. `findGaps` finds
+The manifest can use a name that nobody has added.
+
+<Prompt id="find-missing-extensions">
+A list of names, with the place in the manifest where each is used. Nothing is changed.
+</Prompt>
+
+**By hand.** A name the manifest uses and nobody has added is shown on the page where it belongs. `findGaps` finds
 them all at once, so make it a test in your app:
 
 <Sample file="findMissing.tsx" />

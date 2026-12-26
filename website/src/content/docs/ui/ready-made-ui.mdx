@@ -5,6 +5,7 @@ description: Put a list and a form for every entity in a Next app, in Fluent or 
 
 import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import LiveApp from '../../../components/LiveApp.astro';
+import Prompt from '../../../components/Prompt.astro';
 import Sample from '../../../components/Sample.astro';
 import crm from '../../../examples/crm.json';
 
@@ -20,6 +21,12 @@ app. Otherwise choose shadcn. It has a dark theme, and its colours are CSS varia
 
 A new app from the template [has a ready-made UI already](#in-an-app-made-from-the-template). Take these steps in a Next
 app without one. They are for the pages router.
+
+<Prompt id="add-kit">
+Open `/crm`. It has the entities in the navigation, and a list and a form for each. The other pages are as before.
+</Prompt>
+
+**By hand:**
 
 <Steps>
 
@@ -168,7 +175,13 @@ the new one beside it.
 
 ## Change the kit
 
-A kit has a root that goes around everything and holds the look. To go from Fluent to shadcn, change three names in
+A kit is the look of every list and form. You can change it later.
+
+<Prompt id="change-kit">
+The app has the look of the other kit. You get a list of the controls that must be written again, or hear that there are none.
+</Prompt>
+
+**By hand.** In an app made from the template, follow [the three steps above](#in-an-app-made-from-the-template). In another app, the root of the kit goes around everything and holds the look. To go from Fluent to shadcn, change three names in
 `Crm.tsx`:
 
 ```tsx
@@ -224,7 +237,13 @@ without navigation, and `EmptyLayout` nothing. You can [add your own](../extensi
 
 ## Add a page of your own
 
-Put it in `EavPage` as children, and the top bar and the navigation are around it:
+A page of your own can be beside the lists and the forms.
+
+<Prompt id="own-page">
+The menu has a link to the new page, and the top bar and the menu are still around it.
+</Prompt>
+
+**By hand.** Put it in `EavPage` as children, and the top bar and the navigation are around it:
 
 ```tsx
 <EavPage>

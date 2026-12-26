@@ -4,6 +4,7 @@ description: Give a ready-made UI your colours, corners, dark mode and logo.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Prompt from '../../../components/Prompt.astro';
 import Sample from '../../../components/Sample.astro';
 
 The look of a ready-made UI sits in the root of the kit, the component that goes around everything.
@@ -17,7 +18,13 @@ You change it there, once. The manifest and the pages do not know about it. In a
 
 ## Colour the shadcn kit
 
-Write the variables you want to change in a stylesheet, and import it after
+One colour is enough to begin with.
+
+<Prompt id="colours">
+Pictures of a list and a form in your colour, and what the agent measured for the text.
+</Prompt>
+
+**By hand.** Write the variables you want to change in a stylesheet, and import it after
 `@eavfw/ui-shadcn/styles.css`:
 
 <Sample file="ui-crm.css" title="crm.css" />
@@ -46,7 +53,13 @@ the line with the styles of the kit. The colours in `global.css` come before the
 
 ## Choose light or dark
 
-`KitRoot` takes `theme`. Leave it out to follow the setting of the visitor:
+The app can follow the setting of each user, or always be light or dark.
+
+<Prompt id="light-or-dark">
+Change the setting of your computer from light to dark, and the app follows.
+</Prompt>
+
+**By hand.** `KitRoot` takes `theme`. Leave it out to follow the setting of the visitor:
 
 ```tsx
 <KitRoot theme="system">…</KitRoot> // or "light", or "dark"
@@ -75,7 +88,13 @@ Every value of a theme can be changed by spreading it, as `topBarTheme` does her
 
 ## Set the logo and the name
 
-The logo above the navigation is given to the provider. The name of the app is its `title` in the manifest.
+Put the file of your logo in the folder of the app first.
+
+<Prompt id="logo-and-name">
+Your logo and the name are at the top and on the sign-in page.
+</Prompt>
+
+**By hand.** The logo above the navigation is given to the provider. The name of the app is its `title` in the manifest.
 
 ```tsx
 <EavProvider logo={{ src: '/harbour.svg', alt: 'Harbour' }} {...others}>
@@ -86,7 +105,13 @@ Without `logo` it is `/logo.png`. Write `logo={null}` for none. In an app made f
 
 ## Change one field or section
 
-`styles` in the manifest is CSS for one place in a form. `container` is for the whole field or section,
+One field can look different from the rest.
+
+<Prompt id="change-one-part">
+The field Notes has a light yellow background, also in a dark theme where the text can still be read.
+</Prompt>
+
+**By hand.** `styles` in the manifest is CSS for one place in a form. `container` is for the whole field or section,
 and `field` for the label and the control of a field.
 
 ```json
