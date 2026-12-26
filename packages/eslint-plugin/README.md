@@ -50,7 +50,7 @@ export default [
 ## The manifest
 
 The first three rules read `src/{Name}.Models/obj/manifest.g.json`, found from the file and upwards.
-`npm run gm` makes it. When there is none, the rule says that the names were not checked. For a file
+`dotnet eavfw generate` makes it. When there is none, the rule says that the names were not checked. For a file
 in another place:
 
 ```js

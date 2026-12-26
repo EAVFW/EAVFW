@@ -9,7 +9,7 @@ const run = (code: string, manifest?: string | null) =>
   runRule('code-names-unknown-field', IMPORT + code, { manifest });
 
 const noField = (name: string, hint: string, effect = 'the value is always empty') =>
-  `'deal' has no field with the logical name '${name}' in manifest.g.json, so ${effect}. ${hint} If the field should be there, add it to manifest.json first, and run 'npm run gm'.`;
+  `'deal' has no field with the logical name '${name}' in manifest.g.json, so ${effect}. ${hint} If the field should be there, add it to manifest.json first, and run 'dotnet eavfw generate'.`;
 
 it.each([
   ['list.records.map((record) => record.Stage);', 'Stage', "Write 'stage'."],
@@ -159,7 +159,7 @@ it.each([
 it('says so when there is no manifest, once for a file', () => {
   const code = LIST + FORM + 'list.records.map((deal) => deal.Stage);';
   expect(run(code, '/none.json')).toEqual([
-    "The names in this file were not checked, because there is no /none.json. Run 'npm run gm' in the root of the app, or write where the file is in settings.eavfw.manifest in the configuration of ESLint.",
+    "The names in this file were not checked, because there is no /none.json. Run 'dotnet eavfw generate' in the root of the app, or write where the file is in settings.eavfw.manifest in the configuration of ESLint.",
   ]);
 });
 

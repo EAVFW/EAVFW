@@ -39,18 +39,18 @@ module.exports = {
     schema: [],
     messages: {
       entity:
-        "The manifest has no entity '{{name}}'. {{hint}} If it should be there, add it to manifest.json first, and run 'npm run gm'.",
+        "The manifest has no entity '{{name}}'. {{hint}} If it should be there, add it to manifest.json first, and run 'dotnet eavfw generate'.",
       field:
-        "'{{entity}}' has no field with the logical name '{{name}}' in manifest.g.json, so {{effect}}. {{hint}} If the field should be there, add it to manifest.json first, and run 'npm run gm'.",
+        "'{{entity}}' has no field with the logical name '{{name}}' in manifest.g.json, so {{effect}}. {{hint}} If the field should be there, add it to manifest.json first, and run 'dotnet eavfw generate'.",
       given:
         "'{{name}}' is the record behind the lookup, and this is an id. Write '{{field}}' instead.",
       compared:
         "'{{name}}' is the record behind the lookup, and cannot be compared with a value. Write '{{field}} eq' and an id without quotes, or '{{name}}/' and the logical name of one of its fields.",
       column:
-        "{{where}} has no column with the key '{{name}}', so the filter does nothing. {{hint}} If the column should be there, add it to manifest.json first, and run 'npm run gm'.",
-      part: "{{where}} has no {{kind}} '{{name}}' in manifest.g.json, so {{effect}}. {{hint}} If it should be there, add it to manifest.json first, and run 'npm run gm'.",
+        "{{where}} has no column with the key '{{name}}', so the filter does nothing. {{hint}} If the column should be there, add it to manifest.json first, and run 'dotnet eavfw generate'.",
+      part: "{{where}} has no {{kind}} '{{name}}' in manifest.g.json, so {{effect}}. {{hint}} If it should be there, add it to manifest.json first, and run 'dotnet eavfw generate'.",
       unchecked:
-        "The names in this file were not checked, because {{problem}}. Run 'npm run gm' in the root of the app, or write where the file is in settings.eavfw.manifest in the configuration of ESLint.",
+        "The names in this file were not checked, because {{problem}}. Run 'dotnet eavfw generate' in the root of the app, or write where the file is in settings.eavfw.manifest in the configuration of ESLint.",
     },
   },
   create(context) {

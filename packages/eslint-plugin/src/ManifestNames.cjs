@@ -19,7 +19,7 @@ class ManifestNames {
     this.manifest = manifest;
     this.entities = entriesOf(manifest.entities).map(([key, entity]) => ({ ...entity, key }));
     if (this.entities.some(({ logicalName }) => !logicalName)) {
-      throw new Error("it has no logical names. Is it manifest.json? Run 'npm run gm'");
+      throw new Error("it has no logical names. Is it manifest.json? Run 'dotnet eavfw generate'");
     }
   }
 
