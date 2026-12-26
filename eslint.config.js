@@ -7,6 +7,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 
 const NEW_FILES = [
   'packages/{core,apps-adapter,ui-fluent,ui-shadcn,kit-contract,showcase,playground,parity}/**/*.{ts,tsx}',
+  'packages/eslint-plugin/**/*.{ts,cjs}',
   'examples/own-ui/*.{ts,tsx}',
   'eslint.config.test.ts',
 ];
@@ -89,6 +90,20 @@ const newPackages = [
     },
   },
   {
+    // ESLint loads a plugin as it is, so this package is CommonJS (ADR-0002).
+    files: ['packages/eslint-plugin/**/*.cjs'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: { module: 'writable', require: 'readonly' },
+    },
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+      'no-restricted-syntax': 'off',
+      // A rule is one function with its helpers inside.
+      'max-lines-per-function': 'off',
+    },
+  },
+  {
     files: ['packages/core/**/*.{ts,tsx}'],
     rules: errorOn(...restrictedSyntax, ...coreDrawsOnlyKitParts),
   },
@@ -104,9 +119,14 @@ const newPackages = [
   {
     files: ['**/*.test.{ts,tsx}', '**/testPage.tsx'],
     ignores: [
-      'packages/!(core|apps-adapter|ui-fluent|ui-shadcn|kit-contract|showcase|playground|parity)/**',
+      'packages/!(core|apps-adapter|ui-fluent|ui-shadcn|kit-contract|showcase|playground|parity|eslint-plugin)/**',
     ],
     rules: { ...errorOn(noDefaultExport, noModuleState), 'max-lines-per-function': 'off' },
+  },
+  {
+    // They write a manifest to a folder of their own, before and after each test.
+    files: ['packages/eslint-plugin/src/manifest.test.ts'],
+    rules: { 'no-restricted-syntax': 'off' },
   },
   {
     files: ['packages/showcase/src/{main,pane}.tsx', 'packages/playground/src/main.tsx'],

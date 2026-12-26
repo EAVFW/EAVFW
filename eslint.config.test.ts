@@ -130,6 +130,7 @@ describe('rules for the new packages', () => {
         'export const wait = (go: () => void) => setTimeout(go, 1);',
       ],
       ['packages/showcase/vite.config.ts', 'export default {};'],
+      ['packages/eslint-plugin/src/a.cjs', "module.exports = { b: require('./b.cjs') };"],
       ['packages/core/src/a.test.ts', "import { it } from 'vitest';\nit('runs', () => {});"],
     ];
     for (const [file, code] of fine) expect(await rulesBrokenBy(code, file), file).toEqual([]);

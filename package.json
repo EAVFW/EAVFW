@@ -27,7 +27,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\"",
-    "lint:next": "eslint --max-warnings 0 packages/core packages/apps-adapter packages/ui-fluent packages/ui-shadcn packages/kit-contract packages/showcase packages/playground packages/parity examples/own-ui eslint.config.test.ts",
+    "lint:next": "eslint --max-warnings 0 packages/core packages/apps-adapter packages/ui-fluent packages/ui-shadcn packages/kit-contract packages/showcase packages/playground packages/parity packages/eslint-plugin examples/own-ui eslint.config.test.ts",
     "typecheck": "tsc -p tsconfig.next.json && tsc -p packages/apps-adapter && tsc -p packages/parity && npm run typecheck:apps",
     "typecheck:apps": "for p in manifest expressions hooks utils forms apps nextjs; do tsc --noEmit -p packages/$p || exit 1; done",
     "link": "concurrently  \"npm:link-*\"",
@@ -46,6 +46,7 @@
     "link-ui-fluent": "npm --workspace packages/ui-fluent link",
     "link-ui-shadcn": "npm --workspace packages/ui-shadcn link",
     "link-apps-adapter": "npm --workspace packages/apps-adapter link",
+    "link-eslint-plugin": "npm --workspace packages/eslint-plugin link",
     "publish": "npm-run-all --sequential --continue-on-error publish-*",
     "publish-apps": "npm --workspace packages/apps publish --access public",
     "publish-manifest": "npm --workspace packages/manifest publish --access public",
@@ -62,6 +63,7 @@
     "publish-ui-fluent": "npm --workspace packages/ui-fluent publish --access public",
     "publish-ui-shadcn": "npm --workspace packages/ui-shadcn publish --access public",
     "publish-apps-adapter": "npm --workspace packages/apps-adapter publish --access public",
+    "publish-eslint-plugin": "npm --workspace packages/eslint-plugin publish --access public",
     "release": "npm-run-all --continue-on-error release-*",
     "release-apps": "npm run release --workspace packages/apps",
     "release-manifest": "npm run release --workspace packages/manifest",
@@ -78,8 +80,9 @@
     "release-ui-fluent": "npm run release --workspace packages/ui-fluent",
     "release-ui-shadcn": "npm run release --workspace packages/ui-shadcn",
     "release-apps-adapter": "npm run release --workspace packages/apps-adapter",
-    "format": "prettier --write \"packages/*/{src/**/,}*.{ts,tsx}\" \"examples/**/*.{ts,tsx}\"",
-    "format:check": "prettier --check \"packages/*/{src/**/,}*.{ts,tsx}\" \"examples/**/*.{ts,tsx}\""
+    "release-eslint-plugin": "npm run release --workspace packages/eslint-plugin",
+    "format": "prettier --write \"packages/*/{src/**/,}*.{ts,tsx,cjs}\" \"examples/**/*.{ts,tsx}\"",
+    "format:check": "prettier --check \"packages/*/{src/**/,}*.{ts,tsx,cjs}\" \"examples/**/*.{ts,tsx}\""
   },
   "config": {
     "force": true
