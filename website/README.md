@@ -10,7 +10,7 @@ cd website
 npm ci
 npm run demos                        # builds those apps into public/
 npm run dev
-npm run build && npm run check       # the site, and then its links
+npm run build && npm run check       # the site, and then its links and prompts
 ```
 
 `npm run build` removes the folder `.astro`, which a running `npm run dev` also uses. Save `astro.config.mjs` afterwards, and
@@ -46,6 +46,10 @@ empty text there is no banner. A page can have one of its own: write `banner` in
   `packages/playground/src/completeManifest.ts` fills in the rest.
 - `<Picture src={…} alt="…" marks={[[x, y]]}>` shows a screenshot with numbers on it, and the list that explains them.
   `x` and `y` are percent of the width and the height.
+- `<Prompt id="add-entity">What the reader should see.</Prompt>` shows a prompt to copy to a coding agent. The text is in
+  `.claude/skills/eavfw/prompts/add-entity.md`, and `page` in that file is the page that shows it. Put it below one or two
+  sentences about the task, and the steps after it, under **By hand.** Every step a person does by hand has a prompt. Add
+  `open` only where the reader has no app yet, for links that open an agent with the prompt.
 - `<Sample file="Name.tsx" from="…" before="…" />` shows code from a file that is type-checked. Put
   new ones in `src/examples`. Do not write TypeScript of more than a few lines in a page.
 - Every statement about the framework must be true of the code in this repository. Look it up.
