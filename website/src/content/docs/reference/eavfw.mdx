@@ -235,6 +235,13 @@ At `crm-model` in the Aspire dashboard there are two buttons:
 
 The answer opens when the tool is done, and is also in the log of `crm-model`. The buttons are for you. An agent runs the commands.
 
+An app without `EAVFW.Extensions.SecurityModel` has no `crm-model`. Put the buttons on the app itself, in `AppHost.cs`. The folder is relative
+to the AppHost:
+
+```cs
+portal.WithEAVFWCommands("../../src/Crm.Models");
+```
+
 If the answer is "This app does not have the tool eavfw", run `dotnet tool install eavfw` in the root of the app.
 
 ## Two tools
