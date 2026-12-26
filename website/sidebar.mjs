@@ -38,12 +38,12 @@ export const sidebar = [
     'aspire',
     'testing',
   ]),
-  group('Build with a coding agent', 'ai', ['overview', 'ask-for-a-ui', 'skills']),
+  group('Build with a coding agent', 'ai', ['overview', 'what-an-agent-does', 'ask-for-a-ui', 'skills']),
   group('Update an app', 'update', [
     'whats-new',
     'to-the-new-version',
     'to-the-new-ui',
     'to-another-database',
   ]),
-  group('Reference', 'reference', ['packages', 'manifest-tool', 'template', 'words', 'decisions']),
+  group('Reference', 'reference', ['packages', 'eavfw', 'manifest-tool', 'template', 'words', 'decisions']),
 ];

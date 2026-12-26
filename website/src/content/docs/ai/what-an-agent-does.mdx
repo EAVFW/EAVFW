@@ -1,0 +1,158 @@
+---
+title: What an agent does
+description: One prompt followed from start to end, with the commands a coding agent runs, a mistake that is found and corrected, and the list in the app.
+---
+
+import Picture from '../../../components/Picture.astro';
+import companies from '../../../assets/companies.png';
+
+You ask for companies in the CRM. The agent writes the manifest, checks it, starts the app and shows you the list. This
+page follows it, so you know what it does and what you can check. The output is from a real run in a new app from the template. The
+mistakes in the last two sections were made on purpose, to show what then happens.
+
+## You ask
+
+```text wrap title="Prompt"
+Add companies to our CRM. A company has a name and a city, and is in the menu under Sales, Customers. Use the eavfw skill. Show me the list in the app when it is there.
+```
+
+It is the prompt of [Your first change](../../start/first-change/). The agent reads [the skill `eavfw`](../skills/), which tells it how the work is done. The rest of this section
+is what it runs.
+
+## It looks at the names that are there
+
+```bash
+dotnet eavfw show
+```
+
+```text wrap
+13 entities, version 1.0.0.
+
+  Entity                    Table                    Built on
+  Server                    Servers
+  Environment Variable      EnvironmentVariables
+  …
+
+Version of the model:  1.0.0
+Newest in manifests/:  none
+In the local database: 1.0.0
+```
+
+There is no `Company` yet, and the local database has version 1.0.0. A new entity is a new table, so a new version is needed.
+
+## It begins a new version
+
+```bash
+dotnet eavfw new-version
+```
+
+```text wrap
+Began version 1.0.1. Version 1.0.0 is in src/Crm.Models/manifests/manifest.1.0.0.g.json. It is kept as the local database has it.
+
+Next: Edit the manifest, and run "dotnet eavfw generate".
+Next: Commit the file in manifests/ together with your change.
+```
+
+## It writes the manifest, and corrects a mistake
+
+The agent adds `Company` to `src/Crm.Models/manifest.json`: two attributes, a list, a form and a place in the menu.
+[Your first change](../../start/first-change/#add-an-entity) has the whole text. Then it checks:
+
+```bash
+dotnet eavfw generate
+```
+
+```text wrap
+Made src/Crm.Models/obj/manifest.g.json, version 1.0.1.
+
+src/Crm.Models/manifest.json:16:37: warning: entities/Company/attributes/City: 'maxLength' is read only inside 'type', and with a capital L. Now the column gets the default length. [max-length-in-wrong-place]
+  Remove 'maxLength' and write "type": { "type": "string", "maxLength": 100 }.
+
+Tables, compared with version 1.0.0 in the local database:
+  + Companies  new table
+
+Next: Start the app again with "aspire start". The tables are changed when it starts.
+```
+
+The app would have worked, but with a longer column than the agent meant. The second line of the finding says what to write, so
+the agent does that:
+
+```diff lang="json"
+-"City": { "type": "string", "maxLength": 100 }
++"City": { "type": { "type": "string", "maxLength": 100 } }
+```
+
+It runs `dotnet eavfw generate` again. The finding is gone, and one new table is left:
+
+```text wrap
+Made src/Crm.Models/obj/manifest.g.json, version 1.0.1.
+
+Tables, compared with version 1.0.0 in the local database:
+  + Companies  new table
+
+Next: Start the app again with "aspire start". The tables are changed when it starts.
+```
+
+## It starts the app and looks
+
+```bash
+aspire stop
+aspire start
+aspire wait crm-portal --timeout 900
+aspire logs crm-model
+```
+
+`aspire wait` returns when the app is ready. The log says that the table is made:
+
+```text wrap
+[crm-model] [EAVFW MIGRATION READY] Migrations applied successfully to sqlite-db
+```
+
+Then it signs in as `dev@example.test` and opens the list. Here it is with two companies:
+
+<Picture
+  src={companies}
+  alt="The app Crm with the list Companies open. It has the columns Name and City and two companies. The navigation has Companies under Customers, in the area Sales."
+/>
+
+Last, it tells you what it did and where you see it. Look at two things yourself: the names, since they become columns and addresses, and
+the files it changed. Here they are `manifest.json` and the kept version in `manifests`.
+
+## When it may not go on
+
+A warning lets the agent go on. An error stops `dotnet eavfw generate`, and nothing is written. Here is an attribute `Phone`, added
+after the app was started and without a new version:
+
+```text wrap
+Not made: 1 error in the manifest.
+
+src/Crm.Models/manifest.json: error: version: The local database already has version 1.0.1, so it will not get this change. [version-in-use]
+  Run "dotnet eavfw new-version".
+
+Tables, compared with version 1.0.1 in the local database:
+  + Companies.Phone  new column, text of 30
+
+Next: Run "dotnet eavfw new-version". It makes the complete manifest too. Do not start the app before that.
+```
+
+The agent runs `dotnet eavfw new-version`. It begins version 1.0.2, and the new column belongs to that.
+
+## When it writes code
+
+For a page of your own, the agent also checks the code against the manifest:
+
+```bash
+npm run lint
+```
+
+This runs `dotnet eavfw lint`, and then ESLint with the rules of EAVFW. A list of companies to call had a filter on
+`phonenumber`, but the attribute is called `Phone`:
+
+```text wrap
+src/extensions/calls/CallList.tsx
+  7:70  error  'company' has no field with the logical name 'phonenumber' in manifest.g.json, so the server cannot filter by it. There is 'name', 'city', 'phone', 'id', 'modifiedon', 'createdon', 'ownerid', 'modifiedbyid', 'createdbyid', 'rowversion'. If the field should be there, add it to manifest.json first, and run 'dotnet eavfw generate'  @eavfw/code-names-unknown-field
+```
+
+With `phone` in the filter it finds nothing more. Without this check the page would build, and the list would fail when somebody opened it.
+
+Next, see [every command of `eavfw`](../../reference/eavfw/), or [ask for a UI](../ask-for-a-ui/).
