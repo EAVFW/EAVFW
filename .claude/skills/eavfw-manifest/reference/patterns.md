@@ -53,6 +53,7 @@ The variables here, `audit`, `TAB_General` and `PrimaryInformation`, and the app
 "Company": { "type": { "type": "lookup", "referenceType": "Company", "required": true } }
 ```
 
+- With a `date`, `npm run gm` warns `Failed to generate jsonschema` and `NotImplementedException: date`. The manifest and the column are right all the same.
 - Types: `string`, `text`, `multilinetext`, `integer`, `decimal`, `boolean`, `choice`, `choices`, `date`, `datetime`, `time`, `binary`, `guid`, `lookup`, `polylookup`.
 - A text is 100 characters long without `maxLength`.
 - The number of a choice is what is stored. Do not change the number of one that is in use; put new ones at the end. `name` becomes a C# enum, so use another name for each list of options.

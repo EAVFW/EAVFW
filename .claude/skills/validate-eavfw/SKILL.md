@@ -22,7 +22,7 @@ Do not report a missing SQL Server in an app that uses another database.
 
 ## 1. The state of each resource
 
-Call `mcp__aspire__list_resources`. The tool and `aspire describe` do not find every app: one that was started with `dotnet run` can be listed by `aspire ps` and still not be read. Then use the dashboard at `http://localhost:15100`, with the sign-in link from the terminal of the AppHost. It has the same states and logs, at `/consolelogs/resource/crm-model` for example. Without a browser, say what you could not see. Be sure that what you read is this app, when several run.
+Call `mcp__aspire__list_resources`. If neither the tool nor `aspire describe` finds this app, use the dashboard at `http://localhost:15100`, with the sign-in link from the terminal of the AppHost. It has the same states and logs, at `/consolelogs/resource/crm-model` for example. Without a browser, say what you could not see. Be sure that what you read is this app, when several run.
 
 The names begin with those in `AppHost.cs`, here `crm-portal` and `crm-model`:
 
@@ -66,7 +66,7 @@ The best check is to sign in, if you can use a browser. It is the only one that 
 2. Take the link from the mail in **Read mail here** at `mail-server`.
 3. Open one list.
 
-`crm-portal` can also have a link that signs in the administrator at once, as `signinlink` among its properties or after "Sign in with:" in its log. It is not always shown. Such a link signs in whoever has it, so do not copy it into a file, an issue or a commit.
+`crm-portal` can also have a link that signs in the administrator at once, as `signinlink` among its properties or after "Sign in with:" in its log. It is not always shown. Do not copy it into a file, an issue or a commit.
 
 ## 4. Report
 

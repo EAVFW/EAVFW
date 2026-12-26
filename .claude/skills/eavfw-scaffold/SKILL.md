@@ -36,7 +36,7 @@ dotnet new eavfw \
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `--namespace`                                                   | Required. The first part of every project name, in PascalCase                                                               |
 | `--appName`                                                     | Required. The web app becomes `apps/<Namespace>.<AppName>`                                                                  |
-| `--databaseName`                                                | Required. Used by SQL Server                                                                                                |
+| `--databaseName`                                                | Required. The names in Aspire begin with it: `crm-portal`                                                                   |
 | `--dataSource`                                                  | `sqlite`, `postgresql` or `sqlserver`. Without it you get `sqlserver`, so always write it                                   |
 | `--yourUserName`, `--yourUserEmail`                             | The first administrator, who signs in with that address. Always write both                                                  |
 | `--schemaName`                                                  | The schema of the tables. `dbo` when left out                                                                               |
