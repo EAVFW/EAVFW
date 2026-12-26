@@ -18,7 +18,7 @@ public class ScaffoldIntegrationTests
         {
             "aspire.config.json",
             "AGENTS.md",
-            ".claude/skills/add-test-users/SKILL.md",
+            ".claude/skills/eavfw/SKILL.md",
             "apps/TestCRM.AppHost/testusers.json",
             "src/TestCRM.Models/obj/manifest.g.json",
             // The pages of the portal: the start page, sign-in, and the one for lists and records.

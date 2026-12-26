@@ -70,7 +70,7 @@ builder.Build().Run();
 | `WithSqliteDB`, `WithPostgreSqlDB`, `WithSqlServerDB`         | Adds the database. One of them, before `WithEAVModel`. `upgradeOnStart: true` lets SQL Server bring a database with tables up to date, as the other two do. The template has it |
 | `WithMailPit()`                                               | Adds the mail server, and gives the app its address in `Smtp__Host` and `Smtp__Port`                                                                                            |
 | `WithEAVModel<TModel, TContext, TIdentity, TSignin>(…)`       | Makes the tables from the complete manifest, with the first administrator                                                                                                       |
-| `ReadTestUsers()`, `WithTestUsers(users)`                     | Reads `testusers.json`, and adds the people in it with their roles. It only adds                                                                                                |
+| `ReadTestUsers()`, `WithTestUsers(users)`                     | Reads `testusers.json`, and adds the people in it with their roles. It only adds. A role that is not there is made, without permissions                                         |
 
 With SQL Server, `sqlserver` in the dashboard has a command that restores a `.bacpac` file, and `dbgate` is a page where you look into the database.
 
@@ -88,6 +88,19 @@ The steps write marks to their own log, for people and for tests:
 | `crm-portal-npm-install` | `[EAVFW NPM INSTALL READY]`, or `[EAVFW NPM INSTALL FAILED]`                                                                    |
 | `crm-portal-eav-build`   | `[EAVFW BUILD READY]`, or `[EAVFW BUILD FAILED]` after the lines with `[BUILD ERROR]`                                           |
 | `crm-model`              | `[EAVFW DB CREATE READY]`, `[EAVFW MIGRATION READY]`, `[EAVFW TEST USERS READY]`, `[EAVFW SIGNIN READY]`, `[EAVFW MODEL READY]` |
+
+The model also keeps a copy of the manifest it gave the database, `src/<Namespace>.Models/obj/manifest.applied.g.json`. `dotnet eavfw generate` compares with it. That is how it can say which tables change, and that a version is in the database already.
+
+## The buttons on the model
+
+`crm-model` has two buttons in the dashboard, for people:
+
+| Button              | Runs                       |
+| ------------------- | -------------------------- |
+| Generate            | `dotnet eavfw generate`    |
+| Begin a new version | `dotnet eavfw new-version` |
+
+They run in the folder of the model and show the answer, and the second asks first. The app must have the tool `eavfw` in `.config/dotnet-tools.json`. They are the same commands as in a terminal, so change what they do in the tool and not here.
 
 ## Try a change
 

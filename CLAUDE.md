@@ -2,13 +2,13 @@
 
 All project instructions, coding standards, and agent guidelines are in @AGENTS.md.
 
-## Scaffolding Projects (eavfw-init)
+## Make an app in this repository
 
-**This is the EAVFW development repo.** When using `/eavfw-init` to scaffold a project, always use **dev mode**:
+**This is the repository where EAVFW is developed.** An app you make here must use the code of this checkout:
 
 - Scaffold into `sandbox/{Namespace}` (not the repo root)
 - Use local project references (`UseEAVFromNuget=false`) so changes to `external/eavframework/`, `external/EAVFW.Extensions.*`, and `packages/` are tested directly
-- Follow the full `/eavfw-scaffold-dev` skill for step-by-step instructions
+- Follow the skill `eavfw-scaffold-dev`, which has every step. The skill `eavfw` is for work inside an app
 - Start the app with `aspire start`. See "Aspire Operations" in AGENTS.md
 - Verify with the test in the app, which signs in with Microsoft and saves a record: `aspire stop`, then `dotnet test tests/{Namespace}.AppHost.Tests`
 

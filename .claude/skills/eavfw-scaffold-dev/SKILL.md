@@ -55,8 +55,8 @@ dotnet new eavfw \
 ```
 
 - `--useLocalReferences` sets `UseEAVFromNuget` to `false` in `Directory.Build.props`. The paths there fit a folder in `sandbox`.
-- `--skipGitCommit`, since the folder is inside a repository. `dotnet tool run eavfw-manifest manifest new-migration` needs a commit, so run `git init` and commit in the app if you want to try it.
-- `/eavfw-scaffold` has the other options. Choose the database, the sign-in and the UI that your change is about.
+- `--skipGitCommit`, since the folder is inside a repository. `dotnet eavfw new-version` needs a commit, so run `git init` and commit in the app if you want to try it.
+- [The templates](https://docs.eavfw.com/reference/template/) has the other options. Choose the database, the sign-in and the UI that your change is about.
 
 ## 3. Use the extensions of the clone
 
@@ -73,7 +73,7 @@ Skip this when you did not change an extension. `src/Crm.Models/Crm.Models.cspro
 </ItemGroup>
 ```
 
-Then run `npm run gm`, since an extension also brings entities.
+Then run `dotnet eavfw generate`, since an extension also brings entities.
 
 ## 4. Use the npm packages of the clone
 
@@ -99,7 +99,7 @@ aspire start
 aspire wait crm-portal --status up --timeout 600
 ```
 
-Sign in with Microsoft as `dev@example.test`. Check the rest with `/validate-eavfw`, and an error with `/debug-eavfw`.
+Sign in with Microsoft as `dev@example.test`. The skill `eavfw` has the rest: `references/start-and-check.md` for what to look at, and `references/errors.md` when something fails.
 
 Two apps cannot run at the same time with the same ports. `README.md` in the app says which lines to change.
 

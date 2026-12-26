@@ -63,11 +63,11 @@ The packages are TypeScript without a build step, so the app that uses them comp
 
 ## The rest of EAVFW
 
-| Repository                                                                                      | What it is for                                                      |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| [EAVFramework](https://github.com/EAVFW/EAVFramework)                                           | The server, and the packages that start an app with Aspire          |
-| [EAVFW.Templates](https://github.com/EAVFW/EAVFW.Templates)                                     | The templates for `dotnet new`                                      |
-| [ManifestEnricherTool](https://github.com/EAVFW/EAVFW.Extensions.Manifest.ManifestEnricherTool) | `eavfw-manifest`, which completes the manifest and makes the tables |
+| Repository                                                                                      | What it is for                                                                          |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [EAVFramework](https://github.com/EAVFW/EAVFramework)                                           | The server, and the packages that start an app with Aspire                              |
+| [EAVFW.Templates](https://github.com/EAVFW/EAVFW.Templates)                                     | The templates for `dotnet new`                                                          |
+| [ManifestEnricherTool](https://github.com/EAVFW/EAVFW.Extensions.Manifest.ManifestEnricherTool) | The tools: `eavfw` for work in an app, and `eavfw-manifest` for databases and pipelines |
 
 ## Work on the packages
 

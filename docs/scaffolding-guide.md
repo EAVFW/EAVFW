@@ -63,12 +63,12 @@ The skill `eavfw-scaffold-dev` goes through a project with local references.
 ## Start it
 
 ```bash
-npm run gm
+dotnet eavfw generate
 aspire start
 ```
 
 It writes a link to the dashboard, which has everything else. The app is at http://localhost:5100, and `aspire stop`
-stops it. Run `npm run gm` before the first start, and after each change of `manifest.json`. The frontend and the C# classes are made from
+stops it. Run `dotnet eavfw generate` before the first start, and after each change of `manifest.json`. The frontend and the C# classes are made from
 the file it writes, `src/MyProject.Models/obj/manifest.g.json`.
 
 ## Make an app with packages that are not published
@@ -92,11 +92,12 @@ dotnet nuget add source ./packages --name eavfw --configfile nuget.config
 dotnet pack EAVFramework/EAVFramework.sln -p:PackageVersion=5.2.0 -o packages
 dotnet pack EAVFW.Extensions.Manifest.ManifestEnricherTool/src/EAVFW.Extensions.Manifest.ManifestEnricherTool \
   -p:PackageVersion=4.2.0 -o packages
+dotnet pack EAVFW.Extensions.Manifest.ManifestEnricherTool/src/EAVFW.Cli -p:PackageVersion=4.2.0 -o packages
 dotnet pack EAVFW.Extensions.EasyAuth.MicrosoftEntraId/src/EAVFW.Extensions.EasyAuth.MicrosoftEntraId \
   -p:PackageVersion=2.1.0 -o packages
 ```
 
-This takes a few minutes and prints many warnings. It went well when `packages` holds `EAVFramework.5.2.0.nupkg`, `EAVFW.Extensions.Manifest.ManifestEnricherTool.4.2.0.nupkg` and
+This takes a few minutes and prints many warnings. It went well when `packages` holds `EAVFramework.5.2.0.nupkg`, `EAVFW.Extensions.Manifest.ManifestEnricherTool.4.2.0.nupkg`, `eavfw.4.2.0.nupkg` and
 `EAVFW.Extensions.EasyAuth.MicrosoftEntraId.2.1.0.nupkg`. Keep the order: the last one needs the first.
 
 If it stops with `NU1100` and `PackageSourceMapping is enabled`, a `nuget.config` in a folder above this one limits the sources. Add `<packageSourceMapping><clear /></packageSourceMapping>` before `</configuration>` in the new `nuget.config`, and run the commands again.
@@ -125,7 +126,7 @@ The links stay when `aspire start` installs the other npm packages. To go back, 
 
 ## When it does not work
 
-- **C# types are missing.** Run `npm run gm`, and build again.
+- **C# types are missing.** Run `dotnet eavfw generate`, and build again.
 - **A build says that `manifest.g.json` has now been generated.** Build once more.
 - **`Cannot find module '@eavfw/…'`.** Run `npm install` in the root of the project. If npm answers
   `ERESOLVE`, run `npm install --force`.

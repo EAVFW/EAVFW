@@ -83,37 +83,35 @@ The link **Open the app with hot reload** in the dashboard goes to the Next.js d
 
 `.claude/skills` has instructions for the tasks that come up most. Claude Code finds them by itself; any other agent can read the `SKILL.md` of the one that fits. People copy these folders into their own projects, so a skill must make sense without the rest of this repository.
 
-| Task                                                    | Skill                                                   |
-| ------------------------------------------------------- | ------------------------------------------------------- |
-| Make a new app on EAVFW                                 | `eavfw-init`, or `eavfw-scaffold` to choose each option |
-| Add or change an entity, a view or a form               | `eavfw-manifest`                                        |
-| Add a person to sign in as, with a role                 | `add-test-users`                                        |
-| Build a screen on `@eavfw/core`                         | `eavfw-own-ui`                                          |
-| See whether an app is healthy, or why it does not start | `validate-eavfw`, `debug-eavfw`                         |
-| Try a change of the framework in a new app              | `eavfw-scaffold-dev`                                    |
+| Task                                                                                                                       | Skill                |
+| -------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Work in an app: the model, versions, test users and roles, C#, screens, starting it, finding an error, a server, an update | `eavfw`              |
+| Try a change of the framework in a new app                                                                                 | `eavfw-scaffold-dev` |
 
-When you change an option of the templates, a hook that `packages/core/src/index.ts` exports, or `examples/own-ui`, look for its name in `.claude/skills` and correct the skill in the same commit. `add-test-users` is also in the template, with the names of the app filled in: keep the two alike.
+`eavfw` has a short `SKILL.md`, which says which file in `references` to read for a task. Every app gets a copy with `dotnet eavfw skill`, and the tool packs the folder from here. So write the names of the example app in it, `Crm` and `crm-portal`, and a full address for what is outside the folder. `prompts` has the texts to copy that the website shows: a page uses one by its file name, and `npm run check` in `website` checks that they fit.
+
+When you change an option of the templates, a hook that `packages/core/src/index.ts` exports, or `examples/own-ui`, look for its name in `.claude/skills` and correct the skill in the same commit.
 
 ## Aspire Operations
 
 There is no AppHost in this repository. An app made from the template has one in `apps/{Namespace}.AppHost`, on Aspire 17 and .NET 10. Run these in the root of such an app, for example in `sandbox/{Namespace}`. The names are those of an app with the database `crm`:
 
-| To                                          | Run                                                                           |
-| ------------------------------------------- | ----------------------------------------------------------------------------- |
-| get the tools, after a clone                | `dotnet tool restore`                                                         |
-| make the complete manifest                  | `npm run gm`, before the first build and after each change of `manifest.json` |
-| start, in the background                    | `aspire start`                                                                |
-| wait until the app answers                  | `aspire wait crm-portal --status up --timeout 600`                            |
-| see what runs, and where                    | `aspire describe`, with `--include-hidden` for the steps that are done        |
-| read a log                                  | `aspire logs crm-model --tail 50`                                             |
-| build C# code again, and start only the app | `aspire resource crm-portal rebuild`                                          |
-| stop                                        | `aspire stop`                                                                 |
-| test, with a browser                        | `aspire stop`, then `dotnet test tests/{Namespace}.AppHost.Tests`             |
+| To                                          | Run                                                                                      |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| get the tools, after a clone                | `dotnet tool restore`                                                                    |
+| make the complete manifest                  | `dotnet eavfw generate`, before the first build and after each change of `manifest.json` |
+| start, in the background                    | `aspire start`                                                                           |
+| wait until the app answers                  | `aspire wait crm-portal --status up --timeout 600`                                       |
+| see what runs, and where                    | `aspire describe`, with `--include-hidden` for the steps that are done                   |
+| read a log                                  | `aspire logs crm-model --tail 50`                                                        |
+| build C# code again, and start only the app | `aspire resource crm-portal rebuild`                                                     |
+| stop                                        | `aspire stop`                                                                            |
+| test, with a browser                        | `aspire stop`, then `dotnet test tests/{Namespace}.AppHost.Tests`                        |
 
 - `aspire start` is the only way to start an app. Do not start the web app or `next dev` by themselves.
 - The app is at http://localhost:5100, the dashboard at http://localhost:15100 and the test users at http://localhost:15101. `aspire start` prints a link that signs you in to the dashboard. `README.md` in the app says where the ports are, for a second app beside it.
 - You need the Aspire CLI 17 (`dotnet tool install -g Aspire.Cli`), and Docker must be running, with every database.
-- Sign in with Microsoft as `dev@example.test`, without an account or a password. The people are in `apps/{Namespace}.AppHost/testusers.json`; the skill `add-test-users` adds more.
+- Sign in with Microsoft as `dev@example.test`, without an account or a password. The people are in `apps/{Namespace}.AppHost/testusers.json`; `references/users-and-roles.md` in the skill `eavfw` says how to add more.
 - After a change in `AppHost.cs`, `testusers.json` or the model, run `aspire stop` and `aspire start`. The Next.js server shows a change in the frontend at once.
 - The database is kept when you stop. For SQLite it is a file in `.data` beside the AppHost.
 - `.mcp.json` in the app starts `aspire agent mcp`, which gives you the resources, their logs and traces. Read those before you change code.
@@ -214,7 +212,7 @@ What an app adds to the UI goes in one object, see `packages/core/README.md` and
 1. A hook that reads the manifest, the data or the state of a form: `packages/core/src`, beside those it is like
 2. Export it from `packages/core/src/index.ts`
 3. Add JSDoc with usage example, and a test
-4. Add it to `.claude/skills/eavfw-own-ui/reference/hooks.md` when pages of an app will use it
+4. Add it to `.claude/skills/eavfw/references/screens-hooks.md` when pages of an app will use it
 
 ### Modifying the Manifest Spec
 
@@ -252,7 +250,7 @@ dotnet test tests/ScaffoldIntegrationTests --filter ScaffoldAndRunFullE2E
 
 It does stage 1 again, and then runs the test of the app itself. That starts everything with Aspire, signs in with Microsoft as a test user, saves a record and finds it again. The pictures are in `sandbox/TestCRM/screenshots`: look at them.
 
-**When it fails:** start the app and read the logs. `/debug-eavfw` has the errors we know.
+**When it fails:** start the app and read the logs. `references/errors.md` in the skill `eavfw` has the errors we know.
 
 ```bash
 cd sandbox/TestCRM
