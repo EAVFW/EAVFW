@@ -4,13 +4,20 @@ description: Choose between SQLite, PostgreSQL and SQL Server, switch from one t
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
+import Prompt from '../../../components/Prompt.astro';
 
 An app keeps its records in SQLite, PostgreSQL or SQL Server. Your manifest, plugins, queries and UI are
 the same on all three, so you can begin with the smallest and decide later.
 
 ## Choose one
 
-Begin with **SQLite**. It is a file, so there is no server to install, and it is enough for an app that
+All three keep the same records. They differ in what you must run beside the app.
+
+<Prompt id="choose-database">
+The agent asks how many people use the app and where it will run, and recommends one with the reason.
+</Prompt>
+
+**By hand.** Begin with **SQLite**. It is a file, so there is no server to install, and it is enough for an app that
 runs on one server, a tool, a demo and tests.
 
 Choose another when the app needs it:
@@ -35,8 +42,13 @@ dotnet new eavfw -o my-crm \
 
 ## Switch in an app you have
 
-You change three places. The records you have do not come along:
-[Move to another database](../../update/to-another-database/) goes through the whole move.
+The code of your app stays as it is. The records you have do not come along: [Move to another database](../../update/to-another-database/) goes through the whole move.
+
+<Prompt id="switch-database">
+The agent tells you what happens to the records and waits. Then the app starts with an empty PostgreSQL database, and the SQLite file is where it was.
+</Prompt>
+
+**By hand.** You change three places.
 
 **1. The package.** SQL Server is part of `EAVFramework`. The others are packages of their own, which you add to the
 project that refers to `EAVFramework`:

@@ -4,6 +4,7 @@ description: Build the app as a container, run it behind a proxy with HTTPS, upd
 ---
 
 import { FileTree, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Prompt from '../../../components/Prompt.astro';
 
 On your own machine Aspire starts the app. A server does not need Aspire. There you run one ASP.NET Core app, a
 database, and a proxy that gives the app its HTTPS address.
@@ -18,7 +19,7 @@ These commands build the app from a clean clone. They need the .NET SDK 10 and N
 ```bash
 dotnet tool restore
 npm ci --force
-npm run gm
+dotnet eavfw generate
 npm run build-app
 dotnet publish apps/Crm.Portal -c Release -o out
 ```
@@ -44,7 +45,13 @@ in. The server needs the ASP.NET Core 10 runtime, and not Node.js.
 
 ## Build it as a container
 
-Put these files in the root of your solution. The first one builds the app, and also an image that brings the database up
+A container has the app and what it needs to run. You build it once and run it on any server with Docker.
+
+<Prompt id="make-container">
+Two images on your machine, and the app started from them. Nothing is published.
+</Prompt>
+
+**By hand.** Put these files in the root of your solution. The first one builds the app, and also an image that brings the database up
 to date:
 
 ```dockerfile title="Dockerfile"
@@ -57,7 +64,7 @@ WORKDIR /src
 COPY . .
 RUN dotnet tool restore
 RUN npm ci --force
-RUN npm run gm
+RUN dotnet eavfw generate
 RUN npm run eavfw-gen-migrations
 RUN npm run build-app
 RUN dotnet publish apps/Crm.Portal -c Release -o /out
@@ -109,7 +116,13 @@ administrator and the permissions of each entity. You can run it as often as you
 
 ## Run it behind a proxy
 
-People sign in over HTTPS, so the app needs an address with a certificate. Here the proxy is
+People sign in over HTTPS, so the app needs an address with a certificate. A proxy in front of the app has it.
+
+<Prompt id="behind-proxy">
+The settings for the address in your repository, and what the agent did to test them.
+</Prompt>
+
+**By hand.** Here the proxy is
 [Caddy](https://caddyserver.com), which gets the certificate by itself when the name of your server points at it.
 
 ```yaml title="compose.yaml"
@@ -316,7 +329,13 @@ takes care of that.
 
 ## Update to the next version
 
-[Migrations](../migrations/#make-a-new-version) shows how to change the manifest and give it a new version. Then, on the
+A new version can change the database, so take a backup first and know how to go back.
+
+<Prompt id="next-release">
+A plan you can read before you begin, with the way back in it.
+</Prompt>
+
+**By hand.** [Migrations](../migrations/#make-a-new-version) shows how to change the manifest and give it a new version. Then, on the
 server:
 
 <Steps>

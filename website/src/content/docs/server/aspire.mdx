@@ -3,6 +3,7 @@ title: Aspire
 description: Start the database, the Microsoft tenant, the mail server, the app and the frontend with one command, and find your way in the dashboard.
 ---
 
+import Prompt from '../../../components/Prompt.astro';
 import Picture from '../../../components/Picture.astro';
 import dashboard from '../../../assets/dashboard.png';
 
@@ -32,11 +33,17 @@ Run them in the root of the app.
 | Read a log | `aspire logs crm-portal --tail 50` |
 | Build C# code again, and start only the app | `aspire resource crm-portal rebuild` |
 
-After a clone, run `dotnet tool restore` and `npm run gm` first. They get the tools and make the complete manifest, which is not in Git.
+After a clone, run `dotnet tool restore` and `dotnet eavfw generate` first. They get the tools and make the complete manifest, which is not in Git.
 
 ## See what is started
 
-The names begin with the name you gave the database, here `crm`:
+The dashboard has a line for each part of the app.
+
+<Prompt id="start-app">
+The address of the app and of the dashboard, and one line for each part with its state.
+</Prompt>
+
+**By hand.** The names begin with the name you gave the database, here `crm`:
 
 | Resource | What it is | Link |
 | --- | --- | --- |
@@ -125,19 +132,36 @@ builder.Build().Run();
 
 The app waits for the database and the model, so you do not order the start yourself.
 
+## Use the buttons for the model
+
+`crm-model` has two commands of its own, for when you change the manifest by hand:
+
+| Button | The same as |
+| --- | --- |
+| **Generate** | `dotnet eavfw generate`. Makes the complete manifest, and shows mistakes in it |
+| **Begin a new version** | `dotnet eavfw new-version`. Asks first, and then keeps a copy of the version you have |
+
+They are there only on your own machine. A coding agent uses [the commands](../../reference/eavfw/) instead.
+
 ## Change the UI while it runs
 
 Press **Open the app with hot reload** in the dashboard while you work on the frontend. A change in a React
 file shows at once.
 
-After a change of a view, a form or the navigation in the manifest, run `npm run gm` and reload the page. After a
-change of an entity, an attribute or a key, run `npm run gm`, `aspire stop` and `aspire start`: the tables and
-the C# classes come from them.
+After a change of a view, a form or the navigation in the manifest, press **Generate** at `crm-model` and reload the
+page. After a change of an entity, an attribute or a key, press **Generate**, and then run `aspire stop` and
+`aspire start`: the tables and the C# classes come from them.
 Read [Migrations](../migrations/) before you change a manifest that is in use.
 
 ## Change the C# code
 
-After a change in a plugin or in `Startup.cs`, build and start the app alone:
+The running app has the code it was built with. Build it again after a change.
+
+<Prompt id="change-csharp">
+The app has started again with the new code, and the agent tells you what it tried.
+</Prompt>
+
+**By hand.** After a change in a plugin or in `Startup.cs`, build and start the app alone:
 
 ```bash
 aspire resource crm-portal rebuild
@@ -149,6 +173,12 @@ again when nothing in it has changed.
 ## Keep or remove the database
 
 The records are there the next time you start.
+
+<Prompt id="new-database">
+The agent tells you which records will be gone, and waits for your yes.
+</Prompt>
+
+**By hand.** This is where they are:
 
 | Database | Where the records are | Options |
 | --- | --- | --- |
@@ -170,7 +200,13 @@ the first argument.
 
 ## Give the app a setting
 
-Settings of your own, such as a key for a service, belong in the user secrets of the AppHost. Begin the
+An address or a key for another service is a setting, and not a part of the code.
+
+<Prompt id="add-setting">
+A command for you to run with the key. The files in Git have the name of the setting, and not the key.
+</Prompt>
+
+**By hand.** Settings of your own, such as a key for a service, belong in the user secrets of the AppHost. Begin the
 name with the project, `Crm_Portal` for `Crm.Portal`:
 
 ```bash
@@ -198,7 +234,13 @@ To run two apps at the same time, give one of them ports of its own. They are in
 
 ## Find out what is wrong
 
-Look at the resources from the top of the list: a resource waits for the ones it needs, so the first one with an
+The first error is in the log of one of the parts. The dashboard has them all.
+
+<Prompt id="find-error">
+The cause, with the line from the log that shows it. Nothing is changed until you have read it.
+</Prompt>
+
+**By hand.** Look at the resources from the top of the list: a resource waits for the ones it needs, so the first one with an
 error is the one to look at. Open its log under **Console logs** in the dashboard.
 
 The app itself also sends structured logs, traces and metrics to the dashboard. A trace shows what one request did, with

@@ -3,12 +3,20 @@ title: Plugins
 description: Run your own C# before and after a record is saved, to check it, fill it in or do more work.
 ---
 
+import Prompt from '../../../components/Prompt.astro';
+
 A plugin is a class that runs when a record is created, changed or deleted. It runs no matter where the
 save comes from: a form, your own UI, a script or other C# code. Put the rules of your business here.
 
 ## Write your first plugin
 
-The samples on this page have the entity `Deal`, with a name, a `Value`, a date and time `Closed On` and the choice
+This rule refuses a deal that is won and has no value. It holds for the form, the API and your own code.
+
+<Prompt id="first-plugin">
+Save a won deal without a value. The form shows the message at the field, and nothing is saved.
+</Prompt>
+
+**By hand.** The samples on this page have the entity `Deal`, with a name, a `Value`, a date and time `Closed On` and the choice
 `Stage`: New is 0, Proposal is 1, Won is 2 and Lost is 3.
 
 This one refuses a won deal without a value. Put it in the project `Crm.BusinessLogic`:
@@ -63,7 +71,13 @@ If a plugin adds an error in `PreValidate`, the save stops there. An error or an
 
 ## Fill in values
 
-Change `context.Input` before the save, and the change is saved with the record. This sample and the next
+A plugin can write values that people should not have to.
+
+<Prompt id="fill-in-values">
+Save a new deal, and it has a number. The next one has the next number.
+</Prompt>
+
+**By hand.** Change `context.Input` before the save, and the change is saved with the record. This sample and the next
 ones leave out the `using` lines and the namespace:
 
 ```csharp title="src/Crm.BusinessLogic/CloseDealPlugin.cs"
@@ -88,7 +102,13 @@ public class CloseDealPlugin : IPlugin<DynamicContext, Deal>
 
 ## Create other records
 
-Add them to `context.DB` in `PostOperation`. They go through their own plugins and are saved together
+One save can make other records too. All of them are saved, or none.
+
+<Prompt id="create-records">
+Set a deal to won, and there is a project for the same company.
+</Prompt>
+
+**By hand.** Add them to `context.DB` in `PostOperation`. They go through their own plugins and are saved together
 with the first record:
 
 ```csharp title="src/Crm.BusinessLogic/FirstActivityPlugin.cs"
@@ -109,7 +129,13 @@ You do not call `SaveChangesAsync` in a plugin. The save that is under way takes
 
 ## Tell other systems
 
-Do this after the save, with `mode: EntityPluginMode.Async`. Then nobody is told about a record that was
+Another system can hear about a record when it is saved.
+
+<Prompt id="tell-systems">
+The deal is saved at once. The stand-in for the invoice system shows what it was told.
+</Prompt>
+
+**By hand.** Do this after the save, with `mode: EntityPluginMode.Async`. Then nobody is told about a record that was
 refused.
 
 ```csharp title="src/Crm.BusinessLogic/AnnounceDealPlugin.cs"

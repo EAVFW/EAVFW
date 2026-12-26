@@ -4,6 +4,7 @@ description: Test your entities and plugins against a real database in seconds, 
 ---
 
 import { FileTree } from '@astrojs/starlight/components';
+import Prompt from '../../../components/Prompt.astro';
 
 You have two kinds of tests to choose between:
 
@@ -16,7 +17,13 @@ Write server tests first. They need no Docker and no browser, so you can run the
 
 ## Test a rule
 
-This test sends the same request as the UI and looks at the answer:
+A server test sends the same request as the UI, and looks at the answer.
+
+<Prompt id="test-rule">
+The test passes. Without the rule it fails, and the agent shows you both.
+</Prompt>
+
+**By hand.** This test saves a won deal without a value:
 
 ```csharp title="tests/Crm.Tests/DealTests.cs"
 using System.Net;
@@ -48,6 +55,14 @@ public class DealTests
 other's records.
 
 ## Make the test project
+
+The tests are in a project of their own, `tests/Crm.Tests`.
+
+<Prompt id="test-project">
+`dotnet test tests/Crm.Tests` runs one test, and it passes.
+</Prompt>
+
+**By hand:**
 
 <FileTree>
 
@@ -266,15 +281,21 @@ public async Task ADealSavedFromCodeIsCheckedToo()
 Run them all:
 
 ```bash
-npm run gm
+dotnet eavfw generate
 dotnet test tests/Crm.Tests
 ```
 
-`npm run gm` makes the complete manifest again. You need it after a change in `manifest.json`.
+`dotnet eavfw generate` makes the complete manifest again. You need it after a change in `manifest.json`.
 
 ## Test the whole app
 
-The template comes with `tests/Crm.AppHost.Tests`. It starts your AppHost, opens a browser, signs in
+A test of the whole app takes minutes, so write few of them.
+
+<Prompt id="test-whole-app">
+The test starts the app, opens a browser, and passes. The agent shows you the pictures it took.
+</Prompt>
+
+**By hand.** The template comes with `tests/Crm.AppHost.Tests`. It starts your AppHost, opens a browser, signs in
 with Microsoft as `dev@example.test`, saves a record and reads it again. Docker must be running. The test uses the ports and
 the database of the app, so stop the app first:
 

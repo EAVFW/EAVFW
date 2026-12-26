@@ -4,6 +4,7 @@ description: Define work that runs on the server, start it from a button or a sc
 ---
 
 import LiveApp from '../../../components/LiveApp.astro';
+import Prompt from '../../../components/Prompt.astro';
 import Sample from '../../../components/Sample.astro';
 import wonDeal from '../../../examples/ai-won-deal.json';
 
@@ -43,7 +44,13 @@ These actions run in the browser. The rest of this page is about workflows on th
 
 ## Install the extension
 
-Run this in the folder of your solution:
+Workflows are an extension. You add it once to an app.
+
+<Prompt id="install-workflows">
+The app starts, and the page `/.well-known/jobs` shows the jobs.
+</Prompt>
+
+**By hand.** Run this in the folder of your solution:
 
 ```bash
 dotnet tool run eavfw-manifest install EAVFW.Extensions.WorkflowEngine
@@ -97,7 +104,13 @@ For SQLite, give the jobs a file of their own.
 
 ## Define a workflow
 
-A workflow is a class with a manifest of its own: triggers that start it, and actions that do the
+A workflow has triggers that start it, and actions that do the work.
+
+<Prompt id="write-workflow">
+Set a deal to won, and see the job on the page with the jobs. The test shows what happens when the mail fails.
+</Prompt>
+
+**By hand.** A workflow is a class with a manifest of its own: triggers that start it, and actions that do the
 work. This one mails an offer, and then moves the deal on.
 
 ```csharp title="SendOffer.cs"
@@ -179,6 +192,7 @@ as the user who started the workflow:
 
 ```csharp title="MarkDeal.cs"
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Crm.Models;
 using EAVFramework;
@@ -196,13 +210,18 @@ public class MarkDeal(EAVDBContext<DynamicContext> db) : IActionImplementation<M
         var deal = await db.Set<Deal>().FindAsync(action.Inputs.DealId);
         deal.Stage = StageOptions.Proposal;
         db.Update(deal);
-        await db.SaveChangesAsync(context.GetRunningPrincipal());
+
+        var result = await db.SaveChangesAsync(context.GetRunningPrincipal());
+        if (result.Errors.Any())
+            throw new InvalidOperationException(string.Join(", ", result.Errors.Select(error => error.Error)));
+
         return new { deal.Id };
     }
 }
 ```
 
-`Deal` and `StageOptions` are the classes your models project makes from the manifest.
+`Deal` and `StageOptions` are the classes your models project makes from the manifest. A save that is
+refused does not throw, so look at `Errors`. The exception makes the action end with `Failed`.
 
 Register the workflow and its actions beside the engine:
 
@@ -248,7 +267,13 @@ without one and for reading what the workflow asks for. Use the claim your users
 
 ## Put it on a button
 
-Name the workflow in the `ribbon` of a form or a view. This is all a ready-made UI needs:
+A user can start a workflow from a form or a list.
+
+<Prompt id="workflow-button">
+Sign in as a seller and press the button on a deal. It asks for the mail address and then sends the offer.
+</Prompt>
+
+**By hand.** Name the workflow in the `ribbon` of a form or a view. This is all a ready-made UI needs:
 
 ```json title="manifest.json"
 "ribbon": {
@@ -334,7 +359,13 @@ when you have several wizards, and find them in the actions before it.
 
 ## Run it on a schedule
 
-Use a trigger of the type `TimerTrigger`. The next workflow runs each night at two, and does the same
+A workflow can start by itself, at the times you choose.
+
+<Prompt id="workflow-schedule">
+The mail from the run you asked for is under **Read mail here** in the dashboard.
+</Prompt>
+
+**By hand.** Use a trigger of the type `TimerTrigger`. The next workflow runs each night at two, and does the same
 for each deal it finds.
 
 ```csharp title="FollowUp.cs"

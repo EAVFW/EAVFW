@@ -3,6 +3,8 @@ title: The API
 description: Query, read, create, change and delete records over HTTP, and read the answers and errors.
 ---
 
+import Prompt from '../../../components/Prompt.astro';
+
 Every entity in your manifest gets its own endpoints. There is nothing to write and nothing to
 generate. A query for the biggest open deals looks like this:
 
@@ -28,6 +30,14 @@ In your own UI, use the [hooks](../../ui/hooks/) first. They call these endpoint
 manifest. Call the API yourself from scripts, integrations and tests.
 
 ## Find the address
+
+Each entity has five requests, all below the plural name of the entity.
+
+<Prompt id="call-api">
+The address, and the open deals it gave from your own app.
+</Prompt>
+
+**By hand:**
 
 | You want to | Send |
 | --- | --- |
@@ -104,6 +114,14 @@ An attribute without a value is not in the answer. `$type` is the logical name o
 is no record with the id, the status is 404.
 
 ## Create a record
+
+A program of your own can create and change records. This prompt covers this section and the next ones.
+
+<Prompt id="use-api-from-code">
+The client makes a deal and changes it, and it shows the text the server sends when a value is missing.
+</Prompt>
+
+**By hand:**
 
 ```http
 POST /api/entities/Deals/records

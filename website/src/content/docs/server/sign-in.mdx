@@ -4,6 +4,7 @@ description: Sign in with Microsoft on your own machine and with a real Entra te
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
+import Prompt from '../../../components/Prompt.astro';
 import Picture from '../../../components/Picture.astro';
 import signIn from '../../../assets/sign-in-as.png';
 
@@ -72,23 +73,13 @@ After a change, run `aspire stop` and `aspire start`.
 
 ### Let a coding agent do it
 
-The app has a skill, `.claude/skills/add-test-users`, that tells an agent every step. Ask in your own words:
-
-```text wrap
-Add a test user named Maja who is an administrator.
-```
-
-```text wrap
-Add two test users: a sales manager, and someone who has the permission to read all companies.
-```
-
-For the second one the agent needs new roles. It asks when it is not clear what a role is for.
+[Add test users](../../start/quick-start/#add-test-users-with-your-coding-agent) has a prompt for two people. Change it to the people you need, for example a sales manager and somebody who can read all companies. The agent asks when it is not clear what a role is for.
 
 ### Roles of your own
 
-A new app has one role, **System Administrator**. Make the others in the app before you give them to somebody: sign in as the developer, and [make the role with its permissions](../users-and-roles/#decide-what-a-role-may-do). Then write its name in `roles`.
+A new app has one role, **System Administrator**. Write the name of another one in `roles`, and it is made on your own machine the next time you start the app. It has no permissions yet: sign in as the developer, and [give it the ones it needs](../users-and-roles/#decide-what-a-role-may-do).
 
-A role is a record in the database on your machine. A colleague who starts the app makes the same role there. Until then the person is added without it, and the log of `crm-model` says that the app has no such role, and which ones it has:
+A role is a record in the database on your machine, and so are its permissions. A colleague who starts the app gets the same roles, also without permissions. The log of `crm-model` says which roles were made:
 
 ```bash
 aspire logs crm-model --search "test user"
@@ -105,6 +96,12 @@ Test users are never added to an app on a server. The AppHost adds them only whe
 ## With your Entra tenant
 
 For an app on a server you make an app registration in Microsoft Entra ID. You need an account that may do that in your tenant.
+
+<Prompt id="microsoft-sign-in">
+A list of what to make in Entra, in order. The secret goes in the settings of the server, and not in a file in Git.
+</Prompt>
+
+**By hand:**
 
 <Steps>
 
@@ -166,7 +163,13 @@ The package has [more settings](https://github.com/EAVFW/EAVFW.Extensions.EasyAu
 
 ## With a link in a mail
 
-People without a Microsoft account can sign in with a link in a mail. Choose it when you make the app:
+People without a Microsoft account can sign in with a link in a mail.
+
+<Prompt id="mail-sign-in">
+The sign-in page has a field for the address and the button **Send me a link**. The mail is under **Read mail here** in the dashboard.
+</Prompt>
+
+**By hand.** Choose it when you make the app:
 
 ```bash
 dotnet new eavfw --namespace Crm --appName Portal --databaseName crm --signIn mail --allow-scripts yes

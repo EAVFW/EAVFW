@@ -4,43 +4,45 @@ description: Change the manifest, give it a new version, and bring the tables of
 ---
 
 import { FileTree, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Prompt from '../../../components/Prompt.astro';
 
 You do not write migrations. You change the manifest and give it a new version, and the framework works
 out what to change in the tables by comparing the versions.
 
 ## Make a new version
 
-Do this when the version you have is in use somewhere, on a server or on the machine of a colleague. In
-the first days of an app, when you alone have a database, you can delete it and start again instead.
+Do this when a database has the version you have: your own, one on a server, or one on the machine of a colleague.
+A coding agent with [the skill](../../ai/skills/) does it when it is needed. [Begin a new version](../../start/first-change/#begin-a-new-version) has a prompt for it.
+
+**By hand:**
 
 <Steps>
 
-1. Make the complete manifest and commit your work:
+1. Keep this version and begin the next. Or press **Begin a new version** at `crm-model` in the dashboard:
 
    ```bash
-   npm run gm
-   git commit -am "Version 1.0.0 of the model"
+   dotnet eavfw new-version
    ```
 
-2. Keep this version and begin the next:
-
-   ```bash
-   dotnet tool run eavfw-manifest manifest new-migration src/Crm.Models
-   ```
-
-3. Now change `manifest.json`, for example with a new attribute:
+2. Change `manifest.json`, for example with a new attribute:
 
    ```json
    "Email": { "type": { "type": "string", "maxLength": 200 } }
    ```
 
-4. Make the complete manifest again with `npm run gm`, and run the app.
+3. Make the complete manifest, and start the app again:
+
+   ```bash
+   dotnet eavfw generate
+   aspire stop
+   aspire start
+   ```
 
 </Steps>
 
-The second step copies the complete manifest to the folder `manifests` and raises the version in
-`manifest.json` from `1.0.0` to `1.0.1`. Do it before you make the change, so that the copy is the
-version you had.
+The first step puts the complete manifest of the version you had in the folder `manifests`, and raises the version in
+`manifest.json` from `1.0.0` to `1.0.1`. If you have changed the manifest already, it works too: the tool keeps the
+version your local database has, and not your change.
 
 <FileTree>
 
@@ -59,6 +61,14 @@ a database from where it is to the newest one.
 
 ## Know what changes the tables
 
+Some changes in the manifest change the tables, and some change only the screens.
+
+<Prompt id="see-table-changes">
+A list such as: the table `Companies` gets the column `Phone`. Or: the tables stay as they are.
+</Prompt>
+
+**By hand:**
+
 | In the manifest | In the database |
 | --- | --- |
 | A new entity | A new table |
@@ -73,7 +83,13 @@ a database from where it is to the newest one.
 
 ### Add a required attribute
 
-When you add a `required` attribute to an entity that already has a table, the column gets the demand for a
+The records you have get a value first, and then the demand.
+
+<Prompt id="add-required">
+The agent tells you what the companies you have will get, and waits for your yes.
+</Prompt>
+
+**By hand.** When you add a `required` attribute to an entity that already has a table, the column gets the demand for a
 value in two steps:
 
 1. The version you add it in makes the column without the demand. The records you have stay as they are.
@@ -83,7 +99,13 @@ So give every record a value before you bring the next version out.
 
 ### Remove a required attribute
 
-If the column has the demand, it keeps it when the attribute is gone. New records are then refused, since
+The column stays in the database, and may still demand a value.
+
+<Prompt id="remove-required">
+You can save a new company without a region. The old values are still in the table.
+</Prompt>
+
+**By hand.** If the column has the demand, it keeps it when the attribute is gone. New records are then refused, since
 nothing gives the column a value. Take the demand off in the database when you remove such an attribute. On
 PostgreSQL:
 
@@ -93,7 +115,13 @@ ALTER TABLE dbo."Companies" ALTER COLUMN "Phone" DROP NOT NULL;
 
 ## Change a name
 
-An attribute is known by its key, `Phone` here. The framework makes the name of the column and the name in
+Think first about what must change: what people see, or also the names in the database and the API.
+
+<Prompt id="rename-column">
+The agent explains how the numbers are kept, before it does anything. A new name is a new column, and the numbers must be moved to it.
+</Prompt>
+
+**By hand.** An attribute is known by its key, `Phone` here. The framework makes the name of the column and the name in
 the API from the display name, or from the key when there is no display name.
 
 To show another name and keep the column, write the names out:
@@ -117,7 +145,13 @@ For names in other languages, use [`locale`](../../manifest/languages/). It does
 
 ## Add a key or an index
 
-`keys` on an entity makes an index. A list of attributes is a key where the values must be unique:
+An index makes a search faster. A key also says that a value may only occur once.
+
+<Prompt id="add-index">
+`dotnet eavfw generate` says that an index is added. No column changes.
+</Prompt>
+
+**By hand.** `keys` on an entity makes an index. A list of attributes is a key where the values must be unique:
 
 ```json
 "Company": {
@@ -148,13 +182,17 @@ In an app from an earlier template, SQL Server is only brought up to date when t
 `.WithSqlServerDB(upgradeOnStart: true)` in `AppHost.cs` to have it on every start.
 
 A version runs once in each database. If you change the manifest and see no new column, look at whether the
-version is a new one.
+version is a new one. `dotnet eavfw generate` stops with the finding `version-in-use` when it is not.
 
 ### On a server
 
 This is the step for the database. [Put it on a server](../on-a-server/) has the others.
 
-Run the tool when you release, before the new version of the app starts:
+<Prompt id="update-database">
+A file with SQL, and an explanation of what it does. Nothing has run.
+</Prompt>
+
+**By hand.** Run the tool when you release, before the new version of the app starts:
 
 <Tabs syncKey="database">
   <TabItem label="PostgreSQL">
@@ -202,7 +240,13 @@ Make a backup first, as with every change to a database in use.
 
 ### From C#
 
-In a test, or in a small program of your own, call `MigrateAsync` on the context:
+A test, or a small program of your own, can bring its database up to date itself.
+
+<Prompt id="update-database-from-code">
+The app brings the tables up to date before it answers. The agent tells you what goes wrong when the app runs on several servers.
+</Prompt>
+
+**By hand.** In a test, or in a small program of your own, call `MigrateAsync` on the context:
 
 ```csharp
 await using var scope = app.Services.CreateAsyncScope();
@@ -216,7 +260,13 @@ await scope.ServiceProvider
 
 ## See if a database is up to date
 
-The versions a database has had are in the table `__MigrationsHistory`, in rows such as `dbo_1_0_1`. An
+A database is up to date when it has had the newest version.
+
+<Prompt id="database-up-to-date">
+The version the database has, and the version of the model.
+</Prompt>
+
+**By hand.** The versions a database has had are in the table `__MigrationsHistory`, in rows such as `dbo_1_0_1`. An
 app made from the template also answers on `/.well-known/ready`, which is unhealthy when a version is
 missing.
 
