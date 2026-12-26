@@ -14,7 +14,11 @@
         "Terms": {
           "type": {
             "type": "choice",
-            "options": { "Prepaid": 0, "14 days": 1, "30 days": 2 }
+            "options": {
+              "Prepaid": 0,
+              "Net 14": { "value": 1, "text": "14 days" },
+              "Net 30": { "value": 2, "text": "30 days" }
+            }
           }
         },
         "Customer Since": { "type": "date" },

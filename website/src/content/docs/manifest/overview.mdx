@@ -4,6 +4,7 @@ description: What the manifest is, what you write in it, what the tool adds, and
 ---
 
 import LiveApp from '../../../components/LiveApp.astro';
+import Prompt from '../../../components/Prompt.astro';
 import Sample from '../../../components/Sample.astro';
 import first from '../../../examples/manifest-first.json';
 
@@ -29,14 +30,22 @@ There are two manifests in a project. You write one, and a tool makes the other.
 Run the tool after a change:
 
 ```bash
-npm run gm
+dotnet eavfw generate
 ```
 
-A build of the Models project also runs it when `manifest.json` has changed.
+It looks for mistakes first, and stops when it finds one. **Generate** at `crm-model` in the dashboard does the same. A coding agent with [the skill](../../ai/skills/) runs it by itself.
+
+A build of the Models project also makes the complete manifest when `manifest.json` has changed.
+
+The prompts on these pages are for a CRM with companies, contacts and deals. Write your own words in their place.
 
 ## See what the tool adds
 
-You write `"Due": { "type": "date" }`. The complete manifest has this:
+<Prompt id="show-complete-model">
+The table, the columns and the names a program uses for companies. The files are as they were.
+</Prompt>
+
+**By hand.** You write `"Due": { "type": "date" }`. The complete manifest has this:
 
 ```json
 "Due": {
@@ -71,7 +80,13 @@ The tool does not make these. Write them:
 
 ## Change a name
 
-The schema name follows the display name, and not the key. A new `displayName` therefore also gives a new column in the database and a new name in the API. The same goes for `pluralName` and the table. To change only what people see, write the old names beside it:
+People can see another name than the one your code and your database use.
+
+<Prompt id="change-shown-name">
+The list and the form say Telephone. `dotnet eavfw generate` says that no table changes.
+</Prompt>
+
+**By hand.** The schema name follows the display name, and not the key. A new `displayName` therefore also gives a new column in the database and a new name in the API. The same goes for `pluralName` and the table. To change only what people see, write the old names beside it:
 
 ```json
 "Client": {
@@ -86,7 +101,13 @@ An attribute has no plural, so there `schemaName` is enough. For a lookup, write
 
 ## Share attributes between entities
 
-Put what entities have in common in `variables`, and merge it into each of them:
+Most entities have some attributes in common, such as an address, or who made the record and when. Write those once.
+
+<Prompt id="share-attributes">
+The attributes stand once in the file. `dotnet eavfw generate` says that no table changes.
+</Prompt>
+
+**By hand.** Put what entities have in common in `variables`, and merge it into each of them:
 
 ```json
 {
@@ -122,7 +143,13 @@ Put `[merge()]` first, so that a plain value you write after it wins. An attribu
 
 ## Split a large manifest
 
-Put a part of the app in a file of its own beside `manifest.json`, for example `manifest.sales.json`:
+A manifest can be in several files, for example one for each part of the app.
+
+<Prompt id="split-manifest">
+Several files in `src/Crm.Models`, and a complete manifest that is the same as before.
+</Prompt>
+
+**By hand.** Put a part of the app in a file of its own beside `manifest.json`, for example `manifest.sales.json`:
 
 ```json
 {
@@ -138,7 +165,7 @@ Put a part of the app in a file of its own beside `manifest.json`, for example `
 
 The tool merges every `manifest.*.json` in the folder into the one manifest. The part can have new entities, and it can add to entities that are already there. The file `manifest.schema.json` is left out, because it is what your editor uses to help you write.
 
-Run `npm run gm` after a change in one of these files. The build looks only at `manifest.json`.
+Run `dotnet eavfw generate` after a change in one of these files. The build looks only at `manifest.json`.
 
 Start with one file. Split it when a part belongs to a team of its own.
 
@@ -149,7 +176,7 @@ You can write `//` comments in the manifest. The tool reads past them, and the c
 ```json
 // Finance decides these. Ask them before you add one.
 "Terms": {
-  "type": { "type": "choice", "options": { "Prepaid": 0, "30 days": 1 } }
+  "type": { "type": "choice", "options": { "Prepaid": 0, "Postpaid": 1 } }
 }
 ```
 
@@ -157,13 +184,13 @@ For words that people should see in the app, use [`description`](../../manifest/
 
 ## Give the manifest a version
 
-`version` has three numbers, such as `1.0.0`. It names the step that brings a database up to this manifest. Before you change a manifest that is already in a database, run `npm run gm`, commit your work and run the command below. It stops when something is not committed. It keeps a copy of the version you have in the folder `manifests`, and raises the last number:
+`version` has three numbers, such as `1.0.0`. It names the step that brings a database up to this manifest. When you change a manifest that is already in a database, begin a new version:
 
 ```bash
-dotnet tool run eavfw-manifest manifest new-migration ./src/Crm.Models
+dotnet eavfw new-version
 ```
 
-When the tool writes a script for the database, it reads the copies to know the steps before. [Migrations](../../server/migrations/) has the whole way through.
+It keeps a copy of the version you have in the folder `manifests`, and raises the last number. The copies are the steps a database goes through. There is [a prompt](../../start/first-change/#begin-a-new-version) for it, and [Migrations](../../server/migrations/) has the whole way through.
 
 ## Know who reads it
 
@@ -171,9 +198,9 @@ When the tool writes a script for the database, it reads the copies to know the 
 | --- | --- |
 | The source generator | A C# class for each entity |
 | The server | The database model and the API |
-| The tool, with `sql` | A script for the database |
+| `eavfw-manifest sql` | A script for the database |
 | The UI | Navigation, lists, forms and their controls |
 
-All of them read the complete manifest. If a change does not show, run `npm run gm` and restart the app.
+All of them read the complete manifest. If a change does not show, run `dotnet eavfw generate` and start the app again.
 
-Next, choose the types of your attributes in [Entities and attributes](../../manifest/entities-and-attributes/). All options of the tool are in [Manifest tool](../../reference/manifest-tool/).
+Next, choose the types of your attributes in [Entities and attributes](../../manifest/entities-and-attributes/). All commands are in [The tool eavfw](../../reference/eavfw/).

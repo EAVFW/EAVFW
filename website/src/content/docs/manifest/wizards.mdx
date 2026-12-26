@@ -5,6 +5,7 @@ description: Ask for the fields of a new record step by step, and run a workflow
 
 import { Aside } from '@astrojs/starlight/components';
 import LiveApp from '../../../components/LiveApp.astro';
+import Prompt from '../../../components/Prompt.astro';
 import wizard from '../../../examples/form-wizard.json';
 
 A wizard asks for a little at a time. It opens over the page, and each step is checked before the next one opens.
@@ -17,7 +18,13 @@ This one has no workflow, so it closes after the last step and makes no record.
 
 ## Write the steps
 
-A wizard belongs to an entity. Its steps are called `tabs`, and have columns and sections as a form does:
+A wizard has two or more steps, with some fields in each.
+
+<Prompt id="write-wizard">
+A button on the list of deals. It opens a guide with the three steps, and each step is checked before the next one opens.
+</Prompt>
+
+**By hand.** A wizard belongs to an entity. Its steps are called `tabs`, and have columns and sections as a form does:
 
 ```json
 "wizards": {
@@ -78,7 +85,13 @@ open('deal', 'NewDeal');
 
 ## Leave a step out
 
-`visible` on a step is an expression over what has been filled in so far:
+A step can be there only when it is needed.
+
+<Prompt id="skip-step">
+Choose a company that has an address, and the step for the address is not there.
+</Prompt>
+
+**By hand.** `visible` on a step is an expression over what has been filled in so far:
 
 ```json
 "APPROVAL": {
@@ -117,7 +130,13 @@ A step can also have `control` itself, when a panel of yours fills all of it. In
 
 ## Create the record
 
-The wizard collects values, and a workflow does the work. Name the workflow on the last step:
+The wizard collects values, and a workflow makes the record from them.
+
+<Prompt id="wizard-creates">
+The last step makes the deal and opens it. Close the guide before that, and there is no new deal.
+</Prompt>
+
+**By hand.** Name the workflow on the last step:
 
 ```json
 "MONEY": {
@@ -150,6 +169,14 @@ Without a workflow, nothing is created. If all you want is to save the fields of
 </Aside>
 
 ## Run a workflow between steps
+
+A step can ask the server for something before the next one opens.
+
+<Prompt id="wizard-workflow">
+Write a VAT number and go on. The name and the address are filled in at the next step.
+</Prompt>
+
+**By hand:**
 
 | Key on the step | When it runs |
 | --- | --- |

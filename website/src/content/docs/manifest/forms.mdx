@@ -4,6 +4,7 @@ description: Lay out the page of one record with tabs, columns and sections, and
 ---
 
 import LiveApp from '../../../components/LiveApp.astro';
+import Prompt from '../../../components/Prompt.astro';
 import layout from '../../../examples/form-layout.json';
 import several from '../../../examples/form-several.json';
 import list from '../../../examples/form-list.json';
@@ -16,7 +17,13 @@ The form has two tabs. The first tab has two columns with one section each. Wher
 
 ## Lay out a form
 
-A form has two halves. `layout` names the tabs, columns and sections. `columns` places the attributes in them.
+A form has tabs, columns and sections, and you decide which field is where.
+
+<Prompt id="lay-out-form">
+The form of a deal has the tabs Deal and Notes, with the fields you named.
+</Prompt>
+
+**By hand.** A form has two halves. `layout` names the tabs, columns and sections. `columns` places the attributes in them.
 
 ```json
 "forms": {
@@ -68,7 +75,13 @@ On the page of a new record the first tab is open. The others open when the reco
 
 ## Set up a field
 
-Next to the place, a field can have settings that hold for this form alone:
+One field can have another label, another height or another rule on one form.
+
+<Prompt id="set-up-field">
+The notes are ten lines high and use the whole width.
+</Prompt>
+
+**By hand.** Next to its place, a field can have settings that hold for this form alone:
 
 | Key | What it does |
 | --- | --- |
@@ -97,15 +110,25 @@ The filter of a lookup is OData, and can use values from the form. This one offe
 
 ## Offer several forms
 
-Add a second form of type `Main` when two groups of people work with the same record in different ways. The user gets a picker at the top of the form.
+Two groups of people can work with the same record in different ways, and have a form each. The user gets a picker at the top of the form.
 
 <LiveApp manifest={several} title="A deal with two forms" address="#/deal/deal-1" kit="shadcn" height={420} />
 
-The first form you write is the one that opens, so begin with a `Main` form and write the other types after it. `title` is its name in the picker. One form with rules is often easier to keep than two forms. Choose two when most of the fields differ.
+<Prompt id="several-forms">
+A picker at the top of the form, with the form for the finance team in it.
+</Prompt>
+
+**By hand.** Add a second form of type `Main`. The first form you write is the one that opens, so begin with a `Main` form and write the other types after it. `title` is its name in the picker. One form with rules is often easier to keep than two forms. Choose two when most of the fields differ.
 
 ## Make a small form for a dialog
 
-A lookup can make the record it is missing. Give that record a form of type `Modal`, and the dialog uses it instead of the whole main form:
+A lookup can make the record it is missing, in a dialog.
+
+<Prompt id="quick-form">
+In the field for the company, choose to make a new one. The dialog asks for the name and the city.
+</Prompt>
+
+**By hand.** Give the record a form of type `Modal`, and the dialog uses it instead of the whole main form:
 
 ```json
 "Company": {
@@ -142,9 +165,15 @@ If an entity has several `Modal` forms, the dialog uses the first. To offer othe
 
 ## Show a list of related records
 
-A company has contacts. The contact has the lookup, so you place the list from there: the lookup says where on the form of the company the contacts are shown.
+A company has contacts. They can be a list on the form of the company.
 
 <LiveApp manifest={list} title="A company with its contacts" address="#/company/company-1" kit="shadcn" height={640} />
+
+<Prompt id="form-related-list">
+The contacts are on the form of the company. **New** opens a small form beside the page.
+</Prompt>
+
+**By hand.** The contact has the lookup, so you place the list from there. The lookup says where on the form of the company the contacts are shown:
 
 ```json
 "Contact": {

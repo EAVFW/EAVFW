@@ -4,6 +4,7 @@ description: Decide which columns a list has, which records it shows and which c
 ---
 
 import LiveApp from '../../../components/LiveApp.astro';
+import Prompt from '../../../components/Prompt.astro';
 import Sample from '../../../components/Sample.astro';
 import views from '../../../examples/manifest-views.json';
 
@@ -17,7 +18,13 @@ An entity without a view still has a list. It shows every attribute that fits in
 
 ## Choose the columns
 
-`columns` has the keys of the attributes, in the order they are shown. An empty object is enough. To change a column, put a setting in it:
+You decide which columns a list has, and their order.
+
+<Prompt id="view-columns">
+The list of deals has the four columns, in that order.
+</Prompt>
+
+**By hand.** `columns` has the keys of the attributes, in the order they are shown. An empty object is enough. To change a column, put a setting in it:
 
 | Key | What it does |
 | --- | --- |
@@ -32,7 +39,13 @@ The primary field links to the record, and a lookup links to the record it point
 
 ## Show a value from another record
 
-Write the way through the lookup with a slash. This column has the city of the customer on the order:
+A list can show values through a lookup.
+
+<Prompt id="view-related-value">
+A column with the city of the company of each deal.
+</Prompt>
+
+**By hand.** Write the way through the lookup with a slash. This column has the city of the customer on the order:
 
 ```json
 "Customer/City": { "displayName": "Ships to" }
@@ -42,7 +55,13 @@ Both parts are keys from the manifest: the lookup `Customer`, and `City` on the 
 
 ## Sort the list
 
-Write `sorted` on one column. If several columns have it, the first one decides. The user can sort by another column at any time.
+A list can open sorted and filtered. This prompt does both. The filter by hand is in the next part.
+
+<Prompt id="view-sort-filter">
+The list has only the open deals. The one that closes first is at the top.
+</Prompt>
+
+**By hand.** Write `sorted` on one column. If several columns have it, the first one decides. The user can sort by another column at any time.
 
 ## Filter the records
 
@@ -63,13 +82,27 @@ What the user searches for or filters by is added to the filter of the view. It 
 
 ## Give a list several views
 
-Write one entry in `views` for each. The first one is what opens. With more than one, the user gets a menu to change between them. `title` is the name in that menu.
+One list can answer several questions.
+
+<Prompt id="several-views">
+A menu above the list with the three names. If one of them cannot be made, the agent tells you why.
+</Prompt>
+
+**By hand.** Write one entry in `views` for each. The first one is what opens. With more than one, the user gets a menu to change between them. `title` is the name in that menu.
 
 Make a view for each question people come with, such as "Which orders are open?". That is easier than a list where everyone sets the same filters every day.
 
 To offer a view to some roles only, add `"roles": { "allowed": ["Managers"] }`. In a view, `roles` decides what the UI shows.
 
 ## Set the number of rows
+
+Choose how many records a page of the list has.
+
+<Prompt id="view-rows">
+The list shows 50 deals on a page.
+</Prompt>
+
+**By hand.** Write this in the view:
 
 ```json
 "paging": { "pageSize": 50 }
@@ -81,7 +114,13 @@ Without it, a page has 25 rows with `modernPreset` and 100 with `classicPreset`.
 
 ## Change the commands
 
-The commands above a list are its **ribbon**. "New" and "Delete" are there without you writing anything. Name them to change them:
+The buttons above a list are its commands. You can hide them, rename them and add your own.
+
+<Prompt id="view-commands">
+The list of deals has no **Delete** above it. The form still has it.
+</Prompt>
+
+**By hand.** The commands above a list are its **ribbon**. "New" and "Delete" are there without you writing anything. Name them to change them:
 
 ```json
 "ribbon": {
@@ -104,7 +143,13 @@ For a short form in a dialog instead of a page, write `"new": { "supportQuickCre
 
 ## Show cards on a phone
 
-`"mobile": true` turns the rows into cards where there is little room. The primary field is the heading. Choose others with `useAsCardTitle` and `useAsCardSubtitle` on the columns:
+A list with many columns is hard to read on a phone.
+
+<Prompt id="view-cards">
+In a narrow window each deal is a card, with the stage and the value below the name.
+</Prompt>
+
+**By hand.** `"mobile": true` turns the rows into cards where there is little room. The primary field is the heading. Choose others with `useAsCardTitle` and `useAsCardSubtitle` on the columns:
 
 ```json
 "Open": {

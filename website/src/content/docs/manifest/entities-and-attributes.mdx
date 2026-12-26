@@ -4,6 +4,7 @@ description: Choose the type of each attribute, and say what is required, what a
 ---
 
 import LiveApp from '../../../components/LiveApp.astro';
+import Prompt from '../../../components/Prompt.astro';
 import Sample from '../../../components/Sample.astro';
 import types from '../../../examples/manifest-types.json';
 import settings from '../../../examples/manifest-settings.json';
@@ -16,7 +17,13 @@ Give an attribute a type, and you get a column in the database, a field on the f
 
 ## Add an entity
 
-An entity needs a key, a `pluralName` and its attributes. The key is the name of one record, in the singular: `Supplier`, `Order Line`. You can use spaces. To show another name later, see [names](../../manifest/overview/#change-a-name).
+An entity is a kind of record: a deal, a supplier, an order line.
+
+<Prompt id="add-entity-with-fields">
+**Deals** in the menu, with a list and a form. The agent shows you the type of each attribute.
+</Prompt>
+
+**By hand.** An entity needs a key, a `pluralName` and its attributes. The key is the name of one record, in the singular: `Supplier`, `Order Line`. You can use spaces. To show another name later, see [names](../../manifest/overview/#change-a-name).
 
 | Key | What it does |
 | --- | --- |
@@ -27,7 +34,13 @@ An entity needs a key, a `pluralName` and its attributes. The key is the name of
 
 ## Choose a type
 
-Write the type as a word, `"type": "integer"`, or as an object when it has settings: `"type": { "type": "integer", "minimum": 1 }`. Both mean the same.
+The type decides the field on the form, the cell in the list and the column in the database.
+
+<Prompt id="change-attribute-type">
+A plan first, and nothing changed until you say yes. A new type does not always fit the values you have.
+</Prompt>
+
+**By hand.** Write the type as a word, `"type": "integer"`, or as an object when it has settings: `"type": { "type": "integer", "minimum": 1 }`. Both mean the same.
 
 | Type | On a form | In a list | Column in SQL Server |
 | --- | --- | --- | --- |
@@ -79,6 +92,14 @@ You do not write a key for the database. The tool adds an `Id` of the type `guid
 
 ## Set the rules of an attribute
 
+An attribute can be required, start with a value, have limits and have a text that helps.
+
+<Prompt id="attribute-rules">
+A new deal has the probability 50, with a text that explains it. The form asks for the name, and refuses a value below zero.
+</Prompt>
+
+**By hand.** The parts below show one rule each.
+
 Open this form. It is a new order, so it shows what a record starts with:
 
 <LiveApp manifest={settings} title="A new order with default values" address="#/order/new" height={520} />
@@ -127,25 +148,32 @@ These stand inside `type`, and the form tells the user when a value is outside t
 
 ## Add a choice
 
-Use a `choice` when there are a few options that seldom change. Each option has a name and a number:
+Use a `choice` when there are a few options that seldom change.
+
+<Prompt id="add-choice">
+A field with the four stages on the form. A new deal is New.
+</Prompt>
+
+**By hand.** Each option has a name and a number:
 
 ```json
 "Terms": {
   "type": {
     "type": "choice",
-    "options": { "Prepaid": 0, "14 days": 1, "30 days": 2 }
+    "options": { "Prepaid": 0, "Postpaid": 1 }
   }
 }
 ```
 
 The database keeps the number, so you can give an option another name later. Do not give its number to another option.
 
-An option can also be an object. Then `text` is what people see:
+An option can also be an object. Then `text` is what people see. The key also becomes a name in C#, so it must begin with a letter. Text such as `14 days` goes in `text`:
 
 ```json
 "options": {
-  "Prepaid": { "value": 0, "text": "Paid before delivery" },
-  "14 days": 1
+  "Prepaid": 0,
+  "Net 14": { "value": 1, "text": "14 days" },
+  "Net 30": { "value": 2, "text": "30 days" }
 }
 ```
 
@@ -153,7 +181,13 @@ If the users should add options themselves, make an entity and a [lookup](../../
 
 ## Let the user choose several
 
-`choices` keeps any number of options. It needs a `name` and a `pluralName`, because the tool makes an entity for it with one row for each option that is on:
+A company can have several interests at the same time. That is another type than a choice.
+
+<Prompt id="choose-several">
+A field on the company where you can choose several of the three.
+</Prompt>
+
+**By hand.** `choices` keeps any number of options. It needs a `name` and a `pluralName`, because the tool makes an entity for it with one row for each option that is on:
 
 ```json
 "Sells": {
@@ -170,7 +204,13 @@ A `choices` attribute is not shown in lists. If you need to sort or filter by th
 
 ## Keep values unique
 
-`keys` on the entity names the attributes whose values may only occur once:
+A number such as a VAT number may only occur once.
+
+<Prompt id="unique-value">
+If two companies have the same number today, the agent shows them first. After the change, a second company with the same number is not saved.
+</Prompt>
+
+**By hand.** `keys` on the entity names the attributes whose values may only occur once:
 
 ```json
 "Supplier": {

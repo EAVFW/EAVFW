@@ -4,6 +4,7 @@ description: Show, hide, require and lock fields from what has been typed, and g
 ---
 
 import LiveApp from '../../../components/LiveApp.astro';
+import Prompt from '../../../components/Prompt.astro';
 import Sample from '../../../components/Sample.astro';
 import rules from '../../../examples/form-rules.json';
 
@@ -15,7 +16,13 @@ Try it. Set the stage to Lost, and the form asks for a reason. Set it to Won, an
 
 ## Show a field when it is needed
 
-Put `visible` on the field in the form:
+A form is shorter when it asks only for what is needed now.
+
+<Prompt id="show-when-needed">
+Set the stage to Lost, and the form asks for a reason. Set it back, and the field is gone.
+</Prompt>
+
+**By hand.** Put `visible` on the field in the form:
 
 ```json
 "Reason": {
@@ -33,7 +40,13 @@ A field that is not shown is not checked either. That is why `required` can be `
 
 ## Require or lock a field
 
-`required` and `readonly` on the field take `true`, `false` or an expression:
+A field can be required or locked when something else on the form is true.
+
+<Prompt id="require-or-lock">
+A won deal must have a value, and you cannot choose another company. The agent tells you which part holds only in the form.
+</Prompt>
+
+**By hand.** `required` and `readonly` on the field take `true`, `false` or an expression:
 
 ```json
 "Value": {
@@ -53,7 +66,13 @@ The form can add to what the attribute says, but not take it away. `required: fa
 
 ## Set limits
 
-Limits stand in the `type` of the attribute. The form shows its own message when a value is outside them.
+A number, a text or a date can have a lowest and a highest value.
+
+<Prompt id="set-limits">
+Choose a date before today, and the form says that it is not allowed.
+</Prompt>
+
+**By hand.** Limits stand in the `type` of the attribute. The form shows its own message when a value is outside them.
 
 ```json
 "Discount": { "type": { "type": "integer", "minimum": 0, "maximum": 100 } },
@@ -70,7 +89,13 @@ Limits stand in the `type` of the attribute. The form shows its own message when
 
 ## Warn without stopping
 
-A warning is shown at the field, and the user can still save. It stands in `validation` on the attribute, under a key you choose:
+A warning is shown at the field, and the user can still save.
+
+<Prompt id="warn-only">
+Type a value above one million. There is a warning at the field, and **Save** still works.
+</Prompt>
+
+**By hand.** Write it in `validation` on the attribute, under a key you choose:
 
 ```json
 "Discount": {
@@ -89,7 +114,13 @@ A warning is shown at the field, and the user can still save. It stands in `vali
 
 ## Put values in a text
 
-Inside a text, write the expression in `@{…}`. This works in the title of a tab or a section, in a `label`, in a message, and in the `html` of a section:
+A title, a label or a message can have values from the form in it.
+
+<Prompt id="values-in-text">
+The message has the name of the company you chose.
+</Prompt>
+
+**By hand.** Inside a text, write the expression in `@{…}`. This works in the title of a tab or a section, in a `label`, in a message, and in the `html` of a section:
 
 ```json
 "LARGE": {
@@ -143,7 +174,13 @@ A few that need a word more:
 
 ## Add a function of your own
 
-When an expression gets long, give it a name in TypeScript. A function gets a list with its values.
+When an expression gets long, give it a name in TypeScript.
+
+<Prompt id="own-function">
+A function in the extensions of the app, a test that passes, and a rule that uses it.
+</Prompt>
+
+**By hand.** A function gets a list with its values.
 
 <Sample file="form-Rules.tsx" />
 
@@ -151,7 +188,13 @@ Hand the object to `EavProvider` as `extensions`. Now `@isWeekend(formvalue('clo
 
 ## Stop a save with code of your own
 
-The sample above also has a check. Name it on the form:
+A check can look at the whole form before it is saved.
+
+<Prompt id="stop-a-save">
+Type a discount of 25 without a comment, and press **Save**. The form says what is missing, and nothing is saved.
+</Prompt>
+
+**By hand.** The sample above has a check, `wonNeedsValue`. Name it on the form:
 
 ```json
 "Main": {

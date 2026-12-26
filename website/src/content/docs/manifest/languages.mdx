@@ -4,6 +4,7 @@ description: Give entities, fields, choices and messages a name in each language
 ---
 
 import LiveApp from '../../../components/LiveApp.astro';
+import Prompt from '../../../components/Prompt.astro';
 import languages from '../../../examples/form-languages.json';
 
 An app is shown in one language at a time. You choose it with `locale` on `EavProvider`, and the manifest has the names in each language.
@@ -13,6 +14,14 @@ This app has its own names in Danish, and English names beside them. It runs in 
 <LiveApp manifest={languages} title="A Danish app shown in English" address="#/deal/deal-1" kit="shadcn" height={560} />
 
 ## Choose the language of the app
+
+The app shows one language to a user.
+
+<Prompt id="app-language">
+The menu, the buttons and the messages are in Danish. The agent lists the names from your model that are still in English.
+</Prompt>
+
+**By hand.** Set `locale` where the app is made:
 
 ```tsx
 <EavProvider locale="1030" {...rest}>
@@ -33,7 +42,13 @@ const preset: Preset = { ...classicPreset, commandWords: 'app', cellFormat: 'loc
 
 ## Translate a name
 
-Next to a name, write `locale` with the same key for each language:
+A name in the manifest can have a text for each language.
+
+<Prompt id="translate-names">
+With the app in Danish, the list is called Aftaler and the stages have Danish names. No table changes.
+</Prompt>
+
+**By hand.** Next to a name, write `locale` with the same key for each language:
 
 ```json
 "Deal": {
@@ -98,7 +113,13 @@ The titles of views and the names of areas have one language. So do the texts in
 
 ## Change a word of the framework
 
-`localization` at the top of the manifest replaces a word that is built in:
+Words such as Save and New come with the framework. You can write your own.
+
+<Prompt id="framework-word">
+The button says Gem og luk.
+</Prompt>
+
+**By hand.** `localization` at the top of the manifest replaces a word that is built in:
 
 ```json
 "localization": {
@@ -116,7 +137,13 @@ The key of a wizard's trigger can stand here too, and is then the text on its bu
 
 ## Write messages once per language
 
-Give a message a code, and write its texts in `errorMessages`:
+A message can have a code, and its texts are then in one list.
+
+<Prompt id="messages-per-language">
+All messages stand in one place in the manifest, with a text for each language.
+</Prompt>
+
+**By hand.** Give a message a code, and write its texts in `errorMessages`:
 
 ```json
 "errorMessages": {
