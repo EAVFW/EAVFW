@@ -33,9 +33,9 @@ dotnet new eavfw \
   --namespace {Namespace} \
   --appName Portal \
   --databaseName {Namespace} \
-  --schemaName dbo \
-  --yourUserEmail admin@{namespace}.dev \
-  --yourUserName Admin \
+  --dataSource sqlite \
+  --yourUserEmail admin@example.test \
+  --yourUserName "Ada Example" \
   --skipPortal \
   --skipGitCommit \
   --useLocalReferences \
@@ -53,25 +53,26 @@ dotnet new eavfw-nextjs \
 Key flags:
 
 - `--useLocalReferences` sets `UseEAVFromNuget=false` and configures `LocalEAVFrameworkPath` and `LocalExternalpath` in Directory.Build.props
+- `--dataSource` is `sqlite`, `postgresql` or `sqlserver`. Choose the one your change is about
 - `--skipPortal` skips automated setup (we do it via Aspire)
 - `--skipGitCommit` since this is inside the EAVFW repo
 
-### Step 3: Build (twice)
+### Step 3: Generate the manifest, and build
 
 ```bash
 cd sandbox/{Namespace}
 dotnet tool restore --no-cache
-dotnet build {Namespace}.sln        # First build generates manifest.g.json, will error
-dotnet build {Namespace}.sln        # Second build succeeds with generated types
+npm run gm
+dotnet build {Namespace}.sln
 ```
 
-The first build always fails with "Please build again, since the initial manifest.g.json has now been generated" — this is expected.
+A build without `npm run gm` first stops with "Please build again, since the initial manifest.g.json has now been generated". Build once more, and it works.
 
 ### Step 4: Configure Local Extension References
 
-The scaffolded Models.csproj has unconditional NuGet references to extensions. Replace them with conditional groups so local references are used when `UseEAVFromNuget=false`:
+When the extensions are installed, `Models.csproj` gets unconditional NuGet references to them. Replace them with conditional groups so local references are used when `UseEAVFromNuget=false`:
 
-**Edit `src/{Namespace}.Models/{Namespace}.Models.csproj`** — replace the extension PackageReferences at the bottom:
+**Edit `src/{Namespace}.Models/{Namespace}.Models.csproj`** — replace the extension PackageReferences, and keep the versions you find there instead of those shown here:
 
 ```xml
 <!-- Replace unconditional NuGet refs: -->
@@ -100,21 +101,21 @@ This is needed because NuGet extension packages pull in the NuGet version of EAV
 
 ```bash
 cd sandbox/{Namespace}
-aspire run
+dotnet run --project apps/{Namespace}.AppHost --launch-profile http
 ```
 
-This starts SQL Server, MailPit, runs npm install + build, creates the database, seeds the admin user, and starts the portal.
+This starts the database you chose and Mailpit, runs npm install + build, creates the database, seeds the admin user, and starts the portal.
 
 ## That's It
 
-After `aspire run`, use `/validate-eavfw` to check all resources are healthy.
+When the portal is running, use `/validate-eavfw` to check all resources are healthy.
 
 ## Iterating on Changes
 
 After the initial scaffold, you can iterate without re-scaffolding:
 
 - **Frontend packages** (`packages/*`): Changes picked up immediately via npm link (TypeScript source used directly)
-- **Aspire hosting / EAVFramework core / Extensions**: Restart Aspire (`aspire run`)
+- **Aspire hosting / EAVFramework core / Extensions**: Stop the AppHost and start it again, as in step 5
 - **Templates** (`external/eavfw-templates/`): Must re-scaffold (delete sample, start from Step 1)
 - **Manifest** (`src/{Namespace}.Models/manifest.json`): Run `npm run gm` then restart
 

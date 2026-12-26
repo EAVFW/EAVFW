@@ -1,6 +1,6 @@
 ---
 name: debug-eavfw
-description: Diagnose and fix common EAVFW development issues. Catalogs known error patterns and their fixes.
+description: Find out why an EAVFW app does not build, start or sign in, and fix it, from a catalogue of known errors for SQLite, PostgreSQL and SQL Server. Use when a build, a resource, a migration or a login fails.
 user_invocable: true
 ---
 
@@ -24,7 +24,7 @@ When invoked, diagnose the user's EAVFW development issue by checking against kn
 
 ### 2. Docker Credential Store Errors
 
-**Error pattern**: Docker errors mentioning `credsStore`, `docker-credential-desktop`, or credential helper failures when pulling container images (e.g., SQL Server, Mailpit).
+**Error pattern**: Docker errors mentioning `credsStore`, `docker-credential-desktop`, or credential helper failures when pulling container images (e.g., Mailpit, PostgreSQL, SQL Server).
 
 **Root cause**: Stale Docker credential store configuration, common in devcontainers where the host's Docker config is mounted.
 
@@ -48,7 +48,7 @@ When invoked, diagnose the user's EAVFW development issue by checking against kn
      "ASPIRE_ALLOW_UNSECURED_TRANSPORT": "true"
    }
    ```
-2. Run the AppHost: `aspire run`
+2. Run the AppHost with that profile: `dotnet run --project apps/<Namespace>.AppHost --launch-profile http`
 
 ### 4. `manifest.g.json` Not Found
 
@@ -59,10 +59,10 @@ When invoked, diagnose the user's EAVFW development issue by checking against kn
 **Diagnosis**:
 
 1. Use `mcp__aspire__list_resources` to check the model resource status
-2. Use `mcp__aspire__list_structured_logs` and look for `[EAVFW MODEL READY]` or `[EAVFW MODEL FAILED]` markers
-3. Check console logs of the model resource with `mcp__aspire__list_console_logs`
+2. Read the console log of the model resource with `mcp__aspire__list_console_logs`, and look for `[EAVFW MODEL READY]`
+3. Look for `[EAVFW MODEL FAILED]` in the terminal where the AppHost runs
 
-**Fix**: Ensure the model project builds successfully. Check that the manifest source files exist and the dotnet build completes. Restart the model resource if needed.
+**Fix**: Run `npm run gm`, which writes `src/<Namespace>.Models/obj/manifest.g.json`. A build that stops with "Please build again" has just made the file, so build once more. Ensure the model project builds successfully. Check that the manifest source files exist and the dotnet build completes. Restart the model resource if needed.
 
 ### 5. `ClaimsPrincipal is null` / Signin Token Not Created
 
@@ -72,9 +72,11 @@ When invoked, diagnose the user's EAVFW development issue by checking against kn
 
 **Diagnosis**:
 
-1. Check for `[EAVFW SIGNIN READY]` in structured logs - if missing, signin was not created
-2. Check for `[EAVFW DB CREATE READY]` and `[EAVFW MIGRATION READY]` - these must succeed first
-3. Look at the model resource console logs for detailed error messages
+All of these are in the console log of the model resource:
+
+1. Check for `[EAVFW SIGNIN READY]` - if missing, signin was not created
+2. Check for `[EAVFW DB CREATE READY]` and `[EAVFW MIGRATION READY]` - these must succeed first. Look for each by itself, as `[EAVFW MODEL READY]` alone is not enough
+3. Read the errors that begin with `Failed to`
 
 **Fix**: Resolve the underlying DB or migration issue first, then restart the model resource.
 
@@ -99,13 +101,27 @@ When invoked, diagnose the user's EAVFW development issue by checking against kn
 2. Look for `[BUILD ERROR]` lines in the console logs
 3. Common causes: missing dependencies (run `npm install --force`), TypeScript errors, missing environment variables
 
+### 8. A New Attribute or Entity Has No Column or Table
+
+**Error pattern**: The app or the API says that a column or a table is not there, after a change of `manifest.json`.
+
+**Root cause**: A version of the manifest is applied once to each database. The change was made without a new version, or the AppHost was not started again. With SQL Server, the AppHost only makes the tables in an empty database.
+
+**Fix**: See `/eavfw-manifest` for how to begin a version, and for how to bring a SQL Server database up to date. Do not delete a database unless the person has said that nothing in it matters.
+
+### 9. The Mail Server or the Database Server Does Not Start
+
+**Root cause**: Docker is not running, or a port is taken. The mail server needs Docker with every database. PostgreSQL and SQL Server need it too, and SQLite does not.
+
+**Fix**: Start Docker, and read the console log of the resource. For a port that is taken, change it in `Properties/launchSettings.json` of the project.
+
 ## Diagnostic Steps
 
-When no specific error is described, run these checks using Aspire MCP tools:
+When no specific error is described, run these checks using Aspire MCP tools. Without them, use `aspire describe` and `aspire logs`, or the dashboard:
 
 1. **Check resource states**: Call `mcp__aspire__list_resources` and verify all resources are in expected states (`Running` or `Finished`)
-2. **Check structured logs**: Call `mcp__aspire__list_structured_logs` and look for any `[EAVFW` markers indicating completion or failure
-3. **Check console logs for errored resources**: For any resource not in a healthy state, call `mcp__aspire__list_console_logs` with that resource name
+2. **Check console logs for errored resources**: For any resource not in a healthy state, call `mcp__aspire__list_console_logs` with that resource name. The `[EAVFW … READY]` markers are there too
+3. **Check structured logs of the app**: When `mcp__aspire__list_resources` is healthy and a page or a request still fails, call `mcp__aspire__list_structured_logs`
 4. **Check traces for errors**: Call `mcp__aspire__list_traces` and look for traces with errors
 
 ## Key Files Reference
