@@ -75,7 +75,7 @@ The tool does not make these. Write them:
 
 - `pluralName` on every entity.
 - One attribute with `"isPrimaryField": true` on every entity a lookup points at. The tool stops without it.
-- Forms, views and the place in the navigation. The new UI makes a list and a form for an entity that has none. In an app with the earlier UI, a list shows only the columns of a view you have written.
+- Forms, views and the place in the navigation. The UI makes a list and a form for an entity that has none.
 - Attributes such as "Created On". Most entities have them, so write them once, as below.
 
 ## Change a name
@@ -86,7 +86,7 @@ People can see another name than the one your code and your database use.
 The list and the form say Telephone. `dotnet eavfw generate` says that no table changes.
 </Prompt>
 
-**By hand.** The schema name follows the display name, and not the key. A new `displayName` therefore also gives a new column in the database and a new name in the API. The same goes for `pluralName` and the table. To change only what people see, write the old names beside it:
+**By hand.** The schema name follows the display name, and not the key. So a new `displayName` alone makes the app look for a column and a name in the API that are not there: a column is never renamed. The same goes for `pluralName` and the table. To change what people see, write the old names beside it:
 
 ```json
 "Client": {
@@ -97,7 +97,7 @@ The list and the form say Telephone. `dotnet eavfw generate` says that no table 
 }
 ```
 
-An attribute has no plural, so there `schemaName` is enough. For a lookup, write it with `Id` at the end.
+An attribute has no plural, so there `schemaName` is enough. `dotnet eavfw generate` tells you which names to write when you forget it. For a lookup, write it with `Id` at the end.
 
 ## Share attributes between entities
 

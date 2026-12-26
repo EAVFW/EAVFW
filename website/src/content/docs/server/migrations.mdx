@@ -76,6 +76,7 @@ A list such as: the table `Companies` gets the column `Phone`. Or: the tables st
 | A new lookup | A new column with a foreign key |
 | A longer `maxLength` | The column is changed |
 | `required` put on or taken off an attribute you have | Nothing |
+| Another display name or plural name | Nothing. [Write the old names out](#change-a-name), or the app looks for a name that is not there |
 | An entity or an attribute that is gone | Nothing. The table or the column stays, with what is in it |
 | Another type | The column is changed, when the [data source allows it](../data-sources/#change-the-type-of-an-attribute) |
 | A key that is new, changed or gone | An index is made, made again or removed |
@@ -118,7 +119,7 @@ ALTER TABLE dbo."Companies" ALTER COLUMN "Phone" DROP NOT NULL;
 Think first about what must change: what people see, or also the names in the database and the API.
 
 <Prompt id="rename-column">
-The agent explains how the numbers are kept, before it does anything. A new name is a new column, and the numbers must be moved to it.
+The agent explains how the numbers are kept, before it does anything. The column stays as it is, and the new name is the one people see and the one in the API.
 </Prompt>
 
 **By hand.** An attribute is known by its key, `Phone` here. The framework makes the name of the column and the name in
@@ -137,6 +138,9 @@ To show another name and keep the column, write the names out:
 
 `schemaName` is the column, `logicalName` the name in the API and in filters. You find the ones you have
 in `obj/manifest.g.json`; copy them from there before you change the display name.
+
+To change the name in the API too, keep `schemaName` and write the new name as `logicalName`: `telephone` here. The
+column and its values stay. Then correct the pages, rules, filters and other programs that use the old name.
 
 If you change the key itself, you get a new attribute with a new column. Give the key a new name only
 while you have no records.
