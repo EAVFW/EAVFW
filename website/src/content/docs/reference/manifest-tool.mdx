@@ -38,7 +38,7 @@ cd src/Crm.Models
 eavfw-manifest --path manifest.json --customizationprefix Crm
 ```
 
-This is what the build runs. `dotnet eavfw generate` makes the same file, and stops at a mistake before it writes it.
+This is what the build runs. `dotnet eavfw generate` makes the same file, but checks the manifest first, and writes nothing when there is an error.
 
 | Option | What it is |
 | --- | --- |

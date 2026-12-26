@@ -59,7 +59,7 @@ The line that begins with `Next` tells what to do now: start the app again, or l
 dotnet eavfw lint
 ```
 
-Does the same check, and writes nothing. It also looks at the versions that are kept, and at the project files. A warning
+Does the same check, and writes nothing. It also looks at the project files. A warning
 does not stop the build of the app. Something in the app does not work as you wrote it, so read it.
 
 | Option | What it does |
@@ -175,7 +175,7 @@ dotnet eavfw generate --model src/Crm.Models
 
 ## The answer as JSON
 
-Every command except `mcp` has `--json`. Then it writes one JSON object, and nothing else, to the output:
+Every command except `mcp` has `--json`. Then it writes one JSON object, and nothing else, to the output. This is `generate`, run a second time with a mistake that is not corrected:
 
 ```json wrap
 {
@@ -231,7 +231,7 @@ you do not know.
 At `crm-model` in the Aspire dashboard there are two buttons:
 
 - **Generate** runs `dotnet eavfw generate`.
-- **Begin a new version** asks first, and then runs `dotnet eavfw new-version`.
+- **Begin a new version**, in the menu with the three dots, asks first, and then runs `dotnet eavfw new-version`.
 
 The answer opens when the tool is done, and is also in the log of `crm-model`. The buttons are for you. An agent runs the commands.
 

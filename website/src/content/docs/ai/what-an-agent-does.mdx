@@ -7,8 +7,8 @@ import Picture from '../../../components/Picture.astro';
 import companies from '../../../assets/companies.png';
 
 You ask for companies in the CRM. The agent writes the manifest, checks it, starts the app and shows you the list. This
-page follows it, so you know what it does and what you can check. The output is from a real run in a new app from the template. The
-mistakes in the last two sections were made on purpose, to show what then happens.
+page follows it, so you know what it does and what you can check. The commands were run in this order in a new app from the
+template, and the output is copied from there. The mistakes were left in, or made, to show what then happens.
 
 ## You ask
 
@@ -49,6 +49,8 @@ dotnet eavfw new-version
 ```text wrap
 Began version 1.0.1. Version 1.0.0 is in src/Crm.Models/manifests/manifest.1.0.0.g.json. It is kept as the local database has it.
 
+No changes in the tables, compared with version 1.0.0 in the local database.
+
 Next: Edit the manifest, and run "dotnet eavfw generate".
 Next: Commit the file in manifests/ together with your change.
 ```
@@ -74,15 +76,14 @@ Tables, compared with version 1.0.0 in the local database:
 Next: Start the app again with "aspire start". The tables are changed when it starts.
 ```
 
-Nobody reads a `maxLength` in that place. The default length is 100 too, so this time the column would have been right by luck.
-The second line of the finding says what to write, so the agent does that:
+`dotnet eavfw show Company` tells the same: the type of `City` is `string`, without a length. The second line of the finding says what to write, so the agent does that:
 
 ```diff lang="json"
 -"City": { "type": "string", "maxLength": 100 }
 +"City": { "type": { "type": "string", "maxLength": 100 } }
 ```
 
-It runs `dotnet eavfw generate` again. The finding is gone, and one new table is left:
+It runs `dotnet eavfw generate` again. The finding is gone, `show` says `string of 100`, and one new table is left:
 
 ```text wrap
 Made src/Crm.Models/obj/manifest.g.json, version 1.0.1.
