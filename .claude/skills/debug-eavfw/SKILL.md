@@ -117,7 +117,7 @@ All of these are in the console log of the model resource:
 
 ## Diagnostic Steps
 
-When no specific error is described, run these checks using Aspire MCP tools. Without them, use `aspire describe` and `aspire logs`, or the dashboard:
+When no specific error is described, run these checks using Aspire MCP tools. When they are not there or do not find the app, use the dashboard, with the sign-in link from the terminal of the AppHost:
 
 1. **Check resource states**: Call `mcp__aspire__list_resources` and verify all resources are in expected states (`Running` or `Finished`)
 2. **Check console logs for errored resources**: For any resource not in a healthy state, call `mcp__aspire__list_console_logs` with that resource name. The `[EAVFW … READY]` markers are there too
