@@ -31,7 +31,7 @@ the first days of an app, when you alone have a database, you can delete it and 
 3. Now change `manifest.json`, for example with a new attribute:
 
    ```json
-   "Email": { "type": { "type": "text", "maxLength": 200 } }
+   "Email": { "type": { "type": "string", "maxLength": 200 } }
    ```
 
 4. Make the complete manifest again with `npm run gm`, and run the app.
@@ -40,7 +40,7 @@ the first days of an app, when you alone have a database, you can delete it and 
 
 The second step copies the complete manifest to the folder `manifests` and raises the version in
 `manifest.json` from `1.0.0` to `1.0.1`. Do it before you make the change, so that the copy is the
-version you had. If the folder `manifests` is not there, make it first.
+version you had.
 
 <FileTree>
 
@@ -55,7 +55,7 @@ version you had. If the folder `manifests` is not there, make it first.
 </FileTree>
 
 Commit the files in `manifests`, and leave them as they are. The framework needs every version to bring
-a database from where it is to the newest one. Keep nothing but these files in the folder.
+a database from where it is to the newest one.
 
 ## Know what changes the tables
 
@@ -84,7 +84,7 @@ To show another name and keep the column, write the names out:
   "displayName": "Telephone",
   "schemaName": "Phone",
   "logicalName": "phone",
-  "type": { "type": "text", "maxLength": 40 }
+  "type": { "type": "string", "maxLength": 40 }
 }
 ```
 
@@ -107,8 +107,8 @@ For names in other languages, use [`locale`](../../manifest/languages/). It does
     "IX_Name": { "columns": ["Name"], "unique": false }
   },
   "attributes": {
-    "Name": { "isPrimaryField": true, "type": { "type": "text", "maxLength": 100 } },
-    "Vat Number": { "type": { "type": "text", "maxLength": 20 } }
+    "Name": { "isPrimaryField": true, "type": { "type": "string", "maxLength": 100 } },
+    "Vat Number": { "type": { "type": "string", "maxLength": 20 } }
   }
 }
 ```

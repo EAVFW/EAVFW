@@ -42,33 +42,14 @@ On Windows, use a shell that takes `\` at the end of a line, such as Git Bash, o
      --namespace Crm --appName Portal \
      --databaseName crm --dataSource sqlite \
      --yourUserName "Ada Example" --yourUserEmail admin@example.test \
-     --skipPortal --allow-scripts yes
+     --allow-scripts yes
    ```
 
-   The name and the mail address are the first administrator, and you sign in with that address. It can be an invented one, because the mail stays on your machine. `--allow-scripts yes` lets the template restore packages and add the entities for users, roles and documents.
-
-3. Add the frontend:
-
-   ```bash
-   dotnet new eavfw-nextjs \
-     --namespace Crm --appName Portal \
-     --skipCertGen --skipGitCommit
-   ```
-
-4. Generate the complete manifest. The C# classes and the frontend are made from it:
-
-   ```bash
-   npm run gm
-   ```
-
-5. Commit, so you can see what you change later:
-
-   ```bash
-   git add .
-   git commit -m "New app"
-   ```
+   The name and the mail address are the first administrator, and you sign in with that address. It can be an invented one, because the mail stays on your machine. `--allow-scripts yes` lets the template do the rest: it gets the packages, adds the entities for users, roles and documents, makes the frontend and the complete manifest, and commits it all to Git.
 
 </Steps>
+
+You run `npm run gm` yourself after each change of the manifest, and after a clone. The C# classes and the frontend are made from what it writes.
 
 [The templates](../../reference/template/) has every option, also for PostgreSQL and SQL Server.
 
@@ -81,6 +62,8 @@ dotnet run --project apps/Crm.AppHost --launch-profile http
 This one command starts everything the app needs, in the right order. It installs the npm packages, builds the frontend, makes the database with its tables, and starts the mail server and the app. The first start takes several minutes. Later ones skip the build when nothing in the frontend or the manifest has changed.
 
 The terminal writes a link that signs you in to the dashboard. Open it to follow along: each part of the app is a line there, with its state and its log. The app is ready when `crm-portal` is running.
+
+The first start also writes `package-lock.json`. Commit it, so everyone who works on the app gets the same packages.
 
 ## Sign in
 

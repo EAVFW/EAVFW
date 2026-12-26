@@ -49,7 +49,7 @@ Open `src/Crm.Models/manifest.json` and put this first in `entities`:
     "[merge()]": "[variables('audit')]",
     "Name": {
       "isPrimaryField": true,
-      "type": { "type": "text", "maxLength": 100, "required": true }
+      "type": { "type": "string", "maxLength": 100, "required": true }
     },
     "City": { "type": "string" }
   },
@@ -94,7 +94,7 @@ You write the view and the form yourself, or ask your coding agent to. The tool 
 
 <Steps>
 
-1. Generate the complete manifest. It stops with a message if something does not fit together, such as a lookup to an entity that is not there:
+1. Generate the complete manifest. It stops with a message when something does not fit together, such as a lookup to an entity that is not there, and warns about a column in a view or a form that is no attribute:
 
    ```bash
    npm run gm
@@ -135,7 +135,7 @@ Every later change goes the same way: commit, begin a version, change the manife
 2. Add the phone number in three places. First after `City` in `attributes`:
 
    ```json
-   "Phone": { "type": { "type": "text", "maxLength": 40 } }
+   "Phone": { "type": { "type": "string", "maxLength": 40 } }
    ```
 
    Then in `columns` of the view:

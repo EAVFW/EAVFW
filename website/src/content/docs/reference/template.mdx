@@ -37,7 +37,14 @@ You always give these:
 | `--namespace` | The first part of every project name, like `Acme` in `Acme.Models` |
 | `--appName` | The name of the web app, like `Crm` in `Acme.Crm` |
 | `--databaseName` | The name of the database |
-| `--yourUserName`, `--yourUserEmail` | The first administrator. You sign in with this address, so give your own. `dotnet new` does not ask for them if you forget |
+
+The first administrator signs in with the mail address given here:
+
+| Option | What it is | When left out |
+| --- | --- | --- |
+| `--yourUserName` | The name | `Admin` |
+| `--yourUserEmail` | The address. An invented one is fine on your own machine, where the mail stays | `admin@example.test` |
+| `--yourUserPrincipalName` | The user name, in a command in the README | `admin` |
 
 ### Choose the database
 
@@ -58,8 +65,9 @@ sources](../../server/data-sources/) helps you choose for a real app.
 | `--withConfiguration` | `EAVFW.Extensions.Configuration` | `true` |
 | `--skipExtensions` | Adds none of them | `false` |
 
-Keep all three to begin with. The code of the template uses the entities of the security model, so
-without it you have more to change before the solution builds. Add an extension later with
+Keep all three to begin with. Documents and configuration need the security model, so they are left out
+together with it. An app without it builds and starts with one example entity, but it has no sign-in, and
+you make its tables yourself. Add an extension later with
 [`eavfw-manifest install`](../manifest-tool/#add-an-extension).
 
 ### Leave out steps
@@ -68,7 +76,8 @@ without it you have more to change before the solution builds. Add an extension 
 | --- | --- |
 | `--skipPortal` | The Next.js frontend. Add it later with `npm run eavfw-nextjs` |
 | `--skipRestore` | `dotnet restore`, which gets the NuGet packages |
-| `--skipRestoreNoCache` | `dotnet tool restore`, which gets `eavfw-manifest`. The extensions need it, so use this with `--skipExtensions` |
+| `--skipRestoreNoCache` | `dotnet tool restore`, which gets `eavfw-manifest`. The extensions and the manifest need it, so use this with `--skipExtensions` and `--withManifestGeneration false` |
+| `--withManifestGeneration false` | `npm run gm`, which makes the complete manifest |
 | `--skipGitCommit` | `git init` and the commits. Use it inside a repository you already have |
 
 ### Choose versions and ports
@@ -79,7 +88,7 @@ without it you have more to change before the solution builds. Add an extension 
 | `--targetFramework` | The framework of the projects | `net10.0` |
 | `--reactTypesVersion`, `--reactDomTypesVersion` | The versions of `@types/react` and `@types/react-dom` | `18.2.0` |
 | `--HttpsPort` | The port of the web app | A free one from 44300 to 44399 |
-| `--sendgrid_api_token` | The password for sending sign-in mails, kept in the user secrets of the app | Not set |
+| `--sendgrid_api_token` | The SendGrid key that sends the sign-in mails, kept in the user secrets of the app | Not set |
 
 ### Work on the framework itself
 
@@ -90,9 +99,6 @@ without it you have more to change before the solution builds. Add an extension 
 | `--npmLinkPath` | Where that checkout is, from the AppHost | `../../../..` |
 
 You do not need these to build an app.
-
-`--yourUserPrincipalName` fills in a name in a command in the README. `--withBuild` and
-`--withManifestGeneration` are accepted, and change nothing in what is made.
 
 ## Options every template has
 
@@ -135,13 +141,18 @@ These belong to `dotnet new`:
 
 When the files are there, the template does this, in this order:
 
-1. Makes a git repository with the branch `main`, and commits the files.
-2. Restores the NuGet packages and the tools.
-3. Adds the extensions to the manifest and to the project of the models.
-4. Runs `scripts/setup.js`, which makes the frontend with `eavfw-nextjs`.
-5. Commits the result.
+1. Puts the SendGrid key in the user secrets, when you gave one.
+2. Makes a git repository with the branch `main`, and commits the files.
+3. Gets `eavfw-manifest`, and adds the extensions to the manifest and to the project of the models.
+4. Restores the NuGet packages.
+5. Makes the frontend with `eavfw-nextjs`, and the complete manifest with `npm run gm`.
+6. Commits the result.
 
-Then start the app with `aspire run` in the new folder.
+Then start the app, in the new folder:
+
+```bash
+dotnet run --project apps/Acme.AppHost --launch-profile http
+```
 
 ## Add the frontend on its own
 
@@ -155,7 +166,7 @@ dotnet new eavfw-nextjs --namespace Acme --appName Crm --allow-scripts yes
 | --- | --- | --- |
 | `--namespace` | The same as when you made the solution. Required | |
 | `--appName` | The same as when you made the solution. Required | |
-| `--skipCertGen` | Does not make a certificate for running the frontend with HTTPS | `false` |
+| `--skipCertGen` | Does not make a certificate for running the frontend with HTTPS. It is skipped too when `openssl` is not there | `false` |
 | `--skipGitCommit` | Does not commit the new files | `false` |
 
 The pages it makes use `@eavfw/apps`. [Move to the new UI](../../update/to-the-new-ui/) shows how to put

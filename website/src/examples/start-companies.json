@@ -7,10 +7,10 @@
       "attributes": {
         "Name": {
           "isPrimaryField": true,
-          "type": { "type": "text", "maxLength": 100, "required": true }
+          "type": { "type": "string", "maxLength": 100, "required": true }
         },
         "City": { "type": "string" },
-        "Phone": { "type": { "type": "text", "maxLength": 40 } }
+        "Phone": { "type": { "type": "string", "maxLength": 40 } }
       },
       "views": {
         "All Companies": {

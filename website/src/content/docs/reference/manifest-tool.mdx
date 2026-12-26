@@ -48,6 +48,9 @@ Then it fills in what you left out, such as display names, schema names, logical
 behind lookups, and works out expressions like `[variables('…')]`. It does not write forms or views for
 you.
 
+It warns about a column in a view or a form that is no attribute of the entity, and about an entity
+without `pluralName`. `sql` stops for the second.
+
 The result goes in the folder you run it from:
 
 | File | What it is |
@@ -70,13 +73,12 @@ something about the same key, yours stays.
 
 | Argument or option | What it is |
 | --- | --- |
-| `PackageName` | The NuGet package. Required. The newest release that is not a preview is used. |
-| `ShortName <name>` | Puts what the package brings in `manifest.<name>.json`, and leaves `manifest.json` alone. |
-
-`ShortName` is written without dashes:
+| `PackageName` | The NuGet package. Required |
+| `-v`, `--version <version>` | This version, also a preview, and also when the project has another. The newest release when left out |
+| `--short-name <name>` | Puts what the package brings in `manifest.<name>.json`, and leaves `manifest.json` alone |
 
 ```bash
-eavfw-manifest install EAVFW.Extensions.SecurityModel ShortName security
+eavfw-manifest install EAVFW.Extensions.SecurityModel --short-name security
 ```
 
 ## Keep this version and begin the next
@@ -89,8 +91,7 @@ The complete manifest is copied to `manifests/manifest.<version>.g.json`, and th
 `version` in `manifest.json` goes up by one. The framework compares the versions to find out what to
 change in the database.
 
-Do three things first: make the complete manifest with `npm run gm`, commit your manifest, and the first
-time make the folder `manifests`. The tool stops when git has changes to the manifest that are not
+First make the complete manifest with `npm run gm`, and commit your manifest. The tool stops when git has changes to the manifest that are not
 committed.
 
 | Argument or option | What it is |
@@ -125,21 +126,14 @@ it when somebody runs scripts by hand. An app you start with Aspire
 | Argument or option | What it is | When left out |
 | --- | --- | --- |
 | `ProjectPath` | The folder of the models | The folder you are in |
-| `-o <file>` | Where to write the script, from the folder you are in | `obj/dbinit/init.sql` |
+| `-o`, `--output-file <file>` | Where to write the script, from the folder you are in | `obj/dbinit/init.sql` |
 | `--data-source` | `SqlServer`, `PostgreSql` or `Sqlite` | `SqlServer` |
 | `--case-sensitive` | Keeps `a` and `A` apart in PostgreSQL. Use it when the app has `caseInsensitive: false` | Off |
-| `GeneratePermissions <true or false>` | Also writes `init-systemadmin.sql`, with the permissions of each entity and the first administrator | `true` |
-| `SystemUserEntity <name>` | The entity the administrator is a record of | `SystemUsers` |
+| `--generate-permissions <true or false>` | Also writes `init-systemadmin.sql`, with the permissions of each entity and the first administrator | `true` |
+| `--system-user-entity <name>` | The entity the administrator is a record of | `SystemUsers` |
 
-`GeneratePermissions` and `SystemUserEntity` are written without dashes. The script of permissions needs
-the entities of `EAVFW.Extensions.SecurityModel`. In an app without them, turn it off:
-
-```bash
-eavfw-manifest sql src/Acme.Models GeneratePermissions false
-```
-
-For SQL Server and PostgreSQL the script brings a database from any earlier version to the latest. For
-SQLite it is for an empty database only. Use `sql apply --project` to bring an existing one up to date.
+The script of permissions needs the entities of `EAVFW.Extensions.SecurityModel`. In an app without them
+it is left out, and the tool says so.
 
 ## Run scripts on a database
 
@@ -169,12 +163,12 @@ project.
 
 | Option | What it is | For |
 | --- | --- | --- |
-| `-i`, `Files` | The scripts, one or more, in the order to run them | All |
-| `-v`, `Values` | `Name=value`, one or more. Each takes the place of `$(Name)` in the scripts | All |
-| `-Q`, `Query` | A query to run. The first value of the answer is shown | All |
+| `-i`, `--files` | The scripts, one or more, in the order to run them | All |
+| `-v`, `--values` | `Name=value`, one or more. Each takes the place of `$(Name)` in the scripts | All |
+| `-Q`, `--query` | A query to run. The first value of the answer is shown | All |
 | `--data-source` | `SqlServer`, `PostgreSql` or `Sqlite` | All |
-| `-S`, `Server` | The server | SQL Server |
-| `-d`, `DatabaseName` | The database | SQL Server |
+| `-S`, `--server` | The server | SQL Server |
+| `-d`, `--database-name` | The database | SQL Server |
 | `--client-id`, `--client-secret` | Sign in as an application in Microsoft Entra | SQL Server |
 | `--token` | Sign in with a token you already have | SQL Server |
 | `--connection-string` | The database. Required | PostgreSQL, SQLite |

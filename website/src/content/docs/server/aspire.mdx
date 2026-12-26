@@ -6,10 +6,10 @@ description: Start the database, the mail server, the app and the frontend with 
 Aspire starts everything your app needs on your own machine, in the right order:
 
 ```bash
-npm run aspire
+dotnet run --project apps/Acme.AppHost --launch-profile http
 ```
 
-You need the Aspire CLI, and Docker for the mail server and for PostgreSQL or SQL Server. The command
+`npm run aspire` runs the same. You need Docker for the mail server, and for PostgreSQL or SQL Server. The command
 writes the address of the dashboard. Open it, wait until everything is running, and press the link **EAV Dev
 Portal (Hot Reload)** at `acmecrm-portal-next-dev`.
 

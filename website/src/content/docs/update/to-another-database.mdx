@@ -172,7 +172,7 @@ If you have the test of the template, change its names of resources as well: `po
 
 Start with an empty database. You do not need the migrations you have run on SQL Server.
 
-- **With Aspire**, run `aspire run`. The AppHost makes the tables before the app starts, and brings them up
+- **With Aspire**, start the AppHost. It makes the tables before the app starts, and brings them up
   to the latest manifest on every start.
 - **Without Aspire**, call `MigrateAsync()` on the `EAVDBContext` when the app starts, or run
   [`eavfw-manifest sql apply --project`](../../reference/manifest-tool/#run-scripts-on-a-database) when you
