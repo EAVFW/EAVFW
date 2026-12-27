@@ -1,0 +1,48 @@
+WEBVTT
+
+NOTE scene
+
+00:02.300 --> 00:04.009
+Open the app from the dashboard.
+
+00:04.242 --> 00:06.126
+Press Sign in with Microsoft.
+
+NOTE scene
+
+00:06.255 --> 00:08.218
+This page comes from your own machine.
+
+00:08.219 --> 00:11.490
+It lists your test users, and there is no password.
+
+00:11.640 --> 00:15.546
+Pick Dev Example. This is you, an administrator in the app.
+
+00:15.734 --> 00:18.729
+You are signed in, and everything is in the menu.
+
+NOTE scene
+
+00:19.349 --> 00:21.517
+An app looks different to each person.
+
+00:21.518 --> 00:24.831
+So ask your coding agent for two more test users.
+
+00:25.932 --> 00:31.189
+It adds Grace and Tim to testusers.json, and starts the app again.
+
+NOTE scene
+
+00:31.797 --> 00:34.973
+Open the app in a private window, and sign in again.
+
+00:34.974 --> 00:37.306
+Now Grace and Tim are on the list.
+
+00:37.307 --> 00:40.832
+Grace is an administrator. She sees the same as you.
+
+00:41.634 --> 00:45.893
+Tim has no role. He can sign in, but he sees no records.

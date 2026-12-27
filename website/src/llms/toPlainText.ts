@@ -1,5 +1,6 @@
 import { findPrompt } from './prompts';
 import { cutSample, findSample } from './samples';
+import { findTranscript } from './videos';
 
 const TAGS = /<\/?(?:Steps|Tabs|TabItem|FileTree|Aside|Picture)(?:\s[^>]*)?>/g;
 
@@ -27,7 +28,13 @@ function writePrompt(tag: string, result = ''): string {
   return `${fence('text', text, `Ask your agent: ${title}`)}${after}`;
 }
 
-/** A page as Markdown: samples and the manifests of live apps are written out, a picture is its text. */
+/** What the voice in a `<Video>` says. */
+function writeVideo(tag: string): string {
+  const text = findTranscript(attribute(tag, 'id') ?? '').join('\n\n');
+  return `Video: ${attribute(tag, 'title')}. What it says:\n\n${text}`;
+}
+
+/** A page as Markdown: samples and the manifests of live apps are written out, a picture or a video is its text. */
 export function toPlainText(mdx: string): string {
   const imports = new Map(
     [...mdx.matchAll(/^import (\w+) from '([^']+\.json)';$/gm)].map(([, name, path]) => [
@@ -42,8 +49,11 @@ export function toPlainText(mdx: string): string {
       return part
         .replace(/^import .*;$\n?/gm, '')
         .replace(/<Prompt\s[^>]*\/>/g, (tag) => writePrompt(tag))
-        .replace(/(<Prompt\s[^>]*>)([\s\S]*?)<\/Prompt>/g, (_, tag, result) => writePrompt(tag, result))
+        .replace(/(<Prompt\s[^>]*>)([\s\S]*?)<\/Prompt>/g, (_, tag, result) =>
+          writePrompt(tag, result),
+        )
         .replace(/<Sample\s[\s\S]*?\/>/g, writeSample)
+        .replace(/<Video\s[\s\S]*?\/>/g, writeVideo)
         .replace(/<LiveApp\s[\s\S]*?\/>/g, (tag) => {
           const file = imports.get(/manifest=\{(\w+)\}/.exec(tag)?.[1] ?? '');
           return file

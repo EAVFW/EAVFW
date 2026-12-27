@@ -6,6 +6,7 @@ description: Make a new app from the template, start it with one command, see it
 import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import Prompt from '../../../components/Prompt.astro';
 import Picture from '../../../components/Picture.astro';
+import Video from '../../../components/Video.astro';
 import dashboard from '../../../assets/dashboard.png';
 import signIn from '../../../assets/sign-in-as.png';
 import signedIn from '../../../assets/app-signed-in.png';
@@ -107,7 +108,7 @@ The command gives you a link to the dashboard, and the app goes on in the backgr
 
 </Picture>
 
-{/* VIDEO 1: the tour of the dashboard goes here. */}
+<Video id="dashboard-tour" title="A tour of the dashboard" length="1:15" />
 
 The first start also writes `package-lock.json`. Commit it, so everyone who works on the app gets the same packages.
 
@@ -148,8 +149,7 @@ An app looks different to each person, so you want to see it as more than one. O
 Two addresses to sign in with. Open the app in a private window, press **Sign in with Microsoft** and pick **Grace Example**. She sees everything. Tim Example can sign in, and sees no records.
 </Prompt>
 
-
-{/* VIDEO 2: the demo of the sign-in with the new test users goes here. */}
+<Video id="sign-in" title="Sign in with a test user" length="0:49" />
 
 **By hand.** The people are in one file. Add them to the list, and run `aspire stop` and `aspire start`:
 

@@ -1,0 +1,66 @@
+WEBVTT
+
+NOTE scene
+
+00:02.600 --> 00:07.648
+aspire start gives you a link. It opens this dashboard, with every part of your app.
+
+00:07.798 --> 00:09.620
+Green means that a part runs.
+
+NOTE scene
+
+00:09.770 --> 00:14.157
+crm-portal is the app itself. Open the app takes you to it.
+
+00:14.959 --> 00:18.084
+The link with hot reload opens the same app.
+
+00:18.085 --> 00:22.582
+There, a change in the frontend shows as soon as you save the file.
+
+NOTE scene
+
+00:22.732 --> 00:26.977
+crm-model makes the tables and the first users, and then it is finished.
+
+00:26.978 --> 00:29.650
+That is how it should be.
+
+NOTE scene
+
+00:29.800 --> 00:32.846
+When you have changed the manifest, press Generate.
+
+00:33.446 --> 00:36.927
+It looks for mistakes, makes the complete manifest,
+
+00:36.928 --> 00:38.980
+and tells you what changes in the tables.
+
+NOTE scene
+
+00:39.902 --> 00:44.291
+Press Begin a new version before you change tables that are already in the database.
+
+00:44.292 --> 00:48.148
+It keeps a copy of the version you have, and raises the number.
+
+NOTE scene
+
+00:49.907 --> 00:53.564
+Test users is a Microsoft tenant on your own machine.
+
+00:53.565 --> 00:57.860
+It signs your test users in, so you need no Microsoft account.
+
+00:58.257 --> 01:03.234
+Read mail here has every mail the app sends. None of them leaves your machine.
+
+NOTE scene
+
+01:03.585 --> 01:08.326
+When something does not start, open Console logs, and pick the part that failed.
+
+01:08.477 --> 01:12.655
+This one went well. The tables are there, and so are the test users.
