@@ -85,7 +85,7 @@ npm pack --ignore-scripts --pack-destination sandbox/Crm/npm-packages \
   -w @eavfw/core -w @eavfw/manifest -w @eavfw/ui-shadcn
 ```
 
-In `apps/Crm.Portal/package.json`, write the file in the place of the version: `"@eavfw/core": "file:../../npm-packages/eavfw-core-1.0.0.tgz"`, with the name that `npm pack` printed.
+In `apps/Crm.Portal/package.json`, write the file in the place of the version: `"@eavfw/core": "file:../../npm-packages/eavfw-core-6.0.0.tgz"`, with the name that `npm pack` printed.
 
 After a change in a package, pack it again and run `npm install --force <the file> -w apps/Crm.Portal` in the app.
 

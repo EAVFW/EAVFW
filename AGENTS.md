@@ -297,7 +297,7 @@ Releases are automated via **semantic-release** with **conventional commits**:
 - `fix: ...` — patch version bump
 - `BREAKING CHANGE:` in the body, with a type that is one of the above — major version bump. `feat!:` alone is not read, and gives no release at all
 
-Each package gets a version of its own from the commits that touch its folder. The packages refer to each other with ranges such as `^1.5.0`, so set the version in `package.json` and the range in the same commit when a package needs something new from another. A new package needs a `release` script of its own and a `release-*` script in the root.
+Every package of EAVFW started at version 6. Since then each gets its next version from the commits that touch its folder. The packages refer to each other with ranges such as `^6.1.0`, so set the version in `package.json` and the range in the same commit when a package needs something new from another. A new package needs a `release` script of its own and a `release-*` script in the root.
 
 ## Governance
 

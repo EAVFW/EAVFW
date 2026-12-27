@@ -1,9 +1,9 @@
 {
   "name": "@eavfw/next",
   "description": "Model Driven Apps",
-  "version": "1.2.0",
+  "version": "6.0.0",
   "dependencies": {
-    "@eavfw/apps": "^1.4.0"
+    "@eavfw/apps": "^6.0.0"
   },
   "peerDependencies": {
     "next": "*",

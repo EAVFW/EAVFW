@@ -45,9 +45,9 @@ These are the numbers you go to:
 
 | | Version | It needs |
 | --- | --- | --- |
-| Framework | 5.2.0 | .NET 8, 9 or 10 |
-| Manifest tool | 4.2.0 | .NET 8, 9 or 10 |
-| `@eavfw/apps` | 1.4.0 | React 18.2 |
+| Framework | 6.0.0 | .NET 8, 9 or 10 |
+| Manifest tool | 6.0.0 | .NET 8, 9 or 10 |
+| `@eavfw/apps` | 6.0.0 | React 18.2 |
 
 You do not have to change the version of .NET, Node.js or React when you update from template 2.2.11.
 
@@ -108,7 +108,7 @@ Keep its version too. Then no table can change, and you know that a difference c
 1. Change the number in `Directory.Build.props`:
 
    ```xml title="Directory.Build.props"
-   <EAVFrameworkVersion>5.2.0</EAVFrameworkVersion>
+   <EAVFrameworkVersion>6.0.0</EAVFrameworkVersion>
    ```
 
    Leave the packages that begin with `EAVFW.Extensions` at the numbers they have.
@@ -136,7 +136,7 @@ Keep its version too. Then no table can change, and you know that a difference c
 
 <Steps>
 
-1. Change the number in `.config/dotnet-tools.json` to `4.2.0`, and get the tool:
+1. Change the number in `.config/dotnet-tools.json` to `6.0.0`, and get the tool:
 
    ```bash
    dotnet tool restore
@@ -176,7 +176,7 @@ npm run build-app
 ```
 
 - Write `@latest`. Without it npm keeps the number you have.
-- Look in `package.json` before you build. It must say `^1.4.0` or higher at `@eavfw/apps`. npm also sorts the list and
+- Look in `package.json` before you build. It must say `^6.0.0` or higher at `@eavfw/apps`. npm also sorts the list and
   takes out empty lines, so git shows many changed lines.
 - `--force` is needed because a package from Fluent UI still asks for React 17. Without it, npm stops with `ERESOLVE`.
 - Leave the other packages from `@eavfw`, such as `designer` and `quickform-core`, as they are.

@@ -22,7 +22,7 @@ manifest, sign-in and data. Use this to begin with:
   who is signed in, which `Preview.tsx` hands on to `EavProvider`.
 
 First raise all packages from `@eavfw` that the app has, in one step. `@eavfw/core`, the kits and the
-adapter need `@eavfw/manifest` 1.5, and the adapter also `@eavfw/apps` 1.4 and `@eavfw/forms` 1.2. An app
+adapter need `@eavfw/manifest` 6, and the adapter also `@eavfw/apps` 6 and `@eavfw/forms` 6. An app
 that keeps an older one gets two copies of it, and the build can stop where their types meet. `@latest`
 matters: without it npm keeps a version the app has pinned.
 

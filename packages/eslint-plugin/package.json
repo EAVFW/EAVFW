@@ -1,7 +1,7 @@
 {
   "name": "@eavfw/eslint-plugin",
   "description": "ESLint rules for the frontend of an EAVFW app: names that are not in the manifest, calls past @eavfw/core, and more",
-  "version": "1.0.0",
+  "version": "6.0.0",
   "dependencies": {
     "eslint-plugin-react-hooks": "^7.1.1",
     "typescript-eslint": "^8.55.0"

@@ -89,16 +89,16 @@ dotnet new nugetconfig
 mkdir packages
 dotnet nuget add source ./packages --name eavfw --configfile nuget.config
 
-dotnet pack EAVFramework/EAVFramework.sln -p:PackageVersion=5.2.0 -o packages
+dotnet pack EAVFramework/EAVFramework.sln -p:PackageVersion=6.0.0 -o packages
 dotnet pack EAVFW.Extensions.Manifest.ManifestEnricherTool/src/EAVFW.Extensions.Manifest.ManifestEnricherTool \
-  -p:PackageVersion=4.2.0 -o packages
-dotnet pack EAVFW.Extensions.Manifest.ManifestEnricherTool/src/EAVFW.Cli -p:PackageVersion=4.2.0 -o packages
+  -p:PackageVersion=6.0.0 -o packages
+dotnet pack EAVFW.Extensions.Manifest.ManifestEnricherTool/src/EAVFW.Cli -p:PackageVersion=6.0.0 -o packages
 dotnet pack EAVFW.Extensions.EasyAuth.MicrosoftEntraId/src/EAVFW.Extensions.EasyAuth.MicrosoftEntraId \
-  -p:PackageVersion=2.1.0 -o packages
+  -p:PackageVersion=6.0.0 -o packages
 ```
 
-This takes a few minutes and prints many warnings. It went well when `packages` holds `EAVFramework.5.2.0.nupkg`, `EAVFW.Extensions.Manifest.ManifestEnricherTool.4.2.0.nupkg`, `eavfw.4.2.0.nupkg` and
-`EAVFW.Extensions.EasyAuth.MicrosoftEntraId.2.1.0.nupkg`. Keep the order: the last one needs the first.
+This takes a few minutes and prints many warnings. It went well when `packages` holds `EAVFramework.6.0.0.nupkg`, `EAVFW.Extensions.Manifest.ManifestEnricherTool.6.0.0.nupkg`, `eavfw.6.0.0.nupkg` and
+`EAVFW.Extensions.EasyAuth.MicrosoftEntraId.6.0.0.nupkg`. Keep the order: the last one needs the first.
 
 If it stops with `NU1100` and `PackageSourceMapping is enabled`, a `nuget.config` in a folder above this one limits the sources. Add `<packageSourceMapping><clear /></packageSourceMapping>` before `</configuration>` in the new `nuget.config`, and run the commands again.
 

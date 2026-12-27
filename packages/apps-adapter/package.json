@@ -1,12 +1,12 @@
 {
   "name": "@eavfw/apps-adapter",
   "description": "Use controls and commands registered with @eavfw/apps in pages drawn by @eavfw/core.",
-  "version": "1.0.0",
+  "version": "6.0.0",
   "dependencies": {
-    "@eavfw/apps": "^1.4.0",
-    "@eavfw/core": "^1.0.0",
-    "@eavfw/forms": "^1.2.0",
-    "@eavfw/manifest": "^1.5.0"
+    "@eavfw/apps": "^6.0.0",
+    "@eavfw/core": "^6.0.0",
+    "@eavfw/forms": "^6.0.0",
+    "@eavfw/manifest": "^6.0.0"
   },
   "peerDependencies": {
     "@fluentui/react": "^8.118.7",

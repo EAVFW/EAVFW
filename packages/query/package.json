@@ -1,7 +1,7 @@
 {
   "name": "@eavfw/query",
   "description": "Query API for EAV backend for RSC",
-  "version": "0.0.0",
+  "version": "6.0.0",
   "dependencies": {
     
   },

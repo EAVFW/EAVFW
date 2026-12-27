@@ -1,9 +1,9 @@
 {
   "name": "@eavfw/core",
   "description": "Manifest-driven forms and lists without a UI library. Pair with a UI kit such as @eavfw/ui-shadcn or @eavfw/ui-fluent.",
-  "version": "1.0.0",
+  "version": "6.0.0",
   "dependencies": {
-    "@eavfw/manifest": "^1.5.0",
+    "@eavfw/manifest": "^6.0.0",
     "dompurify": "^3.3.1"
   },
   "peerDependencies": {
