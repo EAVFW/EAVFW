@@ -8,11 +8,11 @@ The whole files are in the documentation. Read the page, and copy from there:
 
 | Task | Page |
 | --- | --- |
-| Container, proxy, settings, mail | `https://docs.eavfw.com/server/on-a-server.md` |
-| Microsoft sign-in with the real tenant | `https://docs.eavfw.com/server/sign-in.md` |
-| A newer version of EAVFW | `https://docs.eavfw.com/update/to-the-new-version.md` |
-| From `@eavfw/apps` to the new UI | `https://docs.eavfw.com/update/to-the-new-ui.md` |
-| Another database, with the records | `https://docs.eavfw.com/update/to-another-database.md` |
+| Container, proxy, settings, mail | `https://docs.eavfw.io/server/on-a-server.md` |
+| Microsoft sign-in with the real tenant | `https://docs.eavfw.io/server/sign-in.md` |
+| A newer version of EAVFW | `https://docs.eavfw.io/update/to-the-new-version.md` |
+| From `@eavfw/apps` to the new UI | `https://docs.eavfw.io/update/to-the-new-ui.md` |
+| Another database, with the records | `https://docs.eavfw.io/update/to-another-database.md` |
 
 ## Build it
 

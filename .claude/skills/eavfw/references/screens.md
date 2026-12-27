@@ -62,7 +62,7 @@ export const extensions: Extensions = {
 };
 ```
 
-There are `icons`, `layouts`, `scripts`, `refineForm` and `refineListQuery` too. See `https://docs.eavfw.com/ui/extensions.md`. Load something heavy when it is shown: `Drawing: lazy(() => import('./Drawing'))`.
+There are `icons`, `layouts`, `scripts`, `refineForm` and `refineListQuery` too. See `https://docs.eavfw.io/ui/extensions.md`. Load something heavy when it is shown: `Drawing: lazy(() => import('./Drawing'))`.
 
 ### A control for a field
 
@@ -302,7 +302,7 @@ Make `src/theme.css`, and import it in `src/pages/_app.tsx` **below** `@eavfw/ui
 }
 ```
 
-A colour is hue, saturation and lightness, without `hsl()` around it. Change a colour and that of the text on it together. The other variables are `--background`, `--card`, `--sidebar`, `--accent`, `--muted`, `--destructive`, each with `…-foreground` where it has text, and `--border`, `--input`, `--success`, `--warning`, `--overlay` and `--radius` for the corners. See `https://docs.eavfw.com/ui/theming.md`.
+A colour is hue, saturation and lightness, without `hsl()` around it. Change a colour and that of the text on it together. The other variables are `--background`, `--card`, `--sidebar`, `--accent`, `--muted`, `--destructive`, each with `…-foreground` where it has text, and `--border`, `--input`, `--success`, `--warning`, `--overlay` and `--radius` for the corners. See `https://docs.eavfw.io/ui/theming.md`.
 
 ### Colours, Fluent
 
@@ -370,11 +370,11 @@ Then `export { myKit as kit } from './myKit'` in `look.tsx`. The types say what 
 
 ### A kit of your own
 
-For a design system that several apps share. Read `https://docs.eavfw.com/ui/make-a-kit.md`. Work in a copy of [the repository](https://github.com/EAVFW/EAVFW), begin with a copy of the kit that is closest, and change one part at a time. Do a list and a simple form first, show them, and go on when the user agrees. `packages/kit-contract` tests a kit, and `packages/showcase` draws every part.
+For a design system that several apps share. Read `https://docs.eavfw.io/ui/make-a-kit.md`. Work in a copy of [the repository](https://github.com/EAVFW/EAVFW), begin with a copy of the kit that is closest, and change one part at a time. Do a list and a simple form first, show them, and go on when the user agrees. `packages/kit-contract` tests a kit, and `packages/showcase` draws every part.
 
 ### The ready UI in a Next app without it
 
-`https://docs.eavfw.com/ui/ready-made-ui.md` has the steps: install the core and a kit, let Next compile them with `transpilePackages`, the styles, one component and one page that takes every address below `/crm`. The other pages stay as they are.
+`https://docs.eavfw.io/ui/ready-made-ui.md` has the steps: install the core and a kit, let Next compile them with `transpilePackages`, the styles, one component and one page that takes every address below `/crm`. The other pages stay as they are.
 
 ## What to try
 

@@ -217,7 +217,7 @@ public class RunWorkflowHandler : IAuthorizationHandler
 - **On a schedule:** a trigger `Type = "TimerTrigger"` with `Inputs = { ["cronExpression"] = "0 8 * * 1", ["timezone"] = "Europe/Copenhagen" }`. That is each Monday at 8. `runAtStartup` as `true` runs it once when the app starts, to try it. Take it out afterwards.
 - **For a wizard:** the last action is a class with the name `UpdateWizardContext` that returns `new { values = new { price } }`, with logical names.
 
-Mails in development are caught by the mail server: **Read mail here** in the dashboard. [The docs](https://docs.eavfw.com/server/workflows.md) have loops and the whole of each class.
+Mails in development are caught by the mail server: **Read mail here** in the dashboard. [The docs](https://docs.eavfw.io/server/workflows.md) have loops and the whole of each class.
 
 ## The API
 
@@ -270,7 +270,7 @@ public async Task AWonDealNeedsAValue()
 }
 ```
 
-**If `tests/Crm.Tests` is not there,** take the project file and the class `TestApp` from [the page about testing](https://docs.eavfw.com/server/testing.md), and change `Crm` to your namespace. `TestApp` registers what `Startup.g.cs` does. Compare the two, and add what your app has more. Leave out the two default handlers and register the ones of the app when the test is about access.
+**If `tests/Crm.Tests` is not there,** take the project file and the class `TestApp` from [the page about testing](https://docs.eavfw.io/server/testing.md), and change `Crm` to your namespace. `TestApp` registers what `Startup.g.cs` does. Compare the two, and add what your app has more. Leave out the two default handlers and register the ones of the app when the test is about access.
 
 ```bash
 dotnet eavfw generate

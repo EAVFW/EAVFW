@@ -100,7 +100,7 @@ Or leave the attribute in the manifest with a `default`, and off the forms.
 Tell the user what happens to the values, and wait for a yes.
 
 - A longer `maxLength` is safe. A shorter one can fail, or cut texts.
-- PostgreSQL and SQLite only make the changes in the table on [Data sources](https://docs.eavfw.com/server/data-sources.md). From text to a number is not one of them: the change stops with "this data source does not convert its values". SQL Server tries, and stops when a value does not fit.
+- PostgreSQL and SQLite only make the changes in the table on [Data sources](https://docs.eavfw.io/server/data-sources.md). From text to a number is not one of them: the change stops with "this data source does not convert its values". SQL Server tries, and stops when a value does not fit.
 - The way that always works is a new attribute with the right type beside the old one. Copy and check the values, and then remove the old one.
 - The number of an option in a `choice` is what is stored. A new text for an option needs nothing. Another number for it changes what old records mean.
 

@@ -56,7 +56,7 @@ dotnet new eavfw \
 
 - `--useLocalReferences` sets `UseEAVFromNuget` to `false` in `Directory.Build.props`. The paths there fit a folder in `sandbox`.
 - `--skipGitCommit`, since the folder is inside a repository. `dotnet eavfw new-version` needs a commit, so run `git init` and commit in the app if you want to try it.
-- [The templates](https://docs.eavfw.com/reference/template/) has the other options. Choose the database, the sign-in and the UI that your change is about.
+- [The templates](https://docs.eavfw.io/reference/template/) has the other options. Choose the database, the sign-in and the UI that your change is about.
 
 ## 3. Use the extensions of the clone
 

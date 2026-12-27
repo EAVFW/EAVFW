@@ -1,0 +1,11 @@
+.git
+.vs
+**/node_modules
+**/dist
+**/.astro
+**/bin
+**/obj
+external
+sandbox
+website/public/playground
+website/public/showcase

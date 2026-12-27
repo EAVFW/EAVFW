@@ -295,7 +295,7 @@ A warning, on the attribute:
 }
 ```
 
-The functions are `formvalue`, `record`, `year`; `if`, `and`, `or`, `not`, `equal`, `greater`, `greaterOrEquals`, `less`, `lessOrEquals`; `add`, `sub`, `mul`, `div`, `min`, `max`; `concat`, `toLower`, `toUpper`, `trim`, `startsWith`, `endsWith`, `contains`, `replace`, `substring`, `formatNumber`; `length`, `empty`, `first`, `last`, `join`. All of them are on `https://docs.eavfw.com/manifest/rules.md`. A field without a value is `null`: `equal(formvalue('value'), null)`.
+The functions are `formvalue`, `record`, `year`; `if`, `and`, `or`, `not`, `equal`, `greater`, `greaterOrEquals`, `less`, `lessOrEquals`; `add`, `sub`, `mul`, `div`, `min`, `max`; `concat`, `toLower`, `toUpper`, `trim`, `startsWith`, `endsWith`, `contains`, `replace`, `substring`, `formatNumber`; `length`, `empty`, `first`, `last`, `join`. All of them are on `https://docs.eavfw.io/manifest/rules.md`. A field without a value is `null`: `equal(formvalue('value'), null)`.
 
 One of your own, or a check that stops the save, is code in the UI. See [screens.md](screens.md#a-function-for-rules-and-a-check-before-saving). `"scripts": { "preSave": "wonNeedsValue" }` on the form names the check.
 

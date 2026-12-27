@@ -6,7 +6,7 @@ compatibility: Needs .NET 10, Node.js 20, Docker and the Aspire CLI 17. The comm
 
 # EAVFW
 
-An app on EAVFW is described in one file, `src/<Namespace>.Models/manifest.json`. The tables, the API, the C# classes, the lists and the forms are made from it. Most tasks are a change in that file, and no code. If there is no app yet, follow `https://docs.eavfw.com/start/quick-start.md`.
+An app on EAVFW is described in one file, `src/<Namespace>.Models/manifest.json`. The tables, the API, the C# classes, the lists and the forms are made from it. Most tasks are a change in that file, and no code. If there is no app yet, follow `https://docs.eavfw.io/start/quick-start.md`.
 
 ## Know the app
 
@@ -69,7 +69,7 @@ Read the one for the task before you begin. They are short enough to read whole.
 
 A task often needs two: a new attribute on a page of your own is `manifest.md` and then `screens.md`.
 
-The folder [prompts](prompts/) has examples of what people ask for. Read it only when the user wants to know what they can ask. The documentation is at `https://docs.eavfw.com/`. Every page is there as text too, with `.md` for the last slash: `https://docs.eavfw.com/server/plugins.md`.
+The folder [prompts](prompts/) has examples of what people ask for. Read it only when the user wants to know what they can ask. The documentation is at `https://docs.eavfw.io/`. Every page is there as text too, with `.md` for the last slash: `https://docs.eavfw.io/server/plugins.md`.
 
 ## Stop and ask
 

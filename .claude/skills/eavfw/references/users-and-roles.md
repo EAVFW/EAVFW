@@ -167,7 +167,7 @@ The AppHost only adds. What you take out of the file stays in the database, so d
 
 The app takes them from `EAVEasyAuth__MicrosoftEntraId__ClientId`, `__TenantId` and `__ClientSecret`, as environment variables on the server. **Do not ask the user to write the secret to you.** Tell them where to put it.
 
-**A link in a mail** is the other way to sign in, with or without Microsoft. [The page about sign-in](https://docs.eavfw.com/server/sign-in.md) has the code for both and the settings for the mail server.
+**A link in a mail** is the other way to sign in, with or without Microsoft. [The page about sign-in](https://docs.eavfw.io/server/sign-in.md) has the code for both and the settings for the mail server.
 
 ## An app without test users
 
