@@ -6,8 +6,8 @@ import { useMessages } from '../hooks/useMessages';
 import { useReload } from '../hooks/useReload';
 import { useWorkflow } from '../hooks/useWorkflow';
 import type { TabModel } from '../model/types';
-import { readAnswer, readMessage } from './wizardMessages';
-import type { WizardMessage } from './wizardMessages';
+import { readAnswer, readMessage } from './workflowAnswer';
+import type { WizardMessage } from './workflowAnswer';
 
 export interface StepValues {
   /** As they are now, also right after a change. */

@@ -3,7 +3,8 @@ import { tokens } from '@fluentui/react-components';
 /** Sizes and fixed values that the theme has no token for. Apps rely on them staying the same. */
 export const metrics = {
   baseFontSize: '13px',
-  linkColour: '#0078d4',
+  /** A theme may have its own, see `KitTheme`. */
+  linkColour: 'var(--linkColour, #0078d4)',
 
   cardMargin: '0.285714rem',
   cardPaddingBlock: '0.285714rem',

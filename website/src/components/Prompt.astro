@@ -1,0 +1,131 @@
+---
+import { findPrompt } from '../llms/prompts';
+
+/**
+ * A text to give to a coding agent, with a button that copies it. Write what the reader should see afterwards between
+ * the tags, and the steps by hand below the card.
+ */
+interface Props {
+  /** The name of a file in `.claude/skills/eavfw/prompts`, without `.md`. */
+  id: string;
+  /** Also links that open the prompt in an agent. They know no folder, so use them only before there is an app. */
+  open?: boolean;
+}
+const { id, open = false } = Astro.props;
+const { title, text } = findPrompt(id);
+const query = encodeURIComponent(text);
+const result = Astro.slots.has('default') ? await Astro.slots.render('default') : '';
+---
+
+<figure class="prompt not-content" aria-label={`Ask your agent: ${title}`}>
+  <div class="head">
+    <figcaption>Ask your agent</figcaption>
+    <span class="status" role="status"></span>
+    <button type="button" hidden aria-label={`Copy the prompt: ${title}`}>Copy</button>
+  </div>
+  <p class="text">{text}</p>
+  {
+    open && (
+      <div class="open">
+        <a href={`claude-cli://open?q=${query}`}>Open in Claude Code</a>
+        <a href={`codex://new?prompt=${query}`}>Open in Codex</a>
+        <p>
+          Works when you have used the agent on this machine before. It fills in the prompt, and you send it. Claude
+          Code opens in your home folder.
+        </p>
+      </div>
+    )
+  }
+  {result && <div class="result"><strong>What you should see</strong><Fragment set:html={result} /></div>}
+</figure>
+
+<script>
+  import '../scripts/prompt';
+</script>
+
+<style>
+  .prompt {
+    margin: 1.5rem 0;
+    border: 1px solid var(--sl-color-gray-5, var(--rule));
+    border-radius: 6px;
+    background: var(--sl-color-gray-6, var(--band));
+    color: var(--sl-color-white, var(--ink));
+    line-height: 1.6;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.6rem 0.6rem 0 1rem;
+  }
+  figcaption,
+  strong {
+    font-weight: 700;
+  }
+  .status {
+    margin-left: auto;
+    font-size: 0.9375rem;
+  }
+  button {
+    min-height: 2.25rem;
+    padding: 0.3rem 1rem;
+    border: 1px solid var(--sl-color-gray-4, var(--ink-soft));
+    border-radius: 6px;
+    background: var(--sl-color-black, var(--paper));
+    color: var(--sl-color-accent-high, var(--carbon));
+    font: 600 0.9375rem var(--sans);
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: currentColor;
+  }
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--sl-color-accent, var(--carbon));
+    outline-offset: 2px;
+  }
+  .text {
+    margin: 0;
+    padding: 0.4rem 1rem 1rem;
+    max-width: none;
+    overflow-wrap: anywhere;
+  }
+  .open {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    padding: 0 1rem 1rem;
+    font-size: 0.9375rem;
+  }
+  .open a {
+    color: var(--sl-color-accent-high, var(--carbon));
+    text-underline-offset: 0.2em;
+  }
+  .open p {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--sl-color-gray-2, var(--ink-soft));
+  }
+  .result {
+    padding: 0.75rem 1rem 0.9rem;
+    border-top: 1px solid var(--sl-color-gray-5, var(--rule));
+    border-radius: 0 0 6px 6px;
+    background: var(--sl-color-black, var(--paper));
+  }
+  .result :global(p) {
+    margin: 0;
+  }
+  .result :global(p + p) {
+    margin-top: 0.5rem;
+  }
+  .result :global(a) {
+    color: var(--sl-color-accent-high, var(--carbon));
+  }
+  .result :global(code) {
+    font-family: var(--mono);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+</style>

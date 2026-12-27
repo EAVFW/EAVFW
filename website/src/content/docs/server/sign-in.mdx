@@ -1,0 +1,201 @@
+---
+title: Sign in
+description: Sign in with Microsoft on your own machine and with a real Entra tenant on a server, add test users, or send a link in a mail instead.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Prompt from '../../../components/Prompt.astro';
+import Picture from '../../../components/Picture.astro';
+import signIn from '../../../assets/sign-in-as.png';
+
+People sign in to a new app with Microsoft. It works from the first start, without an account and without anything to set up: on your own machine the app has a Microsoft tenant of its own. On a server you give it your real one.
+
+| Where | What the button **Sign in with Microsoft** opens |
+| --- | --- |
+| Your own machine | A list of test users. You pick one |
+| A server | The sign-in page of Microsoft, for the tenant of your company |
+
+The code of the app is the same in both places. Only three settings differ.
+
+Microsoft tells the app who somebody is. The app decides if that person is one of its users, by the mail address, and [what each user may do](../users-and-roles/).
+
+## On your own machine
+
+`aspire start` also starts `microsoft-tenant`, an emulator of Microsoft Entra ID in Docker. It is only for your own machine: it has no passwords, and nothing is sent to Microsoft.
+
+<Picture
+  src={signIn}
+  alt="The page Pick an account, with Alex Example, Dev Example and Sam Example and what each of them is."
+  width={400}
+/>
+
+A new app has three people:
+
+| Sign in as | Role in the app |
+| --- | --- |
+| `dev@example.test` | System Administrator. This is you, the developer |
+| `alex@example.test` | System Administrator |
+| `sam@example.test` | None, to see what the app looks like without permissions |
+
+You can choose your own name and address for the developer [when you make the app](../../reference/template/#choose-how-people-sign-in).
+
+Use Chrome, Edge or Firefox. The sign-in needs a browser that keeps secure cookies on `http://localhost`.
+
+## Test users
+
+The people are in one file. Each of them becomes a user in the Microsoft tenant and a user in the app, with the roles you write:
+
+```json title="apps/Crm.AppHost/testusers.json"
+[
+  {
+    "name": "Dev Example",
+    "email": "dev@example.test",
+    "jobTitle": "Developer",
+    "roles": ["System Administrator"]
+  },
+  {
+    "name": "Maja Example",
+    "email": "maja@example.test",
+    "jobTitle": "Sales",
+    "roles": ["Sales Manager"]
+  }
+]
+```
+
+| Property | What to write |
+| --- | --- |
+| `name` | Required. The name in the list and in the app |
+| `email` | Required, and different for each person. Use an address that ends in `.test`, never one of a real person |
+| `jobTitle` | A few words under the name in the list. `Test user` when you leave it out |
+| `roles` | Names of roles in the app. None when you leave it out |
+
+After a change, run `aspire stop` and `aspire start`.
+
+### Let a coding agent do it
+
+[Add test users](../../start/quick-start/#add-test-users-with-your-coding-agent) has a prompt for two people. Change it to the people you need, for example a sales manager and somebody who can read all companies. The agent asks when it is not clear what a role is for.
+
+### Roles of your own
+
+A new app has one role, **System Administrator**. Write the name of another one in `roles`, and it is made on your own machine the next time you start the app. It has no permissions yet: sign in as the developer, and [give it the ones it needs](../users-and-roles/#decide-what-a-role-may-do).
+
+A role is a record in the database on your machine, and so are its permissions. A colleague who starts the app gets the same roles, also without permissions. The log of `crm-model` says which roles were made:
+
+```bash
+aspire logs crm-model --search "test user"
+```
+
+### Remove somebody
+
+The AppHost only adds. Take the person out of the file, and they are no longer in the list. The user and the roles stay in the database until you delete them in the app. With SQLite, you can also stop the app and delete the folder `apps/Crm.AppHost/.data`, to begin with an empty database.
+
+<Aside type="note">
+Test users are never added to an app on a server. The AppHost adds them only when it runs on your own machine.
+</Aside>
+
+## With your Entra tenant
+
+For an app on a server you make an app registration in Microsoft Entra ID. You need an account that may do that in your tenant.
+
+<Prompt id="microsoft-sign-in">
+A list of what to make in Entra, in order. The secret goes in the settings of the server, and not in a file in Git.
+</Prompt>
+
+**By hand:**
+
+<Steps>
+
+1. Open [entra.microsoft.com](https://entra.microsoft.com), and go to **App registrations** and **New registration**.
+
+2. Write the name of the app, and choose **Accounts in this organizational directory only**.
+
+3. Under **Redirect URI**, choose **Web** and write the address of the app with this path after it:
+
+   ```text
+   https://crm.example.com/.auth/login/MicrosoftEntraId/callback
+   ```
+
+   It must be the address that people see, with `https`. An app below a path has the path first, such as `https://example.com/crm/.auth/login/MicrosoftEntraId/callback`. Press **Register**.
+
+4. On the page **Overview**, copy **Application (client) ID** and **Directory (tenant) ID**.
+
+5. Open **Certificates & secrets** and press **New client secret**. Copy its **Value**. It is shown only once. Note the day it expires, because you need a new one before then.
+
+6. Give the app the three values as environment variables:
+
+   | Setting | Value |
+   | --- | --- |
+   | `EAVEasyAuth__MicrosoftEntraId__ClientId` | Application (client) ID |
+   | `EAVEasyAuth__MicrosoftEntraId__TenantId` | Directory (tenant) ID |
+   | `EAVEasyAuth__MicrosoftEntraId__ClientSecret` | The value of the client secret |
+
+   Keep the secret where you keep other secrets, and never in Git. [Put it on a server](../on-a-server/) has a whole example.
+
+</Steps>
+
+An app that runs on a server does not start when one of the three is missing. The log names the ones to add.
+
+### Let people in
+
+Microsoft says who a person is, but only a user of the app comes in. [Add each colleague](../users-and-roles/#add-a-colleague) in the app, with the mail address they have at Microsoft. The first administrator is added [when you set up the server](../on-a-server/), and must have such an address too.
+
+To also limit it at Microsoft, open **Enterprise applications**, choose the app, and turn on **Assignment required** under **Properties**. Then add people under **Users and groups**.
+
+If Microsoft asks for the approval of an administrator, open **API permissions** in the app registration and press **Grant admin consent**, once. The app only reads who the person is: `openid`, `email` and `profile`.
+
+### More environments
+
+Add one redirect address for each place the app runs, such as a server for tests, or make an app registration for each. With one registration for each, a secret for the test server does not open the real app.
+
+### When it does not work
+
+The sign-in page says what is wrong, and the log of the app has the details.
+
+| What happens | Look at |
+| --- | --- |
+| Microsoft says that the redirect address does not match | The address in the app registration must be the same as the one people see, with `https`. Behind a proxy, the proxy must [pass the address on](../on-a-server/#run-it-behind-a-proxy) |
+| The person is not a user of the app | Add them in the app, with the address they have at Microsoft |
+| The sign-in was refused by Microsoft | The client secret has expired, or it is the id of the secret and not its value |
+| The person has no access at Microsoft | **Assignment required** is on, and the person is not under **Users and groups** |
+| The sign-in took too long | It must be done within 15 minutes, in the same browser |
+
+The package has [more settings](https://github.com/EAVFW/EAVFW.Extensions.EasyAuth.MicrosoftEntraId#settings), for example to let in the members of one group only, or to have groups in the app follow groups in Entra.
+
+## With a link in a mail
+
+People without a Microsoft account can sign in with a link in a mail.
+
+<Prompt id="mail-sign-in">
+The sign-in page has a field for the address and the button **Send me a link**. The mail is under **Read mail here** in the dashboard.
+</Prompt>
+
+**By hand.** Choose it when you make the app:
+
+```bash
+dotnet new eavfw --namespace Crm --appName Portal --databaseName crm --signIn mail --allow-scripts yes
+```
+
+The sign-in page then has a field for the address and the button **Send me a link**. On your own machine, open the mail with **Read mail here** in the dashboard. The test users are the same.
+
+To offer both in an app you have, change two lines. On the server:
+
+```csharp title="apps/Crm.Portal/Startup.cs"
+.AddMicrosoftSignIn()
+.AddPasswordless();
+```
+
+And on the sign-in page, in the order you want them:
+
+```ts title="apps/Crm.Portal/src/settings.ts"
+export const signInMethods: SignInMethod[] = ['microsoft', 'mail'];
+```
+
+On a server the app needs a [mail server](../on-a-server/#send-mail) to send the links with.
+
+## Change the page
+
+The sign-in page is a part of your app, in `apps/Crm.Portal/src/signIn`. The name of the app is `appTitle` in `src/settings.ts`, and the logo is `src/logo.svg`. The list of test users has the same logo.
+
+`/account/login?idp=MicrosoftEntraId` goes past the page and begins the Microsoft sign-in at once. [The API](../api/#sign-in) has the other addresses.
+
+Next, [decide what each user may do](../users-and-roles/), or [put the app on a server](../on-a-server/).

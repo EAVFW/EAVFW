@@ -1,0 +1,119 @@
+---
+import crm from '../examples/crm.json';
+import { HERO_ADDRESS, heroManifest } from '../examples/hero';
+import LiveApp from './LiveApp.astro';
+---
+
+<live-editor>
+  <div class="paper">
+    <label for="manifest">manifest.json</label>
+    <div class="changes" role="group" aria-label="Change the manifest"></div>
+    <p class="effect" role="status"></p>
+    <textarea id="manifest" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"
+      >{heroManifest}</textarea>
+    <p class="mistake" role="status"></p>
+  </div>
+  <div class="app">
+    <LiveApp manifest={crm} title="Harbour CRM" address={HERO_ADDRESS} kit="shadcn"
+      kits={['shadcn', 'fluent', 'own']} height={560} />
+  </div>
+</live-editor>
+
+<script>
+  import '../scripts/liveEditor';
+</script>
+
+<style is:global>
+  live-editor {
+    --row: 1.5rem;
+    --mark: #cfcbfd;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    gap: 1.5rem;
+  }
+  live-editor .paper {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  live-editor label {
+    height: 2.9rem;
+    font-weight: 600;
+    line-height: 2.2rem;
+  }
+  live-editor textarea {
+    flex: 1;
+    min-height: 24rem;
+    padding: 0 1rem;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    /* What a change has written, on banded paper. */
+    background:
+      linear-gradient(var(--mark) 0 0) 0 calc(var(--from, 0) * var(--row)) / 100%
+        calc(var(--count, 0) * var(--row)) no-repeat,
+      repeating-linear-gradient(var(--paper) 0 var(--row), var(--band) 0 calc(2 * var(--row)));
+    background-attachment: local;
+    color: var(--ink);
+    font: 0.8125rem / var(--row) var(--mono);
+    resize: none;
+  }
+  live-editor .changes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+  live-editor .changes button {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--carbon);
+    border-radius: 6px;
+    background: none;
+    color: var(--carbon);
+    font: 600 0.9rem var(--sans);
+    cursor: pointer;
+  }
+  live-editor .changes button:hover {
+    background: var(--carbon-soft);
+  }
+  live-editor .changes .over {
+    border-color: transparent;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  live-editor :is(.mistake, .effect) {
+    margin: 0 0 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+  live-editor .mistake {
+    margin: 0.75rem 0 0;
+    color: var(--stop);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  /* The editor says it under the text instead. */
+  live-editor live-app .problem,
+  live-editor :is(.mistake, .effect):empty {
+    display: none;
+  }
+  live-editor live-app {
+    margin: 0;
+  }
+  @media (max-width: 60rem) {
+    live-editor {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    live-editor textarea {
+      min-height: 18rem;
+    }
+    /* Next to the app, so both are on the screen after a press. */
+    live-editor .changes {
+      order: 1;
+      margin-block: 0.75rem;
+    }
+    live-editor .effect {
+      order: 2;
+      margin-bottom: 0;
+    }
+  }
+</style>

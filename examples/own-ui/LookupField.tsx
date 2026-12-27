@@ -1,14 +1,18 @@
-import { useEav, useLookup } from '@eavfw/core';
+import { useEav, useLookup, useLookupFilter } from '@eavfw/core';
 import { useLookupKeys } from '@eavfw/core/kit';
 
 import type { ControlProps } from './TaskField';
 
-/** Type to search, and choose with the mouse or the arrows and Enter. Erase the name to clear it. */
+/**
+ * Offers what the filter in the manifest lets through. Type to search, and choose with the mouse or
+ * the arrows and Enter. Erase the name to clear it.
+ */
 export function LookupField({ shared, field, form }: ControlProps) {
   const { model, texts } = useEav();
   const entityName = field.lookupEntity ?? '';
   const value = (form.values[field.logicalName] as string | null | undefined) ?? null;
-  const lookup = useLookup({ entityName, selectedId: value });
+  const filter = useLookupFilter(field, form.values);
+  const lookup = useLookup({ entityName, selectedId: value, filter });
   const choose = (option: { id: string; label: string } | null) => {
     if (option) lookup.remember(option);
     form.setValue(field, option?.id ?? null);
@@ -37,7 +41,11 @@ export function LookupField({ shared, field, form }: ControlProps) {
   return (
     <span {...keys.boxProps}>
       <input {...keys.inputProps} />
-      {keys.clear && <button onClick={keys.clear}>{texts.clear}</button>}
+      {keys.clear && (
+        <button type="button" onClick={keys.clear}>
+          {texts.clear}
+        </button>
+      )}
       {lookup.isOpen && (
         <ul {...keys.listProps}>
           {lookup.options.map((option) => (

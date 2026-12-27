@@ -20,6 +20,8 @@ Consuming projects must configure their bundler or compiler to handle `.ts` impo
 
 Type checking is performed by the consuming project's `tsc` invocation, not by the monorepo itself.
 
+One package is different: `@eavfw/eslint-plugin` is CommonJS, in `.cjs` files. Node loads it, not the bundler of the app, and ESLint uses a plugin as it is. It has no build step either: what is in `src` is what is published.
+
 ## Consequences
 
 ### Positive

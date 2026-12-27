@@ -1,180 +1,133 @@
-# Scaffolding a New EAVFW Project
+# Scaffolding a new EAVFW project
 
-## Prerequisites
+The documentation of EAVFW has the steps, and they are kept up to date there:
 
-- **.NET SDK** 8.0+ (10.0 for Aspire)
-- **Node.js** 20+
-- **Docker** (for SQL Server and Mailpit containers)
-- **npm** (comes with Node.js)
+| To                                              | Read                                                                        |
+| ----------------------------------------------- | --------------------------------------------------------------------------- |
+| make an app, start it and sign in               | [Quick start](../website/src/content/docs/start/quick-start.mdx)            |
+| see what is in the folders                      | [A tour of the project](../website/src/content/docs/start/project-tour.mdx) |
+| add an entity                                   | [Your first change](../website/src/content/docs/start/first-change.mdx)     |
+| choose another database, or leave something out | [The templates](../website/src/content/docs/reference/template.mdx)         |
+| know what the AppHost starts                    | [Aspire](../website/src/content/docs/server/aspire.mdx)                     |
+| sign in, and add test users                     | [Sign in](../website/src/content/docs/server/sign-in.mdx)                   |
+| change the look, or add a page                  | [Ready-made UI](../website/src/content/docs/ui/ready-made-ui.mdx)           |
 
-## Step 1: Install EAVFW Templates
+This page has what only matters when you work on EAVFW itself.
+
+## Use the templates from a checkout
+
+In the root of this repository, with the submodules:
 
 ```bash
-# From the EAVFW monorepo root (or wherever eavfw-templates is checked out)
-dotnet new install ./external/eavfw-templates/templates/EAVFW/
-dotnet new install ./external/eavfw-templates/templates/EAVFW.NextJS/
+git submodule update --init external/eavfw-templates
+dotnet new install ./external/eavfw-templates/templates/EAVFW/ --force
+dotnet new install ./external/eavfw-templates/templates/EAVFW.NextJS/ --force
 ```
 
-To update templates after changes:
+`--force` also replaces the ones you installed before. An uninstall takes the same folder:
 
 ```bash
 dotnet new uninstall ./external/eavfw-templates/templates/EAVFW/
-dotnet new install ./external/eavfw-templates/templates/EAVFW/
-dotnet new --debug:rebuildcache
 ```
 
-## Step 2: Scaffold the Solution
+## Make a project to test with
+
+Make it in `sandbox/`, which Git ignores. You need .NET SDK 10, Node.js 20, the [Aspire CLI](https://aspire.dev/get-started/install-cli/) and
+Docker. The Microsoft tenant you sign in with, the mail server, PostgreSQL and SQL Server are containers.
 
 ```bash
-mkdir MyProject && cd MyProject
-
+mkdir -p sandbox/MyProject
+cd sandbox/MyProject
 dotnet new eavfw \
-  --namespace MyProject \
-  --appName Portal \
-  --databaseName MyProjectDB \
-  --schemaName dbo \
-  --yourUserEmail admin@example.com \
-  --allow-scripts yes
+  --namespace MyProject --appName Portal \
+  --databaseName myproject --dataSource sqlite \
+  --skipGitCommit --allow-scripts yes
 ```
 
-### Template Parameters
+The first administrator is `Dev Example` with the address `dev@example.test`, unless you give
+`--yourUserName` and `--yourUserEmail`. The other options that matter most here:
 
-| Parameter              | Description                                                        | Default                 |
-| ---------------------- | ------------------------------------------------------------------ | ----------------------- |
-| `--namespace`          | Solution namespace. Used for project names, file names.            | `EAVFW`                 |
-| `--appName`            | Application name (e.g., "Portal"). Creates `{namespace}.{appName}` | `MainApp`               |
-| `--databaseName`       | SQL Server database name                                           | `databaseName`          |
-| `--schemaName`         | Database schema                                                    | Falls back to namespace |
-| `--yourUserEmail`      | Initial admin email for DB seeding                                 | `pks@delegate.dk`       |
-| `--yourUserName`       | Initial admin username                                             | `Poul Kjeldager`        |
-| `--sendgrid_api_token` | SendGrid API token for email                                       | (none)                  |
-| `--dotnetSDK`          | .NET SDK version                                                   | `8.0.301`               |
-| `--targetFramework`    | Target framework                                                   | `net8.0`                |
-| `--withSecurityModel`  | Include EAVFW.Extensions.SecurityModel                             | `true`                  |
-| `--withDocuments`      | Include EAVFW.Extensions.Documents                                 | `true`                  |
-| `--skipRestore`        | Skip NuGet restore                                                 | `false`                 |
+| Option                 | Default     | What it does                                                                       |
+| ---------------------- | ----------- | ---------------------------------------------------------------------------------- |
+| `--dataSource`         | `sqlserver` | `sqlserver`, `postgresql` or `sqlite`                                              |
+| `--ui`                 | `shadcn`    | The look of the app: `shadcn` or `fluent`                                          |
+| `--signIn`             | `microsoft` | `microsoft`, or `mail` for a link in a mail                                        |
+| `--schemaName`         | `dbo`       | The schema of the tables                                                           |
+| `--targetFramework`    | `net10.0`   | The .NET version of the projects                                                   |
+| `--dotnetSDK`          | `10.0.100`  | The SDK in `global.json`                                                           |
+| `--skipPortal`         | `false`     | Leaves out the frontend, so you can add it yourself with `dotnet new eavfw-nextjs` |
+| `--useLocalReferences` | `false`     | Refers to the framework and the extensions in `external/` in place of NuGet        |
 
-### Generated Structure
+The skill `eavfw-scaffold-dev` goes through a project with local references.
 
-```
-MyProject.sln
-src/
-  MyProject.Models/           -- EF Core models + manifest.json
-  MyProject.BusinessLogic/    -- Plugin configuration
-  MyProject.Common/           -- Shared services
-apps/
-  MyProject.Portal/           -- ASP.NET Core app
-package.json                  -- npm scripts for build, db, migrations
-global.json                   -- .NET SDK version pin
-.config/dotnet-tools.json     -- eavfw-manifest CLI tool
-```
-
-## Step 3: Add the Next.js Frontend
+## Start it
 
 ```bash
-# Run from the solution root
-dotnet new eavfw-nextjs --namespace MyProject --appName Portal --allow-scripts yes
+dotnet eavfw generate
+aspire start
 ```
 
-This adds to `apps/MyProject.Portal/`:
+It writes a link to the dashboard, which has everything else. The app is at http://localhost:5100, and `aspire stop`
+stops it. Run `dotnet eavfw generate` before the first start, and after each change of `manifest.json`. The frontend and the C# classes are made from
+the file it writes, `src/MyProject.Models/obj/manifest.g.json`.
 
-```
-src/
-  pages/          -- Next.js dynamic routes
-  components/     -- Custom components + RegisterFeature calls
-  themes/         -- Fluent UI theme definitions
-next.config.js
-package.json
-tsconfig.json
-.env
-```
+## Make an app with packages that are not published
 
-## Step 4: Install Dependencies
+This is the quick start with packages you build yourself, to try a release before it is out. Put four repositories side by side in an empty folder:
 
 ```bash
-npm install --force
+git clone https://github.com/EAVFW/EAVFramework.git
+git clone https://github.com/EAVFW/EAVFW.Extensions.Manifest.ManifestEnricherTool.git
+git clone https://github.com/EAVFW/EAVFW.Extensions.EasyAuth.MicrosoftEntraId.git
+git clone https://github.com/EAVFW/EAVFW.Templates.git
 ```
 
-The `--force` flag is needed because of peer dependency conflicts between Fluent UI versions.
-
-## Step 5: Set Up Aspire AppHost (Recommended)
-
-Create an Aspire AppHost project to orchestrate the full development environment. See [aspire-setup.md](./aspire-setup.md) for the complete guide.
+In the same folder, make the packages:
 
 ```bash
-# Create the AppHost project
-mkdir -p aspire/AppHost
-cd aspire/AppHost
-dotnet new aspire-apphost
+dotnet new nugetconfig
+mkdir packages
+dotnet nuget add source ./packages --name eavfw --configfile nuget.config
+
+dotnet pack EAVFramework/EAVFramework.sln -p:PackageVersion=6.0.0 -o packages
+dotnet pack EAVFW.Extensions.Manifest.ManifestEnricherTool/src/EAVFW.Extensions.Manifest.ManifestEnricherTool \
+  -p:PackageVersion=6.0.0 -o packages
+dotnet pack EAVFW.Extensions.Manifest.ManifestEnricherTool/src/EAVFW.Cli -p:PackageVersion=6.0.0 -o packages
+dotnet pack EAVFW.Extensions.EasyAuth.MicrosoftEntraId/src/EAVFW.Extensions.EasyAuth.MicrosoftEntraId \
+  -p:PackageVersion=6.0.0 -o packages
 ```
 
-Add the necessary project references and NuGet packages, then configure the `AppHost.cs` as described in the Aspire setup guide.
+This takes a few minutes and prints many warnings. It went well when `packages` holds `EAVFramework.6.0.0.nupkg`, `EAVFW.Extensions.Manifest.ManifestEnricherTool.6.0.0.nupkg`, `eavfw.6.0.0.nupkg` and
+`EAVFW.Extensions.EasyAuth.MicrosoftEntraId.6.0.0.nupkg`. Keep the order: the last one needs the first.
 
-### Without Aspire (Legacy Approach)
+If it stops with `NU1100` and `PackageSourceMapping is enabled`, a `nuget.config` in a folder above this one limits the sources. Add `<packageSourceMapping><clear /></packageSourceMapping>` before `</configuration>` in the new `nuget.config`, and run the commands again.
 
-If not using Aspire, use the npm scripts in `package.json`:
+Install the templates from their folders. This takes the place of the first step in the quick start:
 
 ```bash
-# Set up database (Docker + SQL Server)
-npm run db-create
-
-# Set up mail server
-npm run mail-create
-npm run mail-server-config
-
-# Set connection strings
-npm run set-user-secrets
+dotnet new install EAVFW.Templates/templates/EAVFW EAVFW.Templates/templates/EAVFW.NextJS
 ```
 
-## Step 6: First Build
+Then follow the quick start from the second step, and make `my-crm` in this folder, so that it finds `nuget.config`. Before
+the first `aspire start`, link the npm packages as below.
+
+## Use the npm packages from this repository
+
+Link them, and the app is built from the source in `packages`:
 
 ```bash
-# Generate manifest + build frontend + build backend
-npm run build
-```
-
-**Important: The first build requires running twice.** The manifest generation (`npm run gm`) produces `manifest.g.json`, which the source generators need. The source generators then produce C# types. The second build picks up these generated types.
-
-```bash
-# If first build has errors about missing types:
-npm run gm          # Generate manifest
-dotnet build        # Build with source generators
-npm run build-app   # Build Next.js frontend
-```
-
-## Step 7: Link Local EAVFW Packages (For Development)
-
-If you're developing EAVFW packages alongside your project:
-
-```bash
-# In the EAVFW monorepo root
-npm install --force --ignore-scripts
+npm install --force --ignore-scripts    # in the root of this repository
 npm run link
 
-# In your project root
-npm run eavfw-link
-# Or manually:
-npm link @eavfw/apps @eavfw/next @eavfw/expressions @eavfw/manifest @eavfw/hooks @eavfw/forms @eavfw/utils
+npm run eavfw-link                      # in the root of the project
 ```
 
-## Common Issues
+The links stay when `aspire start` installs the other npm packages. To go back, delete `node_modules` in the project.
 
-### "Cannot find module '@eavfw/manifest'"
+## When it does not work
 
-Run `npm install --force` again. Peer dependency resolution sometimes fails on first install.
-
-### Source generator types not found
-
-Run `npm run gm` to regenerate the manifest, then `dotnet build` to trigger source generators.
-
-### SQL Server connection refused
-
-Ensure Docker is running and the SQL Server container is up:
-
-```bash
-docker ps | grep sql
-```
-
-### Next.js build fails with TypeScript errors
-
-Check that your `tsconfig.json` includes the correct paths and that all `@eavfw/*` packages are installed or linked.
+- **C# types are missing.** Run `dotnet eavfw generate`, and build again.
+- **A build says that `manifest.g.json` has now been generated.** Build once more.
+- **`Cannot find module '@eavfw/…'`.** Run `npm install` in the root of the project. If npm answers
+  `ERESOLVE`, run `npm install --force`.
+- **A resource waits.** In the dashboard, open the log of the first one that is not finished.

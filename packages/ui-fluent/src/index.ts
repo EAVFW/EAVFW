@@ -24,7 +24,7 @@ import { Toasts } from './Toasts';
 import { TopBar } from './TopBar';
 
 export { FluentRoot } from './FluentRoot';
-export type { FluentRootProps } from './FluentRoot';
+export type { FluentRootProps, KitTheme } from './FluentRoot';
 
 /** Fluent UI v9. Render inside `FluentRoot`. */
 export const fluentKit: UiKit = {

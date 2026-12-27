@@ -1,0 +1,266 @@
+---
+title: Aspire
+description: Start the database, the Microsoft tenant, the mail server, the app and the frontend with one command, and find your way in the dashboard.
+---
+
+import Prompt from '../../../components/Prompt.astro';
+import Picture from '../../../components/Picture.astro';
+import dashboard from '../../../assets/dashboard.png';
+
+Aspire starts everything your app needs on your own machine, in the right order. Run this in the root of the app:
+
+```bash
+aspire start
+```
+
+It goes on in the background, and gives you a link to the dashboard. Everything about the running app is there: the state, the log and the address of each part. You need the [Aspire CLI](https://aspire.dev/get-started/install-cli/), version 17, and Docker.
+
+<Picture
+  src={dashboard}
+  alt="The Aspire dashboard of the app Crm. Each part of the app is a line with its state, and some have a link."
+/>
+
+## Know the commands
+
+Run them in the root of the app.
+
+| To | Run |
+| --- | --- |
+| Start | `aspire start` |
+| Stop | `aspire stop` |
+| Wait until the app answers | `aspire wait crm-portal --status up --timeout 600` |
+| See what runs, and where | `aspire describe` |
+| Read a log | `aspire logs crm-portal --tail 50` |
+| Build C# code again, and start only the app | `aspire resource crm-portal rebuild` |
+
+After a clone, run `dotnet tool restore` and `dotnet eavfw generate` first. They get the tools and make the complete manifest, which is not in Git.
+
+## See what is started
+
+The dashboard has a line for each part of the app.
+
+<Prompt id="start-app">
+The address of the app and of the dashboard, and one line for each part with its state.
+</Prompt>
+
+**By hand.** The names begin with the name you gave the database, here `crm`:
+
+| Resource | What it is | Link |
+| --- | --- | --- |
+| `crm-portal` | The app: the server, and the UI as it was built | **Open the app** |
+| `crm-portal-next-dev` | The UI with hot reload | **Open the app with hot reload** |
+| `crm-model` | Makes the tables from the manifest, and adds the permissions and the users. It is Finished when it is done | |
+| `microsoft-tenant` | The Microsoft tenant on your machine, with [the test users](../sign-in/#test-users) | **Test users** |
+| `mail-server` | Mailpit. Catches every mail the app sends | **Read mail here** |
+| `sqlite-db`, `postgres` with `postgres-db`, or `sqlserver` with `sql-db` | The database | |
+| `dbgate` | Only with SQL Server. A page where you look into the database | |
+
+Two more are hidden when they are done: `crm-portal-npm-install` gets the packages of the frontend, and `crm-portal-eav-build` builds it. The build is skipped when nothing has changed. To see them, run `aspire describe --include-hidden`.
+
+## Read the AppHost
+
+All of it is set up in `apps/Crm.AppHost/AppHost.cs`. First the people, the app and its database:
+
+```csharp title="apps/Crm.AppHost/AppHost.cs"
+var builder = DistributedApplication.CreateBuilder(args);
+
+// The people you can sign in as on this machine. Add one in testusers.json, and start again.
+var users = builder.ReadTestUsers();
+
+var portal = builder
+    .AddEAVFWApp<Crm_Portal>("crm-portal", "build-app",
+        builder.Configuration.GetValue<string>("Aspire_LaunchProfile") ?? "http")
+    .WithHotReload()
+    .ForwardEnvironmentVariables<Crm_Portal>()
+    .WithSqliteDB(schema: "dbo")
+    .WithMailPit()
+    .WithEAVModel<Crm_Models, DynamicContext, Identity, Signin>(
+        "crm-model",
+        "dev@example.test",
+        Guid.Parse("0b0e0e62-6a0c-4b57-9d0c-8f1a3c5e7d21"),
+        "Dev Example")
+    .WithTestUsers(users);
+```
+
+Then the Microsoft tenant, only when the AppHost runs on your own machine. The app gets the same three settings as it gets [on a server](../sign-in/#with-your-entra-tenant):
+
+```csharp title="apps/Crm.AppHost/AppHost.cs"
+if (builder.ExecutionContext.IsRunMode)
+{
+    const string clientId = "5b7f0b52-3d0e-4d43-9a57-2f0f6b1f7c11";
+    const string clientSecret = "only-for-this-machine";
+
+    var tenant = builder
+        .AddMicrosoftTenant("example.test", "c2a4d9b6-91f4-4c1e-8a83-6d0f5a7e2b90", options =>
+        {
+            options.HostPort = 15101;
+            options.AllowUnknownUsers = false;
+        })
+        .AddAppRegistration("Crm Portal", clientId, clientSecret);
+
+    foreach (var user in users)
+        tenant.AddUser(user.Email, user.Name, user.JobTitle, user.Roles);
+
+    portal
+        .WithEnvironment("EAVEasyAuth__MicrosoftEntraId__Authority", tenant.GetIssuer())
+        .WithEnvironment("EAVEasyAuth__MicrosoftEntraId__ClientId", clientId)
+        .WithEnvironment("EAVEasyAuth__MicrosoftEntraId__ClientSecret", clientSecret)
+        .WaitFor(tenant);
+}
+```
+
+The file also sets the environment to `local` and gives the list of people your logo. Its last lines are:
+
+```csharp title="apps/Crm.AppHost/AppHost.cs"
+builder.ArrangeDashboard(portal);
+
+builder.Build().Run();
+```
+
+| Method | What it does |
+| --- | --- |
+| `AddEAVFWApp<TProject>(name, npmBuildCommand, launchProfile)` | Adds the app, and the npm steps before it. `build-app` is a script in `package.json` |
+| `WithHotReload()` | Runs the script `dev` of the frontend beside the app |
+| `ForwardEnvironmentVariables<TProject>()` | Passes settings on to the app, see [below](#give-the-app-a-setting) |
+| `WithSqliteDB()`, `WithPostgreSqlDB()`, `WithSqlServerDB()` | Adds the database. Choose one, and put it before `WithEAVModel`. With `upgradeOnStart: true`, `WithSqlServerDB` also brings a database with tables in it up to date. The template has it |
+| `WithMailPit()` | Adds the mail server and tells the app to use it |
+| `WithEAVModel<…>(name, email, id, userName)` | Makes the tables, and the first administrator with this mail address |
+| `ReadTestUsers(path)`, `WithTestUsers(users)` | Reads `testusers.json`, and adds the people in it to the app with their roles |
+| `AddMicrosoftTenant(…)` | Adds the Microsoft tenant. It is from the package `Agentics.Extensions.Aspire.MicrosoftTenant` |
+| `ArrangeDashboard(app)` | Gives the links their names, and hides what is done |
+| `WithNpmLink(path)` | Uses frontend packages from a folder on your machine. For work on the framework itself |
+
+The app waits for the database and the model, so you do not order the start yourself.
+
+## Use the buttons for the model
+
+`crm-model` has two commands of its own, for when you change the manifest by hand:
+
+| Button | The same as |
+| --- | --- |
+| **Generate** | `dotnet eavfw generate`. Makes the complete manifest, and shows mistakes in it |
+| **Begin a new version** | `dotnet eavfw new-version`. Asks first, and then keeps a copy of the version you have |
+
+**Begin a new version** is in the menu with the three dots. Both are there only on your own machine. A coding agent uses [the commands](../../reference/eavfw/) instead.
+
+## Change the UI while it runs
+
+Press **Open the app with hot reload** in the dashboard while you work on the frontend. A change in a React
+file shows at once.
+
+After a change of a view, a form or the navigation in the manifest, press **Generate** at `crm-model` and reload the
+page. After a change of an entity, an attribute or a key, press **Generate**, and then run `aspire stop` and
+`aspire start`: the tables and the C# classes come from them.
+Read [Migrations](../migrations/) before you change a manifest that is in use.
+
+## Change the C# code
+
+The running app has the code it was built with. Build it again after a change.
+
+<Prompt id="change-csharp">
+The app has started again with the new code, and the agent tells you what it tried.
+</Prompt>
+
+**By hand.** After a change in a plugin or in `Startup.cs`, build and start the app alone:
+
+```bash
+aspire resource crm-portal rebuild
+```
+
+After a change in `AppHost.cs` or `testusers.json`, run `aspire stop` and `aspire start`. The frontend is not built
+again when nothing in it has changed.
+
+## Keep or remove the database
+
+The records are there the next time you start.
+
+<Prompt id="new-database">
+The agent tells you which records will be gone, and waits for your yes.
+</Prompt>
+
+**By hand.** This is where they are:
+
+| Database | Where the records are | Options |
+| --- | --- | --- |
+| SQLite | `.data/sqlite-db.db` beside the AppHost | `databaseName`, `path`, `schema` |
+| PostgreSQL | A Docker volume | `serverName`, `databaseName`, `schema`, `caseInsensitive` |
+| SQL Server | A Docker volume | `serverName`, `databaseName` |
+
+To begin again with an empty database, run `aspire stop` and delete the file. For PostgreSQL and SQL Server, the
+container goes on when Aspire stops, so remove it first and then the volume. Find both with `docker ps` and
+`docker volume ls`; the name of the volume ends in `-postgres-data` or `-sql-data`.
+
+The mail server goes on too, and is used again the next time. Its container has a name that begins with
+`mail-server-`.
+
+`schema` must be the one the app uses: `DBSchema` in the settings, or `dbo`. With SQL Server it is always `dbo`.
+
+If your AppHost already has a database, give that resource to `WithPostgreSqlDB` or `WithSqlServerDB` as
+the first argument.
+
+## Give the app a setting
+
+An address or a key for another service is a setting, and not a part of the code.
+
+<Prompt id="add-setting">
+A command for you to run with the key. The files in Git have the name of the setting, and not the key.
+</Prompt>
+
+**By hand.** Settings of your own, such as a key for a service, belong in the user secrets of the AppHost. Begin the
+name with the project, `Crm_Portal` for `Crm.Portal`:
+
+```bash
+dotnet user-secrets set "Crm_Portal__Prices__Key" "my-key" --project apps/Crm.AppHost
+```
+
+`ForwardEnvironmentVariables` takes the beginning off, and the app gets the environment variable
+`Prices__Key`. In the code you read it as `Prices:Key`.
+
+Settings that are the same for everyone go in `AppHost.cs` with `WithEnvironment`.
+
+## Change the ports
+
+To run two apps at the same time, give one of them ports of its own. They are in the profile `http` of
+`Properties/launchSettings.json` in the two projects, and one is in `AppHost.cs`:
+
+| In | Line | Port |
+| --- | --- | --- |
+| `apps/Crm.Portal` | `applicationUrl` | 5100, the app |
+| `apps/Crm.AppHost` | `applicationUrl` | 15100, the dashboard |
+| `apps/Crm.AppHost` | `options.HostPort` in `AppHost.cs` | 15101, the Microsoft tenant |
+| `apps/Crm.AppHost` | `DOTNET_DASHBOARD_OTLP_ENDPOINT_URL` | 19147 |
+| `apps/Crm.AppHost` | `DOTNET_DASHBOARD_OTLP_HTTP_ENDPOINT_URL` | 19148 |
+| `apps/Crm.AppHost` | `ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL` | 20037 |
+
+## Find out what is wrong
+
+The first error is in the log of one of the parts. The dashboard has them all.
+
+<Prompt id="find-error">
+The cause, with the line from the log that shows it. Nothing is changed until you have read it.
+</Prompt>
+
+**By hand.** Look at the resources from the top of the list: a resource waits for the ones it needs, so the first one with an
+error is the one to look at. Open its log under **Console logs** in the dashboard.
+
+The app itself also sends structured logs, traces and metrics to the dashboard. A trace shows what one request did, with
+the time of each step.
+
+`crm-model` tries again when the database is not ready yet. In its log you can follow how far it is:
+
+| In the log | It has |
+| --- | --- |
+| `[EAVFW DB CREATE READY]` | made the database |
+| `[EAVFW MIGRATION READY]` | brought the tables up to the manifest |
+| `[EAVFW SIGNIN READY]` | made a link to sign in with |
+| `[EAVFW TEST USERS READY]` | added the test users |
+| `[EAVFW MODEL READY]` | finished |
+
+If it gives up after ten tries, the log of the AppHost itself has `[EAVFW MODEL FAILED]`, and the error
+right after it.
+
+A coding agent can read the same things: `.mcp.json` in the template starts `aspire agent mcp`, which
+gives it the resources and their logs.
+
+[Testing](../testing/) shows how a test starts the same AppHost. [Data sources](../data-sources/) helps
+you choose the database.

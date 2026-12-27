@@ -17,6 +17,11 @@ export async function handleValidationErrors(rsp: Response, app: ModelDrivenApp)
       if (ll !== undefined) {
         localizedError = stringFormat(ll, x.ErrorArgs);
       }
+      if (!x.EntityCollectionSchemaName) {
+        // The error is about the whole record, for example a value that another record has.
+        errors.push(localizedError);
+        continue;
+      }
       const entity = app.getEntityFromCollectionSchemaName(x.EntityCollectionSchemaName);
       const attributes = app.getAttributes(entity.logicalName.toLowerCase());
       const attribute = Object.values(attributes).filter(

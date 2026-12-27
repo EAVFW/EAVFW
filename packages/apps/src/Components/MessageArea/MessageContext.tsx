@@ -85,7 +85,7 @@ export function errorMessageFactory(
         {...props}
         onDismiss={() => factoryProps.removeMessage(factoryProps.key)}
       >
-        {_app.getLocalization('entitySavedErr') ?? <>An error happened!</>}
+        {_app.getLocalization('entitySavedErr') ?? <>An error happened!</>}{' '}
         {factoryProps.messages?.join('\n')}
       </MessageBar>
     );

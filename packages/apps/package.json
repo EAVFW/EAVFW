@@ -1,13 +1,13 @@
 {
   "name": "@eavfw/apps",
   "description": "Model Driven Apps",
-  "version": "1.4.0-vnext.26",
+  "version": "6.0.0",
   "dependencies": {
-    "@eavfw/expressions": "*",
-    "@eavfw/forms": "*",
-    "@eavfw/hooks": "*",
-    "@eavfw/manifest": "*",
-    "@eavfw/utils": "*"
+    "@eavfw/expressions": "^6.0.0",
+    "@eavfw/forms": "^6.0.0",
+    "@eavfw/hooks": "^6.0.0",
+    "@eavfw/manifest": "^6.0.0",
+    "@eavfw/utils": "^6.0.0"
   },
   "peerDependencies": {
     "next": "^14.2.3",
@@ -23,9 +23,9 @@
     "@fluentui/react-components": "^9.54.0",
     "@fluentui/react-portal-compat": "^9.0.148",
     "@fluentui/react-message-bar-preview": "^0.2.1",
-    "@fluentui/react-datepicker-compat": "^0.4.40",
+    "@fluentui/react-datepicker-compat": ">=0.4.40 <1",
     "@fluentui/react-migration-v0-v9": "^9.1.37",
-    "@fluentui/react-nav-preview": "^0.4.1",
+    "@fluentui/react-nav-preview": ">=0.4.1 <1",
     "@opentelemetry/api": "*"
   },
   "devDependencies": {

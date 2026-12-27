@@ -6,7 +6,6 @@ import type { ExpressionScope } from './types';
 
 const scope: ExpressionScope = {
   values: { status: 50, name: 'Oak', empty: null, place: { city: 'Ry', rooms: [1, 2] } },
-  record: { status: 30 },
   user: null,
   functions: { double: ([value]) => Number(value) * 2 },
 };
@@ -32,7 +31,7 @@ describe('isExpression', () => {
 describe('evaluate', () => {
   it.each([
     ["@equal(formvalue('status'), 50)", true],
-    ['@equals(record().status,50)', false],
+    ['@equals(record().status,50)', true],
     ["@equal(formvalue('status'), '50')", false],
     ["@equal(formvalue('empty'), null)", true],
     ["@and(true, not(equal(formvalue('name'), 'Ash')))", true],

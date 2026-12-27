@@ -1,5 +1,6 @@
 import type { EntityModel } from './EntityModel';
 import { getNavigationName } from './EntityModel';
+import { isId } from './isId';
 import { quote } from './listModel';
 import { parseNumber } from './numberText';
 import { getIdFilter } from './pointBack';
@@ -19,9 +20,6 @@ export interface ColumnFilter {
    */
   isId?: boolean;
 }
-
-const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-export const isId = (text: string): boolean => ID.test(text);
 
 /**
  * What makes sense for a kind of value. The first is what the panel starts with, so it is one that
@@ -71,10 +69,10 @@ export function buildColumnFilter(
 ): BuiltFilter {
   if (filter.isId && filter.operator === 'equals') return buildIdFilter(field, filter);
   if (field.kind !== 'polylookup') return buildFieldFilter(model, field, filter);
-  const parts = field.targets.flatMap((target) => {
-    const built = buildFieldFilter(model, target, filter);
-    return built.ok && built.filter ? [built.filter] : [];
-  });
+  const built = field.targets.map((target) => buildFieldFilter(model, target, filter));
+  const parts = built.flatMap((part) => (part.ok && part.filter ? [part.filter] : []));
+  const refused = built.find((part) => !part.ok);
+  if (parts.length === 0 && refused) return refused;
   return accept(parts.join(filter.operator === 'isEmpty' ? ' and ' : ' or ') || null);
 }
 
@@ -95,8 +93,11 @@ function buildFieldFilter(
   if (operator === 'isNotEmpty') return accept(`${field.logicalName} ne null`);
   if (value === null || value === '') return accept(null);
 
-  if (field.format === 'id') return buildIdFilter(field, { operator, value });
   const name = getFilterName(model, field);
+  // The name of a record is its id when nothing else names it.
+  if (field.format === 'id' || name.endsWith('/id')) {
+    return buildIdFilter(field, { operator, value });
+  }
   const text = String(value);
   switch (field.kind) {
     case 'integer':

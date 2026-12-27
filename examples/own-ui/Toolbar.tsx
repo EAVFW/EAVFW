@@ -5,7 +5,7 @@ export function Toolbar({ commands }: Pick<CommandScopeState, 'commands'>) {
   return (
     <div role="toolbar">
       {commands.map(({ key, label, isDisabled, isBusy, onRun }) => (
-        <button key={key} disabled={isDisabled || isBusy} onClick={() => onRun?.()}>
+        <button type="button" key={key} disabled={isDisabled || isBusy} onClick={() => onRun?.()}>
           {label}
         </button>
       ))}

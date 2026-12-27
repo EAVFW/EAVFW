@@ -43,7 +43,10 @@ function Messages() {
     <>
       {messages.map(({ key, title, text }) => (
         <p key={key} role="status">
-          {title} {text} <button onClick={() => close(key)}>Close</button>
+          {title} {text}{' '}
+          <button type="button" onClick={() => close(key)}>
+            Close
+          </button>
         </p>
       ))}
     </>

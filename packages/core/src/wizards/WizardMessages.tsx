@@ -4,7 +4,7 @@ import { HtmlBlock } from '../components/HtmlBlock';
 import { useAfter } from '../data/timers';
 import { useEav } from '../EavProvider';
 import { WORKING } from './useStepWorkflows';
-import type { WizardMessage } from './wizardMessages';
+import type { WizardMessage } from './workflowAnswer';
 
 export interface WizardMessagesProps {
   messages: WizardMessage[];

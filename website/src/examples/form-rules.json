@@ -1,0 +1,102 @@
+{
+  "apps": {
+    "CRM": {
+      "title": "Harbour CRM"
+    }
+  },
+  "entities": {
+    "Deal": {
+      "pluralName": "Deals",
+      "attributes": {
+        "Name": {
+          "type": "string",
+          "isPrimaryField": true
+        },
+        "Stage": {
+          "type": {
+            "type": "choice",
+            "options": {
+              "New": 0,
+              "Proposal": 1,
+              "Won": 2,
+              "Lost": 3
+            }
+          }
+        },
+        "Reason": {
+          "type": "string"
+        },
+        "Value": {
+          "type": "decimal"
+        },
+        "Discount": {
+          "type": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "validation": {
+            "high": {
+              "type": "warning",
+              "isValid": "@lessOrEquals(formvalue('discount'), 20)",
+              "message": "A discount of @{formvalue('discount')} per cent is more than usual."
+            }
+          }
+        }
+      },
+      "forms": {
+        "Main": {
+          "type": "Main",
+          "layout": {
+            "tabs": {
+              "GENERAL": {
+                "title": "General",
+                "columns": {
+                  "ONE": {
+                    "sections": {
+                      "DEAL": {},
+                      "LARGE": {
+                        "visible": "@greater(formvalue('value'), 20000)",
+                        "html": "<p>A deal of @{formatNumber(formvalue('value'), 'N0')} needs two signatures.</p>"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "columns": {
+            "Name": {
+              "tab": "GENERAL",
+              "column": "ONE",
+              "section": "DEAL"
+            },
+            "Stage": {
+              "tab": "GENERAL",
+              "column": "ONE",
+              "section": "DEAL"
+            },
+            "Reason": {
+              "tab": "GENERAL",
+              "column": "ONE",
+              "section": "DEAL",
+              "visible": "@equal(formvalue('stage'), 3)",
+              "required": true
+            },
+            "Value": {
+              "tab": "GENERAL",
+              "column": "ONE",
+              "section": "DEAL",
+              "readonly": "@equal(formvalue('stage'), 2)"
+            },
+            "Discount": {
+              "tab": "GENERAL",
+              "column": "ONE",
+              "section": "DEAL"
+            }
+          }
+        }
+      }
+    }
+  }
+}

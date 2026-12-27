@@ -1,6 +1,8 @@
+import type { ManifestDefinition } from '@eavfw/manifest';
 import { describe, expect, it } from 'vitest';
 
 import { polyModel, tripField } from '../fields/testPoly';
+import { EntityModel } from './EntityModel';
 import { buildColumnFilter, getOperators } from './filterModel';
 import type { ColumnFilter, FilterOperator } from './filterModel';
 import { danishModel, permission, rolePermission } from './testManifest';
@@ -58,6 +60,28 @@ describe('buildColumnFilter', () => {
   it('filters nothing without a value', () => {
     expect(build(name, 'contains', null)).toEqual(filter(null));
     expect(build(name, 'equals', '')).toEqual(filter(null));
+  });
+});
+
+describe('a lookup at records without a name', () => {
+  const [Permission, RolePermission] = [permission, rolePermission];
+  const model = new EntityModel(
+    {
+      ...danishModel.manifest,
+      entities: {
+        RolePermission,
+        Permission: { ...Permission, attributes: { Id: Permission.attributes.Id } },
+      },
+    } as ManifestDefinition,
+    '1030',
+  );
+  const buildFor = (operator: FilterOperator, value: string) =>
+    buildColumnFilter(model, lookup, { operator, value });
+
+  it('is compared with a whole id, which is not a text on the server', () => {
+    const whole = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    expect(buildFor('contains', whole)).toEqual(filter(`permissionid eq ${whole}`));
+    expect(buildFor('equals', 'Read')).toEqual({ ok: false, reason: 'notAnId' });
   });
 });
 

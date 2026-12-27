@@ -1,0 +1,204 @@
+---
+title: Your first change
+description: Add an entity with a list and a form to your app, then add an attribute to it, and see both in the app.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import LiveApp from '../../../components/LiveApp.astro';
+import Prompt from '../../../components/Prompt.astro';
+import companies from '../../../examples/start-companies.json';
+
+You add companies to the CRM from the [quick start](../quick-start/), with a table, an API, a list and a form. All of it is written in one file, `src/Crm.Models/manifest.json`. This is where you end:
+
+<LiveApp manifest={companies} title="Companies, drawn with a ready-made UI" address="#/company" kit="shadcn" />
+
+Your own app draws them in the same way, with the look you chose when you made it.
+
+Each part below begins with a prompt. Open the folder of the app in your coding agent, copy the prompt and send it. The app has [a skill](../../ai/skills/) that tells the agent the rest. The same steps by hand are below each prompt.
+
+## Begin a new version
+
+The version you have is already in your database. Keep a copy of it when you change the model. The framework compares the two, and works out what to change in the tables.
+
+<Prompt id="begin-version">
+The agent tells you which version it kept, and which one it began: here `1.0.0` and `1.0.1`. If you do not need a new version, it says why.
+</Prompt>
+
+**By hand.** Run this in the root of the app:
+
+```bash
+dotnet eavfw new-version
+```
+
+Or press **Begin a new version** at `crm-model` in the dashboard. The two do the same.
+
+You now have `src/Crm.Models/manifests/manifest.1.0.0.g.json`, and the version in `manifest.json` is `1.0.1`. Leave the copy as it is, and commit it with the change.
+
+## Add an entity
+
+An entity is a kind of record. You write its attributes, its list, its form and its place in the menu.
+
+<Prompt id="add-entity">
+**Companies** is in the menu, in the area **Sales**. The list has the columns Name and City, and a company you save is in it.
+</Prompt>
+
+**By hand.** Open `src/Crm.Models/manifest.json` and put this first in `entities`:
+
+```json title="src/Crm.Models/manifest.json"
+"Company": {
+  "pluralName": "Companies",
+  "sitemap": {
+    "app": "DefaultApp",
+    "area": "Sales",
+    "group": "Customers"
+  },
+  "attributes": {
+    "[merge()]": "[variables('audit')]",
+    "Name": {
+      "isPrimaryField": true,
+      "type": { "type": "string", "maxLength": 100, "required": true }
+    },
+    "City": { "type": "string" }
+  },
+  "views": {
+    "All Companies": {
+      "columns": {
+        "Name": {},
+        "City": {}
+      }
+    }
+  },
+  "forms": {
+    "Main Information": {
+      "type": "Main",
+      "name": "Main Information",
+      "layout": {
+        "tabs": {
+          "TAB_General": "[variables('TAB_General')]"
+        }
+      },
+      "columns": {
+        "Name": "[variables('PrimaryInformation')]",
+        "City": "[variables('PrimaryInformation')]"
+      }
+    }
+  }
+},
+```
+
+| Part | What it does |
+| --- | --- |
+| `sitemap` | Puts the entity in the navigation. `DefaultApp` is the app the template made |
+| `isPrimaryField` | The attribute that names a record, for example in a lookup |
+| `views` | The lists. This one has two columns |
+| `forms` | A tab, and the place of each attribute on it |
+| `[merge()]` | Adds what most entities have in common: owner, created and modified |
+| `[variables('…')]` | Fetches a piece that is written once, under `variables` in the same file |
+
+An entity without a view and a form gets a list and a form with all of its attributes, so you can wait until you want to choose.
+
+## See it in the app
+
+The prompt above does this too.
+
+**By hand:**
+
+<Steps>
+
+1. Generate the complete manifest:
+
+   ```bash
+   dotnet eavfw generate
+   ```
+
+   Or press **Generate** at `crm-model` in the dashboard. It lists the new table. When something does not fit together, such as a lookup to an entity that is not there, it says where and what to write. An error stops it: correct that before you start the app.
+
+2. Start the app again:
+
+   ```bash
+   aspire stop
+   aspire start
+   ```
+
+   It builds the frontend again, since the manifest has changed, so this start takes a few minutes too. It also makes the table before the app starts.
+
+3. Press **Open the app** in the dashboard. If you do not see **Companies**, choose the area **Sales** at the bottom of the navigation.
+
+4. Press **New**, fill in a name and a city, and press **Save**. The company is in the list.
+
+</Steps>
+
+The build also made a C# class, `Company`, that you can use in a [plugin](../../server/plugins/). The API answers for companies as well, see [The API](../../server/api/).
+
+## Add an attribute
+
+Every later change goes the same way: begin a version, change the manifest, generate, start.
+
+<Prompt id="add-attribute">
+The list and the form have **Phone**. The company you saved is still there, with an empty phone number. The agent tells you that the table `Companies` gets a new column.
+</Prompt>
+
+**By hand:**
+
+<Steps>
+
+1. Commit what you have, and begin version `1.0.2`:
+
+   ```bash
+   git add .
+   git commit -m "Add companies"
+   dotnet eavfw new-version
+   ```
+
+   The command changes only the version in `manifest.json`. The rest of the file is as you wrote it.
+
+2. Add the phone number in three places. First after `City` in `attributes`:
+
+   ```json
+   "Phone": { "type": { "type": "string", "maxLength": 40 } }
+   ```
+
+   Then in `columns` of the view:
+
+   ```json
+   "Phone": {}
+   ```
+
+   And in `columns` of the form:
+
+   ```json
+   "Phone": "[variables('PrimaryInformation')]"
+   ```
+
+   Mind the comma after the line before. Write the name in the same way in all three places.
+
+3. Generate, and start the app again:
+
+   ```bash
+   dotnet eavfw generate
+   aspire stop
+   aspire start
+   ```
+
+</Steps>
+
+## Know when a new version is needed
+
+A version is applied once in each database. A change of the tables needs a version that the database has not had.
+
+<Prompt id="needs-new-version">
+A yes or a no, with the reason. The files are as they were.
+</Prompt>
+
+**By hand:**
+
+| You change | Begin a new version first |
+| --- | --- |
+| An entity, an attribute or a key | Yes, when the version you have is in a database. `dotnet eavfw generate` tells you when the local one has it |
+| A view, a form or the navigation | No. Run `dotnet eavfw generate` |
+
+You can keep the app running while you work on views and forms. In the dashboard, press **Open the app with hot reload** at `crm-portal-next-dev`. There the app follows the manifest: run `dotnet eavfw generate`, or press **Generate**, and reload the page. The app on port 5100 follows the next time you start it.
+
+If a new column does not turn up, look at whether the version in `manifest.json` is a new one. [Migrations](../../server/migrations/) has the rest, also for a database on a server.
+
+Ask for the next entity in your own words. Go on with [Entities and attributes](../../manifest/entities-and-attributes/) to see what else an attribute can be, or [draw your own UI](../../ui/your-own-ui/) for the companies you now have.

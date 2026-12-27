@@ -1,0 +1,150 @@
+---
+title: Ask for a UI
+description: Give a coding agent the right files and a good prompt, and check the screen it makes.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Prompt from '../../../components/Prompt.astro';
+import Sample from '../../../components/Sample.astro';
+
+A coding agent wrote this screen. The list, the search, the form, the checks and the questions come from hooks. The
+agent chose the layout and the colours.
+
+![A list of deals with buttons for each stage. The open deal is in a panel at the right, with fields and a Save button.](../../../examples/ai-deal-desk.png)
+
+## Prepare your project
+
+<Steps>
+
+1. Make the manifest first. The entity needs a view and a form, because the hooks take the columns
+   and the fields from them. Check them in [a ready-made UI](../../ui/ready-made-ui/).
+
+2. See that the app has [the skill `eavfw`](../skills/#add-it-to-your-project). It tells the agent which hook and which
+   file belong to each task, and what to try at the end.
+
+3. Find a picture, or write a few words, about the look you want.
+
+</Steps>
+
+The agent takes what it needs from the example [`own-ui`](https://github.com/EAVFW/EAVFW/tree/main/examples/own-ui). In
+the texts below, your own screens are in `apps/Crm.Portal/src/own-ui`. An app that is not from the template needs
+[a set-up](../../ui/your-own-ui/#set-up) first.
+
+## A list with the record beside it
+
+People who work through many records want to see the list all the time.
+
+<Prompt id="ui-list-and-panel">
+Search, open a deal, and press Back: the search is still there. Leave a deal with a change that is not saved, and you are
+asked first.
+</Prompt>
+
+**When you want to decide more yourself**, write it in the prompt. The page in the picture was made with one like this:
+
+```text wrap title="Prompt"
+Build one page for our deals: the list at the left, and the open deal in a panel at the right.
+
+Read first
+- apps/Crm.Portal/src/own-ui/AGENTS.md and apps/Crm.Portal/src/own-ui/README.md. Follow the rules in AGENTS.md.
+- The names, with dotnet eavfw show Deal. Use its view "All" and its form "Main".
+
+The list
+- A search field, and one button for each stage to filter by. Take the stages from the manifest.
+- Each deal is a row with the name and the company under each other, and the stage and the value beside them. Take the columns from the view, and write the values with formatValue.
+- The list stays as it is when a deal is opened: same search, same page, same place.
+
+The panel
+- The address decides which deal is open: recordUrl for a deal, createUrl for a new one, listUrl when none is. Go there with navigate or a link, not with setParam. Then Back works, and the question about unsaved changes is asked when I choose another deal.
+- Draw the fields of the form with TaskField and LookupField. Do not name the fields in the code.
+- Save, Delete and the commands of the form's ribbon are in one toolbar, made with useCommandScope.
+- Say when it is saved. When it is not, say why at the field, and the rest above the buttons.
+
+The look
+- Quiet and dense, dark green for what can be pressed, one style sheet, no UI library.
+- On a screen narrower than 48rem the panel is above the list.
+
+When you are done
+- Run the type check.
+- Go through the list "Try this before you are done" in AGENTS.md, and tell me the result of each.
+- Tell me what you could not do with the hooks. Do not work around it.
+```
+
+This is the page in the picture. It is short, as the hooks do the work:
+
+<Sample file="ai-DealDesk.tsx" from="/** The deals" before="/** One button" title="DealDesk.tsx" />
+
+The panel begins like this. `TaskField`, `DeleteQuestion` and `UnsavedQuestion` are used as they are in
+the example.
+
+<Sample file="ai-DealPanel.tsx" from="/** The open deal" before="  const title" title="DealPanel.tsx" />
+
+Three parts of the long prompt do most for the result:
+
+- **The address decides what is open.** Without that sentence an agent tends to keep the open record
+  in a state. Back then leaves the page, and nobody asks about unsaved changes.
+- **Fields and columns come from the manifest.** A new attribute on the form then appears in the
+  panel, and nobody has to change the code.
+- **"Tell me what you could not do."** You want to hear about a gap, and not find a second way to save
+  in the code later.
+
+## A start page with numbers
+
+A start page answers what a person wants to know first in the morning.
+
+<Prompt id="ui-start-page">
+Press a number, and the list behind it has just as many deals. Change a deal, go back, and the number has changed too.
+</Prompt>
+
+**By hand.** `useRecordCount` gives a number for a filter, and `useRecordList` the five deals. Put the filter in the address
+the way `listAddress.ts` in the example reads it, so that a number is a link to its list. [The hooks](../../ui/hooks/) has both.
+
+## From an attribute to the screen
+
+A new attribute goes through the model, the tables, the list and your own page. The agent takes them in that order.
+
+<Prompt id="attribute-to-screen">
+First the new version and what changes in the table. Then the attribute in the list and on your page, and a filter with
+the three choices. Records from before have no value.
+</Prompt>
+
+**By hand.** [Make your first change](../../start/first-change/#add-an-attribute) has the steps for the manifest. A page that takes
+its columns and fields from the manifest shows the new attribute without a change in the code.
+
+## What to ask for
+
+When you see the left side in the code, answer with the right side.
+
+| Do not let it                                  | Ask for                                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------- |
+| Call the API with `fetch`                      | `useRecordList`, `useRecordForm`, `useRecordCount`                  |
+| Write its own checks for required fields       | `form.save()`, which checks by the manifest, and `form.errors`      |
+| Write labels and choices in the code           | `field.label` and `field.options` from the manifest                 |
+| Format dates and numbers                       | `formatValue`                                                       |
+| Keep the open record in `useState`             | `recordUrl`, `createUrl` and `listUrl` with `navigate`              |
+| Compare a lookup with an id in the filter alone | `setFilter` with `isId: true`                                      |
+| Hide a button with a test of the user's role   | `roles` on the command in the manifest, and `useCommandScope`       |
+| Import from `@eavfw/core/src/…`                | `@eavfw/core`, `@eavfw/core/kit` and `@eavfw/manifest`              |
+| Change the manifest only in the app            | The change in `manifest.json`, so the server has it too             |
+
+## Check the result
+
+Ask the agent to go through this list, and then do it yourself. It takes a few minutes.
+
+- Search, open a record and press Back. The search is still there.
+- Filter by a lookup, and see that the right records are there.
+- Save with a required field empty. The field says so.
+- Save when the server says no, for example with a value that must be unique. The message is shown. An app you made earlier needs
+  [`AnswerSaveFailures`](../../server/api/#read-the-errors) for that.
+- Leave with unsaved changes, by a link and by Back. You are asked both times.
+- Delete a record. You are asked first, and the list is right afterwards.
+- Sign in as a user without the role.
+- Do it all with the keyboard, and look at it on a narrow screen.
+
+A tool finds some of what is in the table by itself, such as a name that is not in the manifest. A new app has it, with
+[the ESLint plugin of EAVFW](https://github.com/EAVFW/EAVFW/tree/main/packages/eslint-plugin). Ask the agent to run it until it finds nothing:
+
+```bash
+npm run lint
+```
+
+When a hook you need seems to be missing, look in [the list of hooks](../../ui/hooks/).

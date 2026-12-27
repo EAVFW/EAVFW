@@ -20,6 +20,17 @@ describe('buildListQuery', () => {
     expect(new URLSearchParams(count).get('$top')).toBe('0');
   });
 
+  it('finds a record without a name by its whole id, which is not a text on the server', () => {
+    const whole = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    const nameless = { ...permission, attributes: { Id: permission.attributes.Id } };
+    const filterFor = (search: string) => {
+      const { rows } = buildListQuery(danishModel, nameless, [], { search, page: 0, pageSize: 10 });
+      return new URLSearchParams(rows).get('$filter');
+    };
+    expect(filterFor(whole)).toBe(`id eq ${whole}`);
+    expect(filterFor('0f8f')).toBe('id eq 00000000-0000-0000-0000-000000000000');
+  });
+
   it('lets a page change the query for the rows and their number', () => {
     const columns = buildListColumns(danishModel, rolePermission);
     const { rows, count } = buildListQuery(danishModel, rolePermission, columns, {

@@ -2,8 +2,14 @@ import { EntityModel, getNavigationName, getPolyStorage, getTypeInfo } from '@ea
 import type { FieldModel, PolyStorage } from '@eavfw/core';
 import type { IRecord, ManifestDefinition } from '@eavfw/manifest';
 
-import { compareValues, readExpandedNames, readValue, toPredicate } from './odataFilter';
-import type { Row } from './odataFilter';
+import {
+  compareValues,
+  readExpandedNames,
+  readValue,
+  RefusedFilter,
+  toPredicate,
+} from './odataFilter';
+import type { Row, StrictKind } from './odataFilter';
 
 type Tables = Record<string, IRecord[]>;
 
@@ -17,6 +23,7 @@ export class MemoryServer {
   constructor(
     manifest: ManifestDefinition,
     private readonly tables: Tables,
+    private readonly nameIsTaken = 'Navnet er brugt',
   ) {
     this.model = new EntityModel(manifest, '1030');
   }
@@ -33,7 +40,7 @@ export class MemoryServer {
     const errors = this.findErrors(collection, values, id);
     if (errors.length > 0) return reply(409, { errors });
     if (init?.method === 'POST') return reply(200, { id: this.create(collection, values) });
-    if (!id) return reply(200, this.list(collection, url.searchParams));
+    if (!id) return this.answerList(collection, url.searchParams);
     if (!row) return reply(404);
     if (init?.method === 'DELETE') {
       const uses = this.countUses(collection, id);
@@ -52,8 +59,18 @@ export class MemoryServer {
     return reply(200, { value: this.expand(collection, row) });
   };
 
+  private answerList(collection: string, query: URLSearchParams): Response {
+    try {
+      return reply(200, this.list(collection, query));
+    } catch (error) {
+      if (error instanceof RefusedFilter) return reply(500);
+      throw error;
+    }
+  }
+
   private list(collection: string, query: URLSearchParams) {
-    const isWanted = toPredicate(query.get('$filter') ?? '');
+    const findKind = (path: string) => this.findKind(collection, path.split('/'));
+    const isWanted = toPredicate(query.get('$filter') ?? '', findKind);
     const rows = this.tables[collection].filter((row) => isWanted(this.expand(collection, row)));
     const [name, direction] = (query.get('$orderby') ?? '').split(' ');
     if (name) {
@@ -69,6 +86,24 @@ export class MemoryServer {
     const top = Number(query.get('$top') ?? rows.length);
     const items = rows.slice(skip, skip + top).map((row) => this.pickAsked(collection, row, query));
     return { items, count: rows.length };
+  }
+
+  /** `customer/id` is the id of what the lookup `customerid` points at. */
+  private findKind(collection: string, [name, ...rest]: string[]): StrictKind | undefined {
+    if (rest.length > 0) {
+      const next = [
+        ...[...this.lookups(collection), ...this.betweenTables(collection)].map((lookup) => ({
+          name: getNavigationName(lookup.logicalName),
+          target: lookup.target,
+        })),
+        ...this.splitTables(collection),
+      ].find((candidate) => candidate.name === name);
+      return next && this.findKind(next.target, rest);
+    }
+    const entity = this.model.getByCollection(collection);
+    const field = entity && this.model.findField(entity, name);
+    if (name === 'id' || field?.lookupEntity || field?.format === 'id') return 'id';
+    return field?.kind === 'choice' ? 'choice' : undefined;
   }
 
   /** The row with the records beside it that `$expand` names, and no others. */
@@ -142,7 +177,7 @@ export class MemoryServer {
     });
     if (!isTaken) return related;
     const place = { EntityCollectionSchemaName: collection, AttributeSchemaName: 'name' };
-    return [{ Error: 'Navnet er brugt', ...place }, ...related];
+    return [{ Error: this.nameIsTaken, ...place }, ...related];
   }
 
   /** How many records have a lookup that points at this one. */

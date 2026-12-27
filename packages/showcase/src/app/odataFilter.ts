@@ -3,9 +3,20 @@ import type { IRecord } from '@eavfw/manifest';
 export type Row = IRecord & Record<string, unknown>;
 type Predicate = (row: Row) => boolean;
 
+/** What the server is strict about. An id is one of its own or that of a lookup. */
+export type StrictKind = 'choice' | 'id';
+/** By the path in a filter, `author/id`. Undefined for all else. */
+export type FindKind = (path: string) => StrictKind | undefined;
+
+/** The server does not answer a filter like this one. */
+export class RefusedFilter extends Error {}
+
 const VALUE = String.raw`(?:'((?:[^']|'')*)'|([^\s()]+))`;
+/** One of the values between the brackets of `in`. */
+const MEMBER = String.raw`(?:'((?:[^']|'')*)'|([^\s,]+))`;
 const CONTAINS = String.raw`contains\(([\w/]+), ?'((?:[^']|'')*)'\)`;
-const COMPARISON = String.raw`([\w/]+) (eq|ne|ge|lt) ${VALUE}`;
+const COMPARISON = String.raw`([\w/]+) (eq|ne|gt|ge|lt|le) ${VALUE}`;
+const IN = String.raw`([\w/]+) in (\((?:'(?:[^']|'')*'|[^()'])*\))`;
 const ANY = String.raw`(\w+)\/any\((\w+): ?\4\/([\w/]+) eq ${VALUE}\)`;
 const TOKEN = String.raw`(\()|(\))|\b(and|or)\b`;
 
@@ -40,26 +51,57 @@ const toComparison =
     const order = compareValues(value, text === undefined ? word : unquote(text));
     if (operator === 'eq') return order === 0;
     if (operator === 'ne') return order !== 0;
-    return operator === 'ge' ? order >= 0 : order < 0;
+    if (operator === 'gt') return order > 0;
+    if (operator === 'ge') return order >= 0;
+    return operator === 'lt' ? order < 0 : order <= 0;
   };
 
-/** The filters core writes: comparisons and `contains`, joined with `and`, `or` and brackets. */
-export function toPredicate(filter: string): Predicate {
-  const tokens = [...filter.matchAll(new RegExp(`${CONTAINS}|${ANY}|${COMPARISON}|${TOKEN}`, 'g'))];
+const toMembership = (path: string, list: string): Predicate => {
+  const values = [...list.slice(1, -1).matchAll(new RegExp(MEMBER, 'g'))];
+  const isOneOf = values.map(([, text, word]) => toComparison(path, 'eq', text, word));
+  return (row) => isOneOf.some((isMatch) => isMatch(row));
+};
+
+/** A choice is only the same or not, and an id is not a text. */
+function refuse(kind: StrictKind | undefined, operator: string, isText: boolean): void {
+  const isEquality = operator === 'eq' || operator === 'ne';
+  if (kind === 'choice' && !isEquality) throw new RefusedFilter(`${operator} on a choice`);
+  if (kind === 'id' && isText) throw new RefusedFilter('A text for an id');
+}
+
+/**
+ * Comparisons and `contains`, joined with `and`, `or` and brackets.
+ *
+ * @throws RefusedFilter for what the server does not answer.
+ */
+export function toPredicate(filter: string, findKind: FindKind = () => undefined): Predicate {
+  const pattern = `${CONTAINS}|${ANY}|${COMPARISON}|${IN}|${TOKEN}`;
+  const tokens = [...filter.matchAll(new RegExp(pattern, 'g'))];
   const next = () => tokens[0]?.at(-1);
 
   const readTerm = (): Predicate => {
     const token = tokens.shift();
     if (!token) return () => true;
-    const [, inPath, inText, list, , member, anyText, anyWord, path, operator, text, word, opens] =
-      token;
+    const [, inPath, inText, list, , member, anyText, anyWord, ...rest] = token;
+    const [path, operator, text, word, listPath, values, opens] = rest;
     if (opens) {
       const inside = readOr();
       tokens.shift();
       return inside;
     }
-    if (inPath) return toContains(inPath, inText);
-    if (path) return toComparison(path, operator, text, word);
+    if (inPath) {
+      refuse(findKind(inPath), 'contains', true);
+      return toContains(inPath, inText);
+    }
+    if (path) {
+      refuse(findKind(path), operator, text !== undefined);
+      return toComparison(path, operator, text, word);
+    }
+    if (listPath) {
+      refuse(findKind(listPath), 'in', values.includes("'"));
+      return toMembership(listPath, values);
+    }
+    refuse(findKind(`${list}/${member}`), 'eq', anyText !== undefined);
     const isMember = toComparison(member, 'eq', anyText, anyWord);
     return (row) => ((readValue(row, list) ?? []) as Row[]).some(isMember);
   };

@@ -3,6 +3,7 @@ import type { EntityDefinition } from '@eavfw/manifest';
 import type { EntityModel } from './EntityModel';
 import { canBeListed, findColumnField } from './columnField';
 import { buildExpand, getOwnNames } from './expand';
+import { isId } from './isId';
 import { isAllowed } from './roles';
 import type { FieldModel, ListColumnModel, Settings } from './types';
 
@@ -99,8 +100,12 @@ export const escapeQuotes = (value: string): string => value.replace(/'/g, "''")
 /** Quote a value for an OData filter. */
 export const quote = (value: string): string => `'${escapeQuotes(value)}'`;
 
+/** Fits no record. */
+const NO_ID = '00000000-0000-0000-0000-000000000000';
+
+/** Records without a name are found by their whole id, since an id is not a text on the server. */
 export const buildSearchFilter = (field: string, text: string): string =>
-  `contains(${field},${quote(text)})`;
+  field === 'id' ? `id eq ${isId(text) ? text : NO_ID}` : `contains(${field},${quote(text)})`;
 
 /** All of them must hold. Leaves out what is empty. */
 export const joinFilters = (filters: Array<string | undefined>): string | undefined => {

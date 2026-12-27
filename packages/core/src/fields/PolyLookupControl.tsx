@@ -1,10 +1,9 @@
 import { Missing } from '../components/Missing';
 import { useEav } from '../EavProvider';
-import { useExpressionScope } from '../hooks/useExpressionScope';
 import { getDialogFormNames } from '../model/formModel';
 import type { FieldControlProps } from './fieldControlProps';
-import { getLookupFilter } from './lookupFilter';
 import { LookupPicker } from './LookupPicker';
+import { useLookupFilter } from './useLookupFilter';
 import { usePolyLookup } from './usePolyLookup';
 import { useRecordLink } from './useRecordLink';
 
@@ -13,7 +12,7 @@ export function PolyLookupControl({ field, state, shared }: FieldControlProps<st
   const { kit, model, texts } = useEav();
   const poly = usePolyLookup(field, state);
   const readOnly = shared.readOnly || poly.isSent;
-  const scope = useExpressionScope(state.values);
+  const filter = useLookupFilter(field, state.values);
   const entityName = poly.target?.lookupEntity;
   const link = useRecordLink(entityName, poly.id, poly.record);
   if (!poly.target || !entityName) return <Missing name={field.logicalName} label={field.label} />;
@@ -47,7 +46,7 @@ export function PolyLookupControl({ field, state, shared }: FieldControlProps<st
           onChange={poly.choose}
           record={poly.record}
           draft={poly.draft}
-          filter={getLookupFilter(field, scope)}
+          filter={filter}
           canCreate={field.settings.disableCreate !== true}
           formNames={getDialogFormNames(model.get(entityName), field.attribute)}
           onDraft={poly.setDraft}

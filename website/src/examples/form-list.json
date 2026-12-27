@@ -1,0 +1,81 @@
+{
+  "apps": { "CRM": { "title": "Harbour CRM" } },
+  "entities": {
+    "Company": {
+      "pluralName": "Companies",
+      "attributes": {
+        "Name": { "type": "string", "isPrimaryField": true },
+        "City": { "type": "string" }
+      },
+      "forms": {
+        "Main": {
+          "type": "Main",
+          "layout": {
+            "tabs": {
+              "GENERAL": {
+                "title": "General",
+                "columns": { "ONE": { "sections": { "COMPANY": {}, "CONTACTS": {} } } }
+              }
+            }
+          },
+          "columns": {
+            "Name": { "tab": "GENERAL", "column": "ONE", "section": "COMPANY" },
+            "City": { "tab": "GENERAL", "column": "ONE", "section": "COMPANY" }
+          }
+        }
+      }
+    },
+    "Contact": {
+      "pluralName": "Contacts",
+      "attributes": {
+        "Name": { "type": "string", "isPrimaryField": true },
+        "Email": { "type": "string" },
+        "Company": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Company",
+            "forms": {
+              "Main": {
+                "type": "Main",
+                "tab": "GENERAL",
+                "column": "ONE",
+                "section": "CONTACTS",
+                "view": "Short",
+                "ribbon": { "new": { "supportQuickCreate": true } }
+              }
+            }
+          }
+        }
+      },
+      "views": {
+        "All": { "title": "All contacts", "columns": { "Name": {}, "Email": {}, "Company": {} } },
+        "Short": { "title": "Contacts of a company", "columns": { "Name": {}, "Email": {} } }
+      },
+      "forms": {
+        "Main": {
+          "type": "Main",
+          "layout": {
+            "tabs": {
+              "GENERAL": { "title": "General", "columns": { "ONE": { "sections": { "CONTACT": {} } } } }
+            }
+          },
+          "columns": {
+            "Name": { "tab": "GENERAL", "column": "ONE", "section": "CONTACT" },
+            "Email": { "tab": "GENERAL", "column": "ONE", "section": "CONTACT" },
+            "Company": { "tab": "GENERAL", "column": "ONE", "section": "CONTACT" }
+          }
+        },
+        "Quick": {
+          "type": "QuickCreate",
+          "layout": {
+            "tabs": { "NEW": { "columns": { "ONE": { "sections": { "CONTACT": {} } } } } }
+          },
+          "columns": {
+            "Name": { "tab": "NEW", "column": "ONE", "section": "CONTACT" },
+            "Email": { "tab": "NEW", "column": "ONE", "section": "CONTACT" }
+          }
+        }
+      }
+    }
+  }
+}

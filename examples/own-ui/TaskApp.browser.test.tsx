@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
-import { testAppManifest, testRecords } from '../../packages/core/src/testAppManifest';
+import { testAppManifest, testRecords, withTask } from '../../packages/core/src/testAppManifest';
 import { button, row, server, textbox } from '../../packages/core/src/testPage';
 import { OwnUi } from './OwnUi';
 
@@ -20,14 +20,14 @@ afterEach(() => window.history.replaceState(null, '', start));
 const asRole = (role: string) => ({ body: { sub: 'u1', name: 'Test User', role } });
 
 /** Opens the app at an address, as a signed-in user with a role. */
-function open(address: string, role = 'Manager') {
+function open(address: string, role = 'Manager', manifest = testAppManifest) {
   const { override } = server;
   server.override = (request) =>
     request.url.pathname === '/.auth/me' ? asRole(role) : override(request);
   window.history.pushState(null, '', `/crm${address}`);
   return render(
     <SWRConfig value={{ provider: () => new Map() }}>
-      <OwnUi manifestJson={JSON.parse(JSON.stringify(testAppManifest))} base="/crm" />
+      <OwnUi manifestJson={JSON.parse(JSON.stringify(manifest))} base="/crm" />
     </SWRConfig>,
   );
 }
@@ -173,6 +173,54 @@ describe('a record', () => {
       .toEqual([{ projectid: 'p2' }, { projectid: null }]);
   });
 
+  it('is saved by Enter in a text field, and keeps what the lookup points at', async () => {
+    await open('/task/t1');
+    const project = page.getByRole('combobox', { name: 'Project Id' });
+    await expect.element(project).toHaveValue('Garden');
+    await textbox('Name').fill('Painting');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(status).toHaveTextContent('Saved');
+    expect(server.sent('PATCH').map(({ body }) => body)).toEqual([{ name: 'Painting' }]);
+    await expect.element(project).toHaveValue('Garden');
+  });
+
+  it('is saved once by the button', async () => {
+    await open('/task/t1');
+    await textbox('Name').fill('Painting');
+    await button('Save').click();
+    await expect.element(status).toHaveTextContent('Saved');
+    expect(server.sent('PATCH')).toHaveLength(1);
+  });
+
+  it('is not saved by Enter that chooses in a lookup', async () => {
+    await open('/task/t1');
+    const project = page.getByRole('combobox', { name: 'Project Id' });
+    await project.fill('Kit');
+    await expect.element(page.getByRole('option', { name: 'Kitchen' })).toBeVisible();
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await expect.element(project).toHaveValue('Kitchen');
+    expect(server.sent('PATCH')).toHaveLength(0);
+  });
+
+  it('offers in a lookup what the filter in the manifest lets through', async () => {
+    const filter = 'budget ge {{record/hours}}';
+    const { attributes } = testAppManifest.entities.Task;
+    const project = attributes['Project Id'];
+    const manifest = withTask({
+      attributes: {
+        ...attributes,
+        'Project Id': { ...project, type: { ...Object(project.type), filter } },
+      },
+    });
+    await open('/task/t1', 'Manager', manifest);
+    const lastFilter = () => server.lists('Projects').at(-1)?.get('$filter');
+    await page.getByRole('combobox', { name: 'Project Id' }).click();
+    await expect.poll(lastFilter).toBe('budget ge 1');
+    await textbox('Hours').fill('4');
+    await page.getByRole('combobox', { name: 'Project Id' }).click();
+    await expect.poll(lastFilter).toBe('budget ge 4');
+  });
+
   it('shows what the server says at the field, and the rest above', async () => {
     const errors = [
       { Error: 'The name is taken', Code: 'taken', AttributeSchemaName: 'Name' },
@@ -192,6 +240,8 @@ describe('a record', () => {
     await row('Task 10').getByRole('link').click();
     await textbox('Notes').fill('Blue');
     window.history.back();
+    await expect.element(question.getByRole('heading')).toBeVisible();
+    await expect.element(question).toHaveAccessibleName(/.+/);
     await question.getByRole('button', { name: 'Stay here' }).click();
     await isAt('/task/t10');
     await expect.element(textbox('Notes')).toHaveValue('Blue');

@@ -1,0 +1,107 @@
+---
+title: The skill
+description: One skill, eavfw, tells a coding agent how the work in an EAVFW app is done. How to use it, get it, keep it up to date, and write one of your own.
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+import Prompt from '../../../components/Prompt.astro';
+
+A skill is a folder with instructions that a coding agent reads when a task needs them. EAVFW has one, `eavfw`. A new
+app has it from the start.
+
+## Use it
+
+Say what you want, and name the skill:
+
+```text wrap title="Prompt"
+Add customers with a name and a city. Use the eavfw skill.
+```
+
+The prompts on this site do the same. Claude Code also finds the skill by itself, or when you write `/eavfw`. If another
+agent does not find it, ask it to read `.agents/skills/eavfw/SKILL.md` first.
+
+## Know what is in it
+
+`SKILL.md` is short. It has the way of working, and says which of the other files to read for a task. The agent reads
+only that one.
+
+<FileTree>
+
+- .claude
+  - skills
+    - eavfw
+      - SKILL.md the way of working, and what to be careful with
+      - references
+        - manifest.md entities, attributes, views, forms and rules
+        - manifest-patterns.md examples to copy
+        - versions-and-tables.md what a change does to the tables
+        - users-and-roles.md test users, roles and permissions
+        - server-code.md plugins, workflows and tests
+        - screens.md your own UI on the hooks
+        - screens-hooks.md
+        - screens-pages.md
+        - start-and-check.md start the app and see that it works
+        - errors.md known errors and their causes
+        - deploy-and-update.md servers, and new versions of EAVFW
+      - prompts the prompts of this site
+
+</FileTree>
+
+For each change of the model the agent goes the same way: look at the names that are there, begin a new version if the
+tables change, edit the manifest, check it, start the app, and look at the result.
+[What an agent does](../what-an-agent-does/) shows this with a real example.
+
+## Add it to your project
+
+An app you made earlier may not have it, or has the one from another version. It comes with [the tool
+`eavfw`](../../reference/eavfw/).
+
+<Prompt id="update-skill">
+Which files are new or changed, and what that means for your work. The other skills in the app are as they were.
+</Prompt>
+
+**By hand:**
+
+```bash
+dotnet tool install eavfw
+dotnet eavfw skill
+```
+
+If the app has the tool already, raise it with `dotnet tool update eavfw`. The skill is written to two folders,
+`.claude/skills/eavfw` for Claude Code and `.agents/skills/eavfw` for other agents. Commit both.
+
+Do not change the files in them: the next `dotnet eavfw skill` replaces the folder. It stops first if you have changes
+there that are not in Git. `dotnet eavfw skill --check` tells you whether the skill fits the version of the tool.
+
+If you have copied skills with names such as `eavfw-manifest`, `eavfw-own-ui`, `debug-eavfw` or `add-test-users`, delete
+those folders. What they knew is in `eavfw`.
+
+## Write one for your own screens
+
+When your screens share a look or a way of working, write it down once.
+
+<Prompt id="write-own-skill">
+First the questions, where your pages differ. Then a short file in `.claude/skills` with a name of its own. Ask for a new page
+to see that it is used.
+</Prompt>
+
+**By hand.** Let your skill refer to `eavfw`, and add only what is yours:
+
+```md wrap title=".claude/skills/new-screen/SKILL.md"
+---
+name: new-screen
+description: Build or change a screen in apps/Crm.Portal/src/own-ui. Use for lists, forms, boards and start pages.
+---
+
+1. Follow the skill eavfw, and the rules in apps/Crm.Portal/src/own-ui/AGENTS.md.
+2. Take the names from `dotnet eavfw show`. Say it if a view or a form is missing.
+3. Copy the nearest file in own-ui. Keep the calls to the hooks, and change the look.
+4. Use the colours and the spacing in own-ui/style.css.
+5. Run the type check.
+6. Go through "Try this before you are done" in AGENTS.md, and report each point.
+```
+
+`style.css` stands for your own style sheet. Keep the skill short, and let it refer to files instead of
+repeating them.
+
+Next, see [what an agent does](../what-an-agent-does/) with the skill, or [ask for a UI](../ask-for-a-ui/).

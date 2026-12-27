@@ -39,11 +39,15 @@ function fillParts(parts: TextPart[], values: Values): string {
 }
 
 /**
- * Puts values of the form in a filter.
+ * Puts values of the form in a filter. Quotes are for what is a text: the server refuses an id or a
+ * number between them.
  *
  * @example
- * fillFilter("customerid eq '{{record/customerid}}'", { customerid: 'c1' });
- * // "customerid eq 'c1'"
+ * fillFilter("customerid eq {{record/customerid}} and city eq '{{record/city}}'", {
+ *   customerid: '0f8fad5b-d9cb-469f-a165-70867728950e',
+ *   city: 'Ribe',
+ * });
+ * // "customerid eq 0f8fad5b-d9cb-469f-a165-70867728950e and city eq 'Ribe'"
  */
 export const fillFilter = (filter: string, values: Values): string =>
   fillParts([{ text: filter, isResult: false }], values);

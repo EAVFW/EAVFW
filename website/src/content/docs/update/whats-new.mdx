@@ -1,0 +1,95 @@
+---
+title: What's new
+description: What you can do with this release that you could not do before, and what stays as it is.
+---
+
+import LiveApp from '../../../components/LiveApp.astro';
+import Sample from '../../../components/Sample.astro';
+import crm from '../../../examples/crm.json';
+
+You can now draw the whole UI yourself and still use everything the framework knows about your manifest.
+Here is one manifest with three looks: two that are ready to use, and one that is drawn from scratch.
+Choose one above the app.
+
+<LiveApp manifest={crm} title="One manifest, three looks" address="#/deal" kits={['fluent', 'shadcn', 'own']} />
+
+## What stays
+
+Your manifest, your endpoints, your plugins and your SQL Server database stay as they are. The packages
+`@eavfw/apps` and `@eavfw/forms` are still there, and the new UI can run beside them in the same app. You
+decide when to move, and how far.
+
+## Make your own UI
+
+`@eavfw/core` has the logic of an app without a look: loading, paging, filters, lookups, validation,
+rules, saving, commands and wizards. It comes as React hooks. You write the markup, or ask a coding agent to.
+
+<Sample file="ref-list.tsx" title="DealList.tsx" />
+
+This is a list with search, drawn with nothing but HTML. The example
+[`own-ui`](https://github.com/EAVFW/EAVFW/tree/main/examples/own-ui) is a whole app made in this way.
+Begin with [Your own UI](../../ui/your-own-ui/).
+
+## Or take one that is ready
+
+| You want | Use |
+| --- | --- |
+| the look your app has today | `@eavfw/ui-fluent`, drawn with Fluent UI v9 |
+| shadcn/ui | `@eavfw/ui-shadcn`, drawn with Radix and Tailwind |
+
+Both are kits: they draw, and the core does the rest. You can change kit without changing your manifest
+or your commands. A preset decides the habits of the app, such as how many rows a page has and whether one
+click or two opens a record. Read [Ready-made UI](../../ui/ready-made-ui/).
+
+## Add your own code in one place
+
+Controls, commands, views, checks and icons of your own go in one object, `extensions`, by the names the
+manifest uses. `findGaps` reads the manifest and tells you which names nobody has added, so a test finds a
+missing one before your users do. Read [Extensions](../../ui/extensions/).
+
+## Keep the data in PostgreSQL or SQLite
+
+You choose between SQL Server, PostgreSQL and SQLite, with the same manifest, API and plugins. One set of tests asks all three for the same answers, and the few differences are written down.
+
+- **PostgreSQL** for an app with many users, when you want an open source database.
+- **SQLite** for a new app, or one on a single server with few people saving at once. The database is a file, so
+  there is nothing to install.
+
+`dotnet new eavfw --dataSource sqlite` makes an app that uses it, and `WithSqliteDB()` or
+`WithPostgreSqlDB()` runs it with Aspire. Workflows can keep their jobs outside SQL Server too. Read
+[Data sources](../../server/data-sources/).
+
+## Start everything with one command
+
+One command makes an app from the template, and `aspire start` starts it: the database, the tables, the server and
+the frontend, with hot reload of the frontend and a mailbox for the mails it sends. You see all of it in one dashboard. Read
+[Aspire](../../server/aspire/).
+
+The app you get has the new UI. You choose shadcn/ui or Fluent UI when you make it.
+
+## Sign in with Microsoft
+
+A new app signs people in with Microsoft Entra ID. On your own machine it has a Microsoft tenant of its own with test users,
+so you need no account, and nothing is sent to Microsoft. On a server it is the tenant of your company. A link in a mail is still there for those
+who want it. Read [Sign in](../../server/sign-in/).
+
+## Let a coding agent do more
+
+The manifest is a text file, the hooks are typed, and the kits are source code you can read, so an agent
+has what it needs to build a UI and check it. Three things in this release help it:
+
+- **A tool, `eavfw`.** `dotnet eavfw generate` makes the complete manifest and checks it first. It names the line that is wrong and what
+  to write there, and says what changes in the tables. `dotnet eavfw new-version` begins a new version. Both are also buttons in
+  the dashboard. Read [The tool eavfw](../../reference/eavfw/).
+- **A skill, `eavfw`.** A new app has it, and the tool adds it to an app you have. It tells the agent how the work is done, from the
+  manifest to test users and screens. Read [The skill](../../ai/skills/).
+- **Prompts on these pages.** Nearly every task has one to copy. The steps by hand are below it.
+
+[What an agent does](../../ai/what-an-agent-does/) shows them at work.
+
+## Move an app you have
+
+Begin with [the new version](../to-the-new-version/) of the packages you have. Then take the steps in any order, or only
+one of them. [Move to the new UI](../to-the-new-ui/) begins with the
+Fluent kit, since it looks as before. [Move to another database](../to-another-database/) is for the
+server.

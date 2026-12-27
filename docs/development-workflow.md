@@ -22,42 +22,28 @@ This means changes to any package are immediately available to consumers -- no c
 npm install --force --ignore-scripts
 ```
 
-- `--force` resolves peer dependency conflicts between Fluent UI v8 and v9
+- `--force` goes on when two packages want different versions of a third
 - `--ignore-scripts` skips post-install scripts that may fail in the monorepo context
 
-### Testing Changes with a Consuming Project
+### Try a change in an app
 
-Use `npm link` to test local package changes in a real EAVFW project:
-
-```bash
-# Step 1: Register all packages for linking (from EAVFW monorepo root)
-npm run link
-
-# Step 2: Link packages in your consuming project
-cd /path/to/my-eavfw-project
-npm link @eavfw/apps @eavfw/next @eavfw/expressions @eavfw/manifest @eavfw/hooks @eavfw/forms @eavfw/utils
-
-# Step 3: To unlink and go back to published versions
-npm install --force
-```
-
-The `npm run link` command runs `npm link` in each workspace package concurrently.
-
-### Using the sandbox/ Directory
-
-The `sandbox/` directory is available for integration testing. You can scaffold a test project there:
+`npm run test` runs the tests of the packages, in a browser too. To see a change in a whole app, make one in `sandbox/` with the packages of this checkout. The skill `eavfw-scaffold-dev` in `.claude/skills` has the steps, for you and for a coding agent. This test does all of them, for an app called `TestCRM`:
 
 ```bash
-cd samples
-dotnet new eavfw --namespace TestApp --appName Portal --databaseName TestDB --allow-scripts yes
-dotnet new eavfw-nextjs --namespace TestApp --appName Portal --allow-scripts yes
-cd ..
-npm run link
-cd samples
-npm link @eavfw/apps @eavfw/next @eavfw/expressions @eavfw/manifest @eavfw/hooks @eavfw/forms @eavfw/utils
-npm install --force
-npm run build
+dotnet test tests/ScaffoldIntegrationTests --filter ScaffoldAndRunSmokeTest
+cd sandbox/TestCRM
+aspire start
 ```
+
+In an app you have already, link the packages it uses:
+
+```bash
+npm run link                                              # in the root of this repository
+npm link @eavfw/core @eavfw/manifest @eavfw/ui-shadcn     # in the app
+npm install --force                                       # in the app, to go back to the published ones
+```
+
+The links belong to the whole machine. When somebody else works on it too, use `npm pack`, as in the skill.
 
 ## Package Structure
 
@@ -134,10 +120,9 @@ Releases are automated via **semantic-release** with **conventional commits**.
 ```
 feat: add new date picker control        --> minor version bump (1.1.0)
 fix: correct form validation on blur     --> patch version bump (1.0.1)
-feat!: redesign form state management    --> major version bump (2.0.0)
 ```
 
-A `BREAKING CHANGE:` footer in the commit body also triggers a major bump.
+A `BREAKING CHANGE:` footer in the commit body, with a type that is one of the above, gives a major version (2.0.0). `feat!:` alone is not read, and gives no release at all.
 
 ### Release Branches
 
@@ -151,14 +136,7 @@ Each package releases independently via `multi-semantic-release`.
 
 ## CI/CD Pipeline
 
-GitHub Actions runs on `windows-latest` with .NET 8 and Node 20. The test workflow:
-
-1. Installs EAVFW dotnet templates
-2. Scaffolds a test project using `dotnet new eavfw`
-3. Links local packages into the scaffolded project
-4. Runs `npm run build` to verify everything compiles
-
-`npm test` runs the unit and browser tests of this repo. The template workflow validates that packages can be consumed by a freshly scaffolded project.
+GitHub Actions runs the types, the format, the lint and the tests of this repository on every pull request, in `code-quality.yml`. `testeavfw.yml` makes an app from the templates, links the packages here into it and builds it. That shows that a new app can use the packages.
 
 ## Useful Commands Reference
 
@@ -176,6 +154,6 @@ npm run release
 npm run publish
 
 # Install dotnet templates from local source
-dotnet new install ./external/eavfw-templates/templates/EAVFW/
-dotnet new install ./external/eavfw-templates/templates/EAVFW.NextJS/
+dotnet new install ./external/eavfw-templates/templates/EAVFW/ --force
+dotnet new install ./external/eavfw-templates/templates/EAVFW.NextJS/ --force
 ```

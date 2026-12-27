@@ -1,0 +1,32 @@
+{
+  "apps": { "Shop": { "title": "Shop" } },
+  "entities": {
+    "Order": {
+      "pluralName": "Orders",
+      "attributes": {
+        "Name": {
+          "type": { "type": "string", "required": true },
+          "isPrimaryField": true
+        },
+        "Quantity": {
+          "type": {
+            "type": "integer",
+            "required": true,
+            "minimum": 1,
+            "maximum": 50
+          },
+          "default": 1,
+          "description": "At most 50 on one order."
+        },
+        "Delivery": {
+          "type": {
+            "type": "choice",
+            "options": { "Pick up": 0, "Courier": 1 }
+          },
+          "default": 1
+        },
+        "Source": { "type": "string", "default": "Web shop", "readonly": true }
+      }
+    }
+  }
+}

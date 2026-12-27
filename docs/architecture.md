@@ -13,38 +13,38 @@ A TypeScript monorepo using NPM Workspaces. All packages are published to NPM as
 **Package dependency graph:**
 
 ```
-manifest        -- Base types for the EAVFW manifest spec
+manifest         -- Types of the manifest, and the calls to the API
   |
-  +-- forms     -- Form state management (EAVForm.tsx is the core)
-  +-- expressions -- Expression parser for manifest expressions
-  +-- hooks     -- React hooks (useAsyncMemo, useChangeDetector, etc.)
-  +-- utils     -- Utility functions (capitalize, deepDiff, mergeDeep, etc.)
-
-apps            -- Model-driven app components (depends on all above)
-  |
-  +-- next      -- Next.js integration layer (packages/nextjs on disk)
-
-codeeditor      -- Monaco editor wrapper (standalone)
-query           -- Query API for RSC (standalone)
-task-management -- Task UI components (standalone)
-rich-text-editor -- Draft.js-based editor (standalone)
-
-New UI (ADR-0006), beside apps until every app has moved:
-
-core            -- Manifest, data, rules and words, without a look (depends on manifest)
-  |
-  +-- ui-fluent    -- Kit with the look apps have today
-  +-- ui-shadcn    -- Kit with shadcn/ui
-  +-- apps-adapter -- What is registered with apps, in the new UI
+  core           -- Manifest, data, rules and words, without a look
+    |
+    +-- ui-shadcn    -- Kit with shadcn/ui. The template chooses it
+    +-- ui-fluent    -- Kit with Fluent UI v9
+    +-- apps-adapter -- Runs controls and commands written for apps
 
 kit-contract, showcase, parity -- Tests and samples, never published
+eslint-plugin    -- Rules for the frontend of an app
+```
+
+An app made from the template uses `core`, `manifest` and one kit. See ADR-0006.
+
+Apps from earlier templates use these, and [can move](migrating.md) one step at a time:
+
+```
+apps             -- Pages, controls, views and the ribbon, on Fluent UI v8 and v9
+  +-- next           -- Next.js layouts and pages (packages/nextjs on disk)
+  +-- forms          -- Form state management
+  +-- expressions    -- Expression parser for manifest expressions
+  +-- hooks          -- React hooks
+  +-- utils          -- Utility functions
+
+codeeditor, query, task-management, rich-text-editor -- Standalone
 ```
 
 **Key files:**
 
-- `packages/apps/src/ModelDrivenApp.ts` -- Core app orchestrator
-- `packages/apps/src/Components/` -- 16 component subdirectories (Controls, Views, Forms, Ribbon, Navigation, etc.)
-- `packages/forms/src/EAVForm.tsx` -- Main form component
+- `packages/core/src/EavProvider.tsx` -- What an app puts around its pages
+- `packages/core/src/components/EavPage.tsx` -- What an address shows: a list, a record, a dashboard or a page of the app
+- `packages/core/src/kit/` -- What a kit draws
 - `packages/manifest/src/` -- Type definitions organized by domain
 - `spec/1.0.0/spec.md` -- The EAVFW manifest specification
 
@@ -73,8 +73,8 @@ The .NET backend. Git submodule at `external/eavframework/`, published as NuGet 
 
 **Templates available:**
 
-- `eavfw` -- Main template: C# solution, models, business logic, npm scripts
-- `eavfw-nextjs` -- Adds Next.js frontend (pages, components, themes)
+- `eavfw` -- Main template: C# solution, model, sign-in, AppHost and a test that signs in
+- `eavfw-nextjs` -- The Next.js frontend, on `@eavfw/core` and a kit. `eavfw` adds it by itself
 - `eavfw-ado` -- Azure DevOps CI/CD pipeline
 - `EAVFW.Blazor` -- Blazor integration
 
@@ -108,29 +108,29 @@ manifest.json
 ```
 Browser
   |
-  +-- Next.js (SSG/SSR) --> React components from @eavfw/apps
-  |                          Form engine from @eavfw/forms
-  |                          Manifest types from @eavfw/manifest
+  +-- React: @eavfw/core reads the manifest, and a kit draws it
   |
-  +-- HTTP API calls
+  +-- /api, with OData, and /.auth for sign-in
   |
 ASP.NET Core Host
   |
+  +-- The built frontend, in wwwroot
+  +-- Sign-in: Microsoft, or a link in a mail
   +-- OData endpoints (CRUD)
   +-- Plugin pipeline (business logic)
-  +-- EF Core --> SQL Server
+  +-- EF Core --> SQL Server, PostgreSQL or SQLite
 ```
 
-The Next.js app is served by the ASP.NET Core host. Pages use dynamic routes that resolve entity/form/view from the manifest at build time.
+Next.js exports the frontend as files, and the ASP.NET Core host serves them. There is no Node server in production. The pages are few: `/entities/<entity>/` is a list, `/entities/<entity>/<id>/` a record and `/dashboards/<name>/` a dashboard. What is in them comes from the manifest, in the browser.
+
+On a developer's machine, `aspire start` runs all of it, with a Microsoft tenant for test users. See [What Aspire starts](aspire-setup.md).
 
 ### Extension Points
 
 **Frontend:**
 
-- `RegisterFeature(name, value)` -- Register themes, expression providers, custom controls, or any named feature
-- Custom controls in `packages/apps/src/Components/Controls/`
-- Custom ribbon actions
-- In the new UI: one `Extensions` object given to `EavProvider` (ADR-0012)
+- One `Extensions` object given to `EavProvider`: controls, commands, views, layouts and more, by the names the manifest uses (ADR-0012). In an app from the template it is in `src/extensions`
+- Pages of the app's own, on the hooks of `@eavfw/core`
 
 **Backend:**
 
@@ -141,13 +141,13 @@ The Next.js app is served by the ASP.NET Core host. Pages use dynamic routes tha
 
 ## Technology Stack
 
-| Layer              | Technology                                            |
-| ------------------ | ----------------------------------------------------- |
-| Frontend           | TypeScript 5.4, React 18, Next.js 14, Fluent UI v8/v9 |
-| Form Engine        | React JSON Schema Form (RJSF)                         |
-| Backend            | .NET 8/10, ASP.NET Core, EF Core                      |
-| Database           | SQL Server                                            |
-| Orchestration      | .NET Aspire (replacing docker-compose)                |
-| Package Management | NPM Workspaces (frontend), NuGet (backend)            |
-| Templates          | `dotnet new` template engine                          |
-| CI/CD              | GitHub Actions, semantic-release                      |
+| Layer              | Technology                                 |
+| ------------------ | ------------------------------------------ |
+| Frontend           | TypeScript 5.4, React 18, Next.js 14, SWR  |
+| Look               | shadcn/ui or Fluent UI v9, in a kit        |
+| Backend            | .NET 10, ASP.NET Core, EF Core             |
+| Database           | SQL Server, PostgreSQL or SQLite           |
+| Orchestration      | Aspire 17                                  |
+| Package Management | NPM Workspaces (frontend), NuGet (backend) |
+| Templates          | `dotnet new` template engine               |
+| CI/CD              | GitHub Actions, semantic-release           |

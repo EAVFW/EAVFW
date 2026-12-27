@@ -1,0 +1,101 @@
+{
+  "apps": {
+    "CRM": {
+      "title": "Harbour CRM",
+      "sitemap": {
+        "groups": {
+          "pipeline": {
+            "title": "Pipeline"
+          },
+          "people": {
+            "title": "Customers"
+          }
+        }
+      }
+    }
+  },
+  "entities": {
+    "Deal": {
+      "pluralName": "Deals",
+      "attributes": {
+        "Name": {
+          "type": "string",
+          "isPrimaryField": true
+        },
+        "Stage": {
+          "type": {
+            "type": "choice",
+            "options": {
+              "New": 0,
+              "Proposal": 1,
+              "Won": 2
+            }
+          }
+        }
+      },
+      "views": {
+        "All": {
+          "title": "All deals",
+          "columns": {
+            "Name": {},
+            "Stage": {}
+          }
+        },
+        "Won": {
+          "title": "Won deals",
+          "filter": "stage eq 2",
+          "columns": {
+            "Name": {},
+            "Stage": {}
+          }
+        }
+      },
+      "sitemap": {
+        "all": {
+          "app": "CRM",
+          "area": "Sales",
+          "group": "pipeline",
+          "order": 1
+        },
+        "won": {
+          "app": "CRM",
+          "area": "Sales",
+          "group": "pipeline",
+          "order": 2,
+          "title": "Won deals",
+          "viewName": "Won"
+        }
+      }
+    },
+    "Company": {
+      "pluralName": "Companies",
+      "attributes": {
+        "Name": {
+          "type": "string",
+          "isPrimaryField": true
+        }
+      },
+      "sitemap": {
+        "app": "CRM",
+        "area": "Sales",
+        "group": "people",
+        "order": 3
+      }
+    },
+    "Ticket": {
+      "pluralName": "Tickets",
+      "attributes": {
+        "Name": {
+          "type": "string",
+          "isPrimaryField": true
+        }
+      },
+      "sitemap": {
+        "app": "CRM",
+        "area": "Service",
+        "group": "Support",
+        "order": 10
+      }
+    }
+  }
+}

@@ -30,11 +30,11 @@ export function TaskForm({ recordId }: { recordId?: string }) {
   const deletion = useDelete('task', recordId ? [recordId] : []);
   useSavedMessage(form);
   const fields = useFocusOnError(form);
-  const isUnchanged = recordId !== undefined && !form.isDirty;
+  const cannotSave = form.isSaving || (recordId !== undefined && !form.isDirty);
   const { save: saveLabel, delete: deleteLabel } = texts.commands;
   const scope = useCommandScope({
     standard: [
-      makeCommand('save', saveLabel, () => void save(), form.isSaving || isUnchanged),
+      makeCommand('save', saveLabel, () => void save(), cannotSave),
       ...(recordId ? [makeCommand('delete', deleteLabel, deletion.ask, deletion.isDeleting)] : []),
     ],
     ribbon: form.form.ribbon,
@@ -57,7 +57,14 @@ export function TaskForm({ recordId }: { recordId?: string }) {
         />
         <UnsavedQuestion unsaved={unsaved} />
         <WhatIsWrong form={form} />
-        <div ref={fields}>
+        <form
+          ref={fields}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
           {form.tabs.map((tab) => (
             <fieldset key={tab.key}>
               <legend>{tab.title}</legend>
@@ -69,7 +76,9 @@ export function TaskForm({ recordId }: { recordId?: string }) {
                 ))}
             </fieldset>
           ))}
-        </div>
+          {/* With it Enter in a field saves. The button to press is in the toolbar. */}
+          <button type="submit" hidden disabled={cannotSave} />
+        </form>
       </CommandScope>
     </CurrentRecordContext.Provider>
   );
@@ -87,7 +96,7 @@ function useSavedMessage({ outcome, isDirty }: RecordFormState): void {
 
 /** Goes to the first field that is wrong when a save has failed. */
 function useFocusOnError({ outcome, isSaving }: RecordFormState) {
-  const fields = useRef<HTMLDivElement>(null);
+  const fields = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (outcome !== 'failed' || isSaving) return;
     fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();

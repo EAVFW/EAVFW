@@ -1,0 +1,71 @@
+{
+  "apps": { "School": { "title": "School" } },
+  "entities": {
+    "Course": {
+      "pluralName": "Courses",
+      "attributes": { "Name": { "type": "string", "isPrimaryField": true } },
+      "forms": {
+        "Main": {
+          "type": "Main",
+          "layout": {
+            "tabs": {
+              "GENERAL": {
+                "title": "General",
+                "columns": { "FIRST": { "sections": { "DETAILS": {}, "MEMBERS": {} } } }
+              }
+            }
+          },
+          "columns": { "Name": { "tab": "GENERAL", "column": "FIRST", "section": "DETAILS" } }
+        }
+      }
+    },
+    "Member": {
+      "pluralName": "Members",
+      "attributes": {
+        "Name": { "type": "string", "isPrimaryField": true },
+        "Email": { "type": { "type": "string", "format": "email" } }
+      }
+    },
+    "Enrolment": {
+      "pluralName": "Enrolments",
+      "keys": { "IX_CourseMember": ["Course", "Member"] },
+      "attributes": {
+        "Course": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Course",
+            "required": true,
+            "cascade": { "delete": "cascade" },
+            "forms": {
+              "Main": {
+                "type": "Main",
+                "tab": "GENERAL",
+                "column": "FIRST",
+                "section": "MEMBERS",
+                "view": "Members"
+              }
+            }
+          }
+        },
+        "Member": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Member",
+            "required": true
+          }
+        },
+        "Started": { "type": "date" }
+      },
+      "views": {
+        "All": {
+          "title": "All enrolments",
+          "columns": { "Course": {}, "Member": {}, "Started": {} }
+        },
+        "Members": {
+          "title": "Members",
+          "columns": { "Member": {}, "Member/Email": {}, "Started": {} }
+        }
+      }
+    }
+  }
+}

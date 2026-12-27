@@ -1,0 +1,14 @@
+/* The colours of a printed ledger: green ink, banded paper, and the blue of a carbon copy. */
+:root {
+  --ink: #0f2b23;
+  --ink-soft: #47615a;
+  --paper: #ffffff;
+  --band: #e6f2e8;
+  --rule: #bfd8c6;
+  --ledger: #0b5d44;
+  --carbon: #3b2fc9;
+  --carbon-soft: #e7e5fb;
+  --stop: #a4262c;
+  --sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --mono: 'Commit Mono', ui-monospace, monospace;
+}

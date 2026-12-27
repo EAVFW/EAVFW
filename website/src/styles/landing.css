@@ -1,0 +1,183 @@
+:root {
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.6 var(--sans);
+}
+header,
+main,
+footer {
+  max-width: 88rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 3rem);
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+header {
+  justify-content: space-between;
+  padding-block: 1.25rem;
+}
+header img {
+  display: block;
+}
+nav {
+  display: flex;
+  gap: 1.5rem;
+}
+body a {
+  color: var(--carbon);
+  text-underline-offset: 0.2em;
+}
+nav a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+nav a:hover {
+  text-decoration: underline;
+}
+:focus-visible {
+  outline: 3px solid var(--carbon);
+  outline-offset: 2px;
+}
+.skip {
+  position: absolute;
+  left: -100vw;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  background: var(--paper);
+}
+.banner {
+  margin: 0;
+  padding: 0.6rem max(clamp(1rem, 4vw, 3rem), (100vw - 88rem) / 2 + 3rem);
+  border-bottom: 1px solid var(--rule);
+  background: var(--band);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+h1,
+h2 {
+  margin: 0;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+h1 {
+  max-width: 24ch;
+  font-size: clamp(2.5rem, 5.2vw, 4.25rem);
+  font-weight: 750;
+}
+h2 {
+  max-width: 20ch;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 700;
+}
+main p {
+  max-width: 62ch;
+}
+.hero {
+  padding-block: clamp(1rem, 2.5vw, 2rem) 0;
+}
+.hero > p {
+  margin-block: 1rem 1.5rem;
+  max-width: 54ch;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+main > section:not(.hero) {
+  margin-top: clamp(4rem, 9vw, 7.5rem);
+}
+.commands {
+  min-width: 0;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 1.5rem 3rem;
+  align-items: start;
+}
+.button {
+  display: inline-block;
+  padding: 0.7rem 1.2rem;
+  border-radius: 6px;
+  background: var(--carbon);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.button:hover {
+  background: #2a2099;
+}
+table {
+  width: 100%;
+  margin-top: 2rem;
+  border-collapse: collapse;
+  text-align: left;
+}
+th,
+td {
+  padding: 0.85rem 1rem;
+  vertical-align: top;
+}
+tbody tr:nth-child(odd) {
+  background: var(--band);
+}
+tbody th {
+  width: 38%;
+  font-weight: 700;
+}
+tbody + tbody::before {
+  content: '';
+  display: block;
+  height: 1.5rem;
+}
+/* A second heading in the same table: the rows below are written in C#. */
+thead th,
+tbody .kind {
+  border-bottom: 2px solid var(--ledger);
+  background: var(--paper);
+}
+.note {
+  margin-top: 1rem;
+}
+footer {
+  flex-wrap: wrap;
+  margin-top: 7rem;
+  padding-block: 2rem;
+  border-top: 1px solid var(--rule);
+}
+footer p {
+  margin: 0 auto 0 0;
+  max-width: 62ch;
+}
+@media (max-width: 60rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+main code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+main .expressive-code {
+  --ec-codeFontFml: var(--mono);
+  --ec-frm-edBg: #f3f9f4;
+  --ec-codeBg: #f3f9f4;
+  min-width: 0;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  overflow: hidden;
+}

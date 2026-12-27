@@ -1,0 +1,299 @@
+---
+title: Hooks and functions
+description: What each hook and function of the core takes and gives, grouped by what you want to do.
+---
+
+Everything on this page comes from `@eavfw/core`, and works with and without a kit. In your editor each
+name has a comment with more, most of them with an example. The options and the results have types too,
+such as `RecordListOptions` and `RecordListState`.
+
+Hooks take the **logical name** of an entity, such as `deal`. Values are by the logical name of the
+attribute: `record.stage`.
+
+## Set up
+
+| Name                                     | Takes                                 | Gives                                                          |
+| ---------------------------------------- | ------------------------------------- | -------------------------------------------------------------- |
+| `<EavProvider>`                          | See below                             | What all the hooks need. Draw it once                          |
+| `useEav()`                               | Nothing                               | `model`, `kit`, `preset`, `navigation`, `user`, `appName`, `area`, `logo`, `extensions`, `texts` |
+| `readManifest(json)`                     | A manifest from a file or an answer   | The same, with the type the provider wants                     |
+| `readUser(answer)`                       | The answer of `/.auth/me`             | The user: `name`, `email` and `roles`                          |
+| `getSignOutHref()`, `toSignOutHref(url)` | Where to come back to, or nothing     | The address that signs the user out                            |
+| `mergeExtensions(...all)`                | Several `Extensions`                  | One of them. For the same name the last wins                   |
+
+`EavProvider` takes these. The address of the API is not among them. It comes from
+`<EAVClientProvider baseUrl="/api">` in `@eavfw/manifest`, which goes around the provider.
+
+| Prop                | What it is                                                                              |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `manifest`          | The manifest                                                                            |
+| `preset`            | `classicPreset`, `modernPreset` or [your own](../ready-made-ui/#choose-the-habits)      |
+| `navigation`        | [The addresses of the app](#go-to-another-page)                                         |
+| `appName`           | A key in `apps` of the manifest                                                         |
+| `user`              | `undefined` until you know, and `null` when nobody is signed in                         |
+| `kit`               | A kit. Leave it out when you draw everything yourself                                   |
+| `area`              | The area in the address, if it has one                                                  |
+| `locale`            | `1033` for English, which is the default, or `1030` for Danish                          |
+| `logo`              | `{ src, alt }`, or `null` for none. The default is `/logo.png`                          |
+| `extensions`        | [Your own code](../extensions/), by the names in the manifest                           |
+| `descriptionEntity` | An entity with the help texts of the fields                                             |
+
+## Show records
+
+### `useRecordList`
+
+The records of a view, and all that belongs to a list. Nothing is drawn.
+
+```tsx
+const list = useRecordList({ entityName: 'deal', viewName: 'All', pageSize: 10 });
+```
+
+| Option       | What it is                                                                         |
+| ------------ | ---------------------------------------------------------------------------------- |
+| `entityName` | Required                                                                           |
+| `viewName`   | The key of a view. The first one the user may see, when left out                   |
+| `filter`     | An OData filter on top of that of the view: `` `companyid eq ${id}` ``             |
+| `pageSize`   | Records on a page. Otherwise what the view says, and then the preset               |
+| `start`      | The first `search`, `sort`, `page` and `filters`, for example from the address     |
+| `hideColumn` | The logical name of an attribute to leave out                                      |
+| `isPaused`   | Fetches nothing while it is `true`                                                 |
+
+In a `filter`, compare a choice with its number, and only with `eq` and `ne`. For several, write
+`stage eq 0 or stage eq 1`.
+
+| It gives                              | What it is                                                                    |
+| ------------------------------------- | ----------------------------------------------------------------------------- |
+| `entity`, `viewName`                  | What is listed. `model.title(entity, true)` is a heading                      |
+| `columns`                             | Each has `key`, `label`, `field` and `isPrimary`                              |
+| `records`, `total`                    | The page that is shown, and how many there are in all                         |
+| `isLoading`, `isBusy`, `error`        | Nothing to show yet, something is being fetched, and what went wrong          |
+| `isHidden`                            | The user may see none of the views                                            |
+| `page`, `pageSize`, `setPage(page)`   | The first page is `0`                                                         |
+| `search`, `setSearch(text)`           | Set it for every letter. The hook waits for a pause                           |
+| `sort`, `toggleSort(name)`, `setSort` | `{ logicalName, descending }`                                                 |
+| `filters`, `setFilter(key, filter)`   | By the key of a column. `null` takes the filter away                          |
+| `selectedIds`, `select(change)`       | `{ kind: 'toggle', id }`, `only`, `range`, `all`, `clear` and more            |
+| `reload()`                            | Fetches again                                                                 |
+
+A filter is `{ operator: 'equals', value: 2 }`. The operators are `contains`, `equals`, `onDay`,
+`isEmpty` and `isNotEmpty`. For a lookup, add `isId: true` when the value is an id and not a name.
+
+### More for lists
+
+| Name                                           | Takes                                         | Gives                                                              |
+| ---------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------ |
+| `useRecordCount({ entityName, viewName?, filter? })` | As a list                               | `count` and `error`, without fetching the records                  |
+| `useRecordChanges(list)`                       | What `useRecordList` gave                     | `records` as they will be, `change(id, values)`, `savingIds`, `failures`, `dismiss()` |
+| `useDelete(entityName, ids)`                   | The records to delete                         | `ask()`, `isAsking`, `confirm()`, `cancel()`, `isDeleting`, `failures`, `dismiss()` |
+| `formatValue(model, field, record, texts)`     | `field` from a column. `texts` from `useEav`  | The text of a cell. Empty for no value                             |
+| `getTextLink(format, value, texts.fields)`     | `field.format` and the value                  | `href` and `label` for an email, a phone number or a web address   |
+| `getOperators(field)`, `needsValue(operator)`  | A field, and an operator                      | The filters that fit, and whether one needs a value                |
+
+`useDelete` draws no question. Show one while `isAsking`, and call `confirm()` or `cancel()`.
+`confirm()` gives `true` when all of them are gone.
+
+## Edit a record
+
+### `useRecordForm`
+
+A record in a form of the manifest: its fields, values, rules, checks and saving.
+
+```tsx
+const form = useRecordForm({ entityName: 'deal', recordId });
+```
+
+| Option        | What it is                                                                |
+| ------------- | ------------------------------------------------------------------------- |
+| `entityName`  | Required                                                                  |
+| `recordId`    | Leave it out for a new record                                             |
+| `formName`    | The key of a form. The first one, when left out                           |
+| `defaults`    | Values a new record starts with, by logical name                          |
+| `isDraft`     | For a new record that is not saved here, but handed to somebody           |
+| `knownLookup` | A lookup that does not have to be filled in, as you know what it will be  |
+
+| It gives                               | What it is                                                                       |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `tabs`                                 | Tabs with columns, sections and fields, without what the rules hide              |
+| `entity`, `form`, `record`             | The entity, the whole form, and the record as the server sent it                 |
+| `values`, `changes`                    | Values by logical name, and only those that have changed                         |
+| `typed`                                | The text of a number while it is being typed                                     |
+| `setValue(field, value)`               | What a field calls. Takes the field from `tabs`                                  |
+| `setValues(changes)`                   | Several at once, by logical name                                                 |
+| `setFocus(field, hasFocus)`            | Tell it when a field is entered and left, so it is checked at the right time     |
+| `errors.fields`, `errors.general`      | Texts by logical name, and those that belong to no field                         |
+| `check(tabs?)`, `checkAll()`           | Check without saving                                                             |
+| `save()`                               | Checks and saves. `{ ok: true, id }`, or `{ ok: false, errors }`                 |
+| `outcome`, `dismissOutcome()`          | `'saved'`, `'failed'` or `null`, whatever started the save                       |
+| `isDirty`, `isSaving`, `isLoading`     | Something has changed, is being saved, or is not here yet                        |
+| `loadError`, `reload()`                | Why the record is not there, and fetch it again                                  |
+| `createdId`                            | The id of a new record when it has been saved                                    |
+
+### Save, and leave the page
+
+| Name                                               | Takes                        | Gives                                                                    |
+| -------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------ |
+| `useSaveAndGo(form, { onCreated?, onStartOver? })` | The form                     | A function: `'back'`, `'record'`, `'new'`, or `null` to stay             |
+| `useUnsavedChanges(form)`                          | The form                     | `isAsking`, `stay()`, `leave()`, `saveAndContinue()`, `isSaving`, `discard()` |
+| `useFormScripts(form.form)`                        | The definition of the form   | Nothing. Runs `scripts.onInit` for the record around it                  |
+
+`useUnsavedChanges` is for a page without `EavPage` or `AppFrame`. Those ask by themselves.
+
+### Fields that need more
+
+`field.kind` says what to draw: `text`, `multiline`, `integer`, `decimal`, `boolean`, `choice`,
+`choices`, `date`, `datetime`, `time`, `file`, `lookup`, `polylookup`, `group`, `list` or
+`unsupported`. A field also has `label`, `required`, `readOnly`, `options`, `rows`, `format`,
+`lookupEntity` and `control`.
+
+| Name                                                  | For                                       | Gives                                                                         |
+| ----------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------- |
+| `useLookup({ entityName, selectedId?, filter? })`     | `lookup`                                  | `options`, `search`, `setSearch`, `isOpen`, `setIsOpen`, `remember`, `selectedLabel`, `isLoading`, `error` |
+| `usePolyLookup(field, form)`                          | `polylookup`, at several kinds of record  | `targets`, `target`, `setTarget`, `id`, `record`, `choose`, `draft`, `setDraft` |
+| `useChoices(field, form)`                             | `choices`                                 | `chosen`, `choose`, `isLoading`, `error`                                      |
+| `useDescription(entity, field)`                       | Help at a field                           | The text, or null                                                             |
+| `parseNumber(text, locale, integer)`                  | What is typed                             | `{ ok: true, value }`, or `{ ok: false, reason }`                             |
+| `toNumberText(value, locale)`                         | A number in a field                       | The text to show                                                              |
+
+`useLookup` does not know the field. When the manifest has a [`filter`](../../manifest/relations/#limit-what-can-be-chosen)
+on the lookup, `useLookupFilter` fills in the values of the form, and you pass it on:
+
+```tsx
+const filter = useLookupFilter(field, form.values);
+const lookup = useLookup({ entityName: field.lookupEntity ?? '', selectedId, filter });
+```
+
+`useLookupKeys`, `controlProps`, `toDateInput` and other helpers for elements are in `@eavfw/core/kit`.
+[Make a kit](../make-a-kit/#write-a-part) lists them.
+
+## Add commands
+
+| Name                                               | Takes                                                                       | Gives                                                             |
+| -------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `useCommand(command)`                              | `key`, `label`, `onRun`, and maybe `title`, `icon`, `isDisabled`, `isBusy`  | Nothing. The button is there as long as the component is          |
+| `useCommandScope({ standard, ribbon, values? })`   | Your commands, the `ribbon` of the form or view, and the values of the form | `commands`, in order, to draw. Give the whole result to `CommandScope` |
+| `<CommandScope scope={scope}>`                     | The above, around the content                                               | Runs the commands the ribbon names                                |
+| `useWorkflowCommand({ workflow, title })`          | The name of a workflow                                                      | `open()`, `input`, `start()`, `close()`, `error`, `isBusy`, `isDisabled` |
+| `useWorkflow()`                                    | Nothing                                                                     | A function that starts a workflow and waits for it                |
+
+```tsx
+const run = useWorkflow();
+const result = await run('SendOffer', { record: { entityName: 'deal', id } });
+// { ok: true, body, actions } or { ok: false, reason }
+```
+
+## Find the record or list around you
+
+For commands, controls and panels.
+
+| Name                                                  | Gives                                                                                                    |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `useCurrentRecord()`                                  | `entityName`, `recordId`, `record`, `values`, `getValues()`, `setValue(name, value)`, `setValues`, `save()`, `reload()`, `isDirty`, `isSaving`. Null outside a form |
+| `useCurrentList()`                                    | `entityName`, `viewName`, `records`, `selectedIds`, `selectedRecords`, `reload()`. Null outside a list   |
+| `useAddedRecords(entityName)`                         | New records that are saved together with this one: `records`, `canAdd`, `isSaving`, `add`, `replace`, `remove` |
+| `useReload()`                                         | A function that fetches everything on the page again                                                     |
+| `useAppInfo()`                                        | `appName`, `title`, `area`, `locale`, `entityName`, `recordId`, `viewName`                               |
+| `useApps()`                                           | The apps the user may open, with `key`, `title` and `href`                                               |
+
+On a page you draw yourself, put the record or the list there for others to find:
+
+```tsx
+<CurrentRecordContext.Provider value={toCurrentRecord(model, form)}>
+<CurrentListContext.Provider value={toCurrentList(list)}>
+```
+
+## Tell and ask the user
+
+| Name                | Gives                                                                                                       |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `useMessages()`     | `show({ key, intent, title, text?, timeout? })`, `close(key)` and `messages`. The intents are `info`, `success`, `warning` and `error` |
+| `useConfirm()`      | A function: `await confirm({ title, text, confirmLabel? })` is `true` or `false`                            |
+| `useOpenQuestion()` | What `useConfirm` is asking, or null. For drawing it yourself, without `AppFrame`                           |
+| `useTask()`         | A function that runs your work with the progress bar on, and gives what it gives                            |
+
+## Go to another page
+
+`useNavigation()` gives the `navigation` you handed to the provider.
+
+| Member                                    | What it does                                                                     |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `homeUrl`, `areaUrl(area)`                | The start page, and an area                                                      |
+| `listUrl(entity, view?)`                  | A list                                                                           |
+| `recordUrl(entity, id)`                   | A record                                                                         |
+| `createUrl(entity, values?)`              | A new record, with values as text: `createUrl('deal', { stage: '1' })`           |
+| `dashboardUrl(name)`, `appUrl(name)`      | A dashboard and another app. Left out when the app has none                      |
+| `navigate(url, { replace? })`, `back()`   | Go there                                                                         |
+| `getParam(name)`, `setParam(name, value)` | Read and change the address without leaving the page                             |
+| `guard(handler)`                          | Calls the handler before the page is left, and gives a function that stops that  |
+| `withStartValues(url, getValues)`         | Optional. Lets a new record be filled in on the page the user was on the way to  |
+
+`examples/own-ui` has a `Navigation` for the history of the browser, and `examples/ui-kits` one for
+Next.
+
+## Draw the navigation and wizards
+
+| Name                                                       | Takes                               | Gives                                                                   |
+| ---------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------- |
+| `buildNavigation(model, { area?, user })`                  | From `useEav`                       | `areas`, `area`, and `groups` with `title` and `items`                  |
+| `useWizard()`                                              | Nothing                             | `open(entityName, wizardName)`, `current`, `close()`                    |
+| `useWizardForNew(entityName)`                              | An entity                           | What opens the wizard for a new record, or null when there is none      |
+| `useWizardSteps({ entityName, wizardName, onFinish })`     | A wizard                            | `title`, `steps`, `step`, `form`, `values`, `actions`, `messages`, `goOn`, `goBackTo` and more |
+| `usePageContent(page)`                                     | Commands, header, unsaved changes   | Nothing. Tells the frame about [a page of your own](../ready-made-ui/#add-a-page-of-your-own) |
+
+## Use the parts a kit draws
+
+These need a `kit` on the provider.
+
+| Component                                            | What it draws                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------- |
+| `EavPage`                                            | The page for an address, in its layout                              |
+| `AppFrame`                                           | The top bar, navigation and commands around a page of your own      |
+| `PageServices`                                       | Messages, dialogs and the question about unsaved changes alone      |
+| `RecordList`, `RecordForm`                           | The page of a list, and that of a record                            |
+| `RecordTable`                                        | The rows of what `useRecordList` gave                               |
+| `RecordField`                                        | One field of what `useRecordForm` gave                              |
+| `RelatedList`                                        | The records that point at this one                                  |
+| `RecordDialog`                                       | A new record to fill in, handed to you when it is done              |
+| `ActionDialog`                                       | A dialog with your content and a button that does something         |
+| `HtmlBlock`                                          | HTML, after it has been cleaned                                     |
+| `AreaPage`, `DashboardPage`, `AppPicker`             | An area, a dashboard, and the apps to choose between                |
+| `WorkflowCommand`, `ManifestCommand`                 | A command that starts a workflow, and one the manifest describes    |
+
+## Work without a page
+
+Plain functions for scripts, tests and code outside React.
+
+| Name                                                                     | Gives                                                              |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `saveRecord({ model, entityName, recordId?, values, baseUrl })`          | `{ ok: true, id }`, or `{ ok: false, errors }`                     |
+| `deleteRecords({ model, entityName, ids, baseUrl })`                     | Those that failed, with `id` and `message`                         |
+| `runWorkflow({ workflow, trigger, record?, baseUrl })`                   | As `useWorkflow`. Here `record` is `{ collection, id }`            |
+
+## Read the manifest
+
+`new EntityModel(manifest, locale)` is the manifest in one language. In a component, take it from
+`useEav().model`.
+
+| Member of `EntityModel`                 | Gives                                                        |
+| --------------------------------------- | ------------------------------------------------------------ |
+| `entities`                              | All entities                                                 |
+| `get(name)`, `find(name)`               | One entity. `get` throws when there is none                  |
+| `getByCollection(name)`                 | The entity with this `collectionSchemaName`                  |
+| `title(entity, plural?)`                | Its display name                                             |
+| `attributes(entity)`                    | Its attributes, by key                                       |
+| `findField(entity, logicalName)`        | A field, with its label, kind and choices                    |
+| `primaryField(entity)`                  | The logical name of the attribute with the name              |
+
+| Function                                                    | Gives                                                              |
+| ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| `getTypeInfo(attribute)`                                    | `name` and `props` of its type, however it is written              |
+| `getNavigationName(logicalName)`                            | Where the record behind a lookup is                                |
+| `getPolyStorage(attribute)`                                 | How a polymorphic lookup is stored: `inline`, `split` or `between` |
+| `isAllowed(roles, user)`                                    | True without `roles`, or when the user has one of them            |
+| `useExpressionScope(values)`                                | What an expression can read. The next three want it                |
+| `evaluate(setting, scope)`                                  | `{ ok: true, value }`, or `{ ok: false, reason }`                  |
+| `resolveFlag(setting, scope, fallback)`                     | Yes or no                                                          |
+| `resolveText(text, scope)`                                  | The text, with its expressions worked out                          |
+| `isExpression(value)`                                       | Whether it is an expression at all                                 |
+| `findGaps(manifest, knownNames(extensions, kit))`           | [What the manifest uses and nobody has added](../extensions/#find-what-is-missing) |
+
+See the hooks at work in [Your own UI](../your-own-ui/).

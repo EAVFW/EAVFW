@@ -1,0 +1,20 @@
+.eavfw-shadcn {
+  --primary: 222 70% 40%;
+  --ring: 222 70% 45%;
+  --accent: 222 60% 93%;
+  --accent-foreground: 222 70% 25%;
+  --radius: 0.25rem;
+}
+
+/* The same, where it is dark: once when the app says so, and once when the visitor does. */
+.eavfw-shadcn[data-theme='dark'] {
+  --primary: 222 80% 72%;
+  --ring: 222 80% 72%;
+}
+
+@media (prefers-color-scheme: dark) {
+  .eavfw-shadcn[data-theme='system'] {
+    --primary: 222 80% 72%;
+    --ring: 222 80% 72%;
+  }
+}

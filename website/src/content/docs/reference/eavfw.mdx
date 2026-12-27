@@ -1,0 +1,255 @@
+---
+title: The tool eavfw
+description: Every command, option, exit code and answer of dotnet eavfw, the tool that checks the manifest, makes the complete one and says what changes in the tables.
+---
+
+`eavfw` checks the manifest, makes the complete one, and says what changes in the tables. It is made for a coding agent
+first: the answer says what is wrong, where, and what to do next. You can run it yourself just as well.
+
+An app made from the template has it in `.config/dotnet-tools.json`, so `dotnet tool restore` gets it. In an app that does
+not have it:
+
+```bash
+dotnet tool install eavfw
+```
+
+It needs .NET 10. Run it anywhere in the app:
+
+| You want to | Command |
+| --- | --- |
+| check the manifest and make the complete one | [`dotnet eavfw generate`](#generate) |
+| only check | [`dotnet eavfw lint`](#lint) |
+| see the entities, and the names in the table and the API | [`dotnet eavfw show`](#show) |
+| keep this version of the model and begin the next | [`dotnet eavfw new-version`](#new-version) |
+| write the skill for your coding agent | [`dotnet eavfw skill`](#skill) |
+| let an agent call the commands as tools | [`dotnet eavfw mcp`](#mcp) |
+
+`generate`, `lint`, `show` and `new-version` need no running app and do not touch a database.
+[What an agent does](../../ai/what-an-agent-does/) shows them in use.
+
+## generate
+
+```bash
+dotnet eavfw generate
+```
+
+Run it after each change in `manifest.json`. It looks for mistakes first. With an error it writes nothing and returns 1. If there
+is none, it writes the complete manifest to `src/Crm.Models/obj/manifest.g.json`, and lists what changes in the tables:
+
+```text
+Tables, compared with version 1.0.0 in the local database:
+  + Companies  new table
+```
+
+| Sign | What happens to the tables at the next start |
+| --- | --- |
+| `+` | A new table or a new column |
+| `-` | A table or a column that the model no longer uses. It stays in the database |
+| `~` | Something that is there changes, such as a type or a key |
+| `=` | The change in the manifest has no effect on the table |
+
+It compares with the version that your local database has. If that is not known, it compares with the newest version in
+`manifests`, and says so.
+
+The line that begins with `Next` tells what to do now: start the app again, or load the page again.
+
+## lint
+
+```bash
+dotnet eavfw lint
+```
+
+Does the same check, and writes nothing. It also looks at the project files. A warning
+does not stop the build of the app. Something in the app does not work as you wrote it, so read it.
+
+| Option | What it does |
+| --- | --- |
+| `--explain <rule>` | Tells more about a rule, with an example of what is wrong and what is right. `--explain all` lists the rules |
+| `--since <commit>` | The commit that the files in `manifests` are compared with, such as `origin/main`. Without it, the last commit |
+
+In CI, use [`eavfw-manifest lint`](../manifest-tool/#look-for-mistakes-in-ci). It has the same rules, and writes its notes at the lines of a
+pull request.
+
+### Leave a finding as it is
+
+When a finding is not a mistake in your app, write it down in `eavfw-lint.json` beside `manifest.json`, with the reason:
+
+```json title="src/Crm.Models/eavfw-lint.json"
+{
+  "off": [
+    {
+      "rule": "max-length-in-wrong-place",
+      "where": "entities/Order/*",
+      "reason": "These columns have the default length on purpose."
+    }
+  ],
+  "extraKeys": ["exportName"],
+  "names": {
+    "controls": ["StarRating"],
+    "commands": ["ApproveOrder"]
+  }
+}
+```
+
+| Key | What it is |
+| --- | --- |
+| `off` | Rules to leave out. `where` is the path that the finding shows, and `*` stands for the rest of it. Without a `reason` the rule stays on |
+| `extraKeys` | Keys of your own in the manifest, that your code reads. A key that begins with `x-` needs no line here |
+| `names` | Names of `controls`, `commands` and `functions` that your code gives, and that the tool cannot find by itself |
+
+## show
+
+```bash
+dotnet eavfw show
+dotnet eavfw show Company
+```
+
+The first lists the entities, their tables and the versions of the model. The second shows one entity: each attribute with its
+column, its name in the API and its type, and the names of the views and the forms. Use it to look up a name before you write it in code.
+
+The names come from the manifest as it is now, also when you have not generated yet.
+
+## new-version
+
+```bash
+dotnet eavfw new-version
+```
+
+Keeps this version of the model in `manifests`, and raises `version` in `manifest.json`. Run it when the tables will
+change, best before you edit. What you have already changed in `manifest.json` stays there, and belongs to the new version. Commit
+the new file together with `manifest.json`.
+
+[Data and migrations](../../server/migrations/) tells when a version is needed.
+
+## skill
+
+```bash
+dotnet eavfw skill
+```
+
+Writes [the skill](../../ai/skills/) that belongs to this version of the tool, to `.claude/skills/eavfw` and `.agents/skills/eavfw`.
+Run it again when you have updated the tool. It stops when you have changes in those folders that are not in Git.
+
+| Option | What it does |
+| --- | --- |
+| `--check` | Writes nothing. Returns 1 when the skill in the app is another one than the tool has |
+| `--folder <path>` | The folder of the app. Without it, the app that you are in |
+
+## mcp
+
+`dotnet eavfw mcp` is a server for the Model Context Protocol. It gives an agent four tools: `generate`, `lint`, `show` and
+`new_version`. They do the same as the commands and answer with the same JSON.
+
+A new app does not turn it on, because an agent that can run commands does not need it. Use it for an agent that
+cannot. Add it to the file where the agent has its servers, such as `.mcp.json`:
+
+```json title=".mcp.json"
+{
+  "mcpServers": {
+    "eavfw": { "command": "dotnet", "args": ["eavfw", "mcp"] }
+  }
+}
+```
+
+## How it finds your model
+
+The tool takes the `manifest.json` in the folder you are in. If there is none, it goes upwards, to the first folder that has a model in
+`src/<name>/manifest.json`. It does not go above the root of the Git repository.
+
+With more than one model, or from outside the app, name the folder:
+
+```bash
+dotnet eavfw generate --model src/Crm.Models
+```
+
+`generate`, `lint`, `show` and `new-version` have this option.
+
+## Exit codes
+
+| Code | What it means | What to do |
+| --- | --- | --- |
+| 0 | Done | Read the warnings and `Next` |
+| 1 | There is something to correct | Correct it and run the command again. Do not start the app before |
+| 2 | The command was called wrong, or there is no model here | Correct the command, or add `--model` |
+| 3 | The tool itself failed | Read the error. An agent should stop and show it to you |
+
+## The answer as JSON
+
+Every command except `mcp` has `--json`. Then it writes one JSON object, and nothing else, to the output. This is `generate`, run a second time with a mistake that is not corrected:
+
+```json wrap
+{
+  "ok": true,
+  "command": "generate",
+  "summary": "src/Crm.Models/obj/manifest.g.json, version 1.0.1, is up to date.",
+  "findings": [
+    {
+      "code": "max-length-in-wrong-place",
+      "severity": "warning",
+      "file": "src/Crm.Models/manifest.json",
+      "line": 16,
+      "column": 37,
+      "path": "entities/Company/attributes/City",
+      "message": "'maxLength' is read only inside 'type', and with a capital L. Now the column gets the default length.",
+      "fix": "Remove 'maxLength' and write \"type\": { \"type\": \"string\", \"maxLength\": 100 }."
+    }
+  ],
+  "changes": [
+    {
+      "kind": "add-table",
+      "path": "entities/Company",
+      "table": "Companies",
+      "note": "new table"
+    }
+  ],
+  "written": [],
+  "next": [
+    "Start the app again with \"aspire start\". The tables are changed when it starts."
+  ],
+  "comparedWith": {
+    "source": "local-database",
+    "version": "1.0.0"
+  }
+}
+```
+
+| Key | What it is |
+| --- | --- |
+| `ok` | `true` when the exit code is 0 |
+| `summary` | What happened, in one sentence |
+| `findings` | `code`, `severity`, `file`, `line`, `column`, `path`, `message` and `fix` for each. `severity` is `error` or `warning` |
+| `comparedWith` | What the tables are compared with: `local-database` or `kept-version`, and its version |
+| `changes` | `kind`, `path`, `table`, `column` and `note` for each change in the tables |
+| `written` | The files that are new or changed |
+| `next` | What to do now, one sentence for each step |
+
+`show` also has `entities` and `versions`, and `lint --explain` has `rules`. A new release may add keys, so leave out what
+you do not know.
+
+## In the dashboard
+
+At `crm-model` in the Aspire dashboard there are two buttons:
+
+- **Generate** runs `dotnet eavfw generate`.
+- **Begin a new version**, in the menu with the three dots, asks first, and then runs `dotnet eavfw new-version`.
+
+The answer opens when the tool is done, and is also in the log of `crm-model`. The buttons are for you. An agent runs the commands.
+
+An app without `EAVFW.Extensions.SecurityModel` has no `crm-model`. Put the buttons on the app itself, in `AppHost.cs`. The folder is relative
+to the AppHost:
+
+```cs
+portal.WithEAVFWCommands("../../src/Crm.Models");
+```
+
+If the answer is "This app does not have the tool eavfw", run `dotnet tool install eavfw` in the root of the app.
+
+## Two tools
+
+The app also has [`eavfw-manifest`](../manifest-tool/). The build uses it, and it installs extensions, writes scripts for a database and
+checks a manifest in CI. Update both together, so that they have the same version:
+
+```bash
+dotnet tool update eavfw
+dotnet tool update EAVFW.Extensions.Manifest.ManifestEnricherTool
+```

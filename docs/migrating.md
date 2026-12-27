@@ -15,15 +15,31 @@ they are. Both UIs can live in one app, so move one step at a time and stop wher
 Follow `examples/ui-kits`. It adds `/preview/fluent/...` beside the pages you have, with the same
 manifest, sign-in and data. Use this to begin with:
 
-- `fluentKit` in `FluentRoot`, with the app's themes for Fluent v9. An app made from the template
-  registers them as `defaultV2Theme` and `topBarV2Theme`. The app looks the way it does now.
+- `fluentKit` in `FluentRoot`, with the app's themes for Fluent v9. An app from an earlier
+  template registers them as `defaultV2Theme` and `topBarV2Theme`. The app looks the way it does now.
 - `classicPreset`, which has the habits users know: 100 rows, a double click opens.
 - `EAVApp` and `UserProvider` around it, as today. The first has the address of the API. The second has
   who is signed in, which `Preview.tsx` hands on to `EavProvider`.
 
-The packages are not on npm yet. Until they are, use a checkout as the example's README describes.
+First raise all packages from `@eavfw` that the app has, in one step. `@eavfw/core`, the kits and the
+adapter need `@eavfw/manifest` 6, and the adapter also `@eavfw/apps` 6 and `@eavfw/forms` 6. An app
+that keeps an older one gets two copies of it, and the build can stop where their types meet. `@latest`
+matters: without it npm keeps a version the app has pinned.
 
-They are TypeScript, so Next has to compile them. How depends on `next.config.js`:
+```bash
+npm install @eavfw/apps@latest @eavfw/next@latest @eavfw/forms@latest @eavfw/expressions@latest \
+  @eavfw/hooks@latest @eavfw/manifest@latest @eavfw/utils@latest
+```
+
+If npm answers `ERESOLVE`, two packages from others disagree about a third. `--force` goes on anyway.
+Then add the new ones:
+
+```bash
+npm install @eavfw/core @eavfw/manifest swr @eavfw/ui-fluent @eavfw/apps-adapter \
+  @fluentui/react-components @fluentui/react-datepicker-compat
+```
+
+The packages are TypeScript, so Next has to compile them. How depends on `next.config.js`:
 
 - It reads `NEXT_TRANSPILE_MODULES`: add the packages there, in `.env`.
 - It has a fixed `transpilePackages` list: add them to the list, with `@eavfw/apps-adapter` from step 2:

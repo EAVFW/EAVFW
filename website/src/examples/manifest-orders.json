@@ -1,0 +1,59 @@
+{
+  "apps": { "Sales": { "title": "Sales" } },
+  "entities": {
+    "Customer": {
+      "pluralName": "Customers",
+      "attributes": {
+        "Name": { "type": "string", "isPrimaryField": true },
+        "City": { "type": "string" }
+      },
+      "forms": {
+        "Main": {
+          "type": "Main",
+          "layout": {
+            "tabs": {
+              "GENERAL": {
+                "title": "General",
+                "columns": {
+                  "FIRST": {
+                    "sections": { "DETAILS": {}, "ORDERS": { "title": "Orders" } }
+                  }
+                }
+              }
+            }
+          },
+          "columns": {
+            "Name": { "tab": "GENERAL", "column": "FIRST", "section": "DETAILS" },
+            "City": { "tab": "GENERAL", "column": "FIRST", "section": "DETAILS" }
+          }
+        }
+      }
+    },
+    "Order": {
+      "pluralName": "Orders",
+      "attributes": {
+        "Name": { "type": "string", "isPrimaryField": true },
+        "Customer": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Customer",
+            "forms": {
+              "Main": {
+                "type": "Main",
+                "tab": "GENERAL",
+                "column": "FIRST",
+                "section": "ORDERS",
+                "view": "Short"
+              }
+            }
+          }
+        },
+        "Total": { "type": "decimal" }
+      },
+      "views": {
+        "All": { "title": "All orders", "columns": { "Name": {}, "Customer": {}, "Total": {} } },
+        "Short": { "title": "Orders", "columns": { "Name": {}, "Total": {} } }
+      }
+    }
+  }
+}

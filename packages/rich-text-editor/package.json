@@ -1,7 +1,7 @@
 {
   "name": "@eavfw/rich-text-editor",
   "description": "RichTextEditor",
-  "version": "1.0.0",
+  "version": "6.0.0",
   "author": "Poul Kjeldager Sørensen <poul@kjeldager.com> (eavfw.com)",
   "license": "MIT",
   "files": [

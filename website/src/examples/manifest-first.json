@@ -1,0 +1,27 @@
+{
+  "version": "1.0.0",
+  "apps": { "Planner": { "title": "Planner" } },
+  "entities": {
+    "Task": {
+      "pluralName": "Tasks",
+      "attributes": {
+        "Name": { "type": "string", "isPrimaryField": true },
+        "Project": { "type": { "type": "lookup", "referenceType": "Project" } },
+        "Due": { "type": "date" },
+        "Status": {
+          "type": {
+            "type": "choice",
+            "options": { "Waiting": 0, "Started": 1, "Done": 2 }
+          }
+        }
+      }
+    },
+    "Project": {
+      "pluralName": "Projects",
+      "attributes": {
+        "Name": { "type": "string", "isPrimaryField": true },
+        "Budget": { "type": "decimal" }
+      }
+    }
+  }
+}

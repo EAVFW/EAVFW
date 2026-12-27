@@ -44,7 +44,7 @@ export type LookupType = {
     name: string;
   };
   cascade?: {
-    delete?: 'cascade' | 'noaction' | 'restrict';
-    update?: 'cascade' | 'noaction' | 'restrict';
+    delete?: 'cascade' | 'noaction' | 'restrict' | 'setnull' | 'setdefault';
+    update?: 'cascade' | 'noaction' | 'restrict' | 'setnull' | 'setdefault';
   };
 };

@@ -257,7 +257,7 @@ describeParity([
   {
     name: 'a lookup offers what fits the record',
     setup: withOrderFields([
-      lookup('Next', 'Order', { filter: "customerid eq '{{record/customerid}}'" }),
+      lookup('Next', 'Order', { filter: 'customerid eq {{record/customerid}}' }),
     ]),
     run: async (user) => {
       await user.open('order/o1');

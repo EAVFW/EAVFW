@@ -2,8 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { wait } from '../data/timers';
+import {
+  CurrentRecordContext,
+  toCurrentRecord,
+  useEav,
+  useRecordForm,
+  useWorkflowCommand,
+} from '../index';
 import { makeHold } from '../testHold';
-import { withTaskForm, withTaskView } from '../testAppManifest';
+import { testAppManifest, withTaskForm, withTaskView } from '../testAppManifest';
+import { openOwnUi } from '../testOwnUi';
 import { button, dialog, navigationLink, open, row, server, textbox } from '../testPage';
 
 const Send = { workflow: 'SendTask', text: 'Send', title: 'Send a task' };
@@ -29,6 +37,22 @@ const serve = ({ metadata = '' as object | '', hasEnded = true, result = DONE as
 const asksForName = {
   schema: { required: ['name'], properties: { name: { type: 'string', title: 'Title' } } },
 };
+
+function SendMine() {
+  const send = useWorkflowCommand({ workflow: 'SendTask', title: 'Send a task' });
+  return <button onClick={() => void send.open()}>Send mine</button>;
+}
+function MyTask() {
+  const { model } = useEav();
+  const form = useRecordForm({ entityName: 'task', recordId: 't1' });
+  if (form.isLoading) return null;
+  return (
+    <CurrentRecordContext.Provider value={toCurrentRecord(model, form)}>
+      <SendMine />
+    </CurrentRecordContext.Provider>
+  );
+}
+
 const started = () => server.sent('POST').map(({ url, body }) => [url.pathname, body]);
 
 describe('a command that starts a workflow', () => {
@@ -46,6 +70,15 @@ describe('a command that starts a workflow', () => {
         { trigger: 'Manual', payload: { selection: [] } },
       ],
     ]);
+  });
+
+  it('works on the record of a form of your own, which is no page core has heard of', async () => {
+    serve();
+    await openOwnUi(<MyTask />, testAppManifest);
+    await button('Send mine').click();
+    await expect
+      .poll(() => started().map(([path]) => path))
+      .toEqual(['/api/entities/Tasks/records/t1/workflows/SendTask/runs']);
   });
 
   it('asks for what it needs, with the values of the one selected row', async () => {

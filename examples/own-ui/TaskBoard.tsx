@@ -16,7 +16,9 @@ export function TaskBoard() {
       {failures.map(({ id, message }) => (
         <p key={id} role="alert">
           {String(records.find((task) => task.id === id)?.name)}: {message}
-          <button onClick={dismiss}>Close</button>
+          <button type="button" onClick={dismiss}>
+            Close
+          </button>
         </p>
       ))}
       {status.options.map(({ value, label }) => (

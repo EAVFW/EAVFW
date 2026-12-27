@@ -3,7 +3,7 @@ import { isObject, NO_VALUES } from '../data/objects';
 import { isEmpty, isSameValue } from '../data/values';
 import type { Values } from '../data/values';
 import { readSchema } from '../fields/schemaField';
-import { isId } from '../model/filterModel';
+import { isId } from '../model/isId';
 import { isSystemAttribute } from '../model/formModel';
 import { parseNumber } from '../model/numberText';
 import { readPolyLookup } from '../model/polyValues';

@@ -1,0 +1,69 @@
+---
+import { findTranscript } from '../llms/videos';
+
+/**
+ * A film with subtitles and its text. The id is the name of three files in `src/assets/videos`: `.mp4`, `.jpg` for
+ * the picture before it plays, and `.vtt`. The text comes from the subtitles: `NOTE scene` begins a paragraph.
+ */
+interface Props {
+  id: string;
+  title: string;
+  /** For example "1:12". */
+  length: string;
+}
+const { id, title, length } = Astro.props;
+const files: Record<string, string> = import.meta.glob('../assets/videos/*', {
+  query: '?url&no-inline',
+  import: 'default',
+  eager: true,
+});
+const address = (type: string): string => {
+  const found = files[`../assets/videos/${id}.${type}`];
+  if (!found) throw new Error(`There is no ${id}.${type} in src/assets/videos`);
+  return found;
+};
+---
+
+<figure class="video not-content">
+  <video controls playsinline preload="none" width="1920" height="1080" poster={address('jpg')} aria-label={title}>
+    <source src={address('mp4')} type="video/mp4" />
+    <track kind="subtitles" src={address('vtt')} srclang="en" label="English" default />
+  </video>
+  <figcaption>Video: {title} ({length})</figcaption>
+  <details>
+    <summary>What the video says</summary>
+    {findTranscript(id).map((paragraph) => <p>{paragraph}</p>)}
+  </details>
+</figure>
+
+<style>
+  .video {
+    margin: 1.5rem 0;
+  }
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 6px;
+  }
+  figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--sl-color-gray-3);
+  }
+  details {
+    margin-top: 0.5rem;
+  }
+  summary {
+    cursor: pointer;
+    font-size: 0.875rem;
+  }
+  summary:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+  details p {
+    margin: 0.5rem 0 0;
+  }
+</style>
